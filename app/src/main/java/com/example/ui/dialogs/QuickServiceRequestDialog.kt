@@ -185,7 +185,7 @@ fun QuickServiceRequestScreen(
                             onClick = {
                                 if (currentStep > 1) currentStep-- else onBack()
                             },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,

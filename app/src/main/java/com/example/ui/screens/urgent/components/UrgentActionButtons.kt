@@ -45,7 +45,7 @@ fun UrgentActionButtons(
         ) {
             OutlinedButton(
                 onClick = onViewDetails,
-                modifier = Modifier.weight(1f).height(38.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(8.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp)
             ) {
@@ -55,7 +55,7 @@ fun UrgentActionButtons(
             if (isProvider && status == "WAITING_FOR_OFFERS" && onSubmitOffer != null) {
                 Button(
                     onClick = onSubmitOffer,
-                    modifier = Modifier.weight(1f).height(38.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
                     contentPadding = PaddingValues(horizontal = 4.dp)
@@ -87,7 +87,7 @@ fun UrgentActionButtons(
                                 onCallPhone()
                             }
                         },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(Icons.Default.Call, contentDescription = "اتصال", tint = Color(0xFF10B981))
                     }
@@ -96,7 +96,7 @@ fun UrgentActionButtons(
                 if (onOpenMap != null) {
                     IconButton(
                         onClick = onOpenMap,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(Icons.Default.LocationOn, contentDescription = "الخريطة", tint = themeColors.accent)
                     }
@@ -105,7 +105,7 @@ fun UrgentActionButtons(
                 if (onCancelRequest != null && status == "WAITING_FOR_OFFERS") {
                     IconButton(
                         onClick = onCancelRequest,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = "إلغاء الطلب", tint = Color(0xFFD32F2F))
                     }

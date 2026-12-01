@@ -25,19 +25,26 @@ import com.example.ui.components.UrgentTimerComponent
 @Composable
 fun UrgentRequestDetailsContent(
     request: InstantRequestEntity,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    themeColors: com.example.utils.VisualThemePalette? = null
 ) {
+    val surfaceColor = themeColors?.surface ?: Color.White
+    val borderColor = themeColors?.border ?: Color(0xFFFFCDD2)
+    val titleColor = themeColors?.textPrimary ?: Color(0xFFB71C1C)
+    val secondaryColor = themeColors?.textSecondary ?: Color.Gray
+    val bodyColor = themeColors?.textPrimary ?: Color(0xFF1E293B)
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = surfaceColor,
         tonalElevation = 2.dp,
         shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, Color(0xFFFFCDD2), RoundedCornerShape(16.dp))
+                .border(1.dp, borderColor, RoundedCornerShape(16.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -46,31 +53,31 @@ fun UrgentRequestDetailsContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = request.serviceTitle.ifBlank { "طلب خدمة عاجلة" },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFB71C1C)
+                        color = titleColor
                     )
                     Text(
                         text = "رمز الطلب: ${request.requestCode}",
                         fontSize = 12.sp,
-                        color = Color.Gray
+                        color = secondaryColor
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFFFEBEE))
+                        .background(Color(0xFFD32F2F).copy(alpha = 0.14f))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = "عاجل (30 دقيقة) ⚡",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD32F2F)
+                        color = Color(0xFFEF4444)
                     )
                 }
             }
@@ -87,14 +94,14 @@ fun UrgentRequestDetailsContent(
                     text = "📍 ${request.userCity} - ${request.userNeighborhood}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF334155)
+                    color = secondaryColor
                 )
 
                 Text(
-                    text = "السعر المقترح: ${request.acceptedPrice.toInt()} ر.ي",
+                    text = "السعر المقترح: ${com.example.utils.formatCurrencyYer(request.acceptedPrice)}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF15803D)
+                    color = Color(0xFF10B981)
                 )
             }
 
@@ -103,12 +110,12 @@ fun UrgentRequestDetailsContent(
                     text = "تفاصيل المشكلة والطلب:",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF475569)
+                    color = secondaryColor
                 )
                 Text(
                     text = request.description,
                     fontSize = 13.sp,
-                    color = Color(0xFF1E293B)
+                    color = bodyColor
                 )
             }
         }

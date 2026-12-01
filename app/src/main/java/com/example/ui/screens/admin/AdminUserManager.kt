@@ -199,21 +199,48 @@ fun AdminUserManager(
                 val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
                 val cleanPhone = phone.replace("+", "").replace(" ", "").trim()
                 val hashedPass = com.example.utils.SecureHasher.hashPassword(pass)
-                val passData = mapOf("password" to hashedPass, "updatedAt" to System.currentTimeMillis())
-                db.collection("registered_users").document(userId).update(passData)
-                if (cleanPhone.isNotEmpty()) {
-                    db.collection("registered_users").document(cleanPhone).update(passData)
-                    db.collection("providers").document(cleanPhone).update(passData)
-                }
-                mainViewModel.addNotification(
-                    title = "🔑 تم تحديث كلمة المرور للحساب",
-                    message = "عزيزي $name، تم تعيين كلمة مرور جديدة لحسابك من قبل الإدارة، يرجى التواصل مع الإدارة للحصول عليها.",
-                    targetType = "USER",
-                    targetValue = phone
+                val passData = mapOf(
+                    "password" to hashedPass,
+                    "passwordHash" to hashedPass,
+                    "updatedAt" to System.currentTimeMillis()
                 )
-                resetPasswordTargetUser = null
-                generatedPasswordSuccess = Pair(name, pass)
-                scope.launch { snackbarHostState.showSnackbar("✅ تم تحديث كلمة المرور وحفظ البصمة المشفرة بنجاح") }
+                val targetRefId = userId.ifBlank { cleanPhone }
+                if (targetRefId.isBlank()) {
+                    scope.launch { snackbarHostState.showSnackbar("❌ معرف المستخدم غير صالح لتحديث كلمة المرور") }
+                    return@PasswordResetDialog
+                }
+                db.collection("registered_users").document(targetRefId).update(passData)
+                    .addOnSuccessListener {
+                        if (cleanPhone.isNotEmpty()) {
+                            if (cleanPhone != targetRefId) {
+                                db.collection("registered_users").document(cleanPhone).update(passData)
+                                    .addOnFailureListener { e ->
+                                        android.util.Log.w("AdminUserManager", "Secondary registered_users/$cleanPhone update skipped/failed: ${e.message}")
+                                    }
+                            }
+                            db.collection("providers").document(cleanPhone).update(passData)
+                                .addOnFailureListener { e ->
+                                    android.util.Log.w("AdminUserManager", "Secondary providers/$cleanPhone update skipped/failed: ${e.message}")
+                                }
+                        }
+                        mainViewModel.addNotification(
+                            title = "🔑 تم تحديث كلمة المرور للحساب",
+                            message = "عزيزي $name، تم تعيين كلمة مرور جديدة لحسابك من قبل الإدارة، يرجى التواصل مع الإدارة للحصول عليها.",
+                            targetType = "USER",
+                            targetValue = phone
+                        )
+                        resetPasswordTargetUser = null
+                        generatedPasswordSuccess = Pair(name, pass)
+                        scope.launch { snackbarHostState.showSnackbar("✅ تم تحديث كلمة المرور وحفظ البصمة المشفرة بنجاح") }
+                    }
+                    .addOnFailureListener { e ->
+                        resetPasswordTargetUser = targetUserForReset
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                "❌ فشل تحديث كلمة المرور سحابياً: ${e.localizedMessage ?: "تحقق من الاتصال بالإنترنت"}"
+                            )
+                        }
+                    }
             },
             snackbarHostState = snackbarHostState,
             scope = scope

@@ -143,10 +143,10 @@ fun UrgentOffersList(
 
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = "${String.format(java.util.Locale.US, "%,.0f", offer.price)} ر.ي",
+                                        text = com.example.utils.formatCurrencyYer(offer.price),
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF166534)
+                                        color = Color(0xFF10B981)
                                     )
                                     Text(
                                         text = offer.estimatedArrivalTime,

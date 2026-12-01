@@ -33,6 +33,7 @@ import com.example.ui.screens.dashboard.components.UnifiedEmptyState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.data.models.ChannelType
 import com.example.data.models.ChatChannel
@@ -50,10 +51,12 @@ fun ChatListScreen(
     onBackClick: () -> Unit,
     onStartSupportChat: (() -> Unit)? = null
 ) {
-    val channels by chatListViewModel.channels.collectAsState()
-    val selectedFilter by chatListViewModel.selectedFilter.collectAsState()
-    val searchQuery by chatListViewModel.searchQuery.collectAsState()
-    val isLoading by chatListViewModel.isLoading.collectAsState()
+    val channels by chatListViewModel.channels.collectAsStateWithLifecycle()
+    val selectedFilter by chatListViewModel.selectedFilter.collectAsStateWithLifecycle()
+    val searchQuery by chatListViewModel.searchQuery.collectAsStateWithLifecycle()
+    val isLoading by chatListViewModel.isLoading.collectAsStateWithLifecycle()
+
+    androidx.activity.compose.BackHandler(enabled = true, onBack = onBackClick)
 
     var channelToDelete by remember { mutableStateOf<ChatChannel?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
@@ -132,7 +135,7 @@ fun ChatListScreen(
             IconButton(
                 onClick = onBackClick,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .background(themeColors.textPrimary.copy(alpha = 0.08f), CircleShape)
             ) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = themeColors.textPrimary)

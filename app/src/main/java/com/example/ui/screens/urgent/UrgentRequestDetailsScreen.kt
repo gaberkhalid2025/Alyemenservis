@@ -124,7 +124,7 @@ fun UrgentRequestDetailsScreen(
                     CircularProgressIndicator(color = Color(0xFFD32F2F))
                 }
             } else {
-                UrgentRequestDetailsContent(request = req)
+                UrgentRequestDetailsContent(request = req, themeColors = activeTheme)
 
                 UrgentOffersList(
                     offers = offers,

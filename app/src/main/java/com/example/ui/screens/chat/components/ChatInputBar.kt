@@ -250,7 +250,7 @@ fun ChatInputBar(
                 IconButton(onClick = {
                     onCancelEdit()
                     textInput = ""
-                }, modifier = Modifier.size(24.dp)) {
+                }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "إلغاء التعديل", tint = textSecondary, modifier = Modifier.size(16.dp))
                 }
             }
@@ -280,7 +280,7 @@ fun ChatInputBar(
                         maxLines = 1
                     )
                 }
-                IconButton(onClick = onCancelReply, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onCancelReply, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "إلغاء", tint = textSecondary, modifier = Modifier.size(16.dp))
                 }
             }
@@ -357,7 +357,7 @@ fun ChatInputBar(
                     leadingIcon = {
                         IconButton(
                             onClick = { showEmojiPicker = !showEmojiPicker },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Text(
                                 text = if (showEmojiPicker) "⌨️" else "😊",
@@ -580,9 +580,9 @@ private fun ChatEmojiTray(
                 )
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = textSecondary, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = textSecondary, modifier = Modifier.size(16.dp))
                 }
             }
 

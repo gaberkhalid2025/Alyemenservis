@@ -38,6 +38,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.GenericEntityReviewsDialog
 import com.example.ui.components.SmartAsyncImage
 import com.example.utils.VisualThemePalette
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun StoresScreen(
@@ -47,11 +48,11 @@ fun StoresScreen(
     onChatClick: (StoreEntity) -> Unit,
     onRequestServiceClick: (StoreEntity) -> Unit
 ) {
-    val stores by viewModel.stores.collectAsState()
-    val cities by viewModel.cities.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
 
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
     val isLoggedIn = currentUserId.isNotBlank() && currentUserId != "guest"
 

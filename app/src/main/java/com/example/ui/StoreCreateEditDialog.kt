@@ -228,8 +228,8 @@ fun StoreCreateEditDialog(
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, null, tint = Color.Red)
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
                     }
                 }
 

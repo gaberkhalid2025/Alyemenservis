@@ -40,6 +40,7 @@ import com.example.ui.components.GenericEntityReviewsDialog
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.helpers.AppPreferenceHelper
 import com.example.utils.VisualThemePalette
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private sealed class UnifiedMedicalItem {
     data class FromProvider(val provider: ProviderEntity) : UnifiedMedicalItem()
@@ -56,10 +57,10 @@ fun MedicalCentersScreen(
     onMedicalStoreClick: ((StoreEntity) -> Unit)? = null,
     onMedicalStoreChatClick: ((StoreEntity) -> Unit)? = null
 ) {
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val isProvidersLoading by viewModel.isProvidersLoading.collectAsState()
-    val cities by viewModel.cities.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val isProvidersLoading by viewModel.isProvidersLoading.collectAsStateWithLifecycle()
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
 
     var initialLoadWaitDone by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -74,8 +75,8 @@ fun MedicalCentersScreen(
 
     val categories = remember { com.example.ui.categories.AppCategoryTaxonomy.medicalSubCategories.map { it.name } }
 
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
     val isLoggedIn = currentUserId.isNotBlank() && currentUserId != "guest"
 

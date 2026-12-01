@@ -417,3 +417,24 @@ fun isMoreThan8HoursBefore(timestamp: Long): Boolean {
     val diff = timestamp - System.currentTimeMillis()
     return diff > (8 * 60 * 60 * 1000)
 }
+
+fun formatCurrencyYer(amount: Double, suffix: String = "ر.ي"): String {
+    val formatted = java.text.NumberFormat.getNumberInstance(java.util.Locale.US).apply {
+        maximumFractionDigits = 0
+        minimumFractionDigits = 0
+    }.format(amount)
+    return "$formatted $suffix"
+}
+
+fun formatCurrencyWithUnit(amount: Double, currency: String = "YER"): String {
+    val normalized = currency.trim().uppercase(java.util.Locale.ROOT).ifBlank { "YER" }
+    val unitLabel = when (normalized) {
+        "YER", "ر.ي", "ريال", "ريال يمني" -> "ر.ي"
+        else -> normalized
+    }
+    val formatted = java.text.NumberFormat.getNumberInstance(java.util.Locale.US).apply {
+        maximumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
+        minimumFractionDigits = 0
+    }.format(amount)
+    return "$formatted $unitLabel"
+}

@@ -90,7 +90,7 @@ fun SubmitReportDialog(
                             color = Color(0xFFEF4444)
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.LightGray)
                     }
                 }

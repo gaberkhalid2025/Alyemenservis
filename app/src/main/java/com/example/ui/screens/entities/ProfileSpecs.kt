@@ -147,7 +147,7 @@ fun RealEstateSpecificSpecsView(property: PropertyEntity?, themeColors: VisualTh
             Text("🏢 مواصفات العقار والاستثمار", fontWeight = FontWeight.Bold, color = Color(0xFFA78BFA), fontSize = 13.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SpecBadge("نوع العرض:", if (property?.type == "rent") "إيجار شهري/سنوي 🔑" else "للبيع والشراء 📜", Icons.Default.Home)
-                SpecBadge("السعر:", "${property?.price?.toInt() ?: 0} ${property?.currency ?: "YER"}", Icons.Default.Star)
+                SpecBadge("السعر:", com.example.utils.formatCurrencyWithUnit(property?.price ?: 0.0, property?.currency ?: "YER"), Icons.Default.Star)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SpecBadge("تصنيف العقار:", property?.propertyType?.takeIf { it.isNotEmpty() } ?: "شقة سكنية", Icons.Default.LocationOn)

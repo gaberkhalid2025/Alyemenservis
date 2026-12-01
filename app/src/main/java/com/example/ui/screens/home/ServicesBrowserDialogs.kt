@@ -78,7 +78,7 @@ fun FilterPanelDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("⚙️ تصفية النتائج المتقدمة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
                     }
                 }
@@ -179,7 +179,7 @@ fun StoreQuickDetailsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("$typeIcon ${store.name}", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
                     }
                 }
@@ -264,7 +264,7 @@ fun PropertyQuickDetailsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("🏡 ${property.title}", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
                     }
                 }
@@ -281,7 +281,7 @@ fun PropertyQuickDetailsDialog(
                     )
                 }
 
-                Text("السعر: ${property.price.toInt()} ${property.currency}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                Text("السعر: ${com.example.utils.formatCurrencyWithUnit(property.price, property.currency)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                 Text("النوع: ${property.propertyType} (${property.type})", fontSize = 11.sp, color = Color.White)
                 Text("الموقع: ${property.cityId} - ${property.localNeighborhood}", fontSize = 11.sp, color = Color.LightGray)
 
@@ -335,7 +335,7 @@ fun JobQuickDetailsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("💼 ${job.title}", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
                     }
                 }

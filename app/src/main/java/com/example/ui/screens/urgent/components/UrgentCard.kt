@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.models.InstantRequestEntity
 import com.example.ui.components.UrgentTimerComponent
 import com.example.utils.VisualThemePalette
+import com.example.utils.luminance
 
 /**
  * 🎴 UrgentCard
@@ -39,10 +40,11 @@ fun UrgentCard(
     val isCritical = remainingMinutes < 5
     val isUrgent = remainingMinutes < 10
 
+    val isDarkSurface = themeColors.surface.luminance() < 0.45f
     val cardBgColor = when {
         request.status != "WAITING_FOR_OFFERS" -> themeColors.surface
-        isCritical -> Color(0xFFFFEBEE)
-        isUrgent -> Color(0xFFFFF8E1)
+        isCritical -> if (isDarkSurface) Color(0xFF3B1219) else Color(0xFFFFEBEE)
+        isUrgent -> if (isDarkSurface) Color(0xFF332610) else Color(0xFFFFF8E1)
         else -> themeColors.surface
     }
 
