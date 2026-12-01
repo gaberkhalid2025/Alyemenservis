@@ -44,10 +44,7 @@
         #nightDim { position: absolute; inset: 0; background: rgba(4, 8, 18, 0.42); pointer-events: none; z-index: 450; display: none; }
         #map.night-dim #nightDim { display: block; }
 
-        .custom-pin-label, .osm-poi-text { display: none !important; }
-        #map.lbl-on .custom-pin-label,
-        #map.lbl-on .osm-poi-text,
-        .custom-pin-container:hover .custom-pin-label { display: block !important; }
+        .custom-pin-label, .osm-poi-text { display: block !important; }
 
         /* Marker Badge Design */
         .custom-leaflet-marker {
@@ -897,6 +894,8 @@
                 });
                 var clickTimer = null;
                 map.on('click', function (e) {
+                    if (Date.now() - lastUserTouchAt < 450) return;
+                    if (e.originalEvent && e.originalEvent.touches && e.originalEvent.touches.length > 1) return;
                     if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
                     var lat = e.latlng.lat;
                     var lng = e.latlng.lng;
@@ -911,7 +910,8 @@
                         if (window.AndroidBridge && window.AndroidBridge.onMapClicked) window.AndroidBridge.onMapClicked();
                     }, 280);
                 });
-                map.on('dblclick zoomstart dragstart', function () {
+                map.on('dblclick zoomstart dragstart zoom', function () {
+                    lastUserTouchAt = Date.now();
                     if (clickTimer) {
                         clearTimeout(clickTimer);
                         clickTimer = null;
