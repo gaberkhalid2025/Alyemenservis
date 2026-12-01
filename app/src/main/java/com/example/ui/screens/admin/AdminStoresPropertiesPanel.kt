@@ -46,7 +46,7 @@ fun AdminStoresPropertiesPanel(
 ) {
     val context = LocalContext.current
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     val adminRole = RoleManager.fromRoleString(adminRoleStr)
     val canAccessStores = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_STORES, supervisorPermissions)
     val canAccessProperties = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_PROPERTIES, supervisorPermissions)

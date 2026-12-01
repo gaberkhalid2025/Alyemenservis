@@ -358,7 +358,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                         val cleanCust = b.customerName.replace(",", " ")
                                         val cleanProv = b.providerName.replace(",", " ")
                                         val cleanArea = b.customerArea.replace(",", " ")
-                                        appendLine("${b.id},$cleanCust,${b.customerPhone},$cleanProv,$cleanArea,${b.date},${b.time},${b.status},${b.estimatedPrice}")
+                                        appendLine("${b.id},$cleanCust,${b.customerPhone},$cleanProv,$cleanArea,${b.date},${b.time},${b.status},${b.totalAmount}")
                                     }
                                 }
                                 viewModel.adminViewModel.exportReport("BOOKINGS_CSV")

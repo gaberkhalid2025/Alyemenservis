@@ -46,7 +46,7 @@ fun AdminJobsPanel(
 ) {
     val context = LocalContext.current
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     val adminRole = RoleManager.fromRoleString(adminRoleStr)
     val canAccessJobs = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_JOBS, supervisorPermissions)
     val canAccessApplicants = canAccessJobs || PermissionGuard.hasPermission(adminRole, "APPLICANTS", supervisorPermissions)

@@ -29,7 +29,7 @@ fun AdminVoiceCallPanel(
     themeColors: VisualThemePalette
 ) {
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     if (!PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = "VOICE_CALLS_PANEL",

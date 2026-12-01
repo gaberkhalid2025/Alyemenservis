@@ -30,7 +30,7 @@ fun LazyListScope.adminCustomTabsPanel(
 ) {
     item {
         val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
         val hasAccess = PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
@@ -47,7 +47,7 @@ fun LazyListScope.adminCustomTabsPanel(
 
     item {
         val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
         val hasAccess = PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
@@ -149,7 +149,7 @@ fun LazyListScope.adminCustomTabsPanel(
 
     items(customTabsListState, key = { it.id }) { tab ->
         val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
         if (!PermissionGuard.hasPermission(
                 role = RoleManager.fromRoleString(adminRoleStr),
                 permission = PermissionGuard.PERMISSION_CUSTOM_TABS,

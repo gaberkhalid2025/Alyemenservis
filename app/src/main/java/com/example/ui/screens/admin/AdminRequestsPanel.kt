@@ -84,7 +84,7 @@ fun AdminRequestsPanel(
 ) {
     val context = LocalContext.current
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     if (!PermissionGuard.hasPermission(adminRoleStr, "REG_REQ", supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return

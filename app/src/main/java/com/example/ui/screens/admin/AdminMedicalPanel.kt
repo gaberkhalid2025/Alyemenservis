@@ -44,7 +44,7 @@ fun AdminMedicalPanel(
 ) {
     val context = LocalContext.current
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     val adminRole = RoleManager.fromRoleString(adminRoleStr)
     if (!PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_MEDICAL, supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()

@@ -52,7 +52,7 @@ fun AdminStorageAndCacheScreenContent(
 ) {
     val context = LocalContext.current
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     if (!PermissionGuard.hasPermission(adminRoleStr, "STOR_QUOTA_VIEW", supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return

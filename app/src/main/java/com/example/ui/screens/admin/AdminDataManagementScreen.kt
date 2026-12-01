@@ -53,7 +53,7 @@ fun AdminDataManagementScreenContent(
 ) {
     val context = LocalContext.current
     val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
     if (!PermissionGuard.hasPermission(adminRoleStr, "DM_VIEW_COLLECTIONS", supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return
