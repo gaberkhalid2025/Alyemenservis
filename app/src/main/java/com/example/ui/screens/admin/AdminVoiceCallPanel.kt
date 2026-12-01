@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 /**
@@ -26,6 +28,21 @@ fun AdminVoiceCallPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(
+            role = RoleManager.fromRoleString(adminRoleStr),
+            permission = "VOICE_CALLS_PANEL",
+            supervisorGrantedPermissions = supervisorPermissions
+        )
+    ) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
+
+    val canToggleVoiceService = PermissionGuard.canPerformAction(adminRoleStr, "VOICE", "TOGGLE_SERVICE", supervisorPermissions)
+    val canEditVoiceEngine = PermissionGuard.canPerformAction(adminRoleStr, "VOICE", "ENGINE_SETTINGS", supervisorPermissions)
+
     val cardBg = themeColors.surface
     val textColor = themeColors.textPrimary
     val primaryColor = themeColors.primary
@@ -126,8 +143,12 @@ fun AdminVoiceCallPanel(
                 }
                 Switch(
                     checked = voiceCallsEnabled,
-                    enabled = !isSaving,
+                    enabled = !isSaving && canToggleVoiceService,
                     onCheckedChange = { newVal ->
+                        if (!canToggleVoiceService) {
+                            android.widget.Toast.makeText(context, "ليس لديك صلاحية تفعيل أو تعطيل المكالمات الصوتية", android.widget.Toast.LENGTH_SHORT).show()
+                            return@Switch
+                        }
                         voiceCallsEnabled = newVal
                         persistVoiceSettings(newVal, highQualityAudio, recordCallsEnabled)
                     }
@@ -144,8 +165,12 @@ fun AdminVoiceCallPanel(
                     Text("جودة الصوت العالية (HD Audio)", fontSize = 13.sp, color = textColor)
                     Switch(
                         checked = highQualityAudio,
-                        enabled = !isSaving,
+                        enabled = !isSaving && canEditVoiceEngine,
                         onCheckedChange = { newHq ->
+                            if (!canEditVoiceEngine) {
+                                android.widget.Toast.makeText(context, "ليس لديك صلاحية تعديل إعدادات جودة الصوت", android.widget.Toast.LENGTH_SHORT).show()
+                                return@Switch
+                            }
                             highQualityAudio = newHq
                             persistVoiceSettings(voiceCallsEnabled, newHq, recordCallsEnabled)
                         }

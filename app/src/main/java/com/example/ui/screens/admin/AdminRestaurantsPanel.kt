@@ -5,6 +5,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -122,7 +123,15 @@ fun AdminRestaurantsPanel(
                     }
 
                     Button(
-                        onClick = { showAddDialog = true },
+                        onClick = {
+                            if (PermissionGuard.hasPermission(adminRoleStr, "ADD_RESTAURANT", supervisorPermissions) ||
+                                PermissionGuard.hasPermission(adminRoleStr, "REST_EDIT", supervisorPermissions)
+                            ) {
+                                showAddDialog = true
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة المطاعم", Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -212,44 +221,71 @@ fun AdminRestaurantsPanel(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    val onVipToggle: (Boolean) -> Unit = { checked ->
+                                        val key = if (checked) "REST_GRANT_VIP" else "REST_REVOKE_VIP"
+                                        if (PermissionGuard.hasPermission(adminRoleStr, key, supervisorPermissions)) {
+                                            viewModel.adminViewModel.setStoreVip(item.id, checked)
+                                            Toast.makeText(context, if (checked) "تم تفعيل شارة VIP ⭐" else "تم إلغاء VIP", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل VIP للمطاعم", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onVipToggle(!item.isVip) }
+                                    ) {
                                         Checkbox(
                                             checked = item.isVip,
-                                            onCheckedChange = {
-                                                viewModel.adminViewModel.setStoreVip(item.id, it)
-                                                Toast.makeText(context, if (it) "تم تفعيل شارة VIP ⭐" else "تم إلغاء VIP", Toast.LENGTH_SHORT).show()
-                                            },
+                                            onCheckedChange = onVipToggle,
                                             colors = CheckboxDefaults.colors(checkedColor = Color(0xFFF59E0B)),
                                             modifier = Modifier.size(24.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text("VIP ⭐", fontSize = 10.sp, color = themeColors.textPrimary)
                                     }
 
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    val onVerifyToggle: (Boolean) -> Unit = { checked ->
+                                        val key = if (checked) "REST_VERIFY" else "REST_UNVERIFY"
+                                        if (PermissionGuard.hasPermission(adminRoleStr, key, supervisorPermissions)) {
+                                            viewModel.adminViewModel.setStoreVerified(item.id, checked)
+                                            Toast.makeText(context, if (checked) "تم توثيق المطعم ✅" else "تم إلغاء التوثيق", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية توثيق المطاعم", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onVerifyToggle(!item.isVerified) }
+                                    ) {
                                         Checkbox(
                                             checked = item.isVerified,
-                                            onCheckedChange = {
-                                                viewModel.adminViewModel.setStoreVerified(item.id, it)
-                                                Toast.makeText(context, if (it) "تم توثيق المطعم ✅" else "تم إلغاء التوثيق", Toast.LENGTH_SHORT).show()
-                                            },
+                                            onCheckedChange = onVerifyToggle,
                                             colors = CheckboxDefaults.colors(checkedColor = Color(0xFF3B82F6)),
                                             modifier = Modifier.size(24.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text("موثق 🛡️", fontSize = 10.sp, color = themeColors.textPrimary)
                                     }
 
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    val onRecToggle: (Boolean) -> Unit = { checked ->
+                                        val key = if (checked) "REST_RECOMMEND" else "REST_UNRECOMMEND"
+                                        if (PermissionGuard.hasPermission(adminRoleStr, key, supervisorPermissions)) {
+                                            viewModel.adminViewModel.setStoreRecommended(item.id, checked)
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية التوصية للمطاعم", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onRecToggle(!item.isRecommended) }
+                                    ) {
                                         Checkbox(
                                             checked = item.isRecommended,
-                                            onCheckedChange = {
-                                                viewModel.adminViewModel.setStoreRecommended(item.id, it)
-                                            },
+                                            onCheckedChange = onRecToggle,
                                             colors = CheckboxDefaults.colors(checkedColor = Color(0xFFEC4899)),
                                             modifier = Modifier.size(24.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(2.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text("موصى به 🔥", fontSize = 10.sp, color = themeColors.textPrimary)
                                     }
                                 }
@@ -261,8 +297,13 @@ fun AdminRestaurantsPanel(
                                 ) {
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.adminViewModel.setStoreBlocked(item.id, !item.isBlocked, "حظر إداري")
-                                            Toast.makeText(context, if (item.isBlocked) "تم فك الحظر عن المطعم ✅" else "تم حظر المطعم 🚫", Toast.LENGTH_SHORT).show()
+                                            val key = if (item.isBlocked) "REST_UNBLOCK" else "REST_BLOCK"
+                                            if (PermissionGuard.hasPermission(adminRoleStr, key, supervisorPermissions)) {
+                                                viewModel.adminViewModel.setStoreBlocked(item.id, !item.isBlocked, "حظر إداري")
+                                                Toast.makeText(context, if (item.isBlocked) "تم فك الحظر عن المطعم ✅" else "تم حظر المطعم 🚫", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حظر/فك حظر المطاعم", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, if (item.isBlocked) Color(0xFF10B981) else Color(0xFFEF4444)),
@@ -296,8 +337,12 @@ fun AdminRestaurantsPanel(
 
                                     IconButton(
                                         onClick = {
-                                            viewModel.adminViewModel.deleteStore(item.id)
-                                            Toast.makeText(context, "🗑️ تم حذف المطعم", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRoleStr, "REST_DELETE", supervisorPermissions)) {
+                                                viewModel.adminViewModel.deleteStore(item.id)
+                                                Toast.makeText(context, "🗑️ تم حذف المطعم", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المطاعم", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         modifier = Modifier
                                             .size(48.dp)

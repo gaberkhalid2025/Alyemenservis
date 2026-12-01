@@ -56,8 +56,8 @@ private val legacyManagePermissionTabAliases: Map<String, Set<String>> = mapOf(
     "MANAGE_CUSTOM_TABS" to setOf("CUSTOM_TABS")
 )
 
-private fun isFullOwnerRole(role: String): Boolean {
-    return role in setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")
+internal fun isFullOwnerRole(role: String): Boolean {
+    return role.trim().uppercase() in setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")
 }
 
 fun hasAdminTabAccess(
@@ -92,7 +92,7 @@ fun hasAdminTabAccess(
     // تبويبات البيانات والوظائف المشتركة عند امتلاك صلاحية القطاع المرتبط
     return when (tabKey) {
         "APPLICANTS" -> hasAdminTabAccess("JOBS", role, supervisorPermissions)
-        "PASSWORDS_RESET" -> "PASSWORDS_RESET" in supervisorPermissions || "PASS_VIEW" in supervisorPermissions
+        "PASSWORDS_RESET" -> supervisorPermissions.any { it == "PASSWORDS_RESET" || it.startsWith("PASS_") }
         else -> false
     }
 }
@@ -527,8 +527,8 @@ fun AdminDashboardTopBar(
                 fontWeight = FontWeight.Bold,
                 color = themeColors.accent
             )
-            val roleLabel = when (adminRole.uppercase()) {
-                "OWNER" -> "👑 مالك التطبيق (صلاحيات كاملة)"
+            val roleLabel = when (adminRole.trim().uppercase()) {
+                "OWNER", "SUPER_ADMIN", "MAIN_ADMIN" -> "👑 مالك التطبيق (صلاحيات كاملة)"
                 "ADMIN" -> "🛡️ مدير النظام"
                 "SUPERVISOR" -> "👮 مشرف (صلاحيات مخصصة)"
                 else -> adminRole

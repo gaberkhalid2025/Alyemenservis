@@ -64,6 +64,59 @@ object PermissionGuard {
         "MANAGE_CUSTOM_TABS" to setOf("CUSTOM_TABS")
     )
 
+    private val categoryPrefixToTabMap: Map<String, String> = mapOf(
+        "STORE" to "STORES",
+        "REST" to "RESTAURANTS",
+        "MED" to "MEDICAL",
+        "PROP" to "PROPERTIES",
+        "JOB" to "JOBS",
+        "APP" to "APPLICANTS",
+        "BOOK" to "BOOKINGS",
+        "CHAT" to "CHATS",
+        "PROV" to "PROVIDERS",
+        "PASS" to "PASSWORDS_RESET",
+        "BAN" to "BANNERS",
+        "CAT" to "CATEGORIES",
+        "CITY" to "CITIES",
+        "COMP" to "COMPLAINTS",
+        "VIP" to "VIP",
+        "SUP" to "SUPERVISORS",
+        "COL" to "COLORS",
+        "NOTIF" to "NOTIFICATIONS",
+        "BAK" to "BACKUP",
+        "CLN" to "CLEAN",
+        "REV" to "REVIEWS",
+        "CALL" to "CALLS",
+        "COUP" to "COUPONS",
+        "BLK" to "BLOCKED",
+        "DEL" to "DELETED",
+        "PAY" to "PAYMENTS",
+        "TAB" to "CUSTOM_TABS",
+        "ICON" to "GOLDEN_ICONS",
+        "ADCHAT" to "ADVANCED_CHAT",
+        "CARD" to "CARD_CUSTOMIZER",
+        "SEC" to "NEW_SECTION_CREATOR",
+        "FORM" to "REG_FORMS_MANAGER",
+        "ROLE" to "ROLES_PERMISSIONS",
+        "MAP" to "MAP_CONTROLS",
+        "AI" to "AI_ASSISTANT_PANEL",
+        "ADMPAY" to "ADMIN_PAYMENT_PANEL",
+        "VOICE" to "VOICE_CALLS_PANEL",
+        "QS" to "QUICK_SERVICE",
+        "FIN" to "FINANCIAL_REPORTS",
+        "STOR" to "STORAGE_QUOTA",
+        "AUDIT" to "SECURITY_AUDIT",
+        "SYS" to "SYSTEM_SETTINGS",
+        "DISPATCH" to "AUTO_DISPATCH",
+        "API" to "API_MANAGEMENT",
+        "MAINT" to "MAINTENANCE_MODE",
+        "DM" to "DATA_MANAGEMENT",
+        "REQ" to "REG_REQ",
+        "ADD" to "MANUAL_ADD",
+        "STAT" to "STATS",
+        "BD" to "OWNER_CONTROL"
+    )
+
     /**
      * Verifies if the role and assigned permission set has access to a specific permission key.
      * Owner (Main Admin) has ALL permissions automatically and cannot be downgraded.
@@ -75,6 +128,7 @@ object PermissionGuard {
     ): Boolean {
         if (role == AdminRole.GUEST) return false
         if (role == AdminRole.OWNER || role == AdminRole.SUPER_ADMIN || role == AdminRole.MAIN_ADMIN) return true
+        if (role == AdminRole.ADMIN && supervisorGrantedPermissions.isEmpty()) return true
 
         if (com.example.security.AdminPermissionResolver.hasAccess(supervisorGrantedPermissions, permission)) {
             return true
@@ -96,6 +150,14 @@ object PermissionGuard {
             return true
         }
 
+        if (permItem == null) {
+            val targetTabs = legacyManageAliases[permission] ?: setOf(targetTab)
+            if (targetTabs.any { it in supervisorGrantedPermissions }) return true
+            if (AdminPermissionsRegistry.allPermissions.any { it.category.tabKey in targetTabs && it.key in supervisorGrantedPermissions }) {
+                return true
+            }
+        }
+
         return false
     }
 
@@ -115,16 +177,22 @@ object PermissionGuard {
     ): Boolean {
         if (role == AdminRole.GUEST) return false
         if (role == AdminRole.OWNER || role == AdminRole.SUPER_ADMIN || role == AdminRole.MAIN_ADMIN) return true
+        if (role == AdminRole.ADMIN && grantedPermissions.isEmpty()) return true
 
-        val directKey = "${categoryPrefix}_${actionSuffix}".uppercase()
+        val normalizedPrefix = categoryPrefix.uppercase()
+        val directKey = "${normalizedPrefix}_${actionSuffix}".uppercase()
         if (hasPermission(role, directKey, grantedPermissions)) return true
 
+        val resolvedTabKey = categoryPrefixToTabMap[normalizedPrefix] ?: normalizedPrefix
         // التحقق من الصلاحية العامة للقسم أو التبويب
-        if (hasPermission(role, categoryPrefix, grantedPermissions)) return true
+        if (hasPermission(role, resolvedTabKey, grantedPermissions)) return true
+        if (hasPermission(role, normalizedPrefix, grantedPermissions)) return true
 
         // التحقق عبر الرموز البديلة (Legacy / Aliases)
-        val legacyKey = "MANAGE_$categoryPrefix"
-        if (hasPermission(role, legacyKey, grantedPermissions)) return true
+        val legacyTabKey = "MANAGE_$resolvedTabKey"
+        if (hasPermission(role, legacyTabKey, grantedPermissions)) return true
+        val legacyPrefixKey = "MANAGE_$normalizedPrefix"
+        if (hasPermission(role, legacyPrefixKey, grantedPermissions)) return true
 
         return false
     }

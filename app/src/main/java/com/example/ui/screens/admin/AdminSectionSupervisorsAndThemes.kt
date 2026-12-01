@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.models.AdminPermissionsRegistry
 import com.example.data.models.PermissionCategory
 import com.example.ui.*
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 
 internal fun LazyListScope.adminSupervisorsAndThemesSection(
@@ -110,6 +111,10 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
 
                 Button(
                     onClick = {
+                        if (!PermissionGuard.hasPermission(state.adminRole, "SUP_ADD_NEW", state.supervisorPermissions)) {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة المشرفين", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         if (state.supervisorInputName.trim().isNotEmpty() && state.supervisorInputPasscode.trim().isNotEmpty()) {
                             viewModel.addSupervisor(
                                 name = state.supervisorInputName.trim(),
@@ -125,7 +130,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("إضافة المشرف وتثبيت الصلاحيات 🛡️", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -140,7 +145,6 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
         }
 
         items(supervisorsList, key = { it.id }) { sup ->
-            var showSupPasscode by remember { mutableStateOf(false) }
             Card(
                 colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
@@ -168,30 +172,39 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                                 fontSize = 10.sp,
                                 color = themeColors.accent
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "رمز الدخول (Passcode): ${if (showSupPasscode) sup.passcodeHash else "••••••••"}",
-                                    fontSize = 11.sp,
-                                    color = themeColors.textSecondary
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (showSupPasscode) "🔒 إخفاء" else "👁️ إظهار",
-                                    fontSize = 9.sp,
-                                    color = Color.Yellow,
-                                    modifier = Modifier.clickable { showSupPasscode = !showSupPasscode }
-                                )
-                            }
+                            Text(
+                                "رمز الدخول: مشفر وآمن 🔒 (يمكن تعيين رمز جديد من التعديل)",
+                                fontSize = 10.5.sp,
+                                color = themeColors.textSecondary
+                            )
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            IconButton(onClick = { state.editingSupervisorObj = sup }) {
+                            IconButton(
+                                onClick = {
+                                    if (PermissionGuard.hasPermission(state.adminRole, "SUP_EDIT", state.supervisorPermissions)) {
+                                        state.editingSupervisorObj = sup
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل المشرفين", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(imageVector = Icons.Default.Edit, contentDescription = "تعديل المشرف", tint = Color.Green, modifier = Modifier.size(20.dp))
                             }
-                            IconButton(onClick = { viewModel.removeSupervisor(sup.id) }) {
+                            IconButton(
+                                onClick = {
+                                    if (PermissionGuard.hasPermission(state.adminRole, "SUP_DELETE", state.supervisorPermissions)) {
+                                        viewModel.removeSupervisor(sup.id)
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المشرفين", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف المشرف", tint = Color.Red, modifier = Modifier.size(20.dp))
                             }
                         }
@@ -399,6 +412,10 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
 
                 Button(
                     onClick = {
+                        if (!PermissionGuard.hasPermission(state.adminRole, "SUP_ADD_PALETTE", state.supervisorPermissions)) {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة لوحات الألوان", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         if (newPaletteName.trim().isNotEmpty() && newPalettePrimary.trim().isNotEmpty() && newPaletteSecondary.trim().isNotEmpty()) {
                             viewModel.addColorPalette(newPaletteName.trim(), newPalettePrimary.trim(), newPaletteSecondary.trim())
                             newPaletteName = ""
@@ -407,7 +424,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("حقن وإضافة بالدليل المتكامل للألوان", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
@@ -453,6 +470,10 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         IconButton(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "SUP_APPLY_PALETTE", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تطبيق لوحات الألوان", Toast.LENGTH_SHORT).show()
+                                    return@IconButton
+                                }
                                 val updatedSettings = settingsState.copy(
                                     activeThemeId = "CUSTOM_THEME",
                                     customPrimaryHex = pal.primaryHex,
@@ -462,12 +483,22 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                                 )
                                 viewModel.saveCustomSettingsState(updatedSettings)
                                 Toast.makeText(context, "🌈 تم تطبيق هذا السطح اللوني الآن ومزامنته فوراً!", Toast.LENGTH_SHORT).show()
-                            }
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Check, contentDescription = "تطبيق فوري", tint = Color.Green, modifier = Modifier.size(20.dp))
                         }
 
-                        IconButton(onClick = { viewModel.deleteColorPalette(pal.id) }) {
+                        IconButton(
+                            onClick = {
+                                if (PermissionGuard.hasPermission(state.adminRole, "SUP_DELETE_PALETTE", state.supervisorPermissions)) {
+                                    viewModel.deleteColorPalette(pal.id)
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف لوحات الألوان", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف اللون", tint = Color.Red, modifier = Modifier.size(20.dp))
                         }
                     }

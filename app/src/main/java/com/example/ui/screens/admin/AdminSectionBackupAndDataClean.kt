@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.*
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 
 internal fun LazyListScope.adminBackupAndCleanSection(
@@ -73,10 +74,21 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         Button(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "BAK_SYNC_STATUS", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية مزامنة وفحص الجداول", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 Toast.makeText(context, "🔄 جاري إعادة فحص ومزامنة كامل جداول البيانات مع السحاب...", Toast.LENGTH_SHORT).show()
+                                viewModel.adminViewModel.syncAllData(context) { ok ->
+                                    Toast.makeText(
+                                        context,
+                                        if (ok) "✅ تمت مزامنة وتحديث كامل البيانات السحابية بنجاح" else "⚠️ تعذر إكمال المزامنة السحابية، تحقق من الاتصال",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("تحديث وإعادة جدولة الفحص الفوري 🔄", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -100,6 +112,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                         ) {
                             Button(
                                 onClick = {
+                                    if (!PermissionGuard.hasPermission(state.adminRole, "BAK_SAVE_LOCAL", state.supervisorPermissions)) {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية حفظ النسخة الاحتياطية", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
                                     viewModel.createSystemBackup { success, jsonStr ->
                                         if (success) {
                                             state.backupJsonStringState = jsonStr
@@ -115,13 +131,17 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Text("حفظ بالهاتف/SD Card 💾", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
 
                             Button(
                                 onClick = {
+                                    if (!PermissionGuard.hasPermission(state.adminRole, "BAK_COPY_JSON", state.supervisorPermissions)) {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية نسخ كود النسخة الاحتياطية", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
                                     viewModel.createSystemBackup { success, jsonStr ->
                                         if (success) {
                                             val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -132,7 +152,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Text("نسخ الكود الكامل 📋", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
@@ -186,9 +206,15 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                         }
 
                         Button(
-                            onClick = { backupFilePickerLauncher.launch("*/*") },
+                            onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "BAK_RESTORE_DATA", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية استعادة النسخ الاحتياطية", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                backupFilePickerLauncher.launch("*/*")
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("📂 اختيار ملف النسخة الاحتياطية من ذاكرة الهاتف / Drive (ZIP, JSON, TXT)", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -205,6 +231,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         Button(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "BAK_RESTORE_DATA", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية استعادة البيانات", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 if (state.restoreJsonInputState.trim().isEmpty()) {
                                     Toast.makeText(context, "⚠️ يرجى اختيار ملف أو لصق كود النسخة أولاً!", Toast.LENGTH_SHORT).show()
                                 } else {
@@ -219,7 +249,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("تأكيد استعادة قواعد البيانات ومزامنتها سحابياً ⚠️", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -263,11 +293,15 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         Button(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "BAK_DUAL_SYNC", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية إعداد المزامنة المزدوجة", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 viewModel.setSecondaryFirebaseConfig(secProjId, secApiKey, secAppId, secBucket, secEnabled)
                                 Toast.makeText(context, "⚡ تم حفظ إعدادات المزامنة الثانوية لـ Firebase بنجاح!", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("حفظ وتحديث إعدادات المزامنة المزدوجة 💾", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -285,20 +319,58 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         Button(
                             onClick = {
-                                Toast.makeText(context, "تم تصدير الدليل الكامل للفنيين والمحافظات إلى ذاكرة الهاتف 📁", Toast.LENGTH_LONG).show()
+                                if (!PermissionGuard.hasPermission(state.adminRole, "BAK_EXPORT_REPORTS", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تصدير التقارير", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                val csv = buildString {
+                                    appendLine("ID,Name,Phone,Area,CityId,Profession,Rating,IsVerified,IsVip,IsBlocked")
+                                    activatedProviders.forEach { p ->
+                                        val cleanName = p.name.replace(",", " ")
+                                        val cleanArea = p.area.replace(",", " ")
+                                        val cleanProf = p.profession.replace(",", " ")
+                                        appendLine("${p.id},$cleanName,${p.phone},$cleanArea,${p.cityId},$cleanProf,${p.rating},${p.isVerified},${p.isVip},${p.isBlocked}")
+                                    }
+                                }
+                                viewModel.adminViewModel.exportReport("PROVIDERS_CSV")
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(Intent.EXTRA_SUBJECT, "دليل الفنيين ومقدمي الخدمات (CSV)")
+                                    putExtra(Intent.EXTRA_TEXT, csv)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "تصدير ومشاركة دليل الفنيين CSV"))
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("تصدير الدليل الكامل للفنيين (CSV)", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
                             onClick = {
-                                Toast.makeText(context, "تم تصدير جميع سجلات حجز الصيانة المجدولة والنشطة 📁", Toast.LENGTH_LONG).show()
+                                if (!PermissionGuard.hasPermission(state.adminRole, "BAK_EXPORT_REPORTS", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تصدير التقارير", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                val csv = buildString {
+                                    appendLine("BookingID,CustomerName,CustomerPhone,ProviderName,Area,Date,Time,Status,EstimatedPrice")
+                                    bookings.forEach { b ->
+                                        val cleanCust = b.customerName.replace(",", " ")
+                                        val cleanProv = b.providerName.replace(",", " ")
+                                        val cleanArea = b.customerArea.replace(",", " ")
+                                        appendLine("${b.id},$cleanCust,${b.customerPhone},$cleanProv,$cleanArea,${b.date},${b.time},${b.status},${b.estimatedPrice}")
+                                    }
+                                }
+                                viewModel.adminViewModel.exportReport("BOOKINGS_CSV")
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(Intent.EXTRA_SUBJECT, "سجل الحجوزات النشطة (CSV)")
+                                    putExtra(Intent.EXTRA_TEXT, csv)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "تصدير ومشاركة سجل الحجوزات CSV"))
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("تصدير سجل الحجوزات النشطة (CSV)", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -333,6 +405,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     state.wipeNotifsChecked && state.wipeReportsChecked && state.wipePendingChecked &&
                                     state.wipeBannersChecked && state.wipeSupervisorsChecked && state.wipeCitiesChecked && state.wipeThemesChecked,
                                 onCheckedChange = { allChecked ->
+                                    if (!PermissionGuard.hasPermission(state.adminRole, "CLN_SELECT_ALL", state.supervisorPermissions)) {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية تحديد الكل للتنظيف", Toast.LENGTH_SHORT).show()
+                                        return@Switch
+                                    }
                                     state.wipeProvidersChecked = allChecked
                                     state.wipeBookingsChecked = allChecked
                                     state.wipeChatsChecked = allChecked
@@ -366,18 +442,26 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                         )
 
                         itemsList.forEach { (label, isChecked, setChecked) ->
+                            val toggleAction: (Boolean) -> Unit = { checked ->
+                                if (PermissionGuard.hasPermission(state.adminRole, "CLN_SELECT_TYPES", state.supervisorPermissions)) {
+                                    setChecked(checked)
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تحديد جداول التنظيف", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { setChecked(!isChecked) }
+                                    .heightIn(min = 48.dp)
+                                    .clickable { toggleAction(!isChecked) }
                                     .padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(label, fontSize = 12.sp, color = Color.White)
+                                Text(label, fontSize = 12.sp, color = Color.White, modifier = Modifier.weight(1f))
                                 Checkbox(
                                     checked = isChecked,
-                                    onCheckedChange = { setChecked(it) },
+                                    onCheckedChange = toggleAction,
                                     colors = CheckboxDefaults.colors(checkedColor = themeColors.accent)
                                 )
                             }
@@ -423,6 +507,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         Button(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "CLN_EXPORT_BEFORE", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية نسخ البيانات قبل المسح", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 viewModel.exportSelectedCollectionsAsJson(buildSelectedCols()) { jsonString ->
                                     val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                     val clipData = android.content.ClipData.newPlainText("YemenService_Backup_JSON", jsonString)
@@ -431,7 +519,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -441,6 +529,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         Button(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "CLN_SHARE_DATA", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية مشاركة وتصدير البيانات", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 viewModel.exportSelectedCollectionsAsJson(buildSelectedCols()) { jsonString ->
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
@@ -451,7 +543,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
@@ -483,9 +575,15 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
-                            onClick = { state.showWipeConfirmDialog = true },
+                            onClick = {
+                                if (PermissionGuard.hasPermission(state.adminRole, "CLN_REQUIRE_PASSWORD", state.supervisorPermissions)) {
+                                    state.showWipeConfirmDialog = true
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية المسح النهائي للبيانات", Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("مسح كامل البيانات وإعادة بناء الدليل العظيم", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)

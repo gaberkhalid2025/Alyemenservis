@@ -28,6 +28,8 @@ import com.example.data.PropertyEntity
 import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
 import com.example.ui.screens.admin.components.AdminEntityCard
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 /**
@@ -43,11 +45,29 @@ fun AdminStoresPropertiesPanel(
     initialSector: String = "STORES"
 ) {
     val context = LocalContext.current
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val adminRole = RoleManager.fromRoleString(adminRoleStr)
+    val canAccessStores = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_STORES, supervisorPermissions)
+    val canAccessProperties = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_PROPERTIES, supervisorPermissions)
+    if (!canAccessStores && !canAccessProperties) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
 
     val stores by viewModel.stores.collectAsState()
     val properties by viewModel.properties.collectAsState()
 
-    var selectedSection by remember(initialSector) { mutableStateOf(if (initialSector == "PROPERTIES") "العقارات" else "المتاجر") }
+    var selectedSection by remember(initialSector, canAccessStores, canAccessProperties) {
+        val wantProps = initialSector == "PROPERTIES"
+        val initial = when {
+            wantProps && canAccessProperties -> "العقارات"
+            !wantProps && canAccessStores -> "المتاجر"
+            canAccessStores -> "المتاجر"
+            else -> "العقارات"
+        }
+        mutableStateOf(initial)
+    }
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("الكل") }
     var showAddStoreDialog by remember { mutableStateOf(false) }
@@ -116,8 +136,23 @@ fun AdminStoresPropertiesPanel(
 
                     Button(
                         onClick = {
-                            if (selectedSection == "المتاجر") showAddStoreDialog = true
-                            else showAddPropertyDialog = true
+                            if (selectedSection == "المتاجر") {
+                                if (PermissionGuard.hasPermission(adminRole, "ADD_STORE", supervisorPermissions) ||
+                                    PermissionGuard.hasPermission(adminRole, "STORE_EDIT", supervisorPermissions)
+                                ) {
+                                    showAddStoreDialog = true
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة المحلات", Toast.LENGTH_SHORT).show()
+                                }
+                            } else {
+                                if (PermissionGuard.hasPermission(adminRole, "ADD_PROPERTY", supervisorPermissions) ||
+                                    PermissionGuard.hasPermission(adminRole, "PROP_EDIT", supervisorPermissions)
+                                ) {
+                                    showAddPropertyDialog = true
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة العقارات", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                         shape = RoundedCornerShape(8.dp),
@@ -139,8 +174,12 @@ fun AdminStoresPropertiesPanel(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
-                            selectedSection = "المتاجر"
-                            selectedFilter = "الكل"
+                            if (canAccessStores) {
+                                selectedSection = "المتاجر"
+                                selectedFilter = "الكل"
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إدارة المحلات", Toast.LENGTH_SHORT).show()
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (selectedSection == "المتاجر") themeColors.accent else themeColors.textPrimary.copy(alpha = 0.08f)
@@ -158,8 +197,12 @@ fun AdminStoresPropertiesPanel(
 
                     Button(
                         onClick = {
-                            selectedSection = "العقارات"
-                            selectedFilter = "الكل"
+                            if (canAccessProperties) {
+                                selectedSection = "العقارات"
+                                selectedFilter = "الكل"
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إدارة العقارات", Toast.LENGTH_SHORT).show()
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (selectedSection == "العقارات") themeColors.accent else themeColors.textPrimary.copy(alpha = 0.08f)
@@ -256,8 +299,13 @@ fun AdminStoresPropertiesPanel(
                                 ) {
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.adminViewModel.toggleStoreBlocked(store.id, !store.isBlocked)
-                                            Toast.makeText(context, if (store.isBlocked) "تم إلغاء حظر المتجر ✅" else "تم حظر المتجر 🚫", Toast.LENGTH_SHORT).show()
+                                            val permKey = if (store.isBlocked) "STORE_UNBLOCK" else "STORE_BLOCK"
+                                            if (PermissionGuard.hasPermission(adminRole, permKey, supervisorPermissions)) {
+                                                viewModel.adminViewModel.toggleStoreBlocked(store.id, !store.isBlocked)
+                                                Toast.makeText(context, if (store.isBlocked) "تم إلغاء حظر المتجر ✅" else "تم حظر المتجر 🚫", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حظر/فك حظر المحلات", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, if (store.isBlocked) Color(0xFF10B981) else Color(0xFFEF5350)),
@@ -290,8 +338,12 @@ fun AdminStoresPropertiesPanel(
 
                                     IconButton(
                                         onClick = {
-                                            viewModel.adminViewModel.deleteStore(store.id)
-                                            Toast.makeText(context, "🗑️ تم حذف المتجر", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRole, "STORE_DELETE", supervisorPermissions)) {
+                                                viewModel.adminViewModel.deleteStore(store.id)
+                                                Toast.makeText(context, "🗑️ تم حذف المتجر", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المحلات", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         modifier = Modifier
                                             .size(48.dp)
@@ -341,8 +393,13 @@ fun AdminStoresPropertiesPanel(
                                 ) {
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.adminViewModel.togglePropertyBlocked(prop.id, !prop.isBlocked)
-                                            Toast.makeText(context, if (prop.isBlocked) "تم فك الحظر عن العقار ✅" else "تم حظر العقار 🚫", Toast.LENGTH_SHORT).show()
+                                            val permKey = if (prop.isBlocked) "PROP_UNBLOCK" else "PROP_BLOCK"
+                                            if (PermissionGuard.hasPermission(adminRole, permKey, supervisorPermissions)) {
+                                                viewModel.adminViewModel.togglePropertyBlocked(prop.id, !prop.isBlocked)
+                                                Toast.makeText(context, if (prop.isBlocked) "تم فك الحظر عن العقار ✅" else "تم حظر العقار 🚫", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حظر/فك حظر العقارات", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, if (prop.isBlocked) Color(0xFF10B981) else Color(0xFFEF5350)),
@@ -375,8 +432,12 @@ fun AdminStoresPropertiesPanel(
 
                                     IconButton(
                                         onClick = {
-                                            viewModel.adminViewModel.deleteProperty(prop.id)
-                                            Toast.makeText(context, "🗑️ تم حذف العقار", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRole, "PROP_DELETE", supervisorPermissions)) {
+                                                viewModel.adminViewModel.deleteProperty(prop.id)
+                                                Toast.makeText(context, "🗑️ تم حذف العقار", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حذف العقارات", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         modifier = Modifier
                                             .size(48.dp)

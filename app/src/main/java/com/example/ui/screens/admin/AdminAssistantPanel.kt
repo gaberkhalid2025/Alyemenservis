@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
 import com.example.utils.AiAssistantEngine
 import com.example.utils.AiResponse
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 import kotlinx.coroutines.launch
 
@@ -41,6 +43,18 @@ fun AdminAssistantPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(
+            role = RoleManager.fromRoleString(adminRoleStr),
+            permission = "AI_ASSISTANT_PANEL",
+            supervisorGrantedPermissions = supervisorPermissions
+        )
+    ) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
+
     val context = LocalContext.current
     val aiEngine = remember { AiAssistantEngine(context) }
     val coroutineScope = rememberCoroutineScope()
@@ -51,15 +65,25 @@ fun AdminAssistantPanel(
 
     val categories = listOf("الكل", "سباكة", "كهرباء", "طاقة شمسية", "تكييف", "سيارات", "عقارات", "مراكز طبية")
 
-    val sampleYemeniPrompts = listOf(
-        "الدينمو ما يرفعش ماء ويطلع صوت هواء",
-        "البزبوز يقطر والماصورة مكسورة",
-        "الانفرتر يصيح وطلع كود Fault 04",
-        "البطارية الجل تفضي بسرعة",
-        "المكيف يثلج والماصورة مجمدة",
-        "القاطع نزل وشورت في فيش المكيف",
-        "المكيف الصحراوي ماطوره يزن"
-    )
+    val sampleYemeniPromptsByCategory = remember {
+        listOf(
+            "سباكة" to "الدينمو ما يرفعش ماء ويطلع صوت هواء",
+            "سباكة" to "البزبوز يقطر والماصورة مكسورة",
+            "طاقة شمسية" to "الانفرتر يصيح وطلع كود Fault 04",
+            "طاقة شمسية" to "البطارية الجل تفضي بسرعة",
+            "تكييف" to "المكيف يثلج والماصورة مجمدة",
+            "كهرباء" to "القاطع نزل وشورت في فيش المكيف",
+            "تكييف" to "المكيف الصحراوي ماطوره يزن",
+            "سيارات" to "السيارة ما تشتغلش والبطارية ضعيفة",
+            "عقارات" to "ابحث عن شقة للإيجار في صنعاء قريبة من الخدمات",
+            "مراكز طبية" to "أقرب مركز طبي أو عيادة طوارئ مفتوحة الآن"
+        )
+    }
+    val sampleYemeniPrompts = remember(selectedCategoryFilter) {
+        sampleYemeniPromptsByCategory
+            .filter { selectedCategoryFilter == "الكل" || it.first == selectedCategoryFilter }
+            .map { it.second }
+    }
 
     Column(
         modifier = Modifier
@@ -128,7 +152,8 @@ fun AdminAssistantPanel(
                                         }
                                     }
                                 }
-                            }
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = "فحص", tint = Color(0xFF10B981))
                         }
@@ -137,6 +162,23 @@ fun AdminAssistantPanel(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+
+                // Category Filter Chips
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(categories, key = { it }) { cat ->
+                        FilterChip(
+                            selected = selectedCategoryFilter == cat,
+                            onClick = { selectedCategoryFilter = cat },
+                            label = { Text(cat, fontSize = 10.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFF10B981),
+                                selectedLabelColor = Color.Black,
+                                containerColor = Color(0xFF0F172A),
+                                labelColor = Color.LightGray
+                            )
+                        )
+                    }
+                }
 
                 // Quick Prompt Chips
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -204,10 +246,19 @@ fun AdminAssistantPanel(
 
                     result.chipLabel?.let { chip ->
                         Button(
-                            onClick = { Toast.makeText(context, "إجراء متصل: $chip", Toast.LENGTH_SHORT).show() },
+                            onClick = {
+                                val targetRoute = when (result.referralAction) {
+                                    "CREATE_SERVICE_ORDER", "REQUEST_TECHNICIAN" -> AppScreens.QUICK_SERVICE_REQUEST
+                                    "CHECK_BOOKINGS" -> AppScreens.BOOKINGS_VIEW
+                                    "EXPLORE_STORES" -> AppScreens.STORES_VIEW
+                                    "EXPLORE_MAP" -> AppScreens.MAP_VIEW
+                                    else -> result.deepLinkRoute?.takeIf { it.isNotBlank() } ?: AppScreens.USER_BROWSE
+                                }
+                                viewModel.navigateToScreen(targetRoute)
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text(chip, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }

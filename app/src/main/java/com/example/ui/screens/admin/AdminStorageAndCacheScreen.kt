@@ -39,6 +39,7 @@ import coil.compose.AsyncImage
 import com.example.data.*
 import com.example.data.models.*
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 import com.example.ui.screens.admin.components.*
 import kotlinx.coroutines.launch
@@ -50,6 +51,12 @@ fun AdminStorageAndCacheScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(adminRoleStr, "STOR_QUOTA_VIEW", supervisorPermissions)) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
 
     var cacheSizeText by remember { mutableStateOf("جاري الحساب...") }
 
@@ -119,6 +126,10 @@ fun AdminStorageAndCacheScreenContent(
 
                 Button(
                     onClick = {
+                        if (!PermissionGuard.hasPermission(adminRoleStr, "STOR_CLEAR_CACHE", supervisorPermissions)) {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية تفريغ الذاكرة المؤقتة", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         try {
                             context.cacheDir.deleteRecursively()
                             context.codeCacheDir.deleteRecursively()
@@ -130,7 +141,7 @@ fun AdminStorageAndCacheScreenContent(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Clear, contentDescription = null, tint = Color.Black)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -161,6 +172,12 @@ fun AdminStorageAndCacheScreenContent(
 
                     Button(
                         onClick = {
+                            val canWipe = PermissionGuard.hasPermission(adminRoleStr, "CLN_REQUIRE_PASSWORD", supervisorPermissions) ||
+                                PermissionGuard.hasPermission(adminRoleStr, "DM_BATCH_DELETE", supervisorPermissions)
+                            if (!canWipe) {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية مسح أو تصفية الأقسام", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
                             sectionToWipe = Pair(colId, label)
                             inputAdminPassword = ""
                             confirmDoubleWipe = false
@@ -168,7 +185,8 @@ fun AdminStorageAndCacheScreenContent(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
                         shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))

@@ -28,6 +28,8 @@ import com.example.data.JobApplicationEntity
 import com.example.data.JobEntity
 import com.example.ui.MainViewModel
 import com.example.ui.screens.admin.components.AdminEntityCard
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 /**
@@ -43,11 +45,28 @@ fun AdminJobsPanel(
     initialTab: String = "JOBS"
 ) {
     val context = LocalContext.current
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val adminRole = RoleManager.fromRoleString(adminRoleStr)
+    val canAccessJobs = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_JOBS, supervisorPermissions)
+    val canAccessApplicants = canAccessJobs || PermissionGuard.hasPermission(adminRole, "APPLICANTS", supervisorPermissions)
+    if (!canAccessJobs && !canAccessApplicants) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
+
     val allJobs by viewModel.jobs.collectAsState()
     val allApplicants by viewModel.jobApplications.collectAsState()
 
-    var activeTab by remember(initialTab) {
-        mutableStateOf(if (initialTab == "APPLICANTS") "المتقدمين للوظائف" else "إعلانات الوظائف")
+    var activeTab by remember(initialTab, canAccessJobs, canAccessApplicants) {
+        val wantApplicants = initialTab == "APPLICANTS"
+        val resolved = when {
+            wantApplicants && canAccessApplicants -> "المتقدمين للوظائف"
+            !wantApplicants && canAccessJobs -> "إعلانات الوظائف"
+            canAccessJobs -> "إعلانات الوظائف"
+            else -> "المتقدمين للوظائف"
+        }
+        mutableStateOf(resolved)
     }
 
     var searchQuery by remember { mutableStateOf("") }
@@ -113,7 +132,15 @@ fun AdminJobsPanel(
 
                     if (activeTab == "إعلانات الوظائف") {
                         Button(
-                            onClick = { showAddJobDialog = true },
+                            onClick = {
+                                if (PermissionGuard.hasPermission(adminRole, "ADD_JOB", supervisorPermissions) ||
+                                    PermissionGuard.hasPermission(adminRole, "JOB_EDIT", supervisorPermissions)
+                                ) {
+                                    showAddJobDialog = true
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة وظيفة", Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -132,7 +159,10 @@ fun AdminJobsPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { activeTab = "إعلانات الوظائف" },
+                        onClick = {
+                            if (canAccessJobs) activeTab = "إعلانات الوظائف"
+                            else Toast.makeText(context, "🔒 ليس لديك صلاحية إدارة الوظائف", Toast.LENGTH_SHORT).show()
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (activeTab == "إعلانات الوظائف") themeColors.accent else themeColors.textPrimary.copy(alpha = 0.08f)
                         ),
@@ -148,7 +178,10 @@ fun AdminJobsPanel(
                     }
 
                     Button(
-                        onClick = { activeTab = "المتقدمين للوظائف" },
+                        onClick = {
+                            if (canAccessApplicants) activeTab = "المتقدمين للوظائف"
+                            else Toast.makeText(context, "🔒 ليس لديك صلاحية إدارة المتقدمين", Toast.LENGTH_SHORT).show()
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (activeTab == "المتقدمين للوظائف") themeColors.accent else themeColors.textPrimary.copy(alpha = 0.08f)
                         ),
@@ -251,8 +284,13 @@ fun AdminJobsPanel(
                                 ) {
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.adminViewModel.setJobVip(job.id, !job.isVip)
-                                            Toast.makeText(context, if (job.isVip) "تم إلغاء تمييز الوظيفة" else "تم تمييز الوظيفة بنجاح ⭐", Toast.LENGTH_SHORT).show()
+                                            val permKey = if (job.isVip) "JOB_REVOKE_VIP" else "JOB_GRANT_VIP"
+                                            if (PermissionGuard.hasPermission(adminRole, permKey, supervisorPermissions)) {
+                                                viewModel.adminViewModel.setJobVip(job.id, !job.isVip)
+                                                Toast.makeText(context, if (job.isVip) "تم إلغاء تمييز الوظيفة" else "تم تمييز الوظيفة بنجاح ⭐", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل تمييز الوظائف", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, if (job.isVip) Color(0xFFF59E0B) else themeColors.textSecondary.copy(alpha = 0.35f)),
@@ -285,8 +323,12 @@ fun AdminJobsPanel(
 
                                     IconButton(
                                         onClick = {
-                                            viewModel.adminViewModel.deleteJobPermanently(job.id)
-                                            Toast.makeText(context, "🗑️ تم حذف الإعلان الوظيفي", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRole, "JOB_DELETE", supervisorPermissions)) {
+                                                viewModel.adminViewModel.deleteJobPermanently(job.id)
+                                                Toast.makeText(context, "🗑️ تم حذف الإعلان الوظيفي", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حذف الوظائف", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         modifier = Modifier
                                             .size(48.dp)
@@ -341,8 +383,12 @@ fun AdminJobsPanel(
                                 ) {
                                     Button(
                                         onClick = {
-                                            viewModel.adminViewModel.updateJobApplicationStatus(app.id, "ACCEPTED")
-                                            Toast.makeText(context, "تم قبول طلب المتقدم ✅", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRole, "APP_ACCEPT", supervisorPermissions)) {
+                                                viewModel.adminViewModel.updateJobApplicationStatus(app.id, "ACCEPTED")
+                                                Toast.makeText(context, "تم قبول طلب المتقدم ✅", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية قبول المتقدمين", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                         shape = RoundedCornerShape(8.dp),
@@ -353,8 +399,12 @@ fun AdminJobsPanel(
 
                                     OutlinedButton(
                                         onClick = {
-                                            viewModel.adminViewModel.updateJobApplicationStatus(app.id, "REJECTED")
-                                            Toast.makeText(context, "تم رفض طلب المتقدم ❌", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRole, "APP_REJECT", supervisorPermissions)) {
+                                                viewModel.adminViewModel.updateJobApplicationStatus(app.id, "REJECTED")
+                                                Toast.makeText(context, "تم رفض طلب المتقدم ❌", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية رفض المتقدمين", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, Color(0xFFEF4444)),
@@ -383,8 +433,12 @@ fun AdminJobsPanel(
 
                                     IconButton(
                                         onClick = {
-                                            viewModel.adminViewModel.deleteJobApplication(app.id)
-                                            Toast.makeText(context, "🗑️ تم حذف طلب المتقدم", Toast.LENGTH_SHORT).show()
+                                            if (PermissionGuard.hasPermission(adminRole, "APP_DELETE", supervisorPermissions)) {
+                                                viewModel.adminViewModel.deleteJobApplication(app.id)
+                                                Toast.makeText(context, "🗑️ تم حذف طلب المتقدم", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية حذف طلبات التقديم", Toast.LENGTH_SHORT).show()
+                                            }
                                         },
                                         modifier = Modifier
                                             .size(48.dp)

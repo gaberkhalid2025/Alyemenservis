@@ -25,8 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.example.data.PaymentAdminSettingsEntity
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 /**
@@ -41,6 +45,22 @@ fun AdminPaymentPanel(
     onUnlinkAll: (() -> Unit)? = null,
     onAdminOverride: ((String, Double) -> Unit)? = null
 ) {
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(
+            role = RoleManager.fromRoleString(adminRoleStr),
+            permission = "ADMIN_PAYMENT_PANEL",
+            supervisorGrantedPermissions = supervisorPermissions
+        )
+    ) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
+
+    val canConfigGateways = PermissionGuard.canPerformAction(adminRoleStr, "ADMPAY", "GATEWAYS_CONFIG", supervisorPermissions)
+    val canAdminOverride = PermissionGuard.canPerformAction(adminRoleStr, "ADMPAY", "WALLET_FREEZE", supervisorPermissions) ||
+        PermissionGuard.canPerformAction(adminRoleStr, "ADMPAY", "TOPUPS_APPROVE", supervisorPermissions)
+
     val context = LocalContext.current
     val primaryColor = themeColors.primary
     val cardBg = themeColors.surface
@@ -102,7 +122,10 @@ fun AdminPaymentPanel(
             "linkJobs" to newLinkJobs,
             "updatedAt" to System.currentTimeMillis()
         )
-        viewModel?.db?.collection("settings")?.document("payment_config")?.set(data)
+        viewModel.db.collection("settings").document("payment_config").set(data)
+            .addOnFailureListener { err ->
+                Toast.makeText(context, "فشل حفظ إعدادات الدفع: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
     }
 
     Column(
@@ -181,7 +204,12 @@ fun AdminPaymentPanel(
                         }
                         Switch(
                             checked = systemEnabled,
+                            enabled = canConfigGateways,
                             onCheckedChange = {
+                                if (!canConfigGateways) {
+                                    Toast.makeText(context, "ليس لديك صلاحية تعديل إعدادات الدفع", Toast.LENGTH_SHORT).show()
+                                    return@Switch
+                                }
                                 systemEnabled = it
                                 savePaymentConfig(newSystemEnabled = it)
                                 onToggleSystem?.invoke(it)
@@ -215,6 +243,7 @@ fun AdminPaymentPanel(
                         subtitle = "حساب العربون والعمولات تلقائياً",
                         icon = Icons.Default.DateRange,
                         checked = linkBookings,
+                        enabled = canConfigGateways,
                         onCheckedChange = {
                             linkBookings = it
                             savePaymentConfig(newLinkBookings = it)
@@ -226,6 +255,7 @@ fun AdminPaymentPanel(
                         subtitle = "الدفع عبر المحافظ الإلكترونية",
                         icon = Icons.Default.ShoppingCart,
                         checked = linkStores,
+                        enabled = canConfigGateways,
                         onCheckedChange = {
                             linkStores = it
                             savePaymentConfig(newLinkStores = it)
@@ -237,6 +267,7 @@ fun AdminPaymentPanel(
                         subtitle = "تسوية الفواتير والتوصيل",
                         icon = Icons.Default.ShoppingCart,
                         checked = linkRestaurants,
+                        enabled = canConfigGateways,
                         onCheckedChange = {
                             linkRestaurants = it
                             savePaymentConfig(newLinkRestaurants = it)
@@ -248,6 +279,7 @@ fun AdminPaymentPanel(
                         subtitle = "رسوم المعاينة والاستشارات",
                         icon = Icons.Default.Info,
                         checked = linkMedical,
+                        enabled = canConfigGateways,
                         onCheckedChange = {
                             linkMedical = it
                             savePaymentConfig(newLinkMedical = it)
@@ -259,6 +291,7 @@ fun AdminPaymentPanel(
                         subtitle = "عربون حجز المعاينة أو الإيجار",
                         icon = Icons.Default.Home,
                         checked = linkProperties,
+                        enabled = canConfigGateways,
                         onCheckedChange = {
                             linkProperties = it
                             savePaymentConfig(newLinkProperties = it)
@@ -270,6 +303,7 @@ fun AdminPaymentPanel(
                         subtitle = "رسوم التقديم أو توثيق الحسابات",
                         icon = Icons.Default.Person,
                         checked = linkJobs,
+                        enabled = canConfigGateways,
                         onCheckedChange = {
                             linkJobs = it
                             savePaymentConfig(newLinkJobs = it)
@@ -335,6 +369,10 @@ fun AdminPaymentPanel(
                             ) {
                                 IconButton(
                                     onClick = {
+                                        if (!canConfigGateways) {
+                                            Toast.makeText(context, "ليس لديك صلاحية تعديل بوابات الدفع", Toast.LENGTH_SHORT).show()
+                                            return@IconButton
+                                        }
                                         editingGateway = gateway
                                         editApiKey = if (gateway.apiKey.startsWith("gcm:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.apiKey) else gateway.apiKey
                                         editMerchantId = if (gateway.merchantId.startsWith("gcm:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.merchantId) else gateway.merchantId
@@ -342,14 +380,20 @@ fun AdminPaymentPanel(
                                         editEndpoint = gateway.endpoint
                                         showEditGatewayDialog = true
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    enabled = canConfigGateways,
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = primaryColor, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = primaryColor, modifier = Modifier.size(20.dp))
                                 }
 
                                 Switch(
                                     checked = gateway.isEnabled,
+                                    enabled = canConfigGateways,
                                     onCheckedChange = { checked ->
+                                        if (!canConfigGateways) {
+                                            Toast.makeText(context, "ليس لديك صلاحية تعديل بوابات الدفع", Toast.LENGTH_SHORT).show()
+                                            return@Switch
+                                        }
                                         val updated = gateway.copy(isEnabled = checked)
                                         gatewayIntegration.saveGateway(context, updated)
                                         gatewaysList = gatewayIntegration.getGateways(context)
@@ -377,8 +421,15 @@ fun AdminPaymentPanel(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Button(
-                        onClick = { showOverrideDialog = true },
-                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (!canAdminOverride) {
+                                Toast.makeText(context, "ليس لديك صلاحية التجاوز المالي وتعديل المحافظ", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            showOverrideDialog = true
+                        },
+                        enabled = canAdminOverride,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = primaryColor)
                     ) {
@@ -391,6 +442,10 @@ fun AdminPaymentPanel(
 
                     OutlinedButton(
                         onClick = {
+                            if (!canConfigGateways) {
+                                Toast.makeText(context, "ليس لديك صلاحية إلغاء ربط القطاعات", Toast.LENGTH_SHORT).show()
+                                return@OutlinedButton
+                            }
                             linkBookings = false
                             linkStores = false
                             linkRestaurants = false
@@ -408,12 +463,13 @@ fun AdminPaymentPanel(
                             onUnlinkAll?.invoke()
                             Toast.makeText(context, "تم إلغاء الربط الشامل لكل القطاعات وحفظ الحالة", Toast.LENGTH_LONG).show()
                         },
+                        enabled = canConfigGateways,
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         ),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Clear, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -440,6 +496,7 @@ fun AdminPaymentPanel(
                         value = overrideAmount,
                         onValueChange = { overrideAmount = it },
                         label = { Text("المبلغ (ريال يمني)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -550,6 +607,7 @@ fun PaymentSectorToggleRow(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
@@ -577,6 +635,7 @@ fun PaymentSectorToggleRow(
         }
         Switch(
             checked = checked,
+            enabled = enabled,
             onCheckedChange = onCheckedChange
         )
     }

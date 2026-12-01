@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.models.RequestOfferEntity
+import com.example.utils.VisualThemePalette
 
 /**
  * 🏷️ UrgentOffersList
@@ -29,8 +30,17 @@ fun UrgentOffersList(
     isOwner: Boolean,
     onAcceptOffer: (RequestOfferEntity) -> Unit,
     onContactProvider: (RequestOfferEntity) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    themeColors: VisualThemePalette? = null
 ) {
+    val headingColor = themeColors?.textPrimary ?: Color(0xFF1E293B)
+    val cardBgColor = themeColors?.surface ?: Color.White
+    val cardBorderColor = themeColors?.border ?: Color(0xFFE2E8F0)
+    val cardTitleColor = themeColors?.textPrimary ?: Color(0xFF0F172A)
+    val cardSecondaryColor = themeColors?.textSecondary ?: Color(0xFF64748B)
+    val notesColor = themeColors?.textSecondary ?: Color(0xFF475569)
+    val accentColor = themeColors?.primary ?: Color(0xFFD32F2F)
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -39,7 +49,7 @@ fun UrgentOffersList(
             text = "📬 العروض المقدمة (${offers.size})",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF1E293B)
+            color = headingColor
         )
 
         if (offers.isEmpty()) {
@@ -52,13 +62,13 @@ fun UrgentOffersList(
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = Color(0xFFD32F2F),
+                    color = accentColor,
                     strokeWidth = 2.5.dp
                 )
                 Text(
                     text = "⏳ جاري البحث عن عروض مقدمي الخدمة والمحلات والمراكز المتاحة بالمنطقة...",
                     fontSize = 13.sp,
-                    color = Color.Gray
+                    color = cardSecondaryColor
                 )
             }
         } else {
@@ -72,14 +82,14 @@ fun UrgentOffersList(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = Color.White,
+                        color = cardBgColor,
                         tonalElevation = 2.dp,
                         shadowElevation = 2.dp
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                                .border(1.dp, cardBorderColor, RoundedCornerShape(14.dp))
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -107,7 +117,7 @@ fun UrgentOffersList(
                                                 text = offer.technicianName.ifBlank { "فني متخصص" },
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF0F172A)
+                                                color = cardTitleColor
                                             )
                                             // حالة الفني متاح / مشغول
                                             Surface(
@@ -141,7 +151,7 @@ fun UrgentOffersList(
                                     Text(
                                         text = offer.estimatedArrivalTime,
                                         fontSize = 11.sp,
-                                        color = Color(0xFF64748B)
+                                        color = cardSecondaryColor
                                     )
                                 }
                             }
@@ -150,7 +160,7 @@ fun UrgentOffersList(
                                 Text(
                                     text = "💬 ${offer.notes}",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF475569)
+                                    color = notesColor
                                 )
                             }
 
@@ -163,14 +173,14 @@ fun UrgentOffersList(
                                         onClick = { onAcceptOffer(offer) },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF166534)),
                                         shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
                                         Text("قبول العرض ✅", fontSize = 12.sp, color = Color.White)
                                     }
                                     OutlinedButton(
                                         onClick = { onContactProvider(offer) },
                                         shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
                                         Text("دردشة 💬", fontSize = 12.sp)
                                     }

@@ -33,6 +33,8 @@ import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 /**
@@ -45,6 +47,18 @@ fun AdminMapPanel(
     themeColors: VisualThemePalette,
     onOpenMap: () -> Unit = {}
 ) {
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(
+            role = RoleManager.fromRoleString(adminRoleStr),
+            permission = PermissionGuard.PERMISSION_MAP,
+            supervisorGrantedPermissions = supervisorPermissions
+        )
+    ) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
+
     val context = LocalContext.current
     val providers by viewModel.providers.collectAsState(initial = emptyList())
     val stores by viewModel.stores.collectAsState(initial = emptyList())

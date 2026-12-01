@@ -342,17 +342,19 @@ private fun StatMetricCard(
                     Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(18.dp))
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = null,
-                        tint = Color(0xFF4ADE80),
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(trend, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4ADE80))
+                if (trend.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = null,
+                            tint = Color(0xFF4ADE80),
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(trend, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4ADE80))
+                    }
                 }
             }
 

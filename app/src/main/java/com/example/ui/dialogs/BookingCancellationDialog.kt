@@ -51,9 +51,7 @@ fun BookingCancellationDialog(
     
     val isLockedInitially = remember(booking.id) { com.example.security.BookingSecurityHelper.isBookingLocked(context, booking.id) }
     var attemptsLeft by remember(booking.id) {
-        val prefs = context.getSharedPreferences("booking_security_vault", android.content.Context.MODE_PRIVATE)
-        val currentAttempts = prefs.getInt("attempts_" + booking.id, 0)
-        mutableIntStateOf((3 - currentAttempts).coerceAtLeast(0))
+        mutableIntStateOf(com.example.security.BookingSecurityHelper.getRemainingAttempts(context, booking.id))
     }
 
     var remainingSeconds by remember { mutableLongStateOf(0L) }
@@ -249,7 +247,7 @@ fun BookingCancellationDialog(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("تراجع")
@@ -292,7 +290,7 @@ fun BookingCancellationDialog(
                             onConfirmCancel(passwordInput.trim(), reasonInput.trim())
                         },
                         enabled = canCancelByRule && (userRole != "CLIENT" || (!com.example.security.BookingSecurityHelper.isBookingLocked(context, booking.id) && attemptsLeft > 0)),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFEF4444)
                         ),

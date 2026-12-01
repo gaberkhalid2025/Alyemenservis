@@ -17,7 +17,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 fun LazyListScope.adminRegistrationFormsManagerPanel(
@@ -25,49 +29,115 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
     themeColors: VisualThemePalette
 ) {
     item {
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        if (!PermissionGuard.hasPermission(
+                role = RoleManager.fromRoleString(adminRoleStr),
+                permission = PermissionGuard.PERMISSION_REG_FORMS,
+                supervisorGrantedPermissions = supervisorPermissions
+            )
+        ) {
+            PermissionGuard.UnauthorizedView()
+            return@item
+        }
+
+        val canEditTerms = PermissionGuard.canPerformAction(adminRoleStr, "FORM", "TERMS_EDIT", supervisorPermissions)
+        val canAddField = PermissionGuard.canPerformAction(adminRoleStr, "FORM", "ADD_CUSTOM_FIELD", supervisorPermissions)
+        val canSaveSync = PermissionGuard.canPerformAction(adminRoleStr, "FORM", "SAVE_SYNC", supervisorPermissions)
+
         val context = LocalContext.current
 
         var targetRegSection by remember { mutableStateOf("SERVICES") }
         var customFieldTitle by remember { mutableStateOf("") }
         var customFieldType by remember { mutableStateOf("TEXT") } // TEXT, PHONE, IMAGE, DROPDOWN
         var newTermText by remember { mutableStateOf("") }
-        
+
         var registrationTermsMap by remember {
             mutableStateOf(
-                mutableMapOf(
-                    "SERVICES" to mutableListOf(
+                mapOf(
+                    "SERVICES" to listOf(
                         "الالتزام بالمواعيد المحددة مع العملاء والدقة في العمل",
                         "تقديم أسعار عادلة ومطابقة لما تم الاتفاق عليه",
                         "توفر المؤهل المهني أو الخبرة الكافية في التخصص",
                         "الحفاظ على خصوصية العميل وحسن التعامل والأمانة"
                     ),
-                    "STORES" to mutableListOf(
+                    "STORES" to listOf(
                         "صحة ودقة أسعار السلع والمنتجات المعروضة",
                         "الالتزام بسياسة الاستبدال والاسترجاع القانونية",
                         "تقديم عنوان دقيق ورقم هاتف نشط للتواصل"
                     ),
-                    "RESTAURANTS" to mutableListOf(
+                    "RESTAURANTS" to listOf(
                         "الالتزام التام بمعايير النظافة والجودة الغذائية",
                         "تحديث قائمة الأسعار والوجبات المتاحة أولاً بأول",
                         "سرعة الاستجابة لطلبات التوصيل والحجوزات"
                     ),
-                    "MEDICAL" to mutableListOf(
+                    "MEDICAL" to listOf(
                         "توفر التراخيص الطبية والمزاولة الرسمية المعتمدة",
                         "الالتزام بأوقات الكشف والمواعيد المحجوزة بدقة",
                         "توفير بيئة صحية وآمنة للمرضى والمراجعين"
                     ),
-                    "PROPERTIES" to mutableListOf(
+                    "PROPERTIES" to listOf(
                         "صحة بيانات الملكية وتفاصيل العقارات المعروضة",
                         "الشفافية في العمولات والأسعار دون مبالغة",
                         "تحديد الموقع الدقيق والمساحة بوضوح تام"
                     ),
-                    "JOBS" to mutableListOf(
+                    "JOBS" to listOf(
                         "جدية العرض الوظيفي ومصداقية الرواتب المحددة",
                         "عدم طلب أي مبالغ مالية مسبقة من المتقدمين",
                         "توضيح متطبات الوظيفة وشروطها بكل شفافية"
                     )
                 )
             )
+        }
+
+        var customFieldsMap by remember {
+            mutableStateOf<Map<String, List<Map<String, String>>>>(emptyMap())
+        }
+
+        LaunchedEffect(Unit) {
+            viewModel.db.collection("settings").document("registration_forms").get()
+                .addOnSuccessListener { doc ->
+                    if (doc != null && doc.exists()) {
+                        @Suppress("UNCHECKED_CAST")
+                        val rawTerms = doc.get("terms") as? Map<String, List<String>>
+                        if (rawTerms != null) {
+                            registrationTermsMap = registrationTermsMap.toMutableMap().apply {
+                                rawTerms.forEach { (k, v) -> put(k, v) }
+                            }
+                        }
+                        @Suppress("UNCHECKED_CAST")
+                        val rawFields = doc.get("customFields") as? Map<String, List<Map<String, Any>>>
+                        if (rawFields != null) {
+                            customFieldsMap = rawFields.mapValues { (_, list) ->
+                                list.map { entry ->
+                                    mapOf(
+                                        "title" to (entry["title"]?.toString().orEmpty()),
+                                        "type" to (entry["type"]?.toString() ?: "TEXT")
+                                    )
+                                }.filter { it["title"].orEmpty().isNotBlank() }
+                            }
+                        }
+                    }
+                }
+        }
+
+        fun persistRegistrationForms(
+            updatedTerms: Map<String, List<String>> = registrationTermsMap,
+            updatedFields: Map<String, List<Map<String, String>>> = customFieldsMap,
+            successMessage: String
+        ) {
+            val payload = mapOf(
+                "terms" to updatedTerms,
+                "customFields" to updatedFields,
+                "updatedAt" to System.currentTimeMillis()
+            )
+            viewModel.db.collection("settings").document("registration_forms").set(payload)
+                .addOnSuccessListener {
+                    Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                }
+                .addOnFailureListener { err ->
+                    Toast.makeText(context, "فشل المزامنة السحابية: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                }
         }
 
         Card(
@@ -94,14 +164,14 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                 // Terms & Conditions Management Section
                 HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f))
                 Text("📜 شروط وقوانين التسجيل الحالية لقسم ($targetRegSection):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                
-                val currentTerms = registrationTermsMap[targetRegSection] ?: mutableListOf()
+
+                val currentTerms = registrationTermsMap[targetRegSection].orEmpty()
                 if (currentTerms.isEmpty()) {
                     Text("لا توجد شروط حالياً لهذا القسم. يمكنك إضافة شروط أدناه.", fontSize = 10.sp, color = Color.Gray)
                 } else {
                     currentTerms.forEachIndexed { index, term ->
-                        var termDraft by remember(term) { mutableStateOf(term) }
-                        var isEditingThisTerm by remember { mutableStateOf(false) }
+                        var termDraft by remember(targetRegSection, index, term) { mutableStateOf(term) }
+                        var isEditingThisTerm by remember(targetRegSection, index) { mutableStateOf(false) }
 
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.4f)),
@@ -119,22 +189,31 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
                                             onClick = {
+                                                if (!canEditTerms || !canSaveSync) {
+                                                    Toast.makeText(context, "ليس لديك صلاحية تعديل وحفظ الشروط", Toast.LENGTH_SHORT).show()
+                                                    return@Button
+                                                }
                                                 val updatedList = currentTerms.toMutableList()
-                                                updatedList[index] = termDraft
-                                                registrationTermsMap = registrationTermsMap.toMutableMap().apply { put(targetRegSection, updatedList) }
+                                                updatedList[index] = termDraft.trim()
+                                                val updatedMap = registrationTermsMap.toMutableMap().apply { put(targetRegSection, updatedList) }
+                                                registrationTermsMap = updatedMap
                                                 isEditingThisTerm = false
-                                                Toast.makeText(context, "✅ تم حفظ التعديل ومزامنته فورياً!", Toast.LENGTH_SHORT).show()
+                                                persistRegistrationForms(
+                                                    updatedTerms = updatedMap,
+                                                    successMessage = "✅ تم حفظ التعديل ومزامنته سحابياً!"
+                                                )
                                             },
+                                            enabled = canEditTerms && canSaveSync,
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.height(34.dp)
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
-                                            Text("💾 حفظ", fontSize = 10.sp, color = Color.White)
+                                            Text("💾 حفظ", fontSize = 11.sp, color = Color.White)
                                         }
                                         OutlinedButton(
                                             onClick = { isEditingThisTerm = false },
-                                            modifier = Modifier.height(34.dp)
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
-                                            Text("إلغاء", fontSize = 10.sp, color = Color.White)
+                                            Text("إلغاء", fontSize = 11.sp, color = Color.White)
                                         }
                                     }
                                 } else {
@@ -144,20 +223,36 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text("${index + 1}. $term", fontSize = 11.sp, color = Color.White, modifier = Modifier.weight(1f))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            IconButton(onClick = { isEditingThisTerm = true }, modifier = Modifier.size(28.dp)) {
-                                                Text("✏️", fontSize = 12.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            IconButton(
+                                                onClick = {
+                                                    if (canEditTerms) isEditingThisTerm = true
+                                                    else Toast.makeText(context, "ليس لديك صلاحية تعديل الشروط", Toast.LENGTH_SHORT).show()
+                                                },
+                                                enabled = canEditTerms,
+                                                modifier = Modifier.size(48.dp)
+                                            ) {
+                                                Text("✏️", fontSize = 14.sp)
                                             }
                                             IconButton(
                                                 onClick = {
+                                                    if (!canEditTerms || !canSaveSync) {
+                                                        Toast.makeText(context, "ليس لديك صلاحية حذف الشروط", Toast.LENGTH_SHORT).show()
+                                                        return@IconButton
+                                                    }
                                                     val updatedList = currentTerms.toMutableList()
                                                     updatedList.removeAt(index)
-                                                    registrationTermsMap = registrationTermsMap.toMutableMap().apply { put(targetRegSection, updatedList) }
-                                                    Toast.makeText(context, "🗑️ تم حذف الشرط بنجاح!", Toast.LENGTH_SHORT).show()
+                                                    val updatedMap = registrationTermsMap.toMutableMap().apply { put(targetRegSection, updatedList) }
+                                                    registrationTermsMap = updatedMap
+                                                    persistRegistrationForms(
+                                                        updatedTerms = updatedMap,
+                                                        successMessage = "🗑️ تم حذف الشرط ومزامنته!"
+                                                    )
                                                 },
-                                                modifier = Modifier.size(28.dp)
+                                                enabled = canEditTerms && canSaveSync,
+                                                modifier = Modifier.size(48.dp)
                                             ) {
-                                                Text("🗑️", fontSize = 12.sp)
+                                                Text("🗑️", fontSize = 14.sp)
                                             }
                                         }
                                     }
@@ -176,22 +271,32 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                     OutlinedTextField(
                         value = newTermText,
                         onValueChange = { newTermText = it },
+                        enabled = canEditTerms,
                         label = { Text("إضافة شرط جديد لهذا القسم...") },
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                     )
                     Button(
                         onClick = {
+                            if (!canEditTerms || !canSaveSync) {
+                                Toast.makeText(context, "ليس لديك صلاحية إضافة شروط جديدة", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
                             if (newTermText.isNotBlank()) {
                                 val updatedList = currentTerms.toMutableList().apply { add(newTermText.trim()) }
-                                registrationTermsMap = registrationTermsMap.toMutableMap().apply { put(targetRegSection, updatedList) }
+                                val updatedMap = registrationTermsMap.toMutableMap().apply { put(targetRegSection, updatedList) }
+                                registrationTermsMap = updatedMap
                                 newTermText = ""
-                                Toast.makeText(context, "✅ تمت إضافة ومزامنة الشرط بنجاح!", Toast.LENGTH_SHORT).show()
+                                persistRegistrationForms(
+                                    updatedTerms = updatedMap,
+                                    successMessage = "✅ تمت إضافة ومزامنة الشرط بنجاح!"
+                                )
                             }
                         },
+                        enabled = canEditTerms && canSaveSync,
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(52.dp)
+                        modifier = Modifier.heightIn(min = 52.dp)
                     ) {
                         Text("➕ إضافة", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                     }
@@ -199,21 +304,66 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
 
                 // Custom Fields Section
                 HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f))
-                Text("➕ إضافة حقول مخصصة جديدة للاستمارة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                Text("➕ الحقول المخصصة لاستمارة ($targetRegSection):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+
+                val currentCustomFields = customFieldsMap[targetRegSection].orEmpty()
+                if (currentCustomFields.isNotEmpty()) {
+                    currentCustomFields.forEachIndexed { idx, field ->
+                        val fTitle = field["title"].orEmpty()
+                        val fType = field["type"] ?: "TEXT"
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.35f)),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(fTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("النوع: $fType", fontSize = 10.sp, color = themeColors.textSecondary)
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (!canAddField || !canSaveSync) {
+                                            Toast.makeText(context, "ليس لديك صلاحية حذف الحقول", Toast.LENGTH_SHORT).show()
+                                            return@IconButton
+                                        }
+                                        val updatedFieldsList = currentCustomFields.toMutableList().apply { removeAt(idx) }
+                                        val updatedFieldsMap = customFieldsMap.toMutableMap().apply { put(targetRegSection, updatedFieldsList) }
+                                        customFieldsMap = updatedFieldsMap
+                                        persistRegistrationForms(
+                                            updatedFields = updatedFieldsMap,
+                                            successMessage = "🗑️ تم حذف الحقل '$fTitle'"
+                                        )
+                                    },
+                                    enabled = canAddField && canSaveSync,
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "حذف الحقل", tint = Color(0xFFEF4444))
+                                }
+                            }
+                        }
+                    }
+                }
 
                 OutlinedTextField(
                     value = customFieldTitle,
                     onValueChange = { customFieldTitle = it },
+                    enabled = canAddField,
                     label = { Text("عنوان الحقل الجديد الإضافي (مثال: رقم الرخصة المهنية، ساعات العمل)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
 
                 Text("نوع الحقل:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("TEXT" to "نص 📝", "PHONE" to "رقم هاتف 📞", "IMAGE" to "صورة / مستند 📷", "DROPDOWN" to "قائمة منسدلة 🔽").forEach { (t, lbl) ->
                         FilterChip(
                             selected = customFieldType == t,
+                            enabled = canAddField,
                             onClick = { customFieldType = t },
                             label = { Text(lbl, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
@@ -223,15 +373,29 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
 
                 Button(
                     onClick = {
-                        if (customFieldTitle.isNotBlank()) {
-                            Toast.makeText(context, "✅ تمت إضافة الحقل '$customFieldTitle' بنجاح ومزامنته لاستمارة $targetRegSection فورياً!", Toast.LENGTH_LONG).show()
+                        if (!canAddField || !canSaveSync) {
+                            Toast.makeText(context, "ليس لديك صلاحية إضافة وحفظ حقول الاستمارة", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val trimmedTitle = customFieldTitle.trim()
+                        if (trimmedTitle.isNotBlank()) {
+                            val updatedFieldsList = currentCustomFields.toMutableList().apply {
+                                add(mapOf("title" to trimmedTitle, "type" to customFieldType))
+                            }
+                            val updatedFieldsMap = customFieldsMap.toMutableMap().apply { put(targetRegSection, updatedFieldsList) }
+                            customFieldsMap = updatedFieldsMap
                             customFieldTitle = ""
+                            persistRegistrationForms(
+                                updatedFields = updatedFieldsMap,
+                                successMessage = "✅ تم حفظ الحقل '$trimmedTitle' في Firestore لقسم $targetRegSection!"
+                            )
                         } else {
                             Toast.makeText(context, "⚠️ يرجى إدخال عنوان الحقل", Toast.LENGTH_SHORT).show()
                         }
                     },
+                    enabled = canAddField && canSaveSync,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("إضافة وحفظ الحقل بالاستمارة فورياً 📋", color = Color.Black, fontWeight = FontWeight.Bold)
                 }

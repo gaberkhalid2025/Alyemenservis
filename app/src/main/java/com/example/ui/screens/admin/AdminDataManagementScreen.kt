@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import com.example.data.*
 import com.example.data.models.*
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 import com.example.ui.screens.admin.components.*
 
@@ -51,6 +52,12 @@ fun AdminDataManagementScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(adminRoleStr, "DM_VIEW_COLLECTIONS", supervisorPermissions)) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
 
     val stores by viewModel.stores.collectAsState()
     val properties by viewModel.properties.collectAsState()
@@ -97,6 +104,10 @@ fun AdminDataManagementScreenContent(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
+                        if (!PermissionGuard.hasPermission(adminRoleStr, "DM_SYNC_INDEX", supervisorPermissions)) {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية مزامنة الأقسام والفهارس", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         viewModel.viewModelScope.launch {
                             try {
                                 CategorySeeder.sync170Categories()
@@ -108,13 +119,26 @@ fun AdminDataManagementScreenContent(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700)),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("🔄 مزامنة الـ 170", color = Color.Black, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Button(
                     onClick = {
+                        val addPerm = when (selectedSection) {
+                            "المطاعم والكافيهات" -> "ADD_RESTAURANT"
+                            "المراكز الطبية" -> "ADD_MEDICAL"
+                            "العقارات" -> "ADD_PROPERTY"
+                            "إعلانات الوظائف" -> "ADD_JOB"
+                            "الفنيين والمهن" -> "ADD_PROVIDER"
+                            else -> "ADD_STORE"
+                        }
+                        if (!PermissionGuard.hasPermission(adminRoleStr, addPerm, supervisorPermissions)) {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة عناصر إلى $selectedSection", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         newName = ""
                         newPhone = ""
                         newLogoUrl = ""
@@ -125,7 +149,8 @@ fun AdminDataManagementScreenContent(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("+ إضافة عنصر جديد", color = Color.Black, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
@@ -157,23 +182,37 @@ fun AdminDataManagementScreenContent(
                             priceOrDetails = "ساعات العمل: ${store.workingHours}",
                             isRecommended = store.isVerified,
                             onToggleRecommend = {
-                                val newRec = !store.isVerified
-                                viewModel.db.collection("stores").document(store.id).update("isVerified", newRec)
-                                Toast.makeText(context, if (newRec) "⭐ تم تمييز المتجر والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "STORE_VERIFY", supervisorPermissions)) {
+                                    val newRec = !store.isVerified
+                                    viewModel.db.collection("stores").document(store.id).update("isVerified", newRec)
+                                        .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم تمييز المتجر والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية توثيق المتاجر", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onEdit = {
-                                editingEntity = store
-                                editName = store.name
-                                editPhone = store.phone
-                                editLogoUrl = store.logoImage
-                                editCoverUrl = store.coverImage
-                                editPriceOrSalary = store.workingHours
-                                editCity = store.cityId
-                                editServicesOrProducts = store.description
+                                if (PermissionGuard.hasPermission(adminRoleStr, "STORE_EDIT", supervisorPermissions)) {
+                                    editingEntity = store
+                                    editName = store.name
+                                    editPhone = store.phone
+                                    editLogoUrl = store.logoImage
+                                    editCoverUrl = store.coverImage
+                                    editPriceOrSalary = store.workingHours
+                                    editCity = store.cityId
+                                    editServicesOrProducts = store.description
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل المتاجر", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onDelete = {
-                                viewModel.db.collection("stores").document(store.id).delete()
-                                Toast.makeText(context, "🗑️ تم حذف المتجر بنجاح!", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "STORE_DELETE", supervisorPermissions)) {
+                                    viewModel.db.collection("stores").document(store.id).delete()
+                                        .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف المتجر بنجاح!", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف المتجر", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المتاجر", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             themeColors = themeColors
                         )
@@ -196,23 +235,37 @@ fun AdminDataManagementScreenContent(
                             priceOrDetails = "المنتجات/الأطعمة: ${rest.description.take(40)}",
                             isRecommended = rest.isVerified,
                             onToggleRecommend = {
-                                val newRec = !rest.isVerified
-                                viewModel.db.collection("stores").document(rest.id).update("isVerified", newRec)
-                                Toast.makeText(context, if (newRec) "⭐ تم تمييز المطعم والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "REST_VERIFY", supervisorPermissions)) {
+                                    val newRec = !rest.isVerified
+                                    viewModel.db.collection("stores").document(rest.id).update("isVerified", newRec)
+                                        .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم تمييز المطعم والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية توثيق المطاعم", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onEdit = {
-                                editingEntity = rest
-                                editName = rest.name
-                                editPhone = rest.phone
-                                editLogoUrl = rest.logoImage
-                                editCoverUrl = rest.coverImage
-                                editPriceOrSalary = rest.workingHours
-                                editCity = rest.cityId
-                                editServicesOrProducts = rest.description
+                                if (PermissionGuard.hasPermission(adminRoleStr, "REST_EDIT", supervisorPermissions)) {
+                                    editingEntity = rest
+                                    editName = rest.name
+                                    editPhone = rest.phone
+                                    editLogoUrl = rest.logoImage
+                                    editCoverUrl = rest.coverImage
+                                    editPriceOrSalary = rest.workingHours
+                                    editCity = rest.cityId
+                                    editServicesOrProducts = rest.description
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل المطاعم", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onDelete = {
-                                viewModel.db.collection("stores").document(rest.id).delete()
-                                Toast.makeText(context, "🗑️ تم حذف المطعم بنجاح!", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "REST_DELETE", supervisorPermissions)) {
+                                    viewModel.db.collection("stores").document(rest.id).delete()
+                                        .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف المطعم بنجاح!", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف المطعم", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المطاعم", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             themeColors = themeColors
                         )
@@ -235,23 +288,37 @@ fun AdminDataManagementScreenContent(
                             priceOrDetails = "الخدمات الطبية: ${med.description.take(40)}",
                             isRecommended = med.isVerified,
                             onToggleRecommend = {
-                                val newRec = !med.isVerified
-                                viewModel.db.collection("stores").document(med.id).update("isVerified", newRec)
-                                Toast.makeText(context, if (newRec) "⭐ تم تمييز المركز الطبي والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "MED_VERIFY", supervisorPermissions)) {
+                                    val newRec = !med.isVerified
+                                    viewModel.db.collection("stores").document(med.id).update("isVerified", newRec)
+                                        .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم تمييز المركز الطبي والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية توثيق المراكز الطبية", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onEdit = {
-                                editingEntity = med
-                                editName = med.name
-                                editPhone = med.phone
-                                editLogoUrl = med.logoImage
-                                editCoverUrl = med.coverImage
-                                editPriceOrSalary = med.workingHours
-                                editCity = med.cityId
-                                editServicesOrProducts = med.description
+                                if (PermissionGuard.hasPermission(adminRoleStr, "MED_EDIT", supervisorPermissions)) {
+                                    editingEntity = med
+                                    editName = med.name
+                                    editPhone = med.phone
+                                    editLogoUrl = med.logoImage
+                                    editCoverUrl = med.coverImage
+                                    editPriceOrSalary = med.workingHours
+                                    editCity = med.cityId
+                                    editServicesOrProducts = med.description
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل المراكز الطبية", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onDelete = {
-                                viewModel.db.collection("stores").document(med.id).delete()
-                                Toast.makeText(context, "🗑️ تم حذف المركز الطبي بنجاح!", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "MED_DELETE", supervisorPermissions)) {
+                                    viewModel.db.collection("stores").document(med.id).delete()
+                                        .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف المركز الطبي بنجاح!", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف المركز الطبي", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المراكز الطبية", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             themeColors = themeColors
                         )
@@ -273,23 +340,37 @@ fun AdminDataManagementScreenContent(
                             priceOrDetails = "السعر: ${prop.price} ريال",
                             isRecommended = prop.isRecommended,
                             onToggleRecommend = {
-                                val newRec = !prop.isRecommended
-                                viewModel.db.collection("properties").document(prop.id).update("isRecommended", newRec)
-                                Toast.makeText(context, if (newRec) "⭐ تم تمييز العقار والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "PROP_RECOMMEND", supervisorPermissions)) {
+                                    val newRec = !prop.isRecommended
+                                    viewModel.db.collection("properties").document(prop.id).update("isRecommended", newRec)
+                                        .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم تمييز العقار والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية توصية العقارات", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onEdit = {
-                                editingEntity = prop
-                                editName = prop.title
-                                editPhone = prop.phone
-                                editLogoUrl = prop.images.firstOrNull() ?: ""
-                                editCoverUrl = prop.images.getOrNull(1) ?: ""
-                                editPriceOrSalary = prop.price.toString()
-                                editCity = prop.cityId
-                                editServicesOrProducts = prop.description
+                                if (PermissionGuard.hasPermission(adminRoleStr, "PROP_EDIT", supervisorPermissions)) {
+                                    editingEntity = prop
+                                    editName = prop.title
+                                    editPhone = prop.phone
+                                    editLogoUrl = prop.images.firstOrNull() ?: ""
+                                    editCoverUrl = prop.images.getOrNull(1) ?: ""
+                                    editPriceOrSalary = prop.price.toString()
+                                    editCity = prop.cityId
+                                    editServicesOrProducts = prop.description
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل العقارات", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onDelete = {
-                                viewModel.db.collection("properties").document(prop.id).delete()
-                                Toast.makeText(context, "🗑️ تم حذف العقار بنجاح!", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "PROP_DELETE", supervisorPermissions)) {
+                                    viewModel.db.collection("properties").document(prop.id).delete()
+                                        .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف العقار بنجاح!", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف العقار", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف العقارات", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             themeColors = themeColors
                         )
@@ -311,23 +392,37 @@ fun AdminDataManagementScreenContent(
                             priceOrDetails = "الراتب: ${job.salary}",
                             isRecommended = job.isVip,
                             onToggleRecommend = {
-                                val newRec = !job.isVip
-                                viewModel.db.collection("jobs").document(job.id).update("isVip", newRec)
-                                Toast.makeText(context, if (newRec) "⭐ تم تمييز الوظيفة والتوصية بها!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "JOB_GRANT_VIP", supervisorPermissions)) {
+                                    val newRec = !job.isVip
+                                    viewModel.db.collection("jobs").document(job.id).update("isVip", newRec)
+                                        .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم تمييز الوظيفة والتوصية بها!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تمييز الوظائف", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onEdit = {
-                                editingEntity = job
-                                editName = job.title
-                                editPhone = job.companyName
-                                editLogoUrl = ""
-                                editCoverUrl = ""
-                                editPriceOrSalary = job.salary
-                                editCity = job.cityId
-                                editServicesOrProducts = job.description
+                                if (PermissionGuard.hasPermission(adminRoleStr, "JOB_EDIT", supervisorPermissions)) {
+                                    editingEntity = job
+                                    editName = job.title
+                                    editPhone = job.companyName
+                                    editLogoUrl = ""
+                                    editCoverUrl = ""
+                                    editPriceOrSalary = job.salary
+                                    editCity = job.cityId
+                                    editServicesOrProducts = job.description
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل الوظائف", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onDelete = {
-                                viewModel.db.collection("jobs").document(job.id).delete()
-                                Toast.makeText(context, "🗑️ تم حذف إعلان الوظيفة بنجاح!", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "JOB_DELETE", supervisorPermissions)) {
+                                    viewModel.db.collection("jobs").document(job.id).delete()
+                                        .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف إعلان الوظيفة بنجاح!", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف الوظيفة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف الوظائف", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             themeColors = themeColors
                         )
@@ -349,23 +444,37 @@ fun AdminDataManagementScreenContent(
                             priceOrDetails = "التقييم: ⭐ ${prov.rating} (${prov.numReviews})",
                             isRecommended = prov.isVerified,
                             onToggleRecommend = {
-                                val newRec = !prov.isVerified
-                                viewModel.db.collection("providers").document(prov.id).update("isVerified", newRec)
-                                Toast.makeText(context, if (newRec) "⭐ تم توثيق الفني والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "PROV_VERIFY", supervisorPermissions)) {
+                                    val newRec = !prov.isVerified
+                                    viewModel.db.collection("providers").document(prov.id).update("isVerified", newRec)
+                                        .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم توثيق الفني والتوصية به!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية توثيق الفنيين", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onEdit = {
-                                editingEntity = prov
-                                editName = prov.name
-                                editPhone = prov.phone
-                                editLogoUrl = prov.profileImage
-                                editCoverUrl = prov.coverImage
-                                editPriceOrSalary = prov.profession
-                                editCity = prov.cityId
-                                editServicesOrProducts = prov.area
+                                if (PermissionGuard.hasPermission(adminRoleStr, "PROV_EDIT", supervisorPermissions)) {
+                                    editingEntity = prov
+                                    editName = prov.name
+                                    editPhone = prov.phone
+                                    editLogoUrl = prov.profileImage
+                                    editCoverUrl = prov.coverImage
+                                    editPriceOrSalary = prov.profession
+                                    editCity = prov.cityId
+                                    editServicesOrProducts = prov.area
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل الفنيين", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onDelete = {
-                                viewModel.db.collection("providers").document(prov.id).delete()
-                                Toast.makeText(context, "🗑️ تم حذف الفني بنجاح!", Toast.LENGTH_SHORT).show()
+                                if (PermissionGuard.hasPermission(adminRoleStr, "PROV_DELETE", supervisorPermissions)) {
+                                    viewModel.db.collection("providers").document(prov.id).delete()
+                                        .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف الفني بنجاح!", Toast.LENGTH_SHORT).show() }
+                                        .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف الفني", Toast.LENGTH_SHORT).show() }
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حذف الفنيين", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             themeColors = themeColors
                         )
@@ -423,58 +532,77 @@ fun AdminDataManagementScreenContent(
             confirmButton = {
                 Button(
                     onClick = {
+                        if (editName.isBlank()) {
+                            Toast.makeText(context, "يرجى كتابة الاسم أو العنوان", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         val ent = editingEntity
-                        when (ent) {
+                        val task = when (ent) {
                             is StoreEntity -> {
                                 viewModel.db.collection("stores").document(ent.id).update(
                                     mapOf(
-                                        "name" to editName,
-                                        "phone" to editPhone,
-                                        "logoImage" to editLogoUrl,
-                                        "coverImage" to editCoverUrl,
-                                        "workingHours" to editPriceOrSalary,
-                                        "description" to editServicesOrProducts
+                                        "name" to editName.trim(),
+                                        "phone" to editPhone.trim(),
+                                        "logoImage" to editLogoUrl.trim(),
+                                        "coverImage" to editCoverUrl.trim(),
+                                        "workingHours" to editPriceOrSalary.trim(),
+                                        "description" to editServicesOrProducts.trim()
                                     )
                                 )
                             }
                             is PropertyEntity -> {
-                                val prc = editPriceOrSalary.toDoubleOrNull() ?: ent.price
+                                val prc = editPriceOrSalary.trim().toDoubleOrNull()
+                                if (editPriceOrSalary.isNotBlank() && prc == null) {
+                                    Toast.makeText(context, "يرجى إدخال سعر رقمي صحيح", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                val updatedImages = listOfNotNull(
+                                    editLogoUrl.trim().ifBlank { null },
+                                    editCoverUrl.trim().ifBlank { null }
+                                )
                                 viewModel.db.collection("properties").document(ent.id).update(
                                     mapOf(
-                                        "title" to editName,
-                                        "phone" to editPhone,
-                                        "price" to prc,
-                                        "description" to editServicesOrProducts
+                                        "title" to editName.trim(),
+                                        "phone" to editPhone.trim(),
+                                        "price" to (prc ?: ent.price),
+                                        "images" to updatedImages,
+                                        "description" to editServicesOrProducts.trim()
                                     )
                                 )
                             }
                             is JobEntity -> {
                                 viewModel.db.collection("jobs").document(ent.id).update(
                                     mapOf(
-                                        "title" to editName,
-                                        "companyName" to editPhone,
-                                        "salary" to editPriceOrSalary,
-                                        "description" to editServicesOrProducts
+                                        "title" to editName.trim(),
+                                        "companyName" to editPhone.trim(),
+                                        "salary" to editPriceOrSalary.trim(),
+                                        "description" to editServicesOrProducts.trim()
                                     )
                                 )
                             }
                             is ProviderEntity -> {
                                 viewModel.db.collection("providers").document(ent.id).update(
                                     mapOf(
-                                        "name" to editName,
-                                        "phone" to editPhone,
-                                        "profileImage" to editLogoUrl,
-                                        "coverImage" to editCoverUrl,
-                                        "profession" to editPriceOrSalary,
-                                        "area" to editServicesOrProducts
+                                        "name" to editName.trim(),
+                                        "phone" to editPhone.trim(),
+                                        "profileImage" to editLogoUrl.trim(),
+                                        "coverImage" to editCoverUrl.trim(),
+                                        "profession" to editPriceOrSalary.trim(),
+                                        "area" to editServicesOrProducts.trim()
                                     )
                                 )
                             }
+                            else -> null
+                        }
+                        task?.addOnSuccessListener {
+                            Toast.makeText(context, "✅ تم حفظ التعديلات والمزامنة الفورية سحابياً!", Toast.LENGTH_SHORT).show()
+                        }?.addOnFailureListener { err ->
+                            Toast.makeText(context, "❌ تعذر حفظ التعديلات: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
                         }
                         editingEntity = null
-                        Toast.makeText(context, "✅ تم حفظ التعديلات والمزامنة الفورية سحابياً!", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
+                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("حفظ التعديلات", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
@@ -535,6 +663,10 @@ fun AdminDataManagementScreenContent(
             confirmButton = {
                 Button(
                     onClick = {
+                        if (newName.isBlank()) {
+                            Toast.makeText(context, "يرجى إدخال الاسم أو العنوان أولاً", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         val newId = when (selectedSection) {
                             "العقارات" -> com.example.utils.EntityIdGenerator.generatePropertyId()
                             "إعلانات الوظائف" -> com.example.utils.EntityIdGenerator.generateJobId()
@@ -547,57 +679,62 @@ fun AdminDataManagementScreenContent(
                             "المراكز الطبية" -> "medical"
                             else -> "stores"
                         }
-                        if (selectedSection == "العقارات") {
+                        val task = if (selectedSection == "العقارات") {
                             val newProp = PropertyEntity(
                                 id = newId,
-                                title = newName,
-                                phone = newPhone,
-                                cityId = newCity,
-                                price = newPriceOrSalary.toDoubleOrNull() ?: 100000.0,
-                                images = listOfNotNull(newLogoUrl.ifBlank { null }, newCoverUrl.ifBlank { null }),
+                                title = newName.trim(),
+                                phone = newPhone.trim(),
+                                cityId = newCity.trim(),
+                                price = newPriceOrSalary.trim().toDoubleOrNull() ?: 100000.0,
+                                images = listOfNotNull(newLogoUrl.trim().ifBlank { null }, newCoverUrl.trim().ifBlank { null }),
                                 isApproved = true
                             )
                             viewModel.db.collection("properties").document(newId).set(newProp)
                         } else if (selectedSection == "إعلانات الوظائف") {
                             val newJob = JobEntity(
                                 id = newId,
-                                title = newName,
-                                companyName = newPhone,
-                                cityId = newCity,
-                                salary = newPriceOrSalary,
+                                title = newName.trim(),
+                                companyName = newPhone.trim(),
+                                cityId = newCity.trim(),
+                                salary = newPriceOrSalary.trim(),
                                 isActive = true
                             )
                             viewModel.db.collection("jobs").document(newId).set(newJob)
                         } else if (selectedSection == "الفنيين والمهن") {
                             val newProv = ProviderEntity(
                                 id = newId,
-                                name = newName,
-                                phone = newPhone,
-                                cityId = newCity,
-                                profession = newPriceOrSalary.ifBlank { "فني متخصص" },
-                                profileImage = newLogoUrl,
-                                coverImage = newCoverUrl,
+                                name = newName.trim(),
+                                phone = newPhone.trim(),
+                                cityId = newCity.trim(),
+                                profession = newPriceOrSalary.trim().ifBlank { "فني متخصص" },
+                                profileImage = newLogoUrl.trim(),
+                                coverImage = newCoverUrl.trim(),
                                 isVerified = true
                             )
                             viewModel.db.collection("providers").document(newId).set(newProv)
                         } else {
                             val newStore = StoreEntity(
                                 id = newId,
-                                name = newName,
-                                phone = newPhone,
-                                cityId = newCity,
+                                name = newName.trim(),
+                                phone = newPhone.trim(),
+                                cityId = newCity.trim(),
                                 sectionId = targetSection,
-                                logoImage = newLogoUrl,
-                                coverImage = newCoverUrl,
-                                workingHours = newPriceOrSalary,
+                                logoImage = newLogoUrl.trim(),
+                                coverImage = newCoverUrl.trim(),
+                                workingHours = newPriceOrSalary.trim(),
                                 isVerified = true
                             )
                             viewModel.db.collection("stores").document(newId).set(newStore)
                         }
+                        task.addOnSuccessListener {
+                            Toast.makeText(context, "✅ تمت إضافة العنصر بنجاح والمزامنة الفورية!", Toast.LENGTH_SHORT).show()
+                        }.addOnFailureListener { err ->
+                            Toast.makeText(context, "❌ فشل حفظ العنصر: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        }
                         showAddDialog = false
-                        Toast.makeText(context, "✅ تمت إضافة العنصر بنجاح والمزامنة الفورية!", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
+                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("إضافة ومزامنة", color = Color.Black, fontWeight = FontWeight.Bold)
                 }

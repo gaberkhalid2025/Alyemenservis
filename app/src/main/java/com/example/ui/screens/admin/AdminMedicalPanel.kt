@@ -27,6 +27,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
 import com.example.ui.screens.admin.components.AdminEntityCard
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 
 /**
@@ -41,6 +43,13 @@ fun AdminMedicalPanel(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    val adminRole = RoleManager.fromRoleString(adminRoleStr)
+    if (!PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_MEDICAL, supervisorPermissions)) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
     val allStores by viewModel.stores.collectAsState()
 
     val medicalStores = remember(allStores) {
@@ -100,7 +109,15 @@ fun AdminMedicalPanel(
                     )
 
                     Button(
-                        onClick = { showAddDialog = true },
+                        onClick = {
+                            if (PermissionGuard.hasPermission(adminRole, "ADD_MEDICAL", supervisorPermissions) ||
+                                PermissionGuard.hasPermission(adminRole, "MED_EDIT", supervisorPermissions)
+                            ) {
+                                showAddDialog = true
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة منشأة طبية", Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -191,8 +208,13 @@ fun AdminMedicalPanel(
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        viewModel.adminViewModel.toggleStoreBlocked(store.id, !store.isBlocked)
-                                        Toast.makeText(context, if (store.isBlocked) "تم إلغاء حظر المنشأة ✅" else "تم حظر المنشأة 🚫", Toast.LENGTH_SHORT).show()
+                                        val permKey = if (store.isBlocked) "MED_UNBLOCK" else "MED_BLOCK"
+                                        if (PermissionGuard.hasPermission(adminRole, permKey, supervisorPermissions)) {
+                                            viewModel.adminViewModel.toggleStoreBlocked(store.id, !store.isBlocked)
+                                            Toast.makeText(context, if (store.isBlocked) "تم إلغاء حظر المنشأة ✅" else "تم حظر المنشأة 🚫", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية حظر/فك حظر المراكز الطبية", Toast.LENGTH_SHORT).show()
+                                        }
                                     },
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, if (store.isBlocked) Color(0xFF10B981) else Color(0xFFEF5350)),
@@ -225,8 +247,12 @@ fun AdminMedicalPanel(
 
                                 IconButton(
                                     onClick = {
-                                        viewModel.adminViewModel.deleteStore(store.id)
-                                        Toast.makeText(context, "🗑️ تم حذف المنشأة الطبية", Toast.LENGTH_SHORT).show()
+                                        if (PermissionGuard.hasPermission(adminRole, "MED_DELETE", supervisorPermissions)) {
+                                            viewModel.adminViewModel.deleteStore(store.id)
+                                            Toast.makeText(context, "🗑️ تم حذف المنشأة الطبية", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المراكز الطبية", Toast.LENGTH_SHORT).show()
+                                        }
                                     },
                                     modifier = Modifier
                                         .size(48.dp)

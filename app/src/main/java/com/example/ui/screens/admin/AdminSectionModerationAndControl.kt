@@ -35,7 +35,7 @@ internal fun LazyListScope.adminModerationAndControlSection(
 
     when (activeSubTab) {
         "BACKDOOR" -> {
-            if (state.adminRole == "OWNER") {
+            if (isFullOwnerRole(state.adminRole)) {
                 item {
                     OwnerBackdoorPanelLayout(viewModel = viewModel, themeColors = themeColors)
                 }
@@ -136,8 +136,15 @@ internal fun LazyListScope.adminModerationAndControlSection(
                                     }
 
                                     Button(
-                                        onClick = { viewModel.toggleProviderBlock(provider.id) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                                        onClick = {
+                                            if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "BLK_UNBLOCK", state.supervisorPermissions)) {
+                                                viewModel.toggleProviderBlock(provider.id)
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية إلغاء الحظر", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
                                         Text("إلغاء الحظر ✅", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -188,9 +195,15 @@ internal fun LazyListScope.adminModerationAndControlSection(
                                     }
 
                                     Button(
-                                        onClick = { viewModel.restoreProvider(provider.id) },
+                                        onClick = {
+                                            if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "DEL_RESTORE", state.supervisorPermissions)) {
+                                                viewModel.restoreProvider(provider.id)
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية استعادة المحذوفات", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                        modifier = Modifier.padding(start = 8.dp)
+                                        modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp)
                                     ) {
                                         Text("استعادة حساب الفني 🟢", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
@@ -233,8 +246,12 @@ internal fun LazyListScope.adminModerationAndControlSection(
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
                                         .clickable {
-                                            viewModel.saveCustomSettingsState(settingsState.copy(mapProvider = provKey))
-                                            Toast.makeText(context, "تم تعيين مزود الخريطة: ${provLabel.replace("\n", " ")}", Toast.LENGTH_SHORT).show()
+                                            if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "MAP_SELECT_ENGINE", state.supervisorPermissions)) {
+                                                viewModel.saveCustomSettingsState(settingsState.copy(mapProvider = provKey))
+                                                Toast.makeText(context, "تم تعيين مزود الخريطة: ${provLabel.replace("\n", " ")}", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(context, "🔒 ليس لديك صلاحية تغيير مزود الخريطة", Toast.LENGTH_SHORT).show()
+                                            }
                                         }
                                         .padding(vertical = 8.dp, horizontal = 6.dp),
                                     contentAlignment = Alignment.Center
@@ -269,10 +286,14 @@ internal fun LazyListScope.adminModerationAndControlSection(
                             Switch(
                                 checked = isEcoLocal,
                                 onCheckedChange = { eco ->
-                                    isEcoLocal = eco
-                                    com.example.utils.MapPowerDataPrefs.setEcoMode(context, eco)
-                                    viewModel.saveCustomSettingsState(settingsState.copy(isEcoMapDefault = eco))
-                                    Toast.makeText(context, if (eco) "تم تفعيل توفير البيانات الفائق ⚡ (توفير 60%+)" else "تم إيقاف وضع توفير البيانات", Toast.LENGTH_SHORT).show()
+                                    if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "MAP_SYSTEM_ALL", state.supervisorPermissions)) {
+                                        isEcoLocal = eco
+                                        com.example.utils.MapPowerDataPrefs.setEcoMode(context, eco)
+                                        viewModel.saveCustomSettingsState(settingsState.copy(isEcoMapDefault = eco))
+                                        Toast.makeText(context, if (eco) "تم تفعيل توفير البيانات الفائق ⚡ (توفير 60%+)" else "تم إيقاف وضع توفير البيانات", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل إعدادات الخرائط", Toast.LENGTH_SHORT).show()
+                                    }
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color(0xFF10B981),
@@ -292,7 +313,11 @@ internal fun LazyListScope.adminModerationAndControlSection(
                             Switch(
                                 checked = settingsState.isMapFeatureEnabled,
                                 onCheckedChange = { enabled ->
-                                    viewModel.saveCustomSettingsState(settingsState.copy(isMapFeatureEnabled = enabled))
+                                    if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "MAP_SYSTEM_ALL", state.supervisorPermissions)) {
+                                        viewModel.saveCustomSettingsState(settingsState.copy(isMapFeatureEnabled = enabled))
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل نظام الخرائط", Toast.LENGTH_SHORT).show()
+                                    }
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = themeColors.accent,
@@ -312,7 +337,12 @@ internal fun LazyListScope.adminModerationAndControlSection(
                             Switch(
                                 checked = settingsState.isMapsIconVisible,
                                 onCheckedChange = { visible ->
-                                    viewModel.saveCustomSettingsState(settingsState.copy(isMapsIconVisible = visible))
+                                    val permKey = if (visible) "MAP_SHOW_ALL" else "MAP_HIDE_ALL"
+                                    if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, permKey, state.supervisorPermissions)) {
+                                        viewModel.saveCustomSettingsState(settingsState.copy(isMapsIconVisible = visible))
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية إظهار/إخفاء الخرائط", Toast.LENGTH_SHORT).show()
+                                    }
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = themeColors.accent,
@@ -325,8 +355,12 @@ internal fun LazyListScope.adminModerationAndControlSection(
 
                         Button(
                             onClick = {
-                                viewModel.saveCustomSettingsState(settingsState.copy(isEcoMapDefault = isEcoLocal))
-                                Toast.makeText(context, "🗺️ تم حفظ ومزامنة إعدادات الخرائط في Firestore بنجاح", Toast.LENGTH_SHORT).show()
+                                if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "MAP_SYSTEM_ALL", state.supervisorPermissions)) {
+                                    viewModel.saveCustomSettingsState(settingsState.copy(isEcoMapDefault = isEcoLocal))
+                                    Toast.makeText(context, "🗺️ تم حفظ ومزامنة إعدادات الخرائط في Firestore بنجاح", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية حفظ إعدادات الخرائط", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -364,6 +398,10 @@ internal fun LazyListScope.adminModerationAndControlSection(
                         Text("مستحقات مقدمي الخدمات: ${String.format(java.util.Locale.US, "%.0f", revStats.providerPayouts)} ريال يمني", fontSize = 11.5.sp, color = Color.LightGray)
                         Button(
                             onClick = {
+                                if (!com.example.utils.PermissionGuard.hasPermission(state.adminRole, "FIN_EXPORT_CSV", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية تصدير التقارير المالية", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 val csv = buildString {
                                     appendLine("Metric,Value,Currency")
                                     appendLine("TotalBookings,${bookStats.total},COUNT")
@@ -420,28 +458,41 @@ internal fun LazyListScope.adminModerationAndControlSection(
                     viewModel = viewModel,
                     themeColors = themeColors,
                     onToggleSystem = { enabled ->
-                        viewModel.saveCustomSettingsState(settingsState.copy(isPaymentEnabled = enabled))
+                        if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "ADMPAY_GATEWAYS_CONFIG", state.supervisorPermissions)) {
+                            viewModel.saveCustomSettingsState(settingsState.copy(isPaymentEnabled = enabled))
+                        } else {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية تعطيل/تفعيل نظام الدفع", Toast.LENGTH_SHORT).show()
+                        }
                     },
                     onUnlinkAll = {
-                        viewModel.saveCustomSettingsState(
-                            settingsState.copy(
-                                isBookingPaymentRequired = false,
-                                requireAdvancePayment = false
+                        if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "ADMPAY_GATEWAYS_CONFIG", state.supervisorPermissions)) {
+                            viewModel.saveCustomSettingsState(
+                                settingsState.copy(
+                                    isBookingPaymentRequired = false,
+                                    requireAdvancePayment = false
+                                )
                             )
-                        )
+                        } else {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية فصل بوابات الدفع", Toast.LENGTH_SHORT).show()
+                        }
                     },
                     onAdminOverride = { targetId, amount ->
-                        val cleanTarget = targetId.trim()
-                        if (cleanTarget.isNotBlank() && amount.isFinite() && amount != 0.0) {
-                            viewModel.performWalletTransaction(
-                                walletId = cleanTarget,
-                                ownerName = cleanTarget,
-                                ownerPhone = cleanTarget,
-                                ownerType = "OVERRIDE",
-                                type = if (amount >= 0.0) "DEPOSIT" else "WITHDRAWAL",
-                                amount = kotlin.math.abs(amount),
-                                note = "تعديل إداري عبر لوحة المدفوعات"
-                            )
+                        if (!com.example.utils.PermissionGuard.hasPermission(state.adminRole, "ADMPAY_WALLET_FREEZE", state.supervisorPermissions) &&
+                            !com.example.utils.PermissionGuard.hasPermission(state.adminRole, "ADMPAY_TOPUPS_APPROVE", state.supervisorPermissions)) {
+                            Toast.makeText(context, "🔒 ليس لديك صلاحية التعديل المالي الإداري", Toast.LENGTH_SHORT).show()
+                        } else {
+                            val cleanTarget = targetId.trim()
+                            if (cleanTarget.isNotBlank() && amount.isFinite() && amount != 0.0) {
+                                viewModel.performWalletTransaction(
+                                    walletId = cleanTarget,
+                                    ownerName = cleanTarget,
+                                    ownerPhone = cleanTarget,
+                                    ownerType = "OVERRIDE",
+                                    type = if (amount >= 0.0) "DEPOSIT" else "WITHDRAWAL",
+                                    amount = kotlin.math.abs(amount),
+                                    note = "تعديل إداري عبر لوحة المدفوعات"
+                                )
+                            }
                         }
                     }
                 )

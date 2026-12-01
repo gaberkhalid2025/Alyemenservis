@@ -15,13 +15,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
+import com.google.firebase.firestore.SetOptions
 
 fun LazyListScope.adminSectionCreatorPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
     item {
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        if (!PermissionGuard.hasPermission(
+                role = RoleManager.fromRoleString(adminRoleStr),
+                permission = PermissionGuard.PERMISSION_SECTIONS,
+                supervisorGrantedPermissions = supervisorPermissions
+            )
+        ) {
+            PermissionGuard.UnauthorizedView()
+            return@item
+        }
+
+        val canCreateSec = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "CREATE_NEW", supervisorPermissions) ||
+            PermissionGuard.canPerformAction(adminRoleStr, "SEC", "LAUNCH_SYNC", supervisorPermissions)
+        val canSetType = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "SET_TYPE", supervisorPermissions)
+        val canLinkMap = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "LINK_MAP", supervisorPermissions)
+        val canLinkOrders = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "LINK_ORDERS", supervisorPermissions)
+        val canLinkPayment = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "LINK_PAYMENT", supervisorPermissions)
+        val canEnableNotif = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "ENABLE_NOTIF", supervisorPermissions)
+        val canEnableBookings = PermissionGuard.canPerformAction(adminRoleStr, "SEC", "ENABLE_BOOKINGS", supervisorPermissions)
+
         val context = LocalContext.current
 
         var newSecName by remember { mutableStateOf("") }
@@ -45,17 +69,19 @@ fun LazyListScope.adminSectionCreatorPanel(
                 OutlinedTextField(
                     value = newSecName,
                     onValueChange = { newSecName = it },
+                    enabled = canCreateSec,
                     label = { Text("اسم القسم الجديد (مثال: خدمة التوصيل السريع، المحفظة الرقمية)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
 
                 Text("تصنيف وطبيعة القسم:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("DELIVERY" to "قسم التوصيل 🚚", "WALLET" to "محفظة رقمية 💳", "CUSTOM" to "قسم خدمي عام 🌟").forEach { (t, lbl) ->
                         FilterChip(
                             selected = newSecType == t,
-                            onClick = { newSecType = t },
+                            enabled = canSetType,
+                            onClick = { if (canSetType) newSecType = t },
                             label = { Text(lbl, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
                         )
@@ -65,6 +91,7 @@ fun LazyListScope.adminSectionCreatorPanel(
                 OutlinedTextField(
                     value = newSecIcon,
                     onValueChange = { newSecIcon = it },
+                    enabled = canCreateSec,
                     label = { Text("أيقونة أو إيموجي القسم الجديد") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
@@ -72,30 +99,56 @@ fun LazyListScope.adminSectionCreatorPanel(
 
                 Text("الربط والتحكم بالخدمات المرتبطة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = linkToMap, onCheckedChange = { linkToMap = it }); Spacer(modifier = Modifier.width(8.dp)); Text("ربط القسم بشاشة الخرائط والمواقع 🗺️", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = linkToOrders, onCheckedChange = { linkToOrders = it }); Spacer(modifier = Modifier.width(8.dp)); Text("ربط القسم بشاشة الطلبات (طلباتي) 📦", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = linkToPayment, onCheckedChange = { linkToPayment = it }); Spacer(modifier = Modifier.width(8.dp)); Text("ربط القسم بشاشة الدفع والمحافظ والتحقق 💳", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = secNotifications, onCheckedChange = { secNotifications = it }); Spacer(modifier = Modifier.width(8.dp)); Text("تمكين إشعارات التنبيه المباشرة للقسم 🔔", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = secBookings, onCheckedChange = { secBookings = it }); Spacer(modifier = Modifier.width(8.dp)); Text("تمكين نظام الحجوزات وإدارة الطلبات للقسم 📅", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = linkToMap, enabled = canLinkMap, onCheckedChange = { linkToMap = it }); Spacer(modifier = Modifier.width(8.dp)); Text("ربط القسم بشاشة الخرائط والمواقع 🗺️", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = linkToOrders, enabled = canLinkOrders, onCheckedChange = { linkToOrders = it }); Spacer(modifier = Modifier.width(8.dp)); Text("ربط القسم بشاشة الطلبات (طلباتي) 📦", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = linkToPayment, enabled = canLinkPayment, onCheckedChange = { linkToPayment = it }); Spacer(modifier = Modifier.width(8.dp)); Text("ربط القسم بشاشة الدفع والمحافظ والتحقق 💳", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = secNotifications, enabled = canEnableNotif, onCheckedChange = { secNotifications = it }); Spacer(modifier = Modifier.width(8.dp)); Text("تمكين إشعارات التنبيه المباشرة للقسم 🔔", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = secBookings, enabled = canEnableBookings, onCheckedChange = { secBookings = it }); Spacer(modifier = Modifier.width(8.dp)); Text("تمكين نظام الحجوزات وإدارة الطلبات للقسم 📅", color = Color.White, fontSize = 11.sp) }
                 }
 
                 Button(
                     onClick = {
-                        if (newSecName.isNotBlank()) {
+                        if (!canCreateSec) {
+                            Toast.makeText(context, "ليس لديك صلاحية إنشاء قسم جديد", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val cleanName = newSecName.trim()
+                        if (cleanName.isNotBlank()) {
+                            val cleanIcon = newSecIcon.trim().ifBlank { "🚀" }
                             viewModel.addNewCategory(
-                                nameAr = newSecName.trim(),
-                                nameEn = newSecName.trim(),
-                                icon = newSecIcon.trim(),
-                                description = "",
+                                nameAr = cleanName,
+                                nameEn = cleanName,
+                                icon = cleanIcon,
+                                description = newSecType,
                                 parentId = "",
                                 isMainCategory = true
                             )
-                            Toast.makeText(context, "🚀 تمت إضافة القسم الجديد ومزامرفته بنجاح تام!", Toast.LENGTH_LONG).show()
+                            val secKey = cleanName.replace(Regex("[^a-zA-Z0-9\u0600-\u06FF]"), "_").ifBlank { "sec_${System.currentTimeMillis()}" }
+                            val secConfig = mapOf<String, Any>(
+                                "name" to cleanName,
+                                "type" to newSecType,
+                                "icon" to cleanIcon,
+                                "linkToMap" to linkToMap,
+                                "linkToOrders" to linkToOrders,
+                                "linkToPayment" to linkToPayment,
+                                "notifications" to secNotifications,
+                                "bookings" to secBookings,
+                                "createdAt" to System.currentTimeMillis()
+                            )
+                            viewModel.db.collection("settings").document("custom_sections")
+                                .set(mapOf("sections" to mapOf(secKey to secConfig), "updatedAt" to System.currentTimeMillis()), SetOptions.merge())
+                                .addOnSuccessListener {
+                                    Toast.makeText(context, "🚀 تمت إضافة القسم وحفظ إعداداته سحابياً بنجاح تام!", Toast.LENGTH_LONG).show()
+                                }
+                                .addOnFailureListener { err ->
+                                    Toast.makeText(context, "تم إنشاء القسم ولكن تعذر حفظ خصائص الربط: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                }
                             newSecName = ""
                         } else {
                             Toast.makeText(context, "⚠️ الرجاء إدخال اسم القسم الجديد", Toast.LENGTH_SHORT).show()
                         }
                     },
+                    enabled = canCreateSec,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {

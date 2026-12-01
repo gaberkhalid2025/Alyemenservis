@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.*
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 
 internal fun LazyListScope.adminCategoriesAndCitiesTab(
@@ -135,6 +136,10 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
 
                             Button(
                                 onClick = {
+                                    if (!PermissionGuard.hasPermission(state.adminRole, "CAT_ADD_NEW", state.supervisorPermissions)) {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة الأقسام", Toast.LENGTH_SHORT).show()
+                                        return@Button
+                                    }
                                     if (state.newCatName.trim().isEmpty() || state.newCatIcon.trim().isEmpty()) {
                                         Toast.makeText(context, "الرجاء تعبئة اسم القسم والأيقونة", Toast.LENGTH_SHORT).show()
                                     } else {
@@ -153,7 +158,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             ) {
                                 Text("إضافة القسم وتفعيله فوراً", color = Color.Black, fontWeight = FontWeight.Bold)
                             }
@@ -186,29 +191,53 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                     }
                                 }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                IconButton(onClick = { viewModel.togglePinCategory(cat.id) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                IconButton(
+                                    onClick = {
+                                        val key = if (cat.isPinned) "CAT_UNPIN_TOP" else "CAT_PIN_TOP"
+                                        if (PermissionGuard.hasPermission(state.adminRole, key, state.supervisorPermissions)) {
+                                            viewModel.togglePinCategory(cat.id)
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية تثبيت الأقسام", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = "تثبيت القسم",
                                         tint = if (cat.isPinned) Color(0xFFFFD700) else Color.Gray.copy(alpha = 0.6f)
                                     )
                                 }
-                                IconButton(onClick = {
-                                    state.showEditCategoryObj = cat
-                                    state.editCatName = cat.name
-                                    state.editCatIcon = cat.icon
-                                }) {
+                                IconButton(
+                                    onClick = {
+                                        if (PermissionGuard.hasPermission(state.adminRole, "CAT_EDIT", state.supervisorPermissions)) {
+                                            state.showEditCategoryObj = cat
+                                            state.editCatName = cat.name
+                                            state.editCatIcon = cat.icon
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل الأقسام", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
                                         contentDescription = "تعديل القسم",
                                         tint = themeColors.accent
                                     )
                                 }
-                                IconButton(onClick = {
-                                    state.showMergeCategoryObj = cat
-                                    state.selectedTargetCategoryIdForMerge = categories.firstOrNull { it.id != cat.id }?.id ?: ""
-                                }) {
+                                IconButton(
+                                    onClick = {
+                                        if (PermissionGuard.hasPermission(state.adminRole, "CAT_MERGE", state.supervisorPermissions)) {
+                                            state.showMergeCategoryObj = cat
+                                            state.selectedTargetCategoryIdForMerge = categories.firstOrNull { it.id != cat.id }?.id ?: ""
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية دمج الأقسام", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Refresh,
                                         contentDescription = "دمج القسم",
@@ -217,6 +246,10 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                 }
                                 IconButton(
                                     onClick = {
+                                        if (!PermissionGuard.hasPermission(state.adminRole, "CAT_REORDER", state.supervisorPermissions)) {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية إعادة ترتيب الأقسام", Toast.LENGTH_SHORT).show()
+                                            return@IconButton
+                                        }
                                         val list = categories.toMutableList()
                                         if (index > 0) {
                                             list.removeAt(index)
@@ -224,7 +257,8 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                             viewModel.reorderCategories(list)
                                         }
                                     },
-                                    enabled = index > 0
+                                    enabled = index > 0,
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowUp,
@@ -234,6 +268,10 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                 }
                                 IconButton(
                                     onClick = {
+                                        if (!PermissionGuard.hasPermission(state.adminRole, "CAT_REORDER", state.supervisorPermissions)) {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية إعادة ترتيب الأقسام", Toast.LENGTH_SHORT).show()
+                                            return@IconButton
+                                        }
                                         val list = categories.toMutableList()
                                         if (index < list.size - 1) {
                                             list.removeAt(index)
@@ -241,7 +279,8 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                             viewModel.reorderCategories(list)
                                         }
                                     },
-                                    enabled = index < categories.size - 1
+                                    enabled = index < categories.size - 1,
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
@@ -249,7 +288,16 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                         tint = if (index < categories.size - 1) themeColors.accent else Color.Gray.copy(alpha = 0.5f)
                                     )
                                 }
-                                IconButton(onClick = { state.showDeleteCategoryConfirmId = cat.id }) {
+                                IconButton(
+                                    onClick = {
+                                        if (PermissionGuard.hasPermission(state.adminRole, "CAT_DELETE", state.supervisorPermissions)) {
+                                            state.showDeleteCategoryConfirmId = cat.id
+                                        } else {
+                                            Toast.makeText(context, "🔒 ليس لديك صلاحية حذف الأقسام", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف القسم", tint = Color.Red)
                                 }
                             }
@@ -301,6 +349,10 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
 
                         Button(
                             onClick = {
+                                if (!PermissionGuard.hasPermission(state.adminRole, "CITY_ADD_NEW", state.supervisorPermissions)) {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة المدن والمحافظات", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 if (state.newCityArName.trim().isEmpty() || state.newCityEnName.trim().isEmpty()) {
                                     Toast.makeText(context, "الرجاء ملء الاسم العربي والإنجليزي للمحافظة", Toast.LENGTH_SHORT).show()
                                 } else {
@@ -316,7 +368,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("تأكيد إضافة المحافظة", color = Color.Black, fontWeight = FontWeight.Bold)
                         }
@@ -345,13 +397,29 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            IconButton(onClick = { state.showEditCityObj = city }) {
+                            IconButton(
+                                onClick = {
+                                    if (PermissionGuard.hasPermission(state.adminRole, "CITY_EDIT", state.supervisorPermissions)) {
+                                        state.showEditCityObj = city
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل المحافظة", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(imageVector = Icons.Default.Edit, contentDescription = "تعديل المحافظة", tint = themeColors.accent)
                             }
-                            IconButton(onClick = {
-                                viewModel.removeCity(city.id)
-                                Toast.makeText(context, "تم حذف المحافظة بنجاح", Toast.LENGTH_SHORT).show()
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    if (PermissionGuard.hasPermission(state.adminRole, "CITY_DELETE", state.supervisorPermissions)) {
+                                        viewModel.removeCity(city.id)
+                                        Toast.makeText(context, "تم حذف المحافظة بنجاح", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "🔒 ليس لديك صلاحية حذف المحافظة", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف المحافظة", tint = Color.Red)
                             }
                         }

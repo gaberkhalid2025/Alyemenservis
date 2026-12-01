@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 import com.example.data.AdminSettingsEntity
 
@@ -23,6 +25,23 @@ fun LazyListScope.adminAdvancedChatPanel(
     themeColors: VisualThemePalette
 ) {
     item {
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        if (!PermissionGuard.hasPermission(
+                role = RoleManager.fromRoleString(adminRoleStr),
+                permission = PermissionGuard.PERMISSION_CHAT,
+                supervisorGrantedPermissions = supervisorPermissions
+            )
+        ) {
+            PermissionGuard.UnauthorizedView()
+            return@item
+        }
+
+        val canEditRouting = PermissionGuard.canPerformAction(adminRoleStr, "ADCHAT", "ROUTING", supervisorPermissions)
+        val canEditIdentity = PermissionGuard.canPerformAction(adminRoleStr, "ADCHAT", "IDENTITY", supervisorPermissions)
+        val canEditMediaRules = PermissionGuard.canPerformAction(adminRoleStr, "ADCHAT", "MEDIA_RULES", supervisorPermissions)
+        val canSyncServer = PermissionGuard.canPerformAction(adminRoleStr, "ADCHAT", "SYNC_SERVER", supervisorPermissions)
+
         val settingsState by viewModel.settings.collectAsState()
         val context = LocalContext.current
 
@@ -56,8 +75,14 @@ fun LazyListScope.adminAdvancedChatPanel(
                         "ADMIN_ONLY" to "تحويل جميع المحادثات للإدارة والدعم الفني فقط 👑",
                         "ADMIN_SUPERVISORS" to "تحويل جميع المحادثات للأدمن والمشرفين 👮"
                     ).forEach { (mode, label) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { routingInput = mode }) {
-                            RadioButton(selected = routingInput == mode, onClick = { routingInput = mode })
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clickable(enabled = canEditRouting) { routingInput = mode }
+                        ) {
+                            RadioButton(selected = routingInput == mode, enabled = canEditRouting, onClick = { if (canEditRouting) routingInput = mode })
                             Text(label, color = Color.White, fontSize = 11.sp)
                         }
                     }
@@ -69,7 +94,8 @@ fun LazyListScope.adminAdvancedChatPanel(
                     listOf("NAME_AND_PHONE" to "الاسم + الرقم", "NAME_ONLY" to "الاسم فقط", "NAME_AND_ID" to "الاسم + ID", "PHONE_ONLY" to "الرقم فقط").forEach { (mode, label) ->
                         FilterChip(
                             selected = identityModeInput == mode,
-                            onClick = { identityModeInput = mode },
+                            enabled = canEditIdentity,
+                            onClick = { if (canEditIdentity) identityModeInput = mode },
                             label = { Text(label, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
                         )
@@ -81,24 +107,25 @@ fun LazyListScope.adminAdvancedChatPanel(
                 // 3. Media Toggles
                 Text("أنواع الوسائط والمحتوى المسموح بها بالدردشة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowText, onCheckedChange = { allowText = it }); Spacer(modifier = Modifier.width(8.dp)); Text("الرسائل النصية 💬", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowAudio, onCheckedChange = { allowAudio = it }); Spacer(modifier = Modifier.width(8.dp)); Text("الرسائل الصوتية والملاحظات الصوتية 🎤", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowImage, onCheckedChange = { allowImage = it }); Spacer(modifier = Modifier.width(8.dp)); Text("إرسال المعاينات والصور 📷", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowVideo, onCheckedChange = { allowVideo = it }); Spacer(modifier = Modifier.width(8.dp)); Text("إرسال الفيديو 🎥", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowCall, onCheckedChange = { allowCall = it }); Spacer(modifier = Modifier.width(8.dp)); Text("المكالمات المباشرة داخل التطبيق 📞", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowText, enabled = canEditMediaRules, onCheckedChange = { allowText = it }); Spacer(modifier = Modifier.width(8.dp)); Text("الرسائل النصية 💬", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowAudio, enabled = canEditMediaRules, onCheckedChange = { allowAudio = it }); Spacer(modifier = Modifier.width(8.dp)); Text("الرسائل الصوتية والملاحظات الصوتية 🎤", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowImage, enabled = canEditMediaRules, onCheckedChange = { allowImage = it }); Spacer(modifier = Modifier.width(8.dp)); Text("إرسال المعاينات والصور 📷", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowVideo, enabled = canEditMediaRules, onCheckedChange = { allowVideo = it }); Spacer(modifier = Modifier.width(8.dp)); Text("إرسال الفيديو 🎥", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowCall, enabled = canEditMediaRules, onCheckedChange = { allowCall = it }); Spacer(modifier = Modifier.width(8.dp)); Text("المكالمات المباشرة داخل التطبيق 📞", color = Color.White, fontSize = 11.sp) }
                 }
 
                 Divider(color = Color.Gray.copy(alpha = 0.3f))
 
                 // 4. Global Toggles & Blacklist
                 Text("قيود وتعليق الدردشة الشاملة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = blockAllChat, onCheckedChange = { blockAllChat = it }); Spacer(modifier = Modifier.width(8.dp)); Text("تعليق وإيقاف الشات للجميع بجميع الأقسام ⛔", color = Color.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = blockUsersChat, onCheckedChange = { blockUsersChat = it }); Spacer(modifier = Modifier.width(8.dp)); Text("منع العملاء والمستخدمين من مراسلة الفنيين 🚫", color = Color.Yellow, fontSize = 11.sp) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = blockProvidersChat, onCheckedChange = { blockProvidersChat = it }); Spacer(modifier = Modifier.width(8.dp)); Text("منع مقدمي الخدمات من المراسلة 🚫", color = Color.Yellow, fontSize = 11.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = blockAllChat, enabled = canEditMediaRules, onCheckedChange = { blockAllChat = it }); Spacer(modifier = Modifier.width(8.dp)); Text("تعليق وإيقاف الشات للجميع بجميع الأقسام ⛔", color = Color.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = blockUsersChat, enabled = canEditMediaRules, onCheckedChange = { blockUsersChat = it }); Spacer(modifier = Modifier.width(8.dp)); Text("منع العملاء والمستخدمين من مراسلة الفنيين 🚫", color = Color.Yellow, fontSize = 11.sp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = blockProvidersChat, enabled = canEditMediaRules, onCheckedChange = { blockProvidersChat = it }); Spacer(modifier = Modifier.width(8.dp)); Text("منع مقدمي الخدمات من المراسلة 🚫", color = Color.Yellow, fontSize = 11.sp) }
 
                 OutlinedTextField(
                     value = blockedIdsInput,
                     onValueChange = { blockedIdsInput = it },
+                    enabled = canEditMediaRules,
                     label = { Text("قائمة معرفات/أرقام الهواتف المحظورة من الشات (مفصولة بفارزة)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
@@ -107,6 +134,7 @@ fun LazyListScope.adminAdvancedChatPanel(
                 OutlinedTextField(
                     value = disabledCatsInput,
                     onValueChange = { disabledCatsInput = it },
+                    enabled = canEditMediaRules,
                     label = { Text("معرفات الأقسام المعطل بها الشات (مفصولة بفارزة)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
@@ -114,6 +142,10 @@ fun LazyListScope.adminAdvancedChatPanel(
 
                 Button(
                     onClick = {
+                        if (!canSyncServer) {
+                            Toast.makeText(context, "ليس لديك صلاحية حفظ ومزامنة إعدادات الدردشة", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         val updated = settingsState.copy(
                             chatRoutingMode = routingInput,
                             chatDisplayIdentityMode = identityModeInput,
@@ -131,6 +163,7 @@ fun LazyListScope.adminAdvancedChatPanel(
                         viewModel.updateAdminSettings(updated)
                         Toast.makeText(context, "تم حفظ ومزامنة صلاحيات ونظام المحادثات الفورية ⚡", Toast.LENGTH_SHORT).show()
                     },
+                    enabled = canSyncServer,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {

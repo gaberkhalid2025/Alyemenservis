@@ -44,6 +44,8 @@ fun BookingEditDialog(
 ) {
     val context = LocalContext.current
 
+    androidx.activity.compose.BackHandler(enabled = true, onBack = onDismiss)
+
     var fullName by remember { mutableStateOf(booking.fullName.ifBlank { booking.customerName.ifBlank { booking.clientName } }) }
     var fullAddress by remember { mutableStateOf(booking.fullAddress.ifBlank { booking.customerArea.ifBlank { booking.clientAddress } }) }
     var selectedDate by remember { mutableStateOf(booking.date.ifBlank { booking.dateString }) }
@@ -116,7 +118,7 @@ fun BookingEditDialog(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00E5FF)
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
                     }
                 }
@@ -181,7 +183,7 @@ fun BookingEditDialog(
                 // Date Picker trigger
                 OutlinedButton(
                     onClick = { datePickerDialog.show() },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569))
@@ -199,7 +201,7 @@ fun BookingEditDialog(
                 // Time Picker trigger
                 OutlinedButton(
                     onClick = { timePickerDialog.show() },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569))
@@ -275,7 +277,7 @@ fun BookingEditDialog(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF94A3B8))
                     ) {
@@ -334,7 +336,7 @@ fun BookingEditDialog(
                             onConfirmEdit(updated, passwordInput)
                         },
                         enabled = (!isLocked || isAdmin),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF))
                     ) {

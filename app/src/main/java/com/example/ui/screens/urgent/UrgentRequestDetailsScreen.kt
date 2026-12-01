@@ -28,6 +28,7 @@ import com.example.ui.dialogs.MultiDimensionRatingDialog
 import com.example.utils.VisualThemePalette
 import com.example.utils.resolveThemePalette
 import com.example.ui.viewmodels.InstantRequestViewModel
+import kotlinx.coroutines.launch
 
 /**
  * 🚨 UrgentRequestDetailsScreen
@@ -47,8 +48,11 @@ fun UrgentRequestDetailsScreen(
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     val settingsState by viewModel.settings.collectAsState()
     val activeTheme = themeColors ?: resolveThemePalette(settingsState)
+
+    androidx.activity.compose.BackHandler(enabled = true, onBack = onNavigateBack)
 
     val currentUserId by viewModel.currentUserId.collectAsState()
     val isProvider = viewModel.isProviderUser
@@ -88,13 +92,13 @@ fun UrgentRequestDetailsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = onNavigateBack, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = Color(0xFF7F1D1D))
                     }
                 },
                 actions = {
                     if (request?.status == "WAITING_FOR_OFFERS" || request?.status == "REVIEWING_OFFERS" || request?.status == "PENDING") {
-                        IconButton(onClick = { showCancelDialog = true }) {
+                        IconButton(onClick = { showCancelDialog = true }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Default.Close, contentDescription = "إلغاء الطلب", tint = Color(0xFFD32F2F))
                         }
                     }
@@ -125,10 +129,15 @@ fun UrgentRequestDetailsScreen(
                 UrgentOffersList(
                     offers = offers,
                     isOwner = req.userId == currentUserId,
+                    themeColors = activeTheme,
                     onAcceptOffer = { offer ->
                         instantViewModel.acceptOffer(req.id, offer.id, offer.technicianPhone) { success, msg ->
                             if (success) {
                                 onNavigateToOfferSelection(offer.id)
+                            } else {
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(msg ?: "تعذر قبول العرض، يرجى المحاولة مرة أخرى")
+                                }
                             }
                         }
                     },
@@ -142,7 +151,7 @@ fun UrgentRequestDetailsScreen(
                         onClick = { onNavigateToUrgentOfferSubmission(req.id) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text("تقديم عرض سريع الآن ⚡", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
@@ -153,7 +162,7 @@ fun UrgentRequestDetailsScreen(
                         onClick = { showRatingDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Star, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -200,20 +209,28 @@ fun UrgentRequestDetailsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        instantViewModel.cancelInstantRequest(safeReq.id, enteredPin, context) { success, _ ->
+                        instantViewModel.cancelInstantRequest(safeReq.id, enteredPin, context) { success, msg ->
                             showCancelDialog = false
                             if (success) {
                                 onNavigateBack()
+                            } else {
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(msg ?: "تعذر إلغاء الطلب، يرجى التحقق من رمز PIN")
+                                }
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("تأكيد الإلغاء ❌", color = Color.White)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCancelDialog = false }) {
+                TextButton(
+                    onClick = { showCancelDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
                     Text("تراجع")
                 }
             }

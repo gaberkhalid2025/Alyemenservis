@@ -17,24 +17,79 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 import com.example.data.AdminSettingsEntity
+import com.google.firebase.firestore.SetOptions
 
 fun LazyListScope.adminCardCustomizerPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
     item {
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        if (!PermissionGuard.hasPermission(
+                role = RoleManager.fromRoleString(adminRoleStr),
+                permission = "CARD_CUSTOMIZER",
+                supervisorGrantedPermissions = supervisorPermissions
+            )
+        ) {
+            PermissionGuard.UnauthorizedView()
+            return@item
+        }
+
+        val canSetShape = PermissionGuard.canPerformAction(adminRoleStr, "CARD", "SET_SHAPE", supervisorPermissions)
+        val canSetSize = PermissionGuard.canPerformAction(adminRoleStr, "CARD", "SET_SIZE", supervisorPermissions)
+        val canToggleBtns = PermissionGuard.canPerformAction(adminRoleStr, "CARD", "TOGGLE_ACTION_BTNS", supervisorPermissions)
+        val canSaveSync = PermissionGuard.canPerformAction(adminRoleStr, "CARD", "SAVE_SYNC", supervisorPermissions)
+
         val settingsState by viewModel.settings.collectAsState()
         val context = LocalContext.current
 
         var selectedCardSection by remember { mutableStateOf("SERVICES") }
+        var perSectionConfig by remember { mutableStateOf<Map<String, Map<String, Any>>>(emptyMap()) }
+
         var cardShape by remember { mutableStateOf("ROUNDED") }
         var cardSize by remember { mutableStateOf("NORMAL") }
         var btnWhatsAppEnabled by remember { mutableStateOf(settingsState.showWhatsappButton) }
         var btnCallEnabled by remember { mutableStateOf(settingsState.showCallButton) }
         var btnMapEnabled by remember { mutableStateOf(settingsState.isMapFeatureEnabled) }
         var btnBookingEnabled by remember { mutableStateOf(settingsState.showBookButton) }
+
+        fun applySectionConfig(sec: String, sectionsMap: Map<String, Map<String, Any>>) {
+            val cfg = sectionsMap[sec]
+            if (cfg != null) {
+                cardShape = cfg["shape"]?.toString() ?: "ROUNDED"
+                cardSize = cfg["size"]?.toString() ?: "NORMAL"
+                btnWhatsAppEnabled = (cfg["whatsapp"] as? Boolean) ?: settingsState.showWhatsappButton
+                btnCallEnabled = (cfg["call"] as? Boolean) ?: settingsState.showCallButton
+                btnMapEnabled = (cfg["map"] as? Boolean) ?: settingsState.isMapFeatureEnabled
+                btnBookingEnabled = (cfg["booking"] as? Boolean) ?: settingsState.showBookButton
+            } else {
+                cardShape = "ROUNDED"
+                cardSize = "NORMAL"
+                btnWhatsAppEnabled = settingsState.showWhatsappButton
+                btnCallEnabled = settingsState.showCallButton
+                btnMapEnabled = settingsState.isMapFeatureEnabled
+                btnBookingEnabled = settingsState.showBookButton
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            viewModel.db.collection("settings").document("card_customizer").get()
+                .addOnSuccessListener { doc ->
+                    if (doc != null && doc.exists()) {
+                        @Suppress("UNCHECKED_CAST")
+                        val rawSections = doc.get("sections") as? Map<String, Map<String, Any>>
+                        if (rawSections != null) {
+                            perSectionConfig = rawSections
+                            applySectionConfig(selectedCardSection, rawSections)
+                        }
+                    }
+                }
+        }
 
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
@@ -50,7 +105,10 @@ fun LazyListScope.adminCardCustomizerPanel(
                     items(listOf("SERVICES" to "🔧 الخدمات", "STORES" to "🏪 المتاجر", "RESTAURANTS" to "🍔 المطاعم", "MEDICAL" to "🏥 الطب", "PROPERTIES" to "🏠 العقارات", "JOBS" to "💼 الوظائف")) { (sec, label) ->
                         FilterChip(
                             selected = selectedCardSection == sec,
-                            onClick = { selectedCardSection = sec },
+                            onClick = {
+                                selectedCardSection = sec
+                                applySectionConfig(sec, perSectionConfig)
+                            },
                             label = { Text(label, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
                         )
@@ -62,7 +120,8 @@ fun LazyListScope.adminCardCustomizerPanel(
                     listOf("ROUNDED" to "زوايا دائرية 🔲", "PILL" to "كبسولة 💊", "SQUARE" to "مربع حاد ⬛").forEach { (shape, label) ->
                         FilterChip(
                             selected = cardShape == shape,
-                            onClick = { cardShape = shape },
+                            enabled = canSetShape,
+                            onClick = { if (canSetShape) cardShape = shape },
                             label = { Text(label, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
                         )
@@ -74,7 +133,8 @@ fun LazyListScope.adminCardCustomizerPanel(
                     listOf("COMPACT" to "مضغوط ⚡", "NORMAL" to "عادي 📐", "LARGE" to "كبير بارز 🌟").forEach { (sz, label) ->
                         FilterChip(
                             selected = cardSize == sz,
-                            onClick = { cardSize = sz },
+                            enabled = canSetSize,
+                            onClick = { if (canSetSize) cardSize = sz },
                             label = { Text(label, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
                         )
@@ -83,14 +143,18 @@ fun LazyListScope.adminCardCustomizerPanel(
 
                 Text("أزرار التفاعل الظاهرة بالبطاقة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnWhatsAppEnabled, onCheckedChange = { btnWhatsAppEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر مراسلة واتساب 🟢", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnCallEnabled, onCheckedChange = { btnCallEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر الاتصال المباشر 📞", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnMapEnabled, onCheckedChange = { btnMapEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر الخريطة والموقع 🗺️", color = Color.White, fontSize = 11.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnBookingEnabled, onCheckedChange = { btnBookingEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر الحجز أو الطلب الفوري 📅", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnWhatsAppEnabled, enabled = canToggleBtns, onCheckedChange = { btnWhatsAppEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر مراسلة واتساب 🟢", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnCallEnabled, enabled = canToggleBtns, onCheckedChange = { btnCallEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر الاتصال المباشر 📞", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnMapEnabled, enabled = canToggleBtns, onCheckedChange = { btnMapEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر الخريطة والموقع 🗺️", color = Color.White, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = btnBookingEnabled, enabled = canToggleBtns, onCheckedChange = { btnBookingEnabled = it }); Spacer(modifier = Modifier.width(8.dp)); Text("زر الحجز أو الطلب الفوري 📅", color = Color.White, fontSize = 11.sp) }
                 }
 
                 Button(
                     onClick = {
+                        if (!canSaveSync) {
+                            Toast.makeText(context, "ليس لديك صلاحية حفظ ومزامنة تخصيص البطائق", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         val updated = settingsState.copy(
                             showWhatsappButton = btnWhatsAppEnabled,
                             showCallButton = btnCallEnabled,
@@ -98,8 +162,29 @@ fun LazyListScope.adminCardCustomizerPanel(
                             showBookButton = btnBookingEnabled
                         )
                         viewModel.updateAdminSettings(updated)
-                        Toast.makeText(context, "✨ تم حفظ ومزامنة إعدادات وشكل أزرار البطائق فورياً لكل الأجهزة!", Toast.LENGTH_SHORT).show()
+
+                        val sectionPayload = mapOf<String, Any>(
+                            "shape" to cardShape,
+                            "size" to cardSize,
+                            "whatsapp" to btnWhatsAppEnabled,
+                            "call" to btnCallEnabled,
+                            "map" to btnMapEnabled,
+                            "booking" to btnBookingEnabled,
+                            "updatedAt" to System.currentTimeMillis()
+                        )
+                        val updatedSections = perSectionConfig.toMutableMap().apply { put(selectedCardSection, sectionPayload) }
+                        perSectionConfig = updatedSections
+
+                        viewModel.db.collection("settings").document("card_customizer")
+                            .set(mapOf("sections" to updatedSections, "updatedAt" to System.currentTimeMillis()), SetOptions.merge())
+                            .addOnSuccessListener {
+                                Toast.makeText(context, "✨ تم حفظ ومزامنة تخصيص البطائق ($selectedCardSection) سحابياً!", Toast.LENGTH_SHORT).show()
+                            }
+                            .addOnFailureListener { err ->
+                                Toast.makeText(context, "تم تحديث الإعدادات العامة، تعذر حفظ تخصيص القسم: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                            }
                     },
+                    enabled = canSaveSync,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {

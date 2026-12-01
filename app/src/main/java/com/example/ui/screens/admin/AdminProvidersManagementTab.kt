@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -14,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.*
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 
 internal fun LazyListScope.adminProvidersManagementTab(
@@ -21,6 +24,7 @@ internal fun LazyListScope.adminProvidersManagementTab(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
+    val context = state.context
     val categories = state.categories
     val activatedProviders = state.activatedProviders
 
@@ -64,7 +68,14 @@ internal fun LazyListScope.adminProvidersManagementTab(
                         Text("المهنة: $catName | المنطقة: ${p.area}", fontSize = 11.sp, color = themeColors.textSecondary)
                     }
                     IconButton(
-                        onClick = { viewModel.removeProvider(p.id) }
+                        onClick = {
+                            if (PermissionGuard.hasPermission(state.adminRole, "PROV_DELETE", state.supervisorPermissions)) {
+                                viewModel.removeProvider(p.id)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية حذف الفنيين", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف الفني نهائياً", tint = Color.Red, modifier = Modifier.size(20.dp))
                     }
@@ -80,43 +91,69 @@ internal fun LazyListScope.adminProvidersManagementTab(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val onVipToggle: (Boolean) -> Unit = { checked ->
+                            val key = if (checked) "PROV_GRANT_VIP" else "PROV_REVOKE_VIP"
+                            if (PermissionGuard.hasPermission(state.adminRole, key, state.supervisorPermissions)) {
+                                viewModel.pinProvider(p.id, checked)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية تعديل شارة VIP", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onVipToggle(!p.isVip) }
                         ) {
                             Checkbox(
                                 checked = p.isVip,
-                                onCheckedChange = { viewModel.pinProvider(p.id, it) },
+                                onCheckedChange = onVipToggle,
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFFD97706)),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("VIP ذهبي", fontSize = 10.sp, color = Color.White, maxLines = 1)
+                        }
+
+                        val onVerifyToggle: (Boolean) -> Unit = { checked ->
+                            val key = if (checked) "PROV_VERIFY" else "PROV_UNVERIFY"
+                            if (PermissionGuard.hasPermission(state.adminRole, key, state.supervisorPermissions)) {
+                                viewModel.verifyProviderBadge(p.id, checked)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية توثيق الفنيين", Toast.LENGTH_SHORT).show()
+                            }
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onVerifyToggle(!p.isVerified) }
                         ) {
                             Checkbox(
                                 checked = p.isVerified,
-                                onCheckedChange = { viewModel.verifyProviderBadge(p.id, it) },
+                                onCheckedChange = onVerifyToggle,
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFF3B82F6)),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("موثق حساب", fontSize = 10.sp, color = Color.White, maxLines = 1)
+                        }
+
+                        val onRecToggle: (Boolean) -> Unit = { checked ->
+                            val key = if (checked) "PROV_RECOMMEND" else "PROV_UNRECOMMEND"
+                            if (PermissionGuard.hasPermission(state.adminRole, key, state.supervisorPermissions)) {
+                                viewModel.recommendProvider(p.id, checked)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية توصية الفنيين", Toast.LENGTH_SHORT).show()
+                            }
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onRecToggle(!p.isRecommended) }
                         ) {
                             Checkbox(
                                 checked = p.isRecommended,
-                                onCheckedChange = { viewModel.recommendProvider(p.id, it) },
+                                onCheckedChange = onRecToggle,
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFFEC4899)),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("موصى به", fontSize = 10.sp, color = Color.White, maxLines = 1)
                         }
                     }
@@ -126,43 +163,67 @@ internal fun LazyListScope.adminProvidersManagementTab(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val onChatToggle: (Boolean) -> Unit = { checked ->
+                            val key = if (checked) "PROV_DISABLE_CHAT" else "PROV_ENABLE_CHAT"
+                            if (PermissionGuard.hasPermission(state.adminRole, key, state.supervisorPermissions)) {
+                                viewModel.setProviderChatDisabled(p.id, checked)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية التحكم بدردشة الفني", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onChatToggle(!p.isChatDisabled) }
                         ) {
                             Checkbox(
                                 checked = p.isChatDisabled,
-                                onCheckedChange = { viewModel.setProviderChatDisabled(p.id, it) },
+                                onCheckedChange = onChatToggle,
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFFEF4444)),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("إيقاف الدردشة 🔇", fontSize = 9.sp, color = Color.LightGray, maxLines = 1)
+                        }
+
+                        val onNotifToggle: (Boolean) -> Unit = { checked ->
+                            if (PermissionGuard.hasPermission(state.adminRole, "PROV_EDIT", state.supervisorPermissions)) {
+                                viewModel.setProviderNotificationsDisabled(p.id, checked)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية التحكم بإشعارات الفني", Toast.LENGTH_SHORT).show()
+                            }
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onNotifToggle(!p.isNotificationsDisabled) }
                         ) {
                             Checkbox(
                                 checked = p.isNotificationsDisabled,
-                                onCheckedChange = { viewModel.setProviderNotificationsDisabled(p.id, it) },
+                                onCheckedChange = onNotifToggle,
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFFEF4444)),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("إيقاف الإشعارات 🔕", fontSize = 9.sp, color = Color.LightGray, maxLines = 1)
+                        }
+
+                        val onPayToggle: (Boolean) -> Unit = { checked ->
+                            if (PermissionGuard.hasPermission(state.adminRole, "PROV_LINK_PAYMENT", state.supervisorPermissions)) {
+                                viewModel.setProviderPaymentRequired(p.id, checked)
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية ربط الدفع للفنيين", Toast.LENGTH_SHORT).show()
+                            }
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable { onPayToggle(!p.isPaymentRequired) }
                         ) {
                             Checkbox(
                                 checked = p.isPaymentRequired,
-                                onCheckedChange = { viewModel.setProviderPaymentRequired(p.id, it) },
+                                onCheckedChange = onPayToggle,
                                 colors = CheckboxDefaults.colors(checkedColor = Color(0xFF10B981)),
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(2.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text("ربط بالدفع 💳", fontSize = 9.sp, color = Color.LightGray, maxLines = 1)
                         }
                     }

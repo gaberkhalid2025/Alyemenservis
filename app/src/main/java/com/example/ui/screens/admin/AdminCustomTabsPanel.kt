@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.utils.PermissionGuard
+import com.example.utils.RoleManager
 import com.example.utils.VisualThemePalette
 import com.example.data.CustomProfileTabEntity
 
@@ -27,12 +29,33 @@ fun LazyListScope.adminCustomTabsPanel(
     customTabsListState: List<CustomProfileTabEntity>
 ) {
     item {
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        val hasAccess = PermissionGuard.hasPermission(
+            role = RoleManager.fromRoleString(adminRoleStr),
+            permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
+            supervisorGrantedPermissions = supervisorPermissions
+        )
+        if (!hasAccess) {
+            PermissionGuard.UnauthorizedView()
+            return@item
+        }
         Text("📑 تخصيص وتبويبات ملفات المشتركين والمحلات والعقارات", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
         Text("يمكن للأدمن إنشاء وتخصيص تبويبات ديناميكية جديدة تظهر في ملفات مقدمي الخدمة والمحلات والعقارات:", fontSize = 11.sp, color = themeColors.textSecondary)
         Spacer(modifier = Modifier.height(8.dp))
     }
 
     item {
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        val hasAccess = PermissionGuard.hasPermission(
+            role = RoleManager.fromRoleString(adminRoleStr),
+            permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
+            supervisorGrantedPermissions = supervisorPermissions
+        )
+        if (!hasAccess) return@item
+
+        val canCreateTab = PermissionGuard.canPerformAction(adminRoleStr, "TAB", "CREATE_NEW", supervisorPermissions)
         val context = LocalContext.current
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
@@ -93,6 +116,10 @@ fun LazyListScope.adminCustomTabsPanel(
 
                 Button(
                     onClick = {
+                        if (!canCreateTab) {
+                            Toast.makeText(context, "ليس لديك صلاحية إنشاء تبويب مخصص", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         if (newTabTitle.trim().isEmpty()) {
                             Toast.makeText(context, "الرجاء كتابة عنوان التبويب", Toast.LENGTH_SHORT).show()
                         } else {
@@ -110,8 +137,9 @@ fun LazyListScope.adminCustomTabsPanel(
                             Toast.makeText(context, "تم حفظ التبويب بنجاح 📑", Toast.LENGTH_SHORT).show()
                         }
                     },
+                    enabled = canCreateTab,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("إضافة التبويب فوراً", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
@@ -120,6 +148,20 @@ fun LazyListScope.adminCustomTabsPanel(
     }
 
     items(customTabsListState, key = { it.id }) { tab ->
+        val adminRoleStr by viewModel.adminRole.collectAsState()
+        val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+        if (!PermissionGuard.hasPermission(
+                role = RoleManager.fromRoleString(adminRoleStr),
+                permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
+                supervisorGrantedPermissions = supervisorPermissions
+            )
+        ) {
+            return@items
+        }
+        val canToggleTab = PermissionGuard.canPerformAction(adminRoleStr, "TAB", "TOGGLE_ACTIVE", supervisorPermissions)
+        val canDeleteTab = PermissionGuard.canPerformAction(adminRoleStr, "TAB", "DELETE", supervisorPermissions)
+        val context = LocalContext.current
+
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
@@ -139,10 +181,27 @@ fun LazyListScope.adminCustomTabsPanel(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Switch(
                         checked = tab.isEnabled,
-                        onCheckedChange = { viewModel.toggleCustomProfileTab(tab.id) }
+                        enabled = canToggleTab,
+                        onCheckedChange = {
+                            if (canToggleTab) {
+                                viewModel.toggleCustomProfileTab(tab.id)
+                            } else {
+                                Toast.makeText(context, "ليس لديك صلاحية تفعيل أو تعطيل التبويب", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     )
-                    IconButton(onClick = { viewModel.deleteCustomProfileTab(tab.id) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "حذف التبويب", tint = Color.Red)
+                    IconButton(
+                        onClick = {
+                            if (canDeleteTab) {
+                                viewModel.deleteCustomProfileTab(tab.id)
+                            } else {
+                                Toast.makeText(context, "ليس لديك صلاحية حذف التبويب", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = canDeleteTab,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = "حذف التبويب", tint = if (canDeleteTab) Color.Red else Color.Gray)
                     }
                 }
             }

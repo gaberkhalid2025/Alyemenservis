@@ -26,6 +26,7 @@ import com.example.data.PropertyEntity
 import com.example.data.StoreEntity
 import com.example.ui.*
 import com.example.utils.FirebaseStorageUploader
+import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -45,13 +46,22 @@ internal fun LazyListScope.adminManualAddTab(
         Spacer(modifier = Modifier.height(6.dp))
 
         val addSubTabs = listOf(
-            Pair("SERVICES", "إضافة فني / مهني 🔧"),
-            Pair("PROPERTIES", "إضافة عقار 🏠"),
-            Pair("STORES", "مركز تجاري 🏪24"),
-            Pair("MEDICAL", "مركز طبي / عيادة 🏥"),
-            Pair("RESTAURANTS", "مطعم / كافيه 🍔"),
-            Pair("JOBS", "إعلان وظيفي 💼")
-        )
+            Triple("SERVICES", "إضافة فني / مهني 🔧", "ADD_PROVIDER"),
+            Triple("PROPERTIES", "إضافة عقار 🏠", "ADD_PROPERTY"),
+            Triple("STORES", "مركز تجاري 🏪", "ADD_STORE"),
+            Triple("MEDICAL", "مركز طبي / عيادة 🏥", "ADD_MEDICAL"),
+            Triple("RESTAURANTS", "مطعم / كافيه 🍔", "ADD_RESTAURANT"),
+            Triple("JOBS", "إعلان وظيفي 💼", "ADD_JOB")
+        ).filter { PermissionGuard.hasPermission(state.adminRole, it.third, state.supervisorPermissions) }
+
+        if (addSubTabs.isEmpty()) {
+            PermissionGuard.UnauthorizedView()
+            return@item
+        }
+
+        if (addSubTabs.none { it.first == state.adminAddSubTab }) {
+            state.adminAddSubTab = addSubTabs.first().first
+        }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(addSubTabs.size) { index ->
@@ -59,15 +69,17 @@ internal fun LazyListScope.adminManualAddTab(
                 val isSel = state.adminAddSubTab == st.first
                 Box(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(30.dp))
                         .background(if (isSel) themeColors.accent else themeColors.surface)
                         .clickable { state.adminAddSubTab = st.first }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                         .border(
                             if (isSel) 2.dp else 1.dp,
                             if (isSel) Color.White else Color.Gray.copy(alpha = 0.3f),
                             RoundedCornerShape(30.dp)
-                        )
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(st.second, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) Color.Black else Color.White)
                 }
@@ -166,18 +178,42 @@ internal fun LazyListScope.adminManualAddTab(
                     )
 
                     Button(
-                        onClick = { galleryLauncher.launch("image/*") },
+                        onClick = {
+                            if (PermissionGuard.hasPermission(state.adminRole, "ADD_UPLOAD_AVATAR", state.supervisorPermissions)) {
+                                galleryLauncher.launch("image/*")
+                            } else {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية رفع الصور", Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text("📸 اختيار صورة من استوديو الهاتف", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                if (PermissionGuard.hasPermission(state.adminRole, "ADD_GRANT_VIP", state.supervisorPermissions)) {
+                                    state.manualIsVipGolden = !state.manualIsVipGolden
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية منح VIP عند الإضافة", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                    ) {
                         Checkbox(
                             checked = state.manualIsVipGolden,
-                            onCheckedChange = { state.manualIsVipGolden = it },
+                            onCheckedChange = {
+                                if (PermissionGuard.hasPermission(state.adminRole, "ADD_GRANT_VIP", state.supervisorPermissions)) {
+                                    state.manualIsVipGolden = it
+                                } else {
+                                    Toast.makeText(context, "🔒 ليس لديك صلاحية منح VIP عند الإضافة", Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             colors = CheckboxDefaults.colors(checkedColor = Color(0xFFD97706))
                         )
                         Text("تفعيل كرت VIP الذهبي المميز على الدليل فورا", fontSize = 11.sp, color = Color.White)
@@ -185,8 +221,13 @@ internal fun LazyListScope.adminManualAddTab(
 
                     Button(
                         onClick = {
-                            if (state.manualName.trim().isEmpty() || state.manualPhone.trim().isEmpty()) {
-                                Toast.makeText(context, "الرجاء تعبئة الاسم ورقم الهاتف على الأقل للتفعيل", Toast.LENGTH_SHORT).show()
+                            if (!PermissionGuard.hasPermission(state.adminRole, "ADD_PROVIDER", state.supervisorPermissions)) {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة فني", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            val cleanDigits = state.manualPhone.filter { it.isDigit() }
+                            if (state.manualName.trim().isEmpty() || cleanDigits.length < 9) {
+                                Toast.makeText(context, "الرجاء إدخال الاسم ورقم هاتف صحيح (9 أرقام على الأقل)", Toast.LENGTH_SHORT).show()
                             } else {
                                 val finalCat = if (state.manualCategoryId.isEmpty()) (categories.firstOrNull()?.id ?: "1") else state.manualCategoryId
                                 val finalCity = if (state.manualCityId.isEmpty()) (citiesList.firstOrNull()?.id ?: "ye_san") else state.manualCityId
@@ -203,7 +244,7 @@ internal fun LazyListScope.adminManualAddTab(
                                     idCardImage = state.manualIdCardUrl.trim(),
                                     forensicImage = state.manualForensicUrl.trim(),
                                     price = priceVal,
-                                    isVip = state.manualIsVipGolden
+                                    isVip = state.manualIsVipGolden && PermissionGuard.hasPermission(state.adminRole, "ADD_GRANT_VIP", state.supervisorPermissions)
                                 )
 
                                 state.manualName = ""
@@ -214,7 +255,7 @@ internal fun LazyListScope.adminManualAddTab(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text("➕ إضافة الفني وتفعيله بالكامل فوراً", color = Color.Black, fontWeight = FontWeight.Bold)
                     }
@@ -249,8 +290,13 @@ internal fun LazyListScope.adminManualAddTab(
 
                     Button(
                         onClick = {
-                            if (pTitle.trim().isEmpty() || pPhone.trim().isEmpty()) {
-                                Toast.makeText(context, "يرجى كتابة عنوان العقار ورقم الهاتف", Toast.LENGTH_SHORT).show()
+                            if (!PermissionGuard.hasPermission(state.adminRole, "ADD_PROPERTY", state.supervisorPermissions)) {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة عقار", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            val cleanDigits = pPhone.filter { it.isDigit() }
+                            if (pTitle.trim().isEmpty() || cleanDigits.length < 9) {
+                                Toast.makeText(context, "يرجى كتابة عنوان العقار ورقم هاتف صحيح (9 أرقام على الأقل)", Toast.LENGTH_SHORT).show()
                             } else {
                                 viewModel.saveProperty(
                                     PropertyEntity(
@@ -272,9 +318,9 @@ internal fun LazyListScope.adminManualAddTab(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("➕ نشر ونشر العقار فوراً", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text("➕ إضافة ونشر العقار فوراً", color = Color.Black, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -313,10 +359,20 @@ internal fun LazyListScope.adminManualAddTab(
                     OutlinedTextField(value = sAddress, onValueChange = { sAddress = it }, label = { Text("العنوان والشارع التفصيلي") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = sDesc, onValueChange = { sDesc = it }, label = { Text("وصف الخدمات والتخصصات وقائمة العمل") }, modifier = Modifier.fillMaxWidth(), maxLines = 3)
 
+                    val requiredPerm = when (state.adminAddSubTab) {
+                        "MEDICAL" -> "ADD_MEDICAL"
+                        "RESTAURANTS" -> "ADD_RESTAURANT"
+                        else -> "ADD_STORE"
+                    }
                     Button(
                         onClick = {
-                            if (sName.trim().isEmpty() || sPhone.trim().isEmpty()) {
-                                Toast.makeText(context, "يرجى إدخال الاسم ورقم الهاتف", Toast.LENGTH_SHORT).show()
+                            if (!PermissionGuard.hasPermission(state.adminRole, requiredPerm, state.supervisorPermissions)) {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة هذا النوع من المنشآت", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            val cleanDigits = sPhone.filter { it.isDigit() }
+                            if (sName.trim().isEmpty() || cleanDigits.length < 9) {
+                                Toast.makeText(context, "يرجى إدخال اسم المنشأة ورقم هاتف صحيح (9 أرقام على الأقل)", Toast.LENGTH_SHORT).show()
                             } else {
                                 viewModel.saveStore(
                                     StoreEntity(
@@ -326,6 +382,11 @@ internal fun LazyListScope.adminManualAddTab(
                                         cityId = sCity.trim(),
                                         localNeighborhood = sAddress.trim(),
                                         description = sDesc.trim(),
+                                        sectionId = when (state.adminAddSubTab) {
+                                            "MEDICAL" -> "medical"
+                                            "RESTAURANTS" -> "restaurants"
+                                            else -> "stores"
+                                        },
                                         categoryId = defaultCategory,
                                         isApproved = true,
                                         isActive = true,
@@ -337,7 +398,7 @@ internal fun LazyListScope.adminManualAddTab(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text("➕ إضافة وتفعيل المنشأة فوراً", color = Color.Black, fontWeight = FontWeight.Bold)
                     }
@@ -370,8 +431,13 @@ internal fun LazyListScope.adminManualAddTab(
 
                     Button(
                         onClick = {
-                            if (jTitle.trim().isEmpty() || jPhone.trim().isEmpty()) {
-                                Toast.makeText(context, "يرجى كتابة المسمى الوظيفي ورقم التواصل", Toast.LENGTH_SHORT).show()
+                            if (!PermissionGuard.hasPermission(state.adminRole, "ADD_JOB", state.supervisorPermissions)) {
+                                Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة وظيفة", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            val cleanDigits = jPhone.filter { it.isDigit() }
+                            if (jTitle.trim().isEmpty() || cleanDigits.length < 9) {
+                                Toast.makeText(context, "يرجى كتابة المسمى الوظيفي ورقم هاتف صحيح (9 أرقام على الأقل)", Toast.LENGTH_SHORT).show()
                             } else {
                                 viewModel.saveJob(
                                     JobEntity(
@@ -392,9 +458,9 @@ internal fun LazyListScope.adminManualAddTab(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("➕ نشر ونشر الإعلان الوظيفي فوراً", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("➕ إضافة ونشر الإعلان الوظيفي فوراً", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }

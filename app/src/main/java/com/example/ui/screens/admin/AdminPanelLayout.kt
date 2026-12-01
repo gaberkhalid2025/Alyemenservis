@@ -38,7 +38,7 @@ private fun AdminPanelLayoutContent(
     }
 
     LaunchedEffect(state.adminRole, state.supervisorPermissions, allTabs) {
-        if (state.adminRole != "OWNER" && state.activeSubTab == "BACKDOOR") {
+        if (!isFullOwnerRole(state.adminRole) && state.activeSubTab == "BACKDOOR") {
             state.activeSubTab = allTabs.firstOrNull()?.first ?: "REG_REQ"
         } else if (allTabs.isNotEmpty() && allTabs.none { it.first == state.activeSubTab }) {
             state.activeSubTab = allTabs.first().first

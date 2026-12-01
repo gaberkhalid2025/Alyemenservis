@@ -50,6 +50,10 @@ fun StatusScreen(
     val uiState by statusViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    androidx.activity.compose.BackHandler(enabled = onBackClick != null) {
+        onBackClick?.invoke()
+    }
+
     LaunchedEffect(lifecycleOwner, statusViewModel) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             statusViewModel.eventFlow.collectLatest { event ->
@@ -69,6 +73,7 @@ fun StatusScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Surface(
                 color = themeColors.surface,
@@ -83,7 +88,10 @@ fun StatusScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (onBackClick != null) {
-                                IconButton(onClick = onBackClick) {
+                                IconButton(
+                                    onClick = onBackClick,
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                         contentDescription = "رجوع",
@@ -99,7 +107,10 @@ fun StatusScreen(
                             )
                         }
 
-                        IconButton(onClick = { statusViewModel.refreshData() }) {
+                        IconButton(
+                            onClick = { statusViewModel.refreshData() },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "تحديث",
@@ -117,7 +128,9 @@ fun StatusScreen(
                         items(StatusTab.values(), key = { it.name }) { tab ->
                             val isSelected = tab == uiState.selectedTab
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(if (isSelected) themeColors.accent else themeColors.background)
                                     .border(

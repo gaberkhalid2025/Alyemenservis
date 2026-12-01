@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.example.ui.MainViewModel
 import com.example.utils.PermissionGuard
 import com.example.utils.RoleManager
@@ -41,6 +43,7 @@ fun AdminQuickServicePanel(
         return
     }
 
+    val canEditQsSettings = PermissionGuard.canPerformAction(adminRoleStr, "QS", "SETTINGS_EDIT", supervisorPermissions)
     val context = LocalContext.current
     var isSaving by remember { mutableStateOf(false) }
 
@@ -192,6 +195,8 @@ fun AdminQuickServicePanel(
                     value = broadcastRadiusKm,
                     onValueChange = { broadcastRadiusKm = it },
                     label = { Text("نصف قطر البث (كم)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
@@ -199,6 +204,8 @@ fun AdminQuickServicePanel(
                     value = defaultResponseWindowMinutes,
                     onValueChange = { defaultResponseWindowMinutes = it },
                     label = { Text("نافذة الاستجابة (دقيقة)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
@@ -206,6 +213,10 @@ fun AdminQuickServicePanel(
 
             Button(
                 onClick = {
+                    if (!canEditQsSettings) {
+                        Toast.makeText(context, "ليس لديك صلاحية تعديل إعدادات الطلب السريع", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
                     if (isSaving) return@Button
                     isSaving = true
                     val data = mapOf<String, Any>(
@@ -233,9 +244,9 @@ fun AdminQuickServicePanel(
                             Toast.makeText(context, "❌ فشل حفظ الإعدادات: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
                         }
                 },
-                enabled = !isSaving,
+                enabled = !isSaving && canEditQsSettings,
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)

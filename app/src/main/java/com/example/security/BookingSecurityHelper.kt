@@ -42,6 +42,7 @@ object BookingSecurityHelper {
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                 )
             } catch (e: Throwable) {
+                android.util.Log.e("BookingSecurityHelper", "EncryptedSharedPreferences init failed, recreating", e)
                 try {
                     appCtx.deleteSharedPreferences(SECURE_PREFS_NAME)
                     val masterKey = MasterKey.Builder(appCtx)
@@ -55,6 +56,7 @@ object BookingSecurityHelper {
                         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                     )
                 } catch (ex: Throwable) {
+                    android.util.Log.e("BookingSecurityHelper", "EncryptedSharedPreferences recreate failed, falling back to private prefs", ex)
                     appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 }
             }
@@ -100,6 +102,18 @@ object BookingSecurityHelper {
         // Lockout expired, reset
         resetAttempts(context, keyId)
         return false
+    }
+
+    /**
+     * Returns remaining PIN attempts (0 if locked out, otherwise MAX_ATTEMPTS - currentAttempts).
+     */
+    fun getRemainingAttempts(context: Context, bookingId: String): Int {
+        val keyId = bookingId.trim()
+        if (keyId.isEmpty()) return MAX_ATTEMPTS
+        if (isBookingLocked(context, keyId)) return 0
+        val prefs = getPrefs(context)
+        val currentAttempts = prefs.getInt(KEY_ATTEMPTS_PREFIX + keyId, 0)
+        return (MAX_ATTEMPTS - currentAttempts).coerceAtLeast(0)
     }
 
     /**

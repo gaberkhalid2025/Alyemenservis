@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import com.example.utils.PermissionGuard
 import com.example.utils.SecurityCryptoUtils
 import com.example.utils.VisualThemePalette
 
@@ -81,6 +82,13 @@ fun AdminRequestsPanel(
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val adminRoleStr by viewModel.adminRole.collectAsState()
+    val supervisorPermissions by viewModel.currentSupervisorPermissions.collectAsState()
+    if (!PermissionGuard.hasPermission(adminRoleStr, "REG_REQ", supervisorPermissions)) {
+        PermissionGuard.UnauthorizedView()
+        return
+    }
     val pendingProviders by viewModel.pendingProviders.collectAsState()
     val properties by viewModel.properties.collectAsState()
     val stores by viewModel.stores.collectAsState()
@@ -159,7 +167,7 @@ fun AdminRequestsPanel(
         ) {
             Text("📨 طلبات الانضمام والاعتماد المعلقة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = Color.White)
                 }
             }
@@ -247,12 +255,17 @@ fun AdminRequestsPanel(
                                     if (req.selfiePhotoBase64.isNotBlank() || req.idPhotoBase64.isNotBlank() || req.workPhotosBase64.isNotEmpty()) {
                                         TextButton(
                                             onClick = {
-                                                val items = req.buildAttachmentPreviewItems()
-                                                if (items.isNotEmpty()) {
-                                                    previewingAttachmentsFor = req.name to items
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_VIEW_ATTACHMENTS", supervisorPermissions)) {
+                                                    val items = req.buildAttachmentPreviewItems()
+                                                    if (items.isNotEmpty()) {
+                                                        previewingAttachmentsFor = req.name to items
+                                                    }
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية عرض مرفقات الطلب", android.widget.Toast.LENGTH_SHORT).show()
                                                 }
                                             },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
                                             Icon(Icons.Default.Visibility, contentDescription = "معاينة المرفقات", tint = themeColors.accent, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
@@ -262,16 +275,28 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.approveRequest(req) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_ACCEPT_PROVIDER", supervisorPermissions)) {
+                                                    viewModel.approveRequest(req)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية قبول طلبات الفنيين", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة واعتماد", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { rejectingRequest = req },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_REJECT_PROVIDER", supervisorPermissions)) {
+                                                    rejectingRequest = req
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية رفض طلبات الفنيين", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض الطلب", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -304,12 +329,17 @@ fun AdminRequestsPanel(
                                     if (req.selfiePhotoBase64.isNotBlank() || req.idPhotoBase64.isNotBlank() || req.workPhotosBase64.isNotEmpty()) {
                                         TextButton(
                                             onClick = {
-                                                val items = req.buildAttachmentPreviewItems()
-                                                if (items.isNotEmpty()) {
-                                                    previewingAttachmentsFor = req.name to items
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_VIEW_ATTACHMENTS", supervisorPermissions)) {
+                                                    val items = req.buildAttachmentPreviewItems()
+                                                    if (items.isNotEmpty()) {
+                                                        previewingAttachmentsFor = req.name to items
+                                                    }
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية عرض مرفقات الطلب", android.widget.Toast.LENGTH_SHORT).show()
                                                 }
                                             },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
                                             Icon(Icons.Default.Visibility, contentDescription = "معاينة المرفقات", tint = themeColors.accent, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
@@ -319,16 +349,28 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.approveRequest(req) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_ACCEPT_PROPERTY", supervisorPermissions)) {
+                                                    viewModel.approveRequest(req)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية قبول طلبات العقارات", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة واعتماد", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { rejectingRequest = req },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_REJECT_PROPERTY", supervisorPermissions)) {
+                                                    rejectingRequest = req
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية رفض طلبات العقارات", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -349,16 +391,30 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.setPropertyActive(prop.id, true) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_ACCEPT_PROPERTY", supervisorPermissions)) {
+                                                    viewModel.setPropertyActive(prop.id, true)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية اعتماد العقارات", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة ونشر", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { pendingDeletionTarget = Triple("PROPERTY", prop.id, prop.title) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_DELETE_PERMANENT", supervisorPermissions) ||
+                                                    PermissionGuard.hasPermission(adminRoleStr, "REQ_REJECT_PROPERTY", supervisorPermissions)
+                                                ) {
+                                                    pendingDeletionTarget = Triple("PROPERTY", prop.id, prop.title)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية حذف/رفض العقار", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("حذف / رفض", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -396,15 +452,30 @@ fun AdminRequestsPanel(
                                     if (req.password.isNotBlank() || req.passwordHash.isNotBlank()) {
                                         Text(text = "🔒 كلمة المرور: محمية ومشفرة", fontSize = 11.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                                     }
+                                    val acceptPerm = when (selectedTab) {
+                                        "MEDICAL" -> "REQ_ACCEPT_MEDICAL"
+                                        "RESTAURANTS" -> "REQ_ACCEPT_RESTAURANT"
+                                        else -> "REQ_ACCEPT_STORE"
+                                    }
+                                    val rejectPerm = when (selectedTab) {
+                                        "MEDICAL" -> "REQ_REJECT_MEDICAL"
+                                        "RESTAURANTS" -> "REQ_REJECT_RESTAURANT"
+                                        else -> "REQ_REJECT_STORE"
+                                    }
                                     if (req.selfiePhotoBase64.isNotBlank() || req.idPhotoBase64.isNotBlank() || req.workPhotosBase64.isNotEmpty()) {
                                         TextButton(
                                             onClick = {
-                                                val items = req.buildAttachmentPreviewItems()
-                                                if (items.isNotEmpty()) {
-                                                    previewingAttachmentsFor = req.name to items
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_VIEW_ATTACHMENTS", supervisorPermissions)) {
+                                                    val items = req.buildAttachmentPreviewItems()
+                                                    if (items.isNotEmpty()) {
+                                                        previewingAttachmentsFor = req.name to items
+                                                    }
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية عرض المرفقات", android.widget.Toast.LENGTH_SHORT).show()
                                                 }
                                             },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
                                             Icon(Icons.Default.Visibility, contentDescription = "معاينة المرفقات", tint = themeColors.accent, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
@@ -414,16 +485,28 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.approveRequest(req) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, acceptPerm, supervisorPermissions)) {
+                                                    viewModel.approveRequest(req)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية قبول طلبات $tabName", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة واعتماد", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { rejectingRequest = req },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, rejectPerm, supervisorPermissions)) {
+                                                    rejectingRequest = req
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية رفض طلبات $tabName", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض الطلب", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -432,6 +515,16 @@ fun AdminRequestsPanel(
                             }
                         }
                         entityList.forEach { s ->
+                            val acceptPerm = when (selectedTab) {
+                                "MEDICAL" -> "REQ_ACCEPT_MEDICAL"
+                                "RESTAURANTS" -> "REQ_ACCEPT_RESTAURANT"
+                                else -> "REQ_ACCEPT_STORE"
+                            }
+                            val rejectPerm = when (selectedTab) {
+                                "MEDICAL" -> "REQ_REJECT_MEDICAL"
+                                "RESTAURANTS" -> "REQ_REJECT_RESTAURANT"
+                                else -> "REQ_REJECT_STORE"
+                            }
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                                 border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
@@ -443,16 +536,30 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.setStoreActive(s.id, true) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, acceptPerm, supervisorPermissions)) {
+                                                    viewModel.setStoreActive(s.id, true)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية اعتماد $tabName", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة واعتماد", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { pendingDeletionTarget = Triple("STORE", s.id, s.name) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_DELETE_PERMANENT", supervisorPermissions) ||
+                                                    PermissionGuard.hasPermission(adminRoleStr, rejectPerm, supervisorPermissions)
+                                                ) {
+                                                    pendingDeletionTarget = Triple("STORE", s.id, s.name)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية رفض/حذف المنشأة", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض وحذف", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -485,16 +592,28 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.approveRequest(req) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_ACCEPT_JOB", supervisorPermissions)) {
+                                                    viewModel.approveRequest(req)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية قبول إعلانات الوظائف", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة ونشر", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { rejectingRequest = req },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_REJECT_JOB", supervisorPermissions)) {
+                                                    rejectingRequest = req
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية رفض إعلانات الوظائف", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -514,16 +633,30 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.setJobApproved(job.id, true) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_ACCEPT_JOB", supervisorPermissions)) {
+                                                    viewModel.setJobApproved(job.id, true)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية قبول الوظائف", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("موافقة ونشر", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { pendingDeletionTarget = Triple("JOB", job.id, job.title) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_DELETE_PERMANENT", supervisorPermissions) ||
+                                                    PermissionGuard.hasPermission(adminRoleStr, "REQ_REJECT_JOB", supervisorPermissions)
+                                                ) {
+                                                    pendingDeletionTarget = Triple("JOB", job.id, job.title)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية حذف/رفض الوظيفة", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض وحذف", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
@@ -553,16 +686,28 @@ fun AdminRequestsPanel(
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
-                                            onClick = { viewModel.approveRequest(req) },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_ACCEPT_PROVIDER", supervisorPermissions)) {
+                                                    viewModel.approveRequest(req)
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية تفعيل حسابات المستخدمين", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("تفعيل الحساب", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                         Button(
-                                            onClick = { rejectingRequest = req },
+                                            onClick = {
+                                                if (PermissionGuard.hasPermission(adminRoleStr, "REQ_REJECT_PROVIDER", supervisorPermissions)) {
+                                                    rejectingRequest = req
+                                                } else {
+                                                    android.widget.Toast.makeText(context, "🔒 ليس لديك صلاحية رفض الطلبات", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
                                             Text("رفض", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }

@@ -594,40 +594,49 @@ fun AppNavigator(
                         )
                     }
                 )
-                AppScreens.OFFERS_LIST -> UrgentOffersList(
-                    offers = requestOffers,
-                    isOwner = viewModel.isProviderUser,
-                    onAcceptOffer = { offer ->
-                        val matchingReq = viewModel.instantRequests.value.find { it.id == offer.requestId }
-                        if (matchingReq != null) {
-                            viewModel.instantRequestViewModel.acceptRequestOffer(matchingReq, offer)
-                        } else {
-                            viewModel.instantRequestViewModel.acceptOffer(
-                                requestId = offer.requestId,
-                                offerId = offer.id,
-                                providerPhone = offer.technicianPhone
-                            ) { success, msg ->
-                                if (!msg.isNullOrBlank()) {
-                                    viewModel.triggerNotification(msg)
-                                } else if (success) {
-                                    viewModel.triggerNotification("✅ تم قبول العرض بنجاح")
+                AppScreens.OFFERS_LIST -> {
+                    val instantRequestsList by viewModel.instantRequests.collectAsState()
+                    val targetRequestId = requestOffers.firstOrNull()?.requestId ?: viewModel.selectedRequestId
+                    val targetRequest = instantRequestsList.find { it.id == targetRequestId }
+                    val isRequestOwner = targetRequest != null && currentUserId.isNotBlank() && targetRequest.userId == currentUserId
+
+                    UrgentOffersList(
+                        offers = requestOffers,
+                        isOwner = isRequestOwner,
+                        themeColors = themeColors,
+                        modifier = Modifier.padding(14.dp),
+                        onAcceptOffer = { offer ->
+                            val matchingReq = instantRequestsList.find { it.id == offer.requestId }
+                            if (matchingReq != null) {
+                                viewModel.instantRequestViewModel.acceptRequestOffer(matchingReq, offer)
+                            } else {
+                                viewModel.instantRequestViewModel.acceptOffer(
+                                    requestId = offer.requestId,
+                                    offerId = offer.id,
+                                    providerPhone = offer.technicianPhone
+                                ) { success, msg ->
+                                    if (!msg.isNullOrBlank()) {
+                                        viewModel.triggerNotification(msg)
+                                    } else if (success) {
+                                        viewModel.triggerNotification("✅ تم قبول العرض بنجاح")
+                                    }
                                 }
                             }
+                        },
+                        onContactProvider = { offer ->
+                            viewModel.openOrCreateChatChannel(
+                                targetId = offer.technicianId.ifBlank { offer.technicianPhone },
+                                targetType = "URGENT_PROVIDER",
+                                targetName = offer.technicianName,
+                                targetPhone = offer.technicianPhone,
+                                relatedEntityId = offer.requestId,
+                                relatedEntityType = "URGENT_PROVIDER"
+                            ) {
+                                viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
+                            }
                         }
-                    },
-                    onContactProvider = { offer ->
-                        viewModel.openOrCreateChatChannel(
-                            targetId = offer.technicianId.ifBlank { offer.technicianPhone },
-                            targetType = "URGENT_PROVIDER",
-                            targetName = offer.technicianName,
-                            targetPhone = offer.technicianPhone,
-                            relatedEntityId = offer.requestId,
-                            relatedEntityType = "URGENT_PROVIDER"
-                        ) {
-                            viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
-                        }
-                    }
-                )
+                    )
+                }
                 AppScreens.REGISTER_FORM, AppScreens.JOIN_REQUEST_STATUS, "TECHNICIAN_DASHBOARD", "STORE_DASHBOARD", "RESTAURANT_DASHBOARD", "MEDICAL_DASHBOARD", "PROPERTY_DASHBOARD", "JOB_POSTER_DASHBOARD", "CLIENT_DASHBOARD", "DASHBOARD" -> {
                     val roleFromRoute = if (currentScreen.endsWith("_DASHBOARD")) currentScreen else null
                     RegisterScreen(
