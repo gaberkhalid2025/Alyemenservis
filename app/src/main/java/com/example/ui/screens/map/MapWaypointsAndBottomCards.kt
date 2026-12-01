@@ -129,9 +129,9 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                                 Spacer(Modifier.width(4.dp))
                                 IconButton(
                                     onClick = { state.removeWaypoint(wp) },
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(28.dp)
                                 ) {
-                                    Icon(Icons.Default.Close, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(12.dp))
+                                    Icon(Icons.Default.Close, contentDescription = "حذف المحطة", tint = Color(0xFF94A3B8), modifier = Modifier.size(14.dp))
                                 }
                             }
                         }

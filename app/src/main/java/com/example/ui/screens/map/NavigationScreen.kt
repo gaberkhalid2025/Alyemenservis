@@ -384,7 +384,7 @@ fun NavigationScreen(
 
     // ───────── مشتقات العرض ─────────
     val steps = remember(result) { result?.getAllSteps() ?: emptyList() }
-    val routeStreets = remember(result) { RouteStreetsHelper.extractRouteStreets(result) }
+    val routeStreets = remember(result) { RouteStreetsHelper.extractRouteStreets(result, context) }
     val routeStreetsJson = remember(routeStreets) { RouteStreetsHelper.routeStreetsToJson(routeStreets) }
     val stepStarts = remember(steps) {
         DoubleArray(steps.size).also { arr -> var acc = 0.0; steps.forEachIndexed { i, s -> arr[i] = acc; acc += s.distanceMeters } }

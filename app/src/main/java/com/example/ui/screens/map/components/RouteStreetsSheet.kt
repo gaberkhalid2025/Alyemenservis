@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.screens.map.utils.MapDistanceCalculator
 import com.example.utils.NavRouteResult
+import com.example.utils.OfflineYemenGazetteer
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,24 +33,28 @@ data class RouteStreetItem(
     val instruction: String,
     val distanceM: Double,
     val lat: Double,
-    val lng: Double
+    val lng: Double,
+    val isArea: Boolean = false,
+    val icon: String = "🛣️"
 )
 
 object RouteStreetsHelper {
 
-    fun extractRouteStreets(result: NavRouteResult?): List<RouteStreetItem> {
+    fun extractRouteStreets(result: NavRouteResult?, context: android.content.Context? = null): List<RouteStreetItem> {
         if (result == null || result.coordinates.isEmpty()) return emptyList()
         val allSteps = result.getAllSteps()
-        if (allSteps.isEmpty()) return emptyList()
+        val coords = result.coordinates
 
         val items = mutableListOf<RouteStreetItem>()
-        var streetCount = 0
+        val seenNames = mutableSetOf<String>()
+        var counter = 0
 
+        // 1. استخراج الشوارع من خطوات الملاحة
         for (step in allSteps) {
             val rawName = step.streetName.trim()
             if (rawName.isBlank()) continue
-            val coord = result.coordinates.getOrNull(step.polylineIndex)
-                ?: result.coordinates.firstOrNull() ?: continue
+            val coord = coords.getOrNull(step.polylineIndex)
+                ?: coords.firstOrNull() ?: continue
 
             val lastItem = items.lastOrNull()
             if (lastItem != null && lastItem.name == rawName) {
@@ -58,30 +63,79 @@ object RouteStreetsHelper {
                     distanceM = lastItem.distanceM + step.distanceMeters
                 )
             } else {
-                streetCount++
+                counter++
+                seenNames.add(rawName)
                 items.add(
                     RouteStreetItem(
-                        index = streetCount,
+                        index = counter,
                         name = rawName,
                         instruction = step.instruction,
                         distanceM = step.distanceMeters,
                         lat = coord.first,
-                        lng = coord.second
+                        lng = coord.second,
+                        isArea = false,
+                        icon = "🛣️"
                     )
                 )
             }
         }
-        return items
+
+        // 2. فحص ممر مسار الملاحة (Corridor) لاكتشاف المناطق، الجولات، والمؤسسات الواقعة على طول الخط
+        if (coords.isNotEmpty()) {
+            val stepStride = kotlin.math.max(1, coords.size / 30)
+            val sampledPoints = (0 until coords.size step stepStride).map { coords[it] }
+            val corridorPlaces = mutableListOf<RouteStreetItem>()
+
+            for (p in OfflineYemenGazetteer.PLACES) {
+                if (p.name in seenNames) continue
+                // فحص إذا كان المكان قريباً من أي نقطة على المسار (ضمن 450 متراً)
+                var minD = Double.MAX_VALUE
+                for (pt in sampledPoints) {
+                    val d = MapDistanceCalculator.calculateDistanceMeters(pt.first, pt.second, p.latitude, p.longitude)
+                    if (d < minD) minD = d
+                    if (minD <= 450.0) break
+                }
+                if (minD <= 450.0) {
+                    seenNames.add(p.name)
+                    val isRnd = p.category == "roundabout" || p.name.contains("جولة")
+                    val isPost = p.category == "post_office" || p.name.contains("بريد")
+                    val icon = if (isRnd) "🔄" else if (isPost) "📮" else "🏘️"
+                    corridorPlaces.add(
+                        RouteStreetItem(
+                            index = 0, // سيتم ترقيمه لاحقاً
+                            name = p.name,
+                            instruction = if (isRnd) "جولة/دوار رئيسي على المسار" else if (isPost) "مكتب بريد في المنطقة" else "حي/منطقة على مسار الرحلة",
+                            distanceM = minD,
+                            lat = p.latitude,
+                            lng = p.longitude,
+                            isArea = true,
+                            icon = icon
+                        )
+                    )
+                    if (corridorPlaces.size >= 12) break
+                }
+            }
+
+            // دمج المناطق مع شوارع المسار
+            if (corridorPlaces.isNotEmpty()) {
+                items.addAll(corridorPlaces)
+            }
+        }
+
+        // إعادة ضبط الأرقام التسلسلية
+        return items.mapIndexed { idx, itm -> itm.copy(index = idx + 1) }
     }
 
     fun routeStreetsToJson(streets: List<RouteStreetItem>): String {
         if (streets.isEmpty()) return ""
         val arr = JSONArray()
-        streets.take(30).forEach { st ->
+        streets.take(40).forEach { st ->
             arr.put(JSONObject().apply {
                 put("name", st.name)
                 put("lat", st.lat)
                 put("lng", st.lng)
+                put("isArea", st.isArea)
+                put("icon", st.icon)
             })
         }
         return arr.toString()
@@ -127,13 +181,13 @@ fun RouteStreetsBottomSheet(
                     )
                     Column {
                         Text(
-                            text = "شوارع خط السير (${streets.size})",
+                            text = "شوارع ومناطق خط السير (${streets.size})",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
-                            text = "انقر على أي شارع لتفقده على الخريطة دون قطع الملاحة",
+                            text = "انقر على أي شارع أو منطقة لتفقدها على الخريطة دون قطع الملاحة",
                             fontSize = 11.sp,
                             color = Color(0xFF94A3B8)
                         )
@@ -142,7 +196,7 @@ fun RouteStreetsBottomSheet(
 
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,

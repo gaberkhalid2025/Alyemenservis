@@ -284,7 +284,9 @@ fun AdminSystemSettingsScreenContent(
                 viewModel.db.collection("settings").document("navigation_settings").set(
                     mapOf("valhallaTilesDownloadUrl" to valhallaTilesUrl, "updatedAt" to System.currentTimeMillis()),
                     com.google.firebase.firestore.SetOptions.merge()
-                )
+                ).addOnFailureListener { err ->
+                    android.util.Log.w("AdminSettings", "Failed to update navigation settings: ${err.message}")
+                }
                 viewModel.db.collection("settings").document("main_settings").set(
                     mapOf(
                         "appVersion" to systemVersion,

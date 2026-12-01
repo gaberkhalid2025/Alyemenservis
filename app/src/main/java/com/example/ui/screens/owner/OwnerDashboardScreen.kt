@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.UnifiedBusinessAccount
+import androidx.activity.compose.BackHandler
 import com.example.ui.MainViewModel
 import com.example.utils.VisualThemePalette
 
@@ -37,6 +38,7 @@ fun OwnerDashboardScreen(
     onNavigateTab: (Int) -> Unit,
     onBackClick: () -> Unit
 ) {
+    BackHandler { onBackClick() }
     val scrollState = rememberScrollState()
 
     Column(

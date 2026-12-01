@@ -130,18 +130,18 @@ internal fun NavigationTopOverlay(
                             }
                         }
                     }
-                    IconButton(onClick = onOpenLayersSheet, modifier = Modifier.size(30.dp).testTag("nav_layers_btn")) {
-                        Icon(Icons.Default.Layers, contentDescription = "الطبقات", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                    IconButton(onClick = onOpenLayersSheet, modifier = Modifier.size(48.dp).testTag("nav_layers_btn")) {
+                        Icon(Icons.Default.Layers, contentDescription = "الطبقات", tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
                     }
-                    IconButton(onClick = onOpenAddStop, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Add, contentDescription = "إضافة محطة", tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
+                    IconButton(onClick = onOpenAddStop, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Add, contentDescription = "إضافة محطة", tint = Color(0xFF10B981), modifier = Modifier.size(22.dp))
                     }
                     if (!isTilesDownloaded || nativeError != null) {
                         IconButton(
                             onClick = onOpenDownloadDialog,
-                            modifier = Modifier.size(30.dp).testTag("nav_download_offline_button")
+                            modifier = Modifier.size(48.dp).testTag("nav_download_offline_button")
                         ) {
-                            Icon(Icons.Default.CloudDownload, contentDescription = "تحميل أو إصلاح خرائط الأوفلاين", tint = Color(0xFF0284C7), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.CloudDownload, contentDescription = "تحميل أو إصلاح خرائط الأوفلاين", tint = Color(0xFF0284C7), modifier = Modifier.size(20.dp))
                         }
                     }
                 }

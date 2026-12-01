@@ -220,7 +220,7 @@ fun MapBottomSheet(
                 // Add Stop / Bookmark Action
                 IconButton(
                     onClick = { onAddStop?.invoke(entity) },
-                    modifier = Modifier.size(36.dp).testTag("add_stop_btn")
+                    modifier = Modifier.size(48.dp).testTag("add_stop_btn")
                 ) {
                     Icon(
                         Icons.Default.AddLocationAlt,
@@ -233,7 +233,7 @@ fun MapBottomSheet(
                 // Close Button
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(32.dp).testTag("close_bottom_sheet_btn")
+                    modifier = Modifier.size(48.dp).testTag("close_bottom_sheet_btn")
                 ) {
                     Icon(
                         Icons.Default.Close,

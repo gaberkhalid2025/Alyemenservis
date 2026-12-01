@@ -35,6 +35,8 @@
             width: 100%;
             height: 100%;
             background-color: #14202e;
+        }
+        #map.tilted-3d {
             transition: transform 0.3s ease;
         }
         .leaflet-container { background: #14202e !important; }
@@ -59,7 +61,6 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.7));
             user-select: none;
             -webkit-user-select: none;
             width: 145px;
@@ -76,7 +77,7 @@
             color: #ffffff;
             background-image: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.10) 38%, rgba(0,0,0,0.22) 100%);
             border: 2px solid rgba(255,255,255,0.88);
-            box-shadow: inset 0 2px 4px rgba(255,255,255,0.5), inset 0 -3px 6px rgba(0,0,0,0.35), 0 6px 16px rgba(0,0,0,0.65);
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.5), inset 0 -3px 6px rgba(0,0,0,0.35), 0 4px 10px rgba(0,0,0,0.65);
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .custom-pin-head:hover,
@@ -88,7 +89,6 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            filter: drop-shadow(0 8px 14px rgba(30, 58, 138, 0.65));
         }
         .crystal-pin-head {
             width: 44px;
@@ -96,7 +96,7 @@
             border-radius: 50%;
             background: linear-gradient(145deg, #5B86FF 0%, #3A6BFF 50%, #2851D8 100%);
             border: 2.5px solid rgba(255,255,255,0.92);
-            box-shadow: inset 3px 3px 8px rgba(255,255,255,0.55), inset -3px -4px 10px rgba(15, 23, 42, 0.45);
+            box-shadow: inset 3px 3px 8px rgba(255,255,255,0.55), inset -3px -4px 10px rgba(15, 23, 42, 0.45), 0 6px 14px rgba(30, 58, 138, 0.65);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -235,6 +235,12 @@
             white-space: nowrap;
             pointer-events: none;
         }
+        .route-area-badge {
+            background: rgba(15, 23, 42, 0.96) !important;
+            color: #FCD34D !important;
+            border: 1.5px solid rgba(245, 158, 11, 0.85) !important;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35) !important;
+        }
         body.hide-pin-labels .custom-pin-label,
         body.hide-pin-labels .osm-poi-text,
         body.hide-pin-labels .route-street-badge {
@@ -334,6 +340,7 @@
 
         var ecoModeEnabled = false;
         var isProgrammaticMove = 0;
+        var lastUserTouchAt = 0;
         function runProgrammaticMove(fn) {
             isProgrammaticMove++;
             try { fn(); } finally {
@@ -342,13 +349,13 @@
         }
 
         var ATTR_OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-        // [نظام خرائط وملاحة عالمي - ملكنا] خيارات تسريع البلاطات وتوفير 75% من البيانات ومنع الشاشات السوداء
+        // [نظام خرائط وملاحة عالمي] خيارات تسريع البلاطات وتوفير البيانات ومنع الشاشات السوداء أثناء التكبير والتحريك
         var TILE_OPTS = {
             maxZoom: 24,
             maxNativeZoom: 18,
-            updateWhenIdle: true,
-            updateWhenZooming: false,
-            keepBuffer: 4,
+            updateWhenIdle: false,
+            updateWhenZooming: true,
+            keepBuffer: 6,
             detectRetina: false,
             crossOrigin: false,
             errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
@@ -816,7 +823,7 @@
                     attributionControl: true,
                     fadeAnimation: false,
                     markerZoomAnimation: false,
-                    zoomAnimation: true,
+                    zoomAnimation: false,
                     preferCanvas: true,
                     zoomSnap: 1,
                     zoomDelta: 1
@@ -857,29 +864,35 @@
                 });
                 map.addLayer(markerClusterGroup);
 
+                var mapCont = map.getContainer();
+                if (mapCont) {
+                    var onDirectUserTouch = function () {
+                        lastUserTouchAt = Date.now();
+                        isProgrammaticMove = 0;
+                        if (map && map.stop) { try { map.stop(); } catch (err) {} }
+                        if (window.AndroidBridge && window.AndroidBridge.onUserPanned) {
+                            window.AndroidBridge.onUserPanned();
+                        }
+                    };
+                    mapCont.addEventListener('touchstart', onDirectUserTouch, { passive: true });
+                    mapCont.addEventListener('pointerdown', onDirectUserTouch, { passive: true });
+                    mapCont.addEventListener('mousedown', onDirectUserTouch, { passive: true });
+                }
+
                 var notifyUserMoved = function () {
+                    lastUserTouchAt = Date.now();
                     if (isProgrammaticMove > 0) return;
                     if (window.AndroidBridge && window.AndroidBridge.onUserPanned) window.AndroidBridge.onUserPanned();
                 };
                 map.on('dragstart', notifyUserMoved);
                 map.on('zoomstart', notifyUserMoved);
 
-                var centerTimer = null;
-                map.on('move', function () {
-                    if (!window.AndroidBridge || !window.AndroidBridge.onMapCenterChanged) return;
-                    if (centerTimer) return;
-                    centerTimer = setTimeout(function () {
-                        centerTimer = null;
+                map.on('moveend', function () {
+                    if (window.AndroidBridge && window.AndroidBridge.onMapCenterChanged) {
                         try {
                             var c = map.getCenter();
                             window.AndroidBridge.onMapCenterChanged(c.lat, c.lng);
                         } catch (err) {}
-                    }, 120);
-                });
-                map.on('moveend', function () {
-                    if (window.AndroidBridge && window.AndroidBridge.onMapCenterChanged) {
-                        var c = map.getCenter();
-                        window.AndroidBridge.onMapCenterChanged(c.lat, c.lng);
                     }
                 });
                 var clickTimer = null;
@@ -1032,13 +1045,14 @@
             userLat = lat;
             userLng = lng;
             if (!map) return;
+            var canPan = pan && (Date.now() - lastUserTouchAt >= 2500);
             if (userMarker) {
                 userMarker.setLatLng([lat, lng]);
                 if (userAccuracyCircle) {
                     userAccuracyCircle.setLatLng([lat, lng]);
                     userAccuracyCircle.setRadius(accuracy || 50);
                 }
-                if (pan) {
+                if (canPan) {
                     runProgrammaticMove(function () { map.setView([lat, lng], map.getZoom(), { animate: true }); });
                 }
             } else {
@@ -1057,7 +1071,7 @@
                     fillOpacity: 0.15,
                     weight: 1
                 }).addTo(map);
-                if (pan) {
+                if (canPan) {
                     runProgrammaticMove(function () { map.setView([lat, lng], 15, { animate: false }); });
                 }
             }
@@ -1200,13 +1214,15 @@
                 if (!b64) return;
                 ensurePane('routeStreetsPane', 390);
                 var jsonStr = decodeURIComponent(escape(window.atob(b64)));
-                var list = JSON.parse(jsonStr); // [{name,lat,lng}]
+                var list = JSON.parse(jsonStr); // [{name,lat,lng,isArea,icon}]
                 if (!Array.isArray(list) || list.length === 0) return;
                 routeStreetsLayer = L.layerGroup();
                 list.forEach(function (st) {
                     if (typeof st.lat !== 'number' || typeof st.lng !== 'number' || !st.name) return;
-                    var html = '<div class="route-street-badge">🛣️ ' + esc(st.name) + '</div>';
-                    var icon = L.divIcon({ className: 'osm-poi-marker', html: html, iconSize: [140, 26], iconAnchor: [70, 13] });
+                    var iconTxt = st.icon || (st.isArea ? '🏘️' : '🛣️');
+                    var badgeClass = st.isArea ? 'route-street-badge route-area-badge' : 'route-street-badge';
+                    var html = '<div class="' + badgeClass + '">' + esc(iconTxt) + ' ' + esc(st.name) + '</div>';
+                    var icon = L.divIcon({ className: 'osm-poi-marker', html: html, iconSize: [150, 28], iconAnchor: [75, 14] });
                     L.marker([st.lat, st.lng], { icon: icon, pane: 'routeStreetsPane', interactive: false }).addTo(routeStreetsLayer);
                 });
                 routeStreetsLayer.addTo(map);
@@ -1271,6 +1287,7 @@
 
         function setNavZoom(z) {
             if (!map || typeof z !== 'number') return;
+            if (Date.now() - lastUserTouchAt < 2500) return;
             var target = Math.max(3, Math.min(20, Math.round(z)));
             if (map.getZoom() !== target) {
                 runProgrammaticMove(function () {
@@ -1300,18 +1317,23 @@
         }
         window.setZonesBase64 = setZonesBase64;
 
+        var lastBottomDp = -1, lastTopDp = -1;
         function setMapInsets(bottomDp, topDp) {
             try {
+                var b = Math.max(0, bottomDp | 0);
+                var t = Math.max(0, topDp | 0);
+                if (b === lastBottomDp && t === lastTopDp) return;
+                lastBottomDp = b; lastTopDp = t;
                 var s = document.getElementById('dyn-insets');
                 if (!s) {
                     s = document.createElement('style');
                     s.id = 'dyn-insets';
                     document.head.appendChild(s);
                 }
-                s.textContent = '.leaflet-bottom{margin-bottom:' + Math.max(0, bottomDp | 0) + 'px!important}' +
-                                '.leaflet-top{margin-top:' + Math.max(0, topDp | 0) + 'px!important}';
+                s.textContent = '.leaflet-bottom{margin-bottom:' + b + 'px!important}' +
+                                '.leaflet-top{margin-top:' + t + 'px!important}';
                 if (map && map.invalidateSize) {
-                    map.invalidateSize();
+                    map.invalidateSize({ animate: false });
                 }
             } catch (e) {}
         }

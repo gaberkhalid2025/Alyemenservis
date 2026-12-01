@@ -340,20 +340,40 @@ object OfflineTileInterceptor {
         if (!tmp.renameTo(target)) { tmp.delete() }
     }
 
+    private val failedTileUrls = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun isUrlRecentlyFailed(url: String): Boolean {
+        val failedAt = failedTileUrls[url] ?: return false
+        if (System.currentTimeMillis() - failedAt < 60_000L) return true
+        failedTileUrls.remove(url)
+        return false
+    }
+
     private fun download(url: String): ByteArray? {
+        if (isUrlRecentlyFailed(url)) return null
         return try {
             val req = Request.Builder()
                 .url(url)
                 .header("User-Agent", USER_AGENT)
                 .build()
-            TileHttp.client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
+            TileHttp.tileDownloadClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    failedTileUrls[url] = System.currentTimeMillis()
+                    return null
+                }
                 val ct = resp.header("Content-Type")
-                if (ct != null && !ct.startsWith("image/", ignoreCase = true)) return null
+                if (ct != null && !ct.startsWith("image/", ignoreCase = true)) {
+                    failedTileUrls[url] = System.currentTimeMillis()
+                    return null
+                }
                 val data = resp.body?.bytes() ?: return null
-                if (data.isEmpty() || data.size > MAX_TILE_BYTES || !isValidImageBytes(data)) null else data
+                if (data.isEmpty() || data.size > MAX_TILE_BYTES || !isValidImageBytes(data)) {
+                    failedTileUrls[url] = System.currentTimeMillis()
+                    null
+                } else data
             }
         } catch (_: Throwable) {
+            failedTileUrls[url] = System.currentTimeMillis()
             null
         }
     }

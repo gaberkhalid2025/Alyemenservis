@@ -136,14 +136,14 @@ fun NotificationItemCard(
                     IconButton(
                         onClick = onDeleteClick,
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(48.dp)
                             .testTag("delete_notif_btn_${notification.id}")
                     ) {
                         Icon(
                             Icons.Default.Delete,
                             contentDescription = "حذف الإشعار",
                             tint = Color(0xFFEF4444).copy(alpha = 0.7f),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

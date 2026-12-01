@@ -395,7 +395,7 @@ object OfflineYemenGazetteer {
         OfflinePlace("ريمة", "ريمة", "مدينة", "🏙️", 14.6300, 43.7100, listOf("محافظة ريمة", "الجبين")),
         OfflinePlace("الجوف", "الجوف", "مدينة", "🏙️", 16.1400, 44.7700, listOf("الحزم", "محافظة الجوف")),
         OfflinePlace("سقطرى", "سقطرى", "مدينة", "🏝️", 12.6517, 54.0194, listOf("حديبو", "جزيرة سقطرى"))
-    )
+    ) + OfflineYemenGazetteerExtra.EXTRA_PLACES
 
     fun search(
         query: String,
@@ -424,10 +424,12 @@ object OfflineYemenGazetteer {
         val expansions = DialectSynonyms.expand(clean).ifEmpty { listOf(normClean) }
         val tokens = normClean.split(" ").filter { it.length >= 2 }
 
+        val isPostOfficeQuery = normClean.contains("بريد") || normClean.contains("مكتب بريد")
+        val isRoundaboutQuery = normClean.contains("جوله") || normClean.contains("دوار") || normClean.contains("ميدان")
         val isMosqueQuery = normClean.contains("مسجد") || normClean.contains("جامع") || normClean.contains("مصلى")
         val isHallQuery = normClean.contains("صاله") || normClean.contains("قاعه") || normClean.contains("افراح") || normClean.contains("اعراس") || normClean.contains("مناسبات")
         val isSchoolQuery = normClean.contains("مدرسه") || normClean.contains("ثانويه") || normClean.contains("معهد") || normClean.contains("جامعه") || normClean.contains("كليه")
-        val isStreetQuery = normClean.contains("شارع") || normClean.contains("طريق") || normClean.contains("دائري") || normClean.contains("جوله")
+        val isStreetQuery = normClean.contains("شارع") || normClean.contains("طريق") || normClean.contains("دائري") || isRoundaboutQuery
         val isHouseQuarterQuery = normClean.contains("بيت") || normClean.contains("حي") || normClean.contains("حاره") || normClean.contains("قريه")
 
         val scored = PLACES.mapNotNull { place ->
@@ -452,7 +454,7 @@ object OfflineYemenGazetteer {
                 var tokenHits = 0
                 for (tok in tokens) {
                     if (normName.contains(tok) || normAliases.any { it.contains(tok) }) {
-                        tokenHits += 30
+                        tokenHits += 35
                     } else if (normCat.contains(tok)) {
                         tokenHits += 20
                     } else if (normCity.contains(tok)) {
@@ -460,9 +462,20 @@ object OfflineYemenGazetteer {
                     }
                 }
                 score = maxOf(score, tokenHits)
+
+                // تطابق جميع كلمات البحث المتعددة (مثل: "بريد شعوب" أو "جولة الضبيبي") يرفع النتيجة للقمة فوراً
+                if (tokens.size >= 2 && tokens.all { tok -> normName.contains(tok) || normAliases.any { it.contains(tok) } || normCat.contains(tok) }) {
+                    score = maxOf(score, 145)
+                }
             }
 
-            // تعزيز الفئات العامة (المساجد، الصالات، المدارس، الشوارع، البيوت) لضمان ظهورها عند البحث عنها
+            // تعزيز الفئات العامة (البريد، الجولات، المساجد، الصالات، المدارس، الشوارع، البيوت)
+            if (isPostOfficeQuery && (place.category == "بريد" || normName.contains("بريد"))) {
+                score = maxOf(score, 85)
+            }
+            if (isRoundaboutQuery && (place.category == "جولة" || normName.contains("جولة") || normName.contains("دوار"))) {
+                score = maxOf(score, 85)
+            }
             if (isMosqueQuery && (place.category == "جامع" || normName.contains("جامع") || normName.contains("مسجد"))) {
                 score = maxOf(score, 75)
             }

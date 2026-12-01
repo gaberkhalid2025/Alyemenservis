@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.ui.MainViewModel
+import androidx.activity.compose.BackHandler
 import com.example.utils.VisualThemePalette
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,6 +26,7 @@ fun InstantRequestsScreen(
     themeColors: VisualThemePalette,
     onBackClick: () -> Unit = {}
 ) {
+    BackHandler { onBackClick() }
     val instantReqViewModel: InstantRequestScreenViewModel = hiltViewModel()
     val uiState by instantReqViewModel.uiState.collectAsState()
 

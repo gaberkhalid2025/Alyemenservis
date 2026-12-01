@@ -102,9 +102,9 @@ fun ServicesSearchBar(
             if (searchQuery.isNotEmpty()) {
                 IconButton(
                     onClick = { onSearchQueryChange("") },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Clear, contentDescription = "مسح", tint = Color.Gray, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Default.Clear, contentDescription = "مسح", tint = Color.Gray, modifier = Modifier.size(18.dp))
                 }
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -113,14 +113,14 @@ fun ServicesSearchBar(
             IconButton(
                 onClick = onVoiceClick,
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .background(Color.White.copy(alpha = 0.05f), CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Default.Mic,
                     contentDescription = "بحث صوتي",
                     tint = Color(0xFF00E5FF),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
@@ -206,8 +206,8 @@ fun ServicesFilterBottomSheet(
                     Icon(Icons.Default.Settings, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(18.dp))
                     Text("معايير التصفية والبحث المتقدم", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
-                IconButton(onClick = onDismissRequest, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = Color.White, modifier = Modifier.size(16.dp))
+                IconButton(onClick = onDismissRequest, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
 

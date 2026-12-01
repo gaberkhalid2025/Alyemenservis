@@ -312,10 +312,12 @@ fun RealLeafletMapView(
         }
     }
 
-    // رسم ومسح مسار الملاحة على خريطة Leaflet
+    // رسم ومسح مسار الملاحة على خريطة Leaflet (مع منع قفز الكاميرا عند تتبع المسار)
+    var didFitRouteOnce by remember(routeKey) { mutableStateOf(false) }
     LaunchedEffect(isMapReady, routeCoordinates, routeKey) {
         if (!isMapReady || webViewRef == null) return@LaunchedEffect
         if (routeCoordinates.size < 2) {
+            didFitRouteOnce = false
             webViewRef?.evaluateJavascript("if (window.clearRoute) { window.clearRoute(); }", null)
             return@LaunchedEffect
         }
@@ -332,7 +334,9 @@ fun RealLeafletMapView(
             Base64.encodeToString(arr.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         }
         if (b64.isNotBlank()) {
-            webViewRef?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', ${!followUser}); }", null)
+            val shouldFit = !didFitRouteOnce && followUser
+            didFitRouteOnce = true
+            webViewRef?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', $shouldFit); }", null)
         }
     }
 
@@ -494,7 +498,7 @@ fun RealLeafletMapView(
                             cachePrefs.edit().putBoolean("v2026_cleared_carto_cache", true).apply()
                         }
                         OfflineTileInterceptor.migrateCacheIfNeeded(ctx)
-                        setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+                        setLayerType(android.view.View.LAYER_TYPE_NONE, null)
                         setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
                         settings.apply {
                             javaScriptEnabled = true

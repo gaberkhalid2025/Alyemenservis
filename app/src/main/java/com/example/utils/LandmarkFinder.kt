@@ -158,6 +158,23 @@ object LandmarkFinder {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(hall|events_venue)\$\"][\"name\"];")
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"name\"~\"([صق]ال[ةه]|[أا]فراح|[أا]عراس|مناسبات|قصر)\",i];")
             }
+            nq.contains("بريد") || nq.contains("بوسطه") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"=\"post_office\"][\"name\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"name\"~\"(بريد|بوسط[ةه])\",i];")
+            }
+            nq.contains("جوله") || nq.contains("دوار") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"junction\"=\"roundabout\"][\"name\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"name\"~\"(جول[ةه]|دوار)\",i];")
+            }
+            nq.contains("فندق") || nq.contains("اجنحه") || nq.contains("شقق") || nq.contains("استراحه") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"tourism\"~\"^(hotel|guest_house|motel|apartment)\$\"][\"name\"];")
+            }
+            nq.contains("مستشفي") || nq.contains("مستوصف") || nq.contains("عياده") || nq.contains("طبي") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(hospital|clinic|doctors)\$\"][\"name\"];")
+            }
+            nq.contains("بنك") || nq.contains("صراف") || nq.contains("مصرف") || nq.contains("تحويل") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(bank|atm)\$\"][\"name\"];")
+            }
             nq.contains("مسجد") || nq.contains("جامع") || nq.contains("مصلي") -> {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"=\"place_of_worship\"][\"name\"];")
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"building\"=\"mosque\"][\"name\"];")
@@ -173,7 +190,7 @@ object LandmarkFinder {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"shop\"~\"^(supermarket|mall|department_store|clothes|electronics|bakery)\$\"][\"name\"];")
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"=\"marketplace\"][\"name\"];")
             }
-            nq.contains("شارع") || nq.contains("طريق") || nq.contains("دائري") || nq.contains("جوله") || nq.contains("خط") -> {
+            nq.contains("شارع") || nq.contains("طريق") || nq.contains("دائري") || nq.contains("خط") -> {
                 clauses.append("way(around:$radiusM,$la,$lo)[\"highway\"][\"name\"];")
             }
             nq.contains("بيت") || nq.contains("منزل") || nq.contains("حاره") || nq.contains("حي") -> {
@@ -195,20 +212,23 @@ object LandmarkFinder {
         val place = tags.optString("place")
         val tourism = tags.optString("tourism")
         val building = tags.optString("building")
+        val junction = tags.optString("junction")
+        val name = tags.optString("name")
         return when {
+            amenity == "post_office" || name.contains("بريد") -> "مكتب بريد"
+            junction == "roundabout" || name.contains("جولة") || name.contains("جوله") -> "جولة"
             tourism in listOf("hotel", "guest_house", "motel") -> "فندق"
-            tags.optString("junction") == "roundabout" -> "جولة"
             amenity in listOf("events_venue", "community_centre", "conference_centre", "social_centre", "banquet_hall") ||
                 building in listOf("hall", "events_venue") -> "صالة أفراح"
             amenity == "place_of_worship" || building == "mosque" -> "مسجد"
             amenity == "school" || amenity == "kindergarten" || building == "school" -> "مدرسة"
             amenity == "university" || amenity == "college" -> "جامعة"
             amenity == "hospital" -> "مستشفى"
-            amenity == "clinic" -> "عيادة"
+            amenity == "clinic" || amenity == "doctors" -> "عيادة"
             amenity == "pharmacy" -> "صيدلية"
             amenity == "restaurant" || amenity == "fast_food" -> "مطعم"
             amenity == "cafe" -> "كافيه"
-            amenity == "bank" -> "بنك"
+            amenity == "bank" || amenity == "atm" -> "بنك/صراف"
             amenity == "fuel" -> "محطة وقود"
             amenity == "marketplace" || shop in listOf("supermarket", "mall", "department_store", "bakery", "clothes", "electronics") -> "سوق"
             place in listOf("neighbourhood", "suburb", "quarter", "village", "hamlet") -> "حي"

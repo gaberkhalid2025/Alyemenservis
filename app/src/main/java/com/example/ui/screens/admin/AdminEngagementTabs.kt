@@ -142,7 +142,12 @@ internal fun LazyListScope.adminEngagementSubTabs(
 
                                     IconButton(onClick = {
                                         viewModel.db.collection("calls").document(call.id).delete()
-                                        viewModel.triggerNotification("🗑️ تم حذف سجل المكالمة")
+                                            .addOnSuccessListener {
+                                                viewModel.triggerNotification("🗑️ تم حذف سجل المكالمة")
+                                            }
+                                            .addOnFailureListener { err ->
+                                                viewModel.triggerNotification("❌ تعذر حذف السجل: ${err.localizedMessage}")
+                                            }
                                     }) {
                                         Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف السجل", tint = Color.Red.copy(alpha = 0.8f))
                                     }

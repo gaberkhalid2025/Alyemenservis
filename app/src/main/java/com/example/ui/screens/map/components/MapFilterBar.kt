@@ -106,14 +106,14 @@ fun MapFilterBar(
                 IconButton(
                     onClick = onBackClick,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .testTag("map_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "رجوع",
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
@@ -169,13 +169,13 @@ fun MapFilterBar(
                 if (searchQuery.isNotEmpty()) {
                     IconButton(
                         onClick = { onSearchQueryChange("") },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Clear,
                             contentDescription = "مسح",
                             tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -184,14 +184,14 @@ fun MapFilterBar(
                 IconButton(
                     onClick = onVoiceSearchClick,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("map_voice_assistant_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
                         contentDescription = "مساعد صوتي",
                         tint = Color(0xFF10B981),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
@@ -199,7 +199,7 @@ fun MapFilterBar(
                 IconButton(
                     onClick = { showFilterDialog = true },
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("map_filter_toggle_btn")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -207,7 +207,7 @@ fun MapFilterBar(
                             imageVector = Icons.Default.Tune,
                             contentDescription = "تصفية الفئات والمحافظات",
                             tint = if (isFilterActive) Color(0xFF10B981) else Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         if (isFilterActive) {
                             Box(
@@ -224,7 +224,7 @@ fun MapFilterBar(
                 IconButton(
                     onClick = { if (!isTilesDownloaded) onDownloadMapsClick() else onDiagnosticsClick() },
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("map_offline_download_circle_btn")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -232,7 +232,7 @@ fun MapFilterBar(
                             imageVector = if (isTilesDownloaded) Icons.Default.CloudDone else Icons.Default.CloudDownload,
                             contentDescription = if (isTilesDownloaded) "خرائط الملاحة أوفلاين مفعّلة" else "تحميل خرائط الملاحة أوفلاين",
                             tint = if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFFBBF24),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         Box(
                             modifier = Modifier
@@ -268,13 +268,13 @@ fun MapFilterBar(
                     )
                     IconButton(
                         onClick = { showFilterDialog = false },
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Default.Close,
                             contentDescription = "إغلاق",
                             tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

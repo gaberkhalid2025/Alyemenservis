@@ -32,13 +32,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
 import com.example.ui.AppScreens
 import com.example.utils.VisualThemePalette
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 private fun getSecurePrefs(context: Context): android.content.SharedPreferences {
     val prefsName = "yemen_service_secure_prefs"
@@ -67,7 +68,6 @@ private fun getSecurePrefs(context: Context): android.content.SharedPreferences 
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PasswordResetWaitingScreen(
@@ -75,6 +75,7 @@ fun PasswordResetWaitingScreen(
     themeColors: VisualThemePalette,
     onBackClick: () -> Unit
 ) {
+    BackHandler { onBackClick() }
     val context = LocalContext.current
     val sp = remember(context) { context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE) }
     
