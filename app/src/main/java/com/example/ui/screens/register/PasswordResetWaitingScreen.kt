@@ -1,5 +1,9 @@
 package com.example.ui.screens.register
 
+import androidx.compose.material.icons.automirrored.filled.Send
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.ClipData
 import com.example.ui.*
 import android.content.ClipboardManager
@@ -79,7 +83,7 @@ fun PasswordResetWaitingScreen(
     val context = LocalContext.current
     val sp = remember(context) { context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE) }
     
-    val targetPhoneFromVm by viewModel.passwordRecoveryWaitingPhone.collectAsState()
+    val targetPhoneFromVm by viewModel.passwordRecoveryWaitingPhone.collectAsStateWithLifecycle()
     val cleanPhone = remember(targetPhoneFromVm, context) {
         val raw = if (targetPhoneFromVm.isNotBlank()) {
             targetPhoneFromVm
@@ -107,7 +111,7 @@ fun PasswordResetWaitingScreen(
     val secureSp = remember(context) { 
         try { getSecurePrefs(context) } catch(e: Exception) { null }
     }
-    val settingsState by viewModel.settings.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val isResolved = status == "RESOLVED" || status == "APPROVED"
 
     // ⏳ حماية زمنية (30 ثانية) لمنع تعليق زر تسجيل الدخول (القاعدة 7)
@@ -545,7 +549,7 @@ fun PasswordResetWaitingScreen(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).height(42.dp)
                         ) {
-                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("تيليجرام", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }

@@ -31,9 +31,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
+import androidx.activity.SystemBarStyle
 import kotlinx.coroutines.launch
 import com.example.data.*
 import com.example.data.models.*
@@ -145,7 +147,9 @@ class MainActivity : ComponentActivity() {
                 try {
                     try {
                         fallbackSpeechRecognizer?.destroy()
-                    } catch (_: Exception) {}
+                    } catch (err: Exception) {
+                        android.util.Log.d("MainActivity", "SpeechRecognizer destroy cleanup: ${err.message}")
+                    }
                     val recognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
                     fallbackSpeechRecognizer = recognizer
                     recognizer.setRecognitionListener(object : android.speech.RecognitionListener {
@@ -159,7 +163,9 @@ class MainActivity : ComponentActivity() {
                                 try {
                                     recognizer.destroy()
                                     if (fallbackSpeechRecognizer === recognizer) fallbackSpeechRecognizer = null
-                                } catch (_: Exception) {}
+                                } catch (err: Exception) {
+                                    android.util.Log.d("MainActivity", "SpeechRecognizer error cleanup: ${err.message}")
+                                }
                                 Toast.makeText(this@MainActivity, "لم يتم التعرف على الصوت، يرجى المحاولة مجدداً بصوت مسموع", Toast.LENGTH_SHORT).show()
                             }
                         }
@@ -169,7 +175,9 @@ class MainActivity : ComponentActivity() {
                                 try {
                                     recognizer.destroy()
                                     if (fallbackSpeechRecognizer === recognizer) fallbackSpeechRecognizer = null
-                                } catch (_: Exception) {}
+                                } catch (err: Exception) {
+                                    android.util.Log.d("MainActivity", "SpeechRecognizer result cleanup: ${err.message}")
+                                }
                                 if (!matchesList.isNullOrEmpty()) {
                                     onResult(matchesList[0])
                                 }
@@ -315,8 +323,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val viewModel: MainViewModel = hiltViewModel()
-            val settingsState by viewModel.settings.collectAsState()
-            val currentScreen by viewModel.currentScreen.collectAsState()
+            val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+            val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
 
             val context = LocalContext.current
 
@@ -330,7 +338,11 @@ class MainActivity : ComponentActivity() {
                         viewModel.updateOnlineStatus(capabilities?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
 
                         networkCallback?.let { oldCb ->
-                            try { cm.unregisterNetworkCallback(oldCb) } catch (_: Exception) {}
+                            try {
+                                cm.unregisterNetworkCallback(oldCb)
+                            } catch (err: Exception) {
+                                android.util.Log.d("MainActivity", "NetworkCallback already unregistered: ${err.message}")
+                            }
                         }
 
                         val request = android.net.NetworkRequest.Builder()
@@ -421,10 +433,27 @@ class MainActivity : ComponentActivity() {
             val colors = remember(settingsState) {
                 resolveThemePalette(settingsState)
             }
+            val isDarkSurface = remember(colors.background) {
+                androidx.core.graphics.ColorUtils.calculateLuminance(
+                    android.graphics.Color.rgb(
+                        (colors.background.red * 255).toInt(),
+                        (colors.background.green * 255).toInt(),
+                        (colors.background.blue * 255).toInt()
+                    )
+                ) < 0.5
+            }
+            SideEffect {
+                val barStyle = if (isDarkSurface) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
 
-            val isInitialized by viewModel.isInitialized.collectAsState()
-            val currentLang by viewModel.currentLanguage.collectAsState()
-            val navIntent by pendingNavigationIntent.collectAsState()
+            val isInitialized by viewModel.isInitialized.collectAsStateWithLifecycle()
+            val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
+            val navIntent by pendingNavigationIntent.collectAsStateWithLifecycle()
 
             LaunchedEffect(isInitialized, navIntent) {
                 val activeIntent = navIntent
@@ -476,23 +505,29 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val appTypography = remember(settingsState.activeFontFamily) {
+                com.example.ui.theme.buildAppTypography(settingsState.activeFontFamily)
+            }
+
             MaterialTheme(
-                colorScheme = colors.scheme
+                colorScheme = colors.scheme,
+                typography = appTypography
             ) {
                 val appStrings = if (currentLang == "en") com.example.ui.EnStrings else com.example.ui.ArStrings
+                val isEn = currentLang == "en"
                 CompositionLocalProvider(
-                    LocalLayoutDirection provides (if (currentLang == "en") LayoutDirection.Ltr else LayoutDirection.Rtl),
+                    LocalLayoutDirection provides (if (isEn) LayoutDirection.Ltr else LayoutDirection.Rtl),
                     com.example.ui.LocalAppStrings provides appStrings
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = if (isInitialized) colors.background else Color.Black
+                        color = colors.background
                     ) {
                         if (!isInitialized) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black),
+                                    .background(colors.background),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(
@@ -502,65 +537,62 @@ class MainActivity : ComponentActivity() {
                                         .fillMaxWidth()
                                         .padding(horizontal = 28.dp)
                                 ) {
-                                    // الدائرة والشعار WAM
                                     Box(
                                         modifier = Modifier
-                                            .size(140.dp)
+                                            .size(120.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF1D58B8)),
+                                            .background(colors.primary),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "WAM",
-                                            color = Color(0xFF00DC82),
+                                            color = colors.scheme.onPrimary,
                                             fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 36.sp,
+                                            fontSize = 34.sp,
                                             letterSpacing = 1.sp
                                         )
                                     }
 
-                                    Spacer(modifier = Modifier.height(36.dp))
+                                    Spacer(modifier = Modifier.height(28.dp))
 
-                                    // العنوان الرئيسي
                                     Text(
-                                        text = "كل خدمات اليمن",
+                                        text = if (isEn) "All Yemen Services" else "كل خدمات اليمن",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 28.sp,
-                                        color = Color.White,
+                                        fontSize = 26.sp,
+                                        color = colors.textPrimary,
                                         textAlign = TextAlign.Center
                                     )
 
                                     Spacer(modifier = Modifier.height(10.dp))
 
-                                    // العنوان الفرعي
                                     Text(
-                                        text = "دليلك الشامل لكل الخدمات والمهن",
-                                        fontSize = 16.sp,
-                                        color = Color(0xFFD1D5DB),
+                                        text = if (isEn) "Your comprehensive guide for services & navigation" else "دليلك الشامل لكل الخدمات والمهن",
+                                        fontSize = 15.sp,
+                                        color = colors.textSecondary,
                                         textAlign = TextAlign.Center
                                     )
 
-                                    Spacer(modifier = Modifier.height(38.dp))
+                                    Spacer(modifier = Modifier.height(32.dp))
 
-                                    // مؤشر التحميل الأخضر/الفيروزي
                                     CircularProgressIndicator(
-                                        color = Color(0xFF00DC82),
-                                        modifier = Modifier.size(24.dp),
-                                        strokeWidth = 2.5.dp
+                                        color = colors.accent,
+                                        modifier = Modifier.size(28.dp),
+                                        strokeWidth = 3.dp
                                     )
 
-                                    Spacer(modifier = Modifier.height(38.dp))
+                                    Spacer(modifier = Modifier.height(28.dp))
 
-                                    // النص الترحيبي التعريفي
                                     val splashMessage = if (settingsState.splashWelcomeMessage.isNotBlank()) {
                                         settingsState.splashWelcomeMessage
+                                    } else if (isEn) {
+                                        "Connecting service providers and businesses with customers across Yemen"
                                     } else {
                                         "التطبيق الأول في اليمن والوطن العربي الذي يربط مقدمي الخدمات وأصحاب المهن بالمستخدمين فورياً"
                                     }
                                     Text(
                                         text = splashMessage,
                                         fontSize = 14.sp,
-                                        color = Color.White.copy(alpha = 0.9f),
+                                        color = colors.textSecondary,
                                         textAlign = TextAlign.Center,
                                         lineHeight = 22.sp,
                                         modifier = Modifier.padding(horizontal = 12.dp)
@@ -571,7 +603,7 @@ class MainActivity : ComponentActivity() {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 AppNavigator(viewModel = viewModel, themeColors = colors, permissionLauncher = permissionLauncher, locationPermissions = locationPermissions)
 
-                                val trackingToken by viewModel.pendingTrackingToken.collectAsState()
+                                val trackingToken by viewModel.pendingTrackingToken.collectAsStateWithLifecycle()
                                 trackingToken?.let { token ->
                                     TrackingViewerScreen(
                                         token = token,

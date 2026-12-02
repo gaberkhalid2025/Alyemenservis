@@ -127,7 +127,7 @@ fun LazyListScope.adminSectionCustomization(
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("تخصيص نمط الخطوط العربية بالدليل (RTL typography):", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        val fontOptions = listOf("cairo", "amiri", "tahoma", "system")
+                        val fontOptions = listOf("cairo", "tajawal", "ibm_plex", "system")
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             fontOptions.forEach { font ->
                                 val isSel = state.editFontSelected == font

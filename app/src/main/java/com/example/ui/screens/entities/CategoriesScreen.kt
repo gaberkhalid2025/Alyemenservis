@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.background
@@ -34,7 +36,7 @@ fun CategoriesScreen(
     categoryRepository: CategoryRepository = remember { CategoryRepository(viewModel.db) },
     onCategoryClick: (String) -> Unit
 ) {
-    val vmCategories by viewModel.categories.collectAsState()
+    val vmCategories by viewModel.categories.collectAsStateWithLifecycle()
     var categories by remember { mutableStateOf<List<CategoryEntity>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -86,6 +88,7 @@ fun CategoriesScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = themeColors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
         Column(

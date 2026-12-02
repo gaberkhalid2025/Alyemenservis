@@ -1,5 +1,7 @@
 package com.example.ui.screens.home.sections
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import com.example.utils.safeStartActivity
@@ -47,9 +49,9 @@ fun MedicalCentersSectionView(
     onCreateMedicalClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val allStores by viewModel.stores.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val allStores by viewModel.stores.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
 
     val medicalList = remember(allStores, currentUserId, adminRole) {
@@ -338,20 +340,20 @@ fun MedicalCentersSectionView(
                                                 context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
                                             },
                                             modifier = Modifier
-                                                .size(36.dp)
+                                                .size(48.dp)
                                                 .background(Color(0xFF10B981), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color.White, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
                                     IconButton(
                                         onClick = { onStoreClick(store) },
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }

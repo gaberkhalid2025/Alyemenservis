@@ -1,5 +1,7 @@
 package com.example.ui.screens.owner
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -62,7 +64,7 @@ fun GalleryManagementScreen(
     var primaryUrl by remember(account.coverImage, account.logoImage) {
         mutableStateOf(account.coverImage.ifBlank { account.logoImage })
     }
-    val remoteAlbums by galleryRepository.getOwnerGallery(account.id).collectAsState(initial = emptyList())
+    val remoteAlbums by galleryRepository.getOwnerGallery(account.id).collectAsStateWithLifecycle(initialValue = emptyList())
 
     val galleryList = remember(remoteAlbums, primaryUrl) {
         val items = mutableListOf<GalleryImageItem>()
@@ -133,7 +135,8 @@ fun GalleryManagementScreen(
                 contentColor = Color.White
             )
         },
-        containerColor = themeColors.background
+        containerColor = themeColors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Column(
             modifier = Modifier

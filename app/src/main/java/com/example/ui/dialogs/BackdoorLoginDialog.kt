@@ -1,4 +1,6 @@
 package com.example.ui.dialogs
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
@@ -42,8 +44,8 @@ fun BackdoorLoginDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val settingsState by viewModel.settings.collectAsState()
-    val supervisors by viewModel.supervisors.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val supervisors by viewModel.supervisors.collectAsStateWithLifecycle()
 
     val coroutineScope = rememberCoroutineScope()
     val securityManager = remember(context) { com.example.security.SecurityManager(context) }

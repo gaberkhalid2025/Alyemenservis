@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -46,12 +48,12 @@ fun StoresTabContent(
     onAddStoreClick: () -> Unit,
     sectionId: String = "stores"
 ) {
-    val stores by viewModel.stores.collectAsState()
-    val cities by viewModel.cities.collectAsState()
-    val categories by viewModel.categories.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
-    val currentPhone by viewModel.currentUserPhone.collectAsState()
-    val currentLang by viewModel.currentLanguage.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val isEn = currentLang == "en"
 
     val sectionCategories = remember(categories, sectionId) {
@@ -443,8 +445,8 @@ fun StoreListItemCard(
     viewModel: MainViewModel,
     onChatClick: (() -> Unit)? = null
 ) {
-    val settingsState = viewModel.settings.collectAsState().value ?: AdminSettingsEntity()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val settingsState = viewModel.settings.collectAsStateWithLifecycle().value ?: AdminSettingsEntity()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdmin = adminRole != "GUEST"
     val context = LocalContext.current
 
@@ -511,11 +513,12 @@ fun StoreListItemCard(
                         contentScale = ContentScale.Crop
                     )
                 } else if (store.coverImage.isNotEmpty()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = store.coverImage,
                         contentDescription = "غلاف المركز",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        fallbackEmoji = "🏪"
                     )
                 } else {
                     Box(
@@ -564,11 +567,16 @@ fun StoreListItemCard(
                         onClick = { showAdminQuickEditDialog = true },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                            .size(28.dp)
-                            .background(Color.Black.copy(alpha = 0.7f), CircleShape)
+                            .size(48.dp)
                     ) {
-                        Text("✏️", fontSize = 12.sp)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(Color.Black.copy(alpha = 0.7f), CircleShape)
+                        ) {
+                            Text("✏️", fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -597,11 +605,12 @@ fun StoreListItemCard(
                             contentScale = ContentScale.Crop
                         )
                     } else if (store.logoImage.isNotEmpty()) {
-                        AsyncImage(
+                        com.example.ui.components.SmartAsyncImage(
                             model = store.logoImage,
                             contentDescription = "شعار المركز",
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
+                            fallbackEmoji = "🏪"
                         )
                     } else {
                         val categoryIcon = when {
@@ -680,7 +689,7 @@ fun StoreListItemCard(
                 }
             }
 
-            Divider(color = Color.Gray.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 10.dp))
+            HorizontalDivider(color = Color.Gray.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 10.dp))
 
             // Communication & Action Buttons Bar
             Row(

@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import com.example.ui.*
 import android.app.TimePickerDialog
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -80,6 +81,7 @@ fun CreateBookingScreen(
     onBookingCreated: (BookingEntity) -> Unit
 ) {
     val context = LocalContext.current
+    BackHandler(onBack = onBack)
 
     var customerName by remember { mutableStateOf("") }
     var customerPhone by remember { mutableStateOf("") }

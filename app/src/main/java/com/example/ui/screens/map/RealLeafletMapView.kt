@@ -167,10 +167,10 @@ fun RealLeafletMapView(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // [المحور الثالث] حماية الشاشة السوداء: مؤقت 6 ثوانٍ. إذا لم تصل إشارة onMapReady يتم التحويل تلقائياً لـ OfflineInteractiveMap
+    // حماية فورية: مؤقت 3.5 ثانية لتشغيل الخريطة المحلية بسلاسة إذا تأخرت WebView
     LaunchedEffect(isMapReady) {
         if (!isMapReady) {
-            kotlinx.coroutines.delay(6000L)
+            kotlinx.coroutines.delay(3500L)
             if (!isMapReady) {
                 hasLoadError = true
                 onMapLoadFailed?.invoke()
@@ -714,45 +714,52 @@ fun RealLeafletMapView(
             )
 
             if (!isMapReady) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xFF0F172A)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    OfflineInteractiveMap(
+                        userCoords = userCoords,
+                        hasUserLocation = userCoords.first != 0.0 && userCoords.second != 0.0,
+                        nearbyProviders = nearbyProviders,
+                        nearbyStores = nearbyStores,
+                        nearbyProperties = nearbyProperties,
+                        dynamicOffsets = dynamicOffsets,
+                        selectedCity = selectedCity,
+                        zoomScale = zoomScale,
+                        onZoomScaleChange = onZoomScaleChange,
+                        panOffset = panOffset,
+                        onPanOffsetChange = onPanOffsetChange,
+                        selectedEntity = selectedEntity,
+                        onProviderSelected = onProviderSelected,
+                        onStoreSelected = onStoreSelected,
+                        onPropertySelected = onPropertySelected,
+                        onDeselect = onDeselect,
+                        onSwitchToRadar = onSwitchToRadar,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    androidx.compose.material3.Surface(
+                        color = themeColors.surface.copy(alpha = 0.92f),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = (bottomInsetDp + 12).dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .background(Color(0xFF3A6BFF).copy(alpha = 0.16f), CircleShape),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(54.dp),
-                                color = Color(0xFF5B86FF),
-                                strokeWidth = 3.dp
+                                modifier = Modifier.size(16.dp),
+                                color = themeColors.accent,
+                                strokeWidth = 2.dp
                             )
-                            Icon(
-                                imageVector = Icons.Default.Explore,
-                                contentDescription = null,
-                                tint = Color(0xFF5B86FF),
-                                modifier = Modifier.size(28.dp)
+                            Text(
+                                text = "جاري تنشيط طبقة القمر الصناعي...",
+                                color = themeColors.textPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Text(
-                            text = "جاري تحميل خريطة اليمن... 🧭",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "تجهيز الشوارع والخدمات والطبقات الجغرافية",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 11.5.sp
-                        )
                     }
                 }
             }

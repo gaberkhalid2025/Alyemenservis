@@ -254,7 +254,7 @@ internal fun AdminPaymentAndWalletDialogs(
                     Text("نوع الحساب: ${wallet.ownerType} | الرقم: ${wallet.ownerPhone}", fontSize = 11.sp, color = Color.LightGray)
                     Text("الرصيد الحالي: ${wallet.balance} ريال يمني 🇾🇪", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
 
-                    Divider(color = Color.White.copy(alpha = 0.1f))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
                     Text("اختر نوع العملية المالية:", fontSize = 11.sp, color = Color.White)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.background
@@ -83,17 +85,17 @@ fun AdminRequestsPanel(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     if (!PermissionGuard.hasPermission(adminRoleStr, "REG_REQ", supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return
     }
-    val pendingProviders by viewModel.pendingProviders.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
-    val registeredUsersList by viewModel.registeredUsersList.collectAsState()
+    val pendingProviders by viewModel.pendingProviders.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val registeredUsersList by viewModel.registeredUsersList.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.loadPendingTechnicians()

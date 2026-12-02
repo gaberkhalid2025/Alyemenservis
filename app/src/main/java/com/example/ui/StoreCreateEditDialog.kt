@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -48,13 +50,13 @@ fun StoreCreateEditDialog(
     onDismiss: () -> Unit,
     sectionId: String = "stores"
 ) {
-    val cities by viewModel.cities.collectAsState()
-    val categories by viewModel.categories.collectAsState()
-    val settingsState by viewModel.settings.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var name by remember { mutableStateOf(store?.name ?: "") }

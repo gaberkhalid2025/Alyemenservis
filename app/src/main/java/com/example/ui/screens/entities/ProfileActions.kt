@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import com.example.ui.*
 import android.content.Intent
@@ -45,7 +47,7 @@ fun ProfileActions(
     onEditGallery: () -> Unit
 ) {
     val context = LocalContext.current
-    val currentUserId by viewModel.currentUserId.collectAsState()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     var showGuestDialog by remember { mutableStateOf(false) }
 
     if (showGuestDialog) {

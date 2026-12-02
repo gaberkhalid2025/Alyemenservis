@@ -1,5 +1,7 @@
 package com.example.ui.screens.bookings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -107,7 +109,7 @@ fun InstantRequestList(
             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(requests) { req ->
+            items(requests, key = { it.id }) { req ->
                 val reqOffers = offers.filter { it.requestId == req.id }
                 InstantRequestCard(
                     req = req,
@@ -180,10 +182,10 @@ fun CreateInstantRequestDialog(
     themeColors: VisualThemePalette,
     onDismiss: () -> Unit
 ) {
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val userLat by viewModel.userLatitude.collectAsState()
-    val userLng by viewModel.userLongitude.collectAsState()
-    val isRealLoc by viewModel.isUserLocationReal.collectAsState()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val userLat by viewModel.userLatitude.collectAsStateWithLifecycle()
+    val userLng by viewModel.userLongitude.collectAsStateWithLifecycle()
+    val isRealLoc by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasGps = isRealLoc && LandmarkAddress.isValid(userLat, userLng)
 
     val sectionOptions = remember {

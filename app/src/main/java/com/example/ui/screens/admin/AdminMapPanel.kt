@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.ui.screens.admin
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import android.content.Intent
@@ -47,8 +49,8 @@ fun AdminMapPanel(
     themeColors: VisualThemePalette,
     onOpenMap: () -> Unit = {}
 ) {
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     if (!PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_MAP,
@@ -60,9 +62,9 @@ fun AdminMapPanel(
     }
 
     val context = LocalContext.current
-    val providers by viewModel.providers.collectAsState(initial = emptyList())
-    val stores by viewModel.stores.collectAsState(initial = emptyList())
-    val properties by viewModel.properties.collectAsState(initial = emptyList())
+    val providers by viewModel.providers.collectAsStateWithLifecycle(initialValue = emptyList())
+    val stores by viewModel.stores.collectAsStateWithLifecycle(initialValue = emptyList())
+    val properties by viewModel.properties.collectAsStateWithLifecycle(initialValue = emptyList())
 
     var selectedCityFilter by remember { mutableStateOf("الكل") }
     var selectedTypeFilter by remember { mutableStateOf("ALL") } // ALL, PROVIDER, STORE, RESTAURANT, MEDICAL, PROPERTY

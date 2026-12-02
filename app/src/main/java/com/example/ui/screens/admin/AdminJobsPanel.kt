@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -45,8 +47,8 @@ fun AdminJobsPanel(
     initialTab: String = "JOBS"
 ) {
     val context = LocalContext.current
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     val adminRole = RoleManager.fromRoleString(adminRoleStr)
     val canAccessJobs = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_JOBS, supervisorPermissions)
     val canAccessApplicants = canAccessJobs || PermissionGuard.hasPermission(adminRole, "APPLICANTS", supervisorPermissions)
@@ -55,8 +57,8 @@ fun AdminJobsPanel(
         return
     }
 
-    val allJobs by viewModel.jobs.collectAsState()
-    val allApplicants by viewModel.jobApplications.collectAsState()
+    val allJobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val allApplicants by viewModel.jobApplications.collectAsStateWithLifecycle()
 
     var activeTab by remember(initialTab, canAccessJobs, canAccessApplicants) {
         val wantApplicants = initialTab == "APPLICANTS"

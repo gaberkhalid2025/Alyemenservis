@@ -1,5 +1,7 @@
 package com.example.ui.screens.owner
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -40,7 +42,7 @@ fun ProductServiceManagementScreen(
     themeColors: VisualThemePalette
 ) {
     val context = LocalContext.current
-    val productsList by viewModel.products.collectAsState()
+    val productsList by viewModel.products.collectAsStateWithLifecycle()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var productToEdit by remember { mutableStateOf<ProductEntity?>(null) }
@@ -62,7 +64,8 @@ fun ProductServiceManagementScreen(
                 contentColor = Color.White
             )
         },
-        containerColor = themeColors.background
+        containerColor = themeColors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Column(
             modifier = Modifier

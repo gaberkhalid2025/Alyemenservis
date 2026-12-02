@@ -2,6 +2,8 @@
 
 package com.example.ui.screens.bookings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -37,10 +39,10 @@ fun OrdersScreenLayout(
     themeColors: VisualThemePalette,
     onRequestQuickService: () -> Unit = {}
 ) {
-    val orders by viewModel.orders.collectAsState()
-    val instantRequests by viewModel.instantRequests.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
+    val orders by viewModel.orders.collectAsStateWithLifecycle()
+    val instantRequests by viewModel.instantRequests.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
 
     var customPhoneInput by remember { mutableStateOf("") }
     val activePhone = remember(currentUserPhone, customPhoneInput) {

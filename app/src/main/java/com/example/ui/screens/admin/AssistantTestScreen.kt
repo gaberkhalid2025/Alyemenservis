@@ -93,6 +93,7 @@ fun AssistantTestScreen(
     ) {
         Scaffold(
             containerColor = Color(0xFF0A0F1D),
+            contentWindowInsets = androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
             topBar = {
                 Surface(
                     color = Color(0xFF111827),

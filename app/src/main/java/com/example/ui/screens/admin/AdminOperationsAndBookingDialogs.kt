@@ -439,7 +439,7 @@ internal fun AdminOperationsAndBookingDialogs(
                     Text("العميل: ${booking.customerName} - الحي: ${booking.customerArea}", fontSize = 11.sp, color = themeColors.textSecondary)
                     Text("الفني الحالي: ${booking.providerName}", fontSize = 11.sp, color = themeColors.accent)
 
-                    Divider(color = Color.Gray.copy(alpha = 0.3f))
+                    HorizontalDivider(color = Color.Gray.copy(alpha = 0.3f))
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(

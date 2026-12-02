@@ -1,5 +1,7 @@
 package com.example.ui.screens.chat.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -147,8 +149,8 @@ fun ChatMediaGalleryDialog(
                             if (audioMessages.isEmpty()) {
                                 EmptyMediaState(message = "لا توجد تسجيلات صوتية في هذه المحادثة")
                             } else {
-                                val currentPlayingId by AudioPlayerManager.currentPlayingId.collectAsState()
-                                val isAudioPlaying by AudioPlayerManager.isPlaying.collectAsState()
+                                val currentPlayingId by AudioPlayerManager.currentPlayingId.collectAsStateWithLifecycle()
+                                val isAudioPlaying by AudioPlayerManager.isPlaying.collectAsStateWithLifecycle()
 
                                 LazyColumn(
                                     contentPadding = PaddingValues(10.dp),

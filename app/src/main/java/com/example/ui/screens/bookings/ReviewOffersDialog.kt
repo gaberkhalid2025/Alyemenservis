@@ -1,5 +1,7 @@
 package com.example.ui.screens.bookings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -46,7 +48,7 @@ fun ReviewOffersDialog(
 ) {
     val context = LocalContext.current
     val instantReqViewModel: InstantRequestScreenViewModel = hiltViewModel()
-    val uiState by instantReqViewModel.uiState.collectAsState()
+    val uiState by instantReqViewModel.uiState.collectAsStateWithLifecycle()
 
     val sortedOffers = instantReqViewModel.sortOffers(offers)
     
@@ -81,7 +83,7 @@ fun ReviewOffersDialog(
                     }
                 }
                 
-                Divider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 8.dp))
                 
                 // Sorting options
                 Row(
@@ -109,7 +111,7 @@ fun ReviewOffersDialog(
                 }
 
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(sortedOffers) { offer ->
+                    items(sortedOffers, key = { it.id }) { offer ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                             modifier = Modifier.fillMaxWidth(),
@@ -142,7 +144,7 @@ fun ReviewOffersDialog(
                                     }
                                     
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text("${offer.price} ريال", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text(com.example.utils.formatCurrencyYer(offer.price), color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                         Text("الوصول: ${offer.estimatedArrivalTime}", color = Color.LightGray, fontSize = 10.sp)
                                     }
                                 }

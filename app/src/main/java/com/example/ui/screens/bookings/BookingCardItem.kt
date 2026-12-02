@@ -145,13 +145,14 @@ fun BookingCardItem(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (booking.providerPhoto.isNotBlank()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = booking.providerPhoto,
                         contentDescription = "صورة",
                         modifier = Modifier
                             .size(24.dp)
                             .clip(CircleShape),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        fallbackEmoji = "👤"
                     )
                 } else {
                     Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(18.dp))

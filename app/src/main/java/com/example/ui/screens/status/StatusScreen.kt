@@ -1,5 +1,7 @@
 package com.example.ui.screens.status
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import com.example.ui.*
 import androidx.compose.foundation.border
@@ -47,7 +49,7 @@ fun StatusScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val uiState by statusViewModel.uiState.collectAsState()
+    val uiState by statusViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     androidx.activity.compose.BackHandler(enabled = onBackClick != null) {

@@ -1,5 +1,7 @@
 package com.example.ui.screens.home.sections
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.horizontalScroll
@@ -31,7 +33,7 @@ fun JobsSectionView(
     onJobClick: (JobEntity) -> Unit,
     onCreateJobClick: () -> Unit
 ) {
-    val jobsList by viewModel.jobs.collectAsState()
+    val jobsList by viewModel.jobs.collectAsStateWithLifecycle()
     val activeJobs = remember(jobsList) { jobsList.filter { !it.isDeleted && (it.isApproved || it.isActive) } }
     data class SubCategoryItem(val label: String, val key: String?, val icon: String = "")
 

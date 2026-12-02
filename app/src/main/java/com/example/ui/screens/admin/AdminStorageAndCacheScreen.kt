@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -51,8 +53,8 @@ fun AdminStorageAndCacheScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     if (!PermissionGuard.hasPermission(adminRoleStr, "STOR_QUOTA_VIEW", supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return
@@ -72,13 +74,13 @@ fun AdminStorageAndCacheScreenContent(
     val dataRepo: com.example.data.repositories.IDataManagementRepository = remember { com.example.data.repositories.DataManagementRepositoryImpl() }
     val coroutineScope = rememberCoroutineScope()
 
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
-    val providers by viewModel.providers.collectAsState()
-    val bookings by viewModel.bookings.collectAsState()
-    val reports by viewModel.reports.collectAsState()
-    val banners by viewModel.banners.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val bookings by viewModel.bookings.collectAsStateWithLifecycle()
+    val reports by viewModel.reports.collectAsStateWithLifecycle()
+    val banners by viewModel.banners.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         val bytes = try {

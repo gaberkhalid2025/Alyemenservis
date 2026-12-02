@@ -154,7 +154,7 @@ fun StatusBookingsContent(
                                 color = themeColors.textPrimary
                             )
                             Text(
-                                text = "${String.format(java.util.Locale.US, "%,.0f", booking.totalAmount)} ر.ي",
+                                text = com.example.utils.formatCurrencyYer(booking.totalAmount),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF10B981)

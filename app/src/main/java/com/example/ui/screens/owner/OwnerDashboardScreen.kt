@@ -1,5 +1,9 @@
 package com.example.ui.screens.owner
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.background
@@ -60,7 +64,7 @@ fun OwnerDashboardScreen(
                     onClick = onBackClick,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = themeColors.textPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = themeColors.textPrimary)
                 }
                 Column {
                     Text(
@@ -91,7 +95,7 @@ fun OwnerDashboardScreen(
             }
         }
 
-        val allBookings by viewModel.bookings.collectAsState()
+        val allBookings by viewModel.bookings.collectAsStateWithLifecycle()
         val normalizedAccountPhone = remember(account.phone) {
             com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(account.phone)
         }
@@ -167,7 +171,7 @@ fun OwnerDashboardScreen(
                 )
             }
 
-            Divider(color = Color.Gray.copy(alpha = 0.2f))
+            HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
 
             // 4 Quick Actions Grid
             Text("⚡ الأعمال والعمليات السريعة:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
@@ -208,7 +212,7 @@ fun OwnerDashboardScreen(
                 )
             }
 
-            Divider(color = Color.Gray.copy(alpha = 0.2f))
+            HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
 
             // Management Navigation Banner
             Card(

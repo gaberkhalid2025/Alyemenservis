@@ -1,5 +1,7 @@
 package com.example.ui.dialogs
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,7 +42,7 @@ fun JobApplicationDialog(
     companyName: String = "",
     onDismiss: () -> Unit
 ) {
-    val adminSettings by viewModel.settings.collectAsState()
+    val adminSettings by viewModel.settings.collectAsStateWithLifecycle()
     val isJobsEnabled = adminSettings.enableJobsRegistration
 
     var applicantName by remember { mutableStateOf("") }

@@ -115,7 +115,10 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 4.dp)
                 ) {
-                    items(state.selectedWaypoints) { wp ->
+                    items(
+                        items = state.selectedWaypoints,
+                        key = { "${it.name}_${it.latitude}_${it.longitude}" }
+                    ) { wp ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFF1E293B),
@@ -129,9 +132,9 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                                 Spacer(Modifier.width(4.dp))
                                 IconButton(
                                     onClick = { state.removeWaypoint(wp) },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Default.Close, contentDescription = "حذف المحطة", tint = Color(0xFF94A3B8), modifier = Modifier.size(14.dp))
+                                    Icon(Icons.Default.Close, contentDescription = "حذف المحطة", tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
                                 }
                             }
                         }

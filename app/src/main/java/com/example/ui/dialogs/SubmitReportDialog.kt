@@ -1,5 +1,7 @@
 package com.example.ui.dialogs
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import com.example.ui.*
 import android.widget.Toast
@@ -42,8 +44,8 @@ fun SubmitReportDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
     var reporterName by remember(currentUserName) { mutableStateOf(currentUserName) }
     var reporterPhone by remember(currentUserPhone) { mutableStateOf(currentUserPhone) }

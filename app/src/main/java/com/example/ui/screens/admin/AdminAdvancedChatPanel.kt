@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -25,8 +27,8 @@ fun LazyListScope.adminAdvancedChatPanel(
     themeColors: VisualThemePalette
 ) {
     item {
-        val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+        val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
         if (!PermissionGuard.hasPermission(
                 role = RoleManager.fromRoleString(adminRoleStr),
                 permission = PermissionGuard.PERMISSION_CHAT,
@@ -42,7 +44,7 @@ fun LazyListScope.adminAdvancedChatPanel(
         val canEditMediaRules = PermissionGuard.canPerformAction(adminRoleStr, "ADCHAT", "MEDIA_RULES", supervisorPermissions)
         val canSyncServer = PermissionGuard.canPerformAction(adminRoleStr, "ADCHAT", "SYNC_SERVER", supervisorPermissions)
 
-        val settingsState by viewModel.settings.collectAsState()
+        val settingsState by viewModel.settings.collectAsStateWithLifecycle()
         val context = LocalContext.current
 
         var routingInput by remember(settingsState.chatRoutingMode) { mutableStateOf(settingsState.chatRoutingMode) }
@@ -102,7 +104,7 @@ fun LazyListScope.adminAdvancedChatPanel(
                     }
                 }
 
-                Divider(color = Color.Gray.copy(alpha = 0.3f))
+                HorizontalDivider(color = Color.Gray.copy(alpha = 0.3f))
 
                 // 3. Media Toggles
                 Text("أنواع الوسائط والمحتوى المسموح بها بالدردشة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -114,7 +116,7 @@ fun LazyListScope.adminAdvancedChatPanel(
                     Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = allowCall, enabled = canEditMediaRules, onCheckedChange = { allowCall = it }); Spacer(modifier = Modifier.width(8.dp)); Text("المكالمات المباشرة داخل التطبيق 📞", color = Color.White, fontSize = 11.sp) }
                 }
 
-                Divider(color = Color.Gray.copy(alpha = 0.3f))
+                HorizontalDivider(color = Color.Gray.copy(alpha = 0.3f))
 
                 // 4. Global Toggles & Blacklist
                 Text("قيود وتعليق الدردشة الشاملة:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)

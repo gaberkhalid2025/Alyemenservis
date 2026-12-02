@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.ui.screens.assistant
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import android.app.Activity
@@ -102,9 +104,9 @@ fun SmartAssistantDialogView(
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val chatHistory by assistantViewModel.chatHistory.collectAsState()
-    val typedText by assistantViewModel.typedText.collectAsState()
-    val isGenerating by assistantViewModel.isGenerating.collectAsState()
+    val chatHistory by assistantViewModel.chatHistory.collectAsStateWithLifecycle()
+    val typedText by assistantViewModel.typedText.collectAsStateWithLifecycle()
+    val isGenerating by assistantViewModel.isGenerating.collectAsStateWithLifecycle()
 
     var voiceState by remember { mutableStateOf(VoiceState()) }
     val voiceHelper = remember(context) {

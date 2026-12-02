@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -52,17 +54,17 @@ fun AdminDataManagementScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     if (!PermissionGuard.hasPermission(adminRoleStr, "DM_VIEW_COLLECTIONS", supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return
     }
 
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
-    val providers by viewModel.providers.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
 
     var selectedSection by remember { mutableStateOf("المحلات والمتاجر") }
     val sectionTabs = listOf(

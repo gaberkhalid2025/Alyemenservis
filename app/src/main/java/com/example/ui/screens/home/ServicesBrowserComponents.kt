@@ -87,7 +87,7 @@ fun ServicesSearchBar(
                     decorationBox = { innerTextField ->
                         if (searchQuery.isEmpty()) {
                             Text(
-                                text = "ابحث عن خدمة، متجر، أو طبيب في اليمن...",
+                                text = appStrings.searchPlaceholder,
                                 fontSize = 11.5.sp,
                                 color = Color(0xFF94A3B8),
                                 maxLines = 1,
@@ -115,6 +115,7 @@ fun ServicesSearchBar(
                 modifier = Modifier
                     .size(48.dp)
                     .background(Color.White.copy(alpha = 0.05f), CircleShape)
+                    .testTag("voice_search_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.Mic,
@@ -126,27 +127,33 @@ fun ServicesSearchBar(
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            // Integrated Filter Icon with badge indicator opening filter drawer
+            // Integrated Filter Icon with badge indicator opening filter drawer (48dp touch target)
             Box(contentAlignment = Alignment.TopEnd) {
-                Surface(
+                IconButton(
                     onClick = onFilterClick,
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isFilterActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, if (isFilterActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.12f)),
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("search_filter_btn")
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isFilterActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.08f))
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = "فلترة وبحث متقدم",
+                            contentDescription = appStrings.filter,
                             tint = if (isFilterActive) Color.White else Color(0xFFE2E8F0),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
                 if (isFilterActive) {
                     Box(
                         modifier = Modifier
+                            .padding(top = 6.dp, end = 6.dp)
                             .size(9.dp)
                             .background(Color(0xFFEF4444), CircleShape)
                             .border(1.dp, Color(0xFF141A2E), CircleShape)

@@ -161,7 +161,10 @@ internal fun NavigationDialogsHost(
                         Text("وجهات سريعة قريبة (تعمل بدون إنترنت):", color = Color(0xFF10B981), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(listToShow) { res ->
+                        items(
+                            items = listToShow,
+                            key = { "${it.shortName}_${it.latitude}_${it.longitude}" }
+                        ) { res ->
                             Surface(
                                 onClick = {
                                     onAddWaypoint(NavWaypoint(name = res.shortName, latitude = res.latitude, longitude = res.longitude))

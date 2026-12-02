@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,12 +34,12 @@ fun AdminRolesPermissionsPanel(
     themeColors: VisualThemePalette,
     permsViewModel: AdminPermissionsViewModel = viewModel()
 ) {
-    val selectedRole by permsViewModel.selectedRole.collectAsState()
-    val searchQuery by permsViewModel.searchQuery.collectAsState()
-    val selectedLevelFilter by permsViewModel.selectedLevelFilter.collectAsState()
-    val selectedCategoryFilter by permsViewModel.selectedCategoryFilter.collectAsState()
-    val expandedCategories by permsViewModel.expandedCategories.collectAsState()
-    val activePermissions by permsViewModel.activePermissions.collectAsState()
+    val selectedRole by permsViewModel.selectedRole.collectAsStateWithLifecycle()
+    val searchQuery by permsViewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedLevelFilter by permsViewModel.selectedLevelFilter.collectAsStateWithLifecycle()
+    val selectedCategoryFilter by permsViewModel.selectedCategoryFilter.collectAsStateWithLifecycle()
+    val expandedCategories by permsViewModel.expandedCategories.collectAsStateWithLifecycle()
+    val activePermissions by permsViewModel.activePermissions.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier

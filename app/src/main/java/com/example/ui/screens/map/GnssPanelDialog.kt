@@ -1,5 +1,7 @@
 package com.example.ui.screens.map
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,7 +18,7 @@ import com.example.utils.GnssQuality
 fun GnssPanelDialog(accuracyM: Float?, onOpenLandmarkAddress: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val monitor = remember { GnssMonitor(context) }
-    val snap by monitor.state.collectAsState()
+    val snap by monitor.state.collectAsStateWithLifecycle()
     var started by remember { mutableStateOf(true) }
     DisposableEffect(Unit) { started = monitor.start(); onDispose { monitor.stop() } }
 

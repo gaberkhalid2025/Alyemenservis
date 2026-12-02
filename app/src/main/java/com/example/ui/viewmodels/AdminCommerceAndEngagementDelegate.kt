@@ -33,7 +33,12 @@ internal class AdminCommerceAndEngagementDelegate(
 
     fun deleteReport(reportId: String) {
         vm.db.collection("reports").document(reportId).delete()
-        vm.mainViewModel.triggerNotification("🗑️ تم حذف البلاغ من النظام")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("🗑️ تم حذف البلاغ من النظام")
+            }
+            .addOnFailureListener { e ->
+                vm.mainViewModel.triggerNotification("❌ تعذر حذف البلاغ: ${e.message}")
+            }
     }
 
     fun sendReport(providerId: String, providerName: String, reporterName: String, content: String) {
@@ -45,7 +50,12 @@ internal class AdminCommerceAndEngagementDelegate(
             content = content
         )
         vm.db.collection("reports").document(newReport.id).set(newReport)
-        vm.mainViewModel.triggerNotification("📢 تم إرسال بلاغك ضد $providerName")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("📢 تم إرسال بلاغك ضد $providerName")
+            }
+            .addOnFailureListener { e ->
+                vm.mainViewModel.triggerNotification("❌ تعذر إرسال البلاغ: ${e.message}")
+            }
     }
 
     // ==========================================
@@ -71,7 +81,12 @@ internal class AdminCommerceAndEngagementDelegate(
             usedCount = 0
         )
         vm.db.collection("coupons").document(couponId).set(coupon)
-        vm.mainViewModel.triggerNotification("🎫 تم إضافة كوبون جديد بنجاح: $code")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("🎫 تم إضافة كوبون جديد بنجاح: $code")
+            }
+            .addOnFailureListener { e ->
+                vm.mainViewModel.triggerNotification("❌ تعذر إضافة الكوبون سحابياً: ${e.message}")
+            }
     }
 
     fun saveCoupon(coupon: CouponEntity) {

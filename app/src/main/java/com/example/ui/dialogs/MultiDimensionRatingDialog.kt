@@ -1,5 +1,7 @@
 package com.example.ui.dialogs
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import com.example.ui.*
 import android.widget.Toast
@@ -39,9 +41,9 @@ fun MultiDimensionRatingDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
     var qualityRating by remember { mutableFloatStateOf(5.0f) }
     var speedRating by remember { mutableFloatStateOf(5.0f) }
@@ -123,7 +125,7 @@ fun MultiDimensionRatingDialog(
                         onRatingChange = { priceRating = it }
                     )
 
-                    Divider(color = Color.DarkGray, thickness = 1.dp)
+                    HorizontalDivider(color = Color.DarkGray, thickness = 1.dp)
 
                     // Overall summary
                     Row(

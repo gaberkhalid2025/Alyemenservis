@@ -96,12 +96,15 @@ internal class AdminRequestsAndUsersDelegate(
             if (trimmed.isNotBlank() && !trimmed.contains(":")) PasswordHasher.hash(trimmed) else trimmed
         }
 
+        val resolvedCity = finalCityId?.takeIf { it.isNotBlank() } ?: return
+        val resolvedCoords = coords ?: return
+
         val ctx = ApprovalContext(
             request = request,
             cleanPhone = cleanPhone,
-            resolvedCityId = finalCityId!!,
-            resolvedLat = coords!!.first,
-            resolvedLng = coords.second,
+            resolvedCityId = resolvedCity,
+            resolvedLat = resolvedCoords.first,
+            resolvedLng = resolvedCoords.second,
             resolvedWorkingHours = parseWorkingHours(request.productAttachmentsJson),
             decryptedSelfie = decryptAttachmentSafe(request.selfiePhotoBase64),
             decryptedIdCard = decryptAttachmentSafe(request.idPhotoBase64),

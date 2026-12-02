@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -29,8 +31,8 @@ fun LazyListScope.adminCustomTabsPanel(
     customTabsListState: List<CustomProfileTabEntity>
 ) {
     item {
-        val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+        val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
         val hasAccess = PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
@@ -46,8 +48,8 @@ fun LazyListScope.adminCustomTabsPanel(
     }
 
     item {
-        val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+        val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
         val hasAccess = PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_CUSTOM_TABS,
@@ -148,8 +150,8 @@ fun LazyListScope.adminCustomTabsPanel(
     }
 
     items(customTabsListState, key = { it.id }) { tab ->
-        val adminRoleStr by viewModel.adminRole.collectAsState()
-        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+        val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+        val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
         if (!PermissionGuard.hasPermission(
                 role = RoleManager.fromRoleString(adminRoleStr),
                 permission = PermissionGuard.PERMISSION_CUSTOM_TABS,

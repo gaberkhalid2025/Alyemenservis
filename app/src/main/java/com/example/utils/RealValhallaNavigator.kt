@@ -564,9 +564,12 @@ object RealValhallaNavigator {
                     var nomList = nomDef.await().orEmpty()
                     var photonList = photonDef.await()
                     val overpassList = overpassDef.await()
-                    if (nomList.isEmpty() && photonList.isEmpty() && nq != clean) {
-                        nomList = withTimeoutOrNull(3_000L) { fetchNominatim(nq, refLat, refLng, hasRef) }.orEmpty()
-                        photonList = withTimeoutOrNull(3_000L) { fetchPhoton(nq, refLat, refLng, hasRef) }.orEmpty()
+                    if (nomList.isEmpty() && photonList.isEmpty()) {
+                        val altQuery = expansions.firstOrNull { it != clean && it != nq } ?: nq
+                        if (altQuery.isNotBlank() && altQuery != clean) {
+                            nomList = withTimeoutOrNull(3_000L) { fetchNominatim(altQuery, refLat, refLng, hasRef) }.orEmpty()
+                            photonList = withTimeoutOrNull(3_000L) { fetchPhoton(altQuery, refLat, refLng, hasRef) }.orEmpty()
+                        }
                     }
                     lastNominatimAt = System.currentTimeMillis()
                     (overpassList + photonList + nomList)
@@ -626,10 +629,13 @@ object RealValhallaNavigator {
 
         if (combined.isNotEmpty()) {
             lastSearchError = null
-        } else if (!onlineAvailable) {
-            lastSearchError = "لا توجد نتائج محلية مطابقة لـ «$clean» — جرب اسم الشارع الرئيسي أو المدينة أو اختر النقطة من الخريطة"
+            combined
+        } else {
+            if (lastSearchError.isNullOrBlank()) {
+                lastSearchError = "لم يُعثر على \"$clean\" — يمكنك تحديد موقعه يدوياً على الخريطة أو إضافته كمعلم دائم"
+            }
+            emptyList()
         }
-        combined
     }
 
     private fun iconForKind(kind: String): String = when {

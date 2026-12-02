@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.layout.*
@@ -33,9 +35,9 @@ import com.example.utils.VisualThemePalette
 
 @Composable
 fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onInfoClick: () -> Unit) {
-    val settingsState by viewModel.settings.collectAsState()
-    val currentLang by viewModel.currentLanguage.collectAsState()
-    val currentScreen by viewModel.currentScreen.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
+    val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
     val isEn = currentLang == "en"
 
     val footerBg = remember(settingsState.footerBgColorHex) {
@@ -88,9 +90,9 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceAround
         ) {
-            val bookings by viewModel.bookings.collectAsState()
-            val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-            val providers by viewModel.providers.collectAsState()
+            val bookings by viewModel.bookings.collectAsStateWithLifecycle()
+            val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+            val providers by viewModel.providers.collectAsStateWithLifecycle()
 
             val activeStatuses = remember { setOf("PENDING", "UNDER_REVIEW", "ACCEPTED", "APPROVED", "IN_PROGRESS", "STARTED") }
             val cleanUserPhone = remember(currentUserPhone) { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
@@ -137,6 +139,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                 else -> (settingsState.bottomLangIcon.ifEmpty { if (isEn) "🌐" else "EN" }) to Icons.Default.Public
             }
 
+            val strings = appStrings
             orderedItems.forEach { slot ->
                 when (slot) {
                     "INFO" -> if (settingsState.showInfoIcon) {
@@ -144,7 +147,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                         Luxury3DNavIcon(
                             emojiIcon = settingsState.bottomInfoIcon.ifEmpty { "ℹ️" },
                             vectorIcon = Icons.Default.Info,
-                            label = if (isEn) "About" else "عن التطبيق",
+                            label = strings.aboutApp,
                             isSelected = isAbout,
                             iconSizeDp = settingsState.navIconSizeDp,
                             iconStyle = settingsState.topNavIconStyle,
@@ -159,7 +162,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                         Luxury3DNavIcon(
                             emojiIcon = settingsState.bottomBookingsIcon.ifEmpty { "📅" },
                             vectorIcon = bookingsVector,
-                            label = if (isEn) "Bookings" else "الحجوزات",
+                            label = strings.bookings,
                             isSelected = isBookings,
                             badgeCount = unreadCount,
                             iconSizeDp = settingsState.navIconSizeDp,
@@ -212,7 +215,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                         Luxury3DNavIcon(
                             emojiIcon = adminEmoji,
                             vectorIcon = adminVector,
-                            label = if (isEn) "Admin" else "الإدارة",
+                            label = strings.adminPanel,
                             isSelected = isAdmin,
                             iconSizeDp = settingsState.navIconSizeDp,
                             iconStyle = settingsState.topNavIconStyle,

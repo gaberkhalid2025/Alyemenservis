@@ -1,5 +1,7 @@
 package com.example.ui.screens.dashboard
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -47,9 +49,9 @@ fun JobPosterDashboard(
         jobViewModel.initialize(account.id)
     }
 
-    val uiState by jobViewModel.uiState.collectAsState()
-    val jobs by jobViewModel.jobs.collectAsState()
-    val allApplications by viewModel.adminViewModel.jobApplications.collectAsState()
+    val uiState by jobViewModel.uiState.collectAsStateWithLifecycle()
+    val jobs by jobViewModel.jobs.collectAsStateWithLifecycle()
+    val allApplications by viewModel.adminViewModel.jobApplications.collectAsStateWithLifecycle()
     val myJobIds = remember(jobs) { jobs.map { it.id }.toSet() }
     val myApplications = remember(allApplications, myJobIds, account.name) {
         allApplications.filter { app ->

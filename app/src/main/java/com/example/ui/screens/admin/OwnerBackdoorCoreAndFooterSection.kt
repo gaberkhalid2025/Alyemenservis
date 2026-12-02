@@ -146,7 +146,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
                 )
             }
 
-            Divider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 4.dp))
+            HorizontalDivider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 4.dp))
 
             Text("🎨 شكل أيقونة تبديل اللغة:", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {

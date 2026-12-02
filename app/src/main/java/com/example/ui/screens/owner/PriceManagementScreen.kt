@@ -1,5 +1,7 @@
 package com.example.ui.screens.owner
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -31,7 +33,7 @@ fun PriceManagementScreen(
     themeColors: VisualThemePalette
 ) {
     val context = LocalContext.current
-    val productsList by viewModel.products.collectAsState()
+    val productsList by viewModel.products.collectAsStateWithLifecycle()
 
     var selectedCategoryFilter by remember { mutableStateOf("الكل") }
 

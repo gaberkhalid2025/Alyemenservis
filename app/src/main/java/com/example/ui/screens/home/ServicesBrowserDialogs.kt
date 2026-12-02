@@ -185,14 +185,15 @@ fun StoreQuickDetailsDialog(
                 }
 
                 if (store.coverImage.isNotEmpty()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = store.coverImage,
                         contentDescription = store.name,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(130.dp)
                             .clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        fallbackEmoji = typeIcon
                     )
                 }
 
@@ -270,14 +271,15 @@ fun PropertyQuickDetailsDialog(
                 }
 
                 if (property.images.isNotEmpty()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = property.images.first(),
                         contentDescription = property.title,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(130.dp)
                             .clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        fallbackEmoji = "🏡"
                     )
                 }
 

@@ -4,6 +4,7 @@ package com.example.ui.screens.map
 import com.example.ui.*
 
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
@@ -30,8 +31,9 @@ fun MapScreen(
     onOpenStoreDetails: (StoreEntity) -> Unit = {},
     onOpenPropertyDetails: (PropertyEntity) -> Unit = {},
     onRequestBooking: (Any) -> Unit = {},
-    themeColors: VisualThemePalette = resolveThemePalette(viewModel.settings.collectAsState().value)
+    themeColors: VisualThemePalette = resolveThemePalette(viewModel.settings.collectAsStateWithLifecycle().value)
 ) {
+    androidx.activity.compose.BackHandler(onBack = onBackClick)
     val state = rememberMapScreenState()
 
     MapScreenContent(

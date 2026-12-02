@@ -2,6 +2,8 @@
 
 package com.example.ui.screens.home
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -45,28 +47,28 @@ fun ServicesBrowserLayout(
     val context = LocalContext.current
     val appContext = context.applicationContext
 
-    val categories by viewModel.categories.collectAsState()
-    val allProviders by viewModel.providers.collectAsState()
-    val filteredProviders by viewModel.filteredProviders.collectAsState()
-    val isProvidersLoading by viewModel.isProvidersLoading.collectAsState()
-    val selectedCategory by viewModel.selectedCategoryId.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val products by viewModel.products.collectAsState()
-    val isVipOnly by viewModel.filterVipOnly.collectAsState()
-    val isAvailableOnly by viewModel.filterAvailableOnly.collectAsState()
-    val citiesList by viewModel.cities.collectAsState()
-    val activeCityId by viewModel.filterCityId.collectAsState()
-    val radiusKm by viewModel.maxKmRadius.collectAsState()
-    val neighborFilter by viewModel.filterNeighborhoodName.collectAsState()
-    val phoneOrNameFilter by viewModel.phoneOrNameFilter.collectAsState()
-    val bannersList by viewModel.banners.collectAsState()
-    val settingsState by viewModel.settings.collectAsState()
-    val paymentWallets by viewModel.paymentWallets.collectAsState()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val allProviders by viewModel.providers.collectAsStateWithLifecycle()
+    val filteredProviders by viewModel.filteredProviders.collectAsStateWithLifecycle()
+    val isProvidersLoading by viewModel.isProvidersLoading.collectAsStateWithLifecycle()
+    val selectedCategory by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val products by viewModel.products.collectAsStateWithLifecycle()
+    val isVipOnly by viewModel.filterVipOnly.collectAsStateWithLifecycle()
+    val isAvailableOnly by viewModel.filterAvailableOnly.collectAsStateWithLifecycle()
+    val citiesList by viewModel.cities.collectAsStateWithLifecycle()
+    val activeCityId by viewModel.filterCityId.collectAsStateWithLifecycle()
+    val radiusKm by viewModel.maxKmRadius.collectAsStateWithLifecycle()
+    val neighborFilter by viewModel.filterNeighborhoodName.collectAsStateWithLifecycle()
+    val phoneOrNameFilter by viewModel.phoneOrNameFilter.collectAsStateWithLifecycle()
+    val bannersList by viewModel.banners.collectAsStateWithLifecycle()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val paymentWallets by viewModel.paymentWallets.collectAsStateWithLifecycle()
 
-    val filteredStores by viewModel.filteredStores.collectAsState()
-    val filteredProperties by viewModel.filteredProperties.collectAsState()
+    val filteredStores by viewModel.filteredStores.collectAsStateWithLifecycle()
+    val filteredProperties by viewModel.filteredProperties.collectAsStateWithLifecycle()
 
     var showFiltersPanel by remember { mutableStateOf(false) }
     var selectedStoreForDetails by remember { mutableStateOf<StoreEntity?>(null) }
@@ -74,7 +76,7 @@ fun ServicesBrowserLayout(
     var selectedJobForDetails by remember { mutableStateOf<JobEntity?>(null) }
     var showJobApplicationForJob by remember { mutableStateOf<JobEntity?>(null) }
     var providersLimit by remember { mutableStateOf(10) }
-    val activeTabName by viewModel.activeBrowserTab.collectAsState()
+    val activeTabName by viewModel.activeBrowserTab.collectAsStateWithLifecycle()
 
     val activeTabs = remember(settingsState) {
         val list = mutableListOf("الرئيسية")

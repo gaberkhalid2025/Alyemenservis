@@ -1,5 +1,7 @@
 package com.example.ui.screens.urgent
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import com.example.ui.*
 import android.net.Uri
@@ -49,16 +51,16 @@ fun UrgentRequestDetailsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-    val settingsState by viewModel.settings.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val activeTheme = themeColors ?: resolveThemePalette(settingsState)
 
     androidx.activity.compose.BackHandler(enabled = true, onBack = onNavigateBack)
 
-    val currentUserId by viewModel.currentUserId.collectAsState()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     val isProvider = viewModel.isProviderUser
 
-    val request by instantViewModel.selectedRequest.collectAsState()
-    val offers by instantViewModel.requestOffers.collectAsState()
+    val request by instantViewModel.selectedRequest.collectAsStateWithLifecycle()
+    val offers by instantViewModel.requestOffers.collectAsStateWithLifecycle()
 
     var showCancelDialog by remember { mutableStateOf(false) }
     var showRatingDialog by remember { mutableStateOf(false) }

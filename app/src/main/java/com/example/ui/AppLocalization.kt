@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -319,7 +321,7 @@ fun LocalizationProvider(
     langCode: String,
     content: @Composable () -> Unit
 ) {
-    val dynamicMap: Map<String, String> by LocaleManager.dynamicTranslations.collectAsState()
+    val dynamicMap: Map<String, String> by LocaleManager.dynamicTranslations.collectAsStateWithLifecycle()
     val layoutDirection = if (langCode == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
     val baseStrings = if (langCode == "en") EnStrings else ArStrings
 

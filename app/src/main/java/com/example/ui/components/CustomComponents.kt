@@ -232,19 +232,21 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                             } else {
-                                AsyncImage(
+                                SmartAsyncImage(
                                     model = activeBanner.url,
                                     contentDescription = activeBanner.title,
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    fallbackEmoji = "📢"
                                 )
                             }
                         } else {
-                            AsyncImage(
+                            SmartAsyncImage(
                                 model = activeBanner.url,
                                 contentDescription = activeBanner.title,
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                fallbackEmoji = "📢"
                             )
                         }
                         Box(
@@ -411,10 +413,11 @@ fun BannerTextFallback(activeBanner: BannerEntity, themeColors: VisualThemePalet
 fun CategorySectionIconView(iconStr: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 20.dp) {
     if (iconStr.length > 15) {
         if (iconStr.startsWith("http://") || iconStr.startsWith("https://")) {
-            AsyncImage(
+            SmartAsyncImage(
                 model = iconStr,
-                contentDescription = null,
-                modifier = modifier.size(size)
+                contentDescription = "أيقونة القسم",
+                modifier = modifier.size(size),
+                fallbackEmoji = "📁"
             )
         } else {
             val bitmap = remember(iconStr) {
@@ -429,7 +432,7 @@ fun CategorySectionIconView(iconStr: String, modifier: Modifier = Modifier, size
             if (bitmap != null) {
                 Image(
                     painter = BitmapPainter(bitmap.asImageBitmap()),
-                    contentDescription = null,
+                    contentDescription = "أيقونة القسم",
                     modifier = modifier.size(size)
                 )
             } else {
@@ -617,10 +620,11 @@ fun SkeletonLoader(
     height: androidx.compose.ui.unit.Dp = 100.dp,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp)
 ) {
+    val shimmerBase = MaterialTheme.colorScheme.surfaceVariant
     val shimmerColors = listOf(
-        Color(0xFF334155).copy(alpha = 0.6f),
-        Color(0xFF475569).copy(alpha = 0.3f),
-        Color(0xFF334155).copy(alpha = 0.6f)
+        shimmerBase.copy(alpha = 0.65f),
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+        shimmerBase.copy(alpha = 0.65f)
     )
 
     val transition = rememberInfiniteTransition(label = "shimmer")
@@ -659,7 +663,7 @@ fun ProviderListSkeleton(modifier: Modifier = Modifier) {
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier

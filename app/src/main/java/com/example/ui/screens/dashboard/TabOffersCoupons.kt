@@ -1,5 +1,7 @@
 package com.example.ui.screens.dashboard
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import com.example.ui.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,7 +40,7 @@ fun TabOffersCoupons(
             viewModel.loadOffersForEntity(storeId)
         }
     }
-    val offersList by viewModel.offers.collectAsState()
+    val offersList by viewModel.offers.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
     var itemToDelete by remember { mutableStateOf<SpecialOfferEntity?>(null) }
 

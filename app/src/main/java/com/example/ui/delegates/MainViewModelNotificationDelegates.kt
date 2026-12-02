@@ -64,7 +64,7 @@ fun MainViewModel.triggerNotification(msg: String, context: Context? = null) {
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
             )
             val builder = androidx.core.app.NotificationCompat.Builder(ctx, channelId)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(com.example.R.drawable.ic_notification)
                 .setContentTitle("دليل خدمات اليمن 🔔")
                 .setContentText(msg)
                 .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(msg))

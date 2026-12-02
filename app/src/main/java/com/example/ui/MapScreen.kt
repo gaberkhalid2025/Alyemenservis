@@ -21,6 +21,7 @@ fun MapScreen(
     onOpenPropertyDetails: (PropertyEntity) -> Unit = {},
     onRequestBooking: (Any) -> Unit = {}
 ) {
+    androidx.activity.compose.BackHandler(onBack = onBackClick)
     ModularMapScreen(
         viewModel = viewModel,
         onBackClick = onBackClick,

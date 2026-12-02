@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import com.example.ui.*
 import android.net.Uri
@@ -44,8 +46,8 @@ fun ProviderCard(
     onChatOpen: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val settingsState by viewModel.settings.collectAsState()
-    val currentUserIdState by viewModel.currentUserId.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val currentUserIdState by viewModel.currentUserId.collectAsStateWithLifecycle()
 
     var showDetailsDialog by remember { mutableStateOf(false) }
     var showReviewsListDialog by remember { mutableStateOf(false) }

@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 import android.content.Intent
@@ -60,14 +62,14 @@ fun StoreDetailsDialog(
     onDismiss: () -> Unit,
     onOrderProductClick: (ProductEntity) -> Unit
 ) {
-    val products by viewModel.products.collectAsState()
-    val ratings by viewModel.ratings.collectAsState()
+    val products by viewModel.products.collectAsStateWithLifecycle()
+    val ratings by viewModel.ratings.collectAsStateWithLifecycle()
     val customReviews by remember(store.id) {
         DataManager.getRatingReviews(store.id)
-    }.collectAsState(initial = emptyList())
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val isOwnerOrAdmin = remember(adminRole, currentUserId, store) {
@@ -162,11 +164,12 @@ fun StoreDetailsDialog(
                             contentScale = ContentScale.Crop
                         )
                     } else if (store.coverImage.startsWith("http")) {
-                        AsyncImage(
+                        com.example.ui.components.SmartAsyncImage(
                             model = store.coverImage,
                             contentDescription = "Cover",
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.Crop,
+                            fallbackEmoji = "🏪"
                         )
                     } else {
                         Row(
@@ -202,10 +205,10 @@ fun StoreDetailsDialog(
                         IconButton(
                             onClick = onDismiss,
                             modifier = Modifier
+                                .size(48.dp)
                                 .background(Color.Black.copy(alpha = 0.65f), CircleShape)
-                                .size(34.dp)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -237,11 +240,12 @@ fun StoreDetailsDialog(
                                     contentScale = ContentScale.Crop
                                 )
                             } else if (store.logoImage.startsWith("http")) {
-                                AsyncImage(
+                                com.example.ui.components.SmartAsyncImage(
                                     model = store.logoImage,
                                     contentDescription = "Logo",
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Crop,
+                                    fallbackEmoji = "🏪"
                                 )
                             } else {
                                 Text(

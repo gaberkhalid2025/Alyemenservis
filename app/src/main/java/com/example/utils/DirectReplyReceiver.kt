@@ -82,16 +82,18 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     .await()
 
                 val updatedNotification = NotificationCompat.Builder(appContext, ChatNotificationHelper.CHANNEL_MESSAGES)
-                    .setSmallIcon(android.R.drawable.stat_notify_chat)
+                    .setSmallIcon(com.example.R.drawable.ic_notification)
                     .setContentTitle("تم إرسال ردك ✅")
                     .setContentText(replyText)
                     .setAutoCancel(true)
                     .build()
                 try {
                     NotificationManagerCompat.from(appContext).notify(notificationId, updatedNotification)
-                } catch (_: SecurityException) {
+                } catch (e: SecurityException) {
+                    android.util.Log.w("DirectReplyReceiver", "Notification permission missing", e)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e("DirectReplyReceiver", "Direct reply failed", e)
             } finally {
                 pendingResult.finish()
             }

@@ -54,6 +54,7 @@ fun BookingListScreen(
     onSubmitPaymentClick: ((BookingEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    androidx.activity.compose.BackHandler(onBack = onBackClick)
 
     var selectedTabFilter by remember { mutableStateOf("ALL") } // ALL, ACTIVE, COMPLETED, CANCELLED
     var searchQuery by remember { mutableStateOf("") }

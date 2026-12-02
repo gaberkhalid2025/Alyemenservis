@@ -1,5 +1,7 @@
 package com.example.ui.screens.dashboard.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,7 +34,7 @@ fun LoyaltyManager(
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier
 ) {
-    val programs by viewModel.loyaltyPrograms.collectAsState()
+    val programs by viewModel.loyaltyPrograms.collectAsStateWithLifecycle()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var programName by remember { mutableStateOf("") }

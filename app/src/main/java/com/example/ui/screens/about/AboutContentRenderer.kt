@@ -1,5 +1,7 @@
 package com.example.ui.screens.about
 
+import androidx.compose.material.icons.automirrored.filled.Send
+
 import android.content.Intent
 import com.example.ui.*
 import android.net.Uri
@@ -242,7 +244,7 @@ fun AboutContentRenderer(
                                         .height(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Send,
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(16.dp)

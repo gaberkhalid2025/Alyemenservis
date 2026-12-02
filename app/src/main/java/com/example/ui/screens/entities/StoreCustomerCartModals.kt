@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -182,14 +184,14 @@ fun ProductItemCardTwoColumn(
                     Column {
                         if (hasDiscount && product.oldPrice > product.price) {
                             Text(
-                                text = "${product.oldPrice.toInt()} ر.ي",
+                                text = com.example.utils.formatCurrencyYer(product.oldPrice),
                                 fontSize = 9.sp,
                                 color = themeColors.textSecondary,
                                 textDecoration = TextDecoration.LineThrough
                             )
                         }
                         Text(
-                            text = "${product.price.toInt()} ريال",
+                            text = com.example.utils.formatCurrencyYer(product.price),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF10B981)
@@ -197,40 +199,48 @@ fun ProductItemCardTwoColumn(
                     }
 
                     if (quantityInCart == 0) {
-                        Surface(
+                        IconButton(
                             onClick = onAddToCart,
-                            shape = CircleShape,
-                            color = Color(0xFF10B981),
-                            shadowElevation = 3.dp,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(Color(0xFF10B981), CircleShape)
+                            ) {
                                 Icon(Icons.Default.Add, contentDescription = "إضافة للسلة", tint = Color.White, modifier = Modifier.size(18.dp))
                             }
                         }
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Surface(
+                            IconButton(
                                 onClick = onDecrementCart,
-                                shape = CircleShape,
-                                color = Color(0xFFEF4444),
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .background(Color(0xFFEF4444), CircleShape)
+                                ) {
                                     Text("-", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 }
                             }
                             Text("$quantityInCart", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = themeColors.textPrimary)
-                            Surface(
+                            IconButton(
                                 onClick = onAddToCart,
-                                shape = CircleShape,
-                                color = Color(0xFF10B981),
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .background(Color(0xFF10B981), CircleShape)
+                                ) {
                                     Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 }
                             }
@@ -256,8 +266,8 @@ fun CartCheckoutModal(
     onOrderPlaced: () -> Unit
 ) {
     val context = LocalContext.current
-    val savedPhone by viewModel.currentUserPhone.collectAsState()
-    val savedName by viewModel.currentUserName.collectAsState()
+    val savedPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val savedName by viewModel.currentUserName.collectAsStateWithLifecycle()
     var customerPhoneInput by remember(savedPhone) { mutableStateOf(savedPhone) }
     var customerNameInput by remember(savedName) { mutableStateOf(savedName) }
     var notesInput by remember { mutableStateOf("") }
@@ -274,7 +284,7 @@ fun CartCheckoutModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(summaryText, fontSize = 11.5.sp)
-                Text("الإجمالي: ${total.toInt()} ريال يمني", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                Text("الإجمالي: ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
                 OutlinedTextField(value = customerNameInput, onValueChange = { customerNameInput = it }, label = { Text("اسمك الكريم") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = customerPhoneInput,
@@ -292,8 +302,8 @@ fun CartCheckoutModal(
                     onClick = {
                         val waNum = formatYemenWhatsAppPhone(store.phone)
                         if (waNum.isNotBlank()) {
-                            val itemsLines = cartItems.joinToString("\n") { (p, q) -> "• ${p.name} × $q (${(p.price * q).toInt()} ر.ي)" }
-                            val msg = "مرحباً ${store.name}، أرغب في طلب:\n$itemsLines\nالإجمالي: ${total.toInt()} ريال يمني\n${if (customerNameInput.isNotBlank()) "العميل: $customerNameInput\n" else ""}${if (notesInput.isNotBlank()) "العنوان/ملاحظات: $notesInput" else ""}"
+                            val itemsLines = cartItems.joinToString("\n") { (p, q) -> "• ${p.name} × $q (${com.example.utils.formatCurrencyYer(p.price * q)})" }
+                            val msg = "مرحباً ${store.name}، أرغب في طلب:\n$itemsLines\nالإجمالي: ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}\n${if (customerNameInput.isNotBlank()) "العميل: $customerNameInput\n" else ""}${if (notesInput.isNotBlank()) "العنوان/ملاحظات: $notesInput" else ""}"
                             try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode(msg)}")))
                             } catch (e: Exception) {
@@ -361,8 +371,8 @@ fun QuickProductOrderModal(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val savedPhone by viewModel.currentUserPhone.collectAsState()
-    val savedName by viewModel.currentUserName.collectAsState()
+    val savedPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val savedName by viewModel.currentUserName.collectAsStateWithLifecycle()
     var customerPhoneInput by remember(savedPhone) { mutableStateOf(savedPhone) }
     var customerNameInput by remember(savedName) { mutableStateOf(savedName) }
     var notesInput by remember { mutableStateOf("") }
@@ -383,7 +393,7 @@ fun QuickProductOrderModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "السعر الإجمالي: ${(product.price * quantity).toInt()} ريال يمني",
+                    text = "السعر الإجمالي: ${com.example.utils.formatCurrencyYer(product.price * quantity, "ريال يمني")}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF10B981)
@@ -434,7 +444,7 @@ fun QuickProductOrderModal(
                         val message = "مرحباً ${store.name}، أرغب في طلب:\n" +
                             "• السلعة: ${product.name}\n" +
                             "• الكمية: $quantity\n" +
-                            "• الإجمالي: ${(product.price * quantity).toInt()} ريال يمني\n" +
+                            "• الإجمالي: ${com.example.utils.formatCurrencyYer(product.price * quantity, "ريال يمني")}\n" +
                             (if (customerNameInput.isNotBlank()) "• العميل: $customerNameInput\n" else "") +
                             (if (notesInput.isNotBlank()) "• ملاحظات: $notesInput\n" else "") +
                             "\nتم الإرسال عبر دليل خدمات اليمن 🇾🇪"

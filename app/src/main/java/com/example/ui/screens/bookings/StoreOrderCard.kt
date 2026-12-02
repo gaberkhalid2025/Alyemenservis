@@ -104,12 +104,12 @@ fun StoreOrderCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "الكمية: ${order.quantity} | السعر: ${order.price} ر.ي",
+                    text = "الكمية: ${order.quantity} | السعر: ${com.example.utils.formatCurrencyYer(order.price)}",
                     fontSize = 11.sp,
                     color = Color.LightGray
                 )
                 Text(
-                    text = "💰 الإجمالي: ${order.totalAmount} ر.ي",
+                    text = "💰 الإجمالي: ${com.example.utils.formatCurrencyYer(order.totalAmount)}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = themeColors.accent

@@ -1,5 +1,7 @@
 package com.example.ui.screens.dashboard
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import com.example.ui.*
@@ -39,7 +41,7 @@ fun TechnicianDashboard(
     val context = LocalContext.current
     var activeTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 5)) }
 
-    val providers by viewModel.providers.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
     val liveAccount = remember(providers, account) {
         providers.find { it.id == account.id }
             ?.let { UnifiedBusinessAccount.fromProvider(it) }
@@ -50,8 +52,8 @@ fun TechnicianDashboard(
         techViewModel.initialize(liveAccount.id)
     }
 
-    val uiState by techViewModel.uiState.collectAsState()
-    val allBookings by viewModel.bookings.collectAsState()
+    val uiState by techViewModel.uiState.collectAsStateWithLifecycle()
+    val allBookings by viewModel.bookings.collectAsStateWithLifecycle()
 
     val cleanAccPhone = remember(liveAccount.phone) {
         AppPreferenceHelper.normalizePhoneNumber(liveAccount.phone)

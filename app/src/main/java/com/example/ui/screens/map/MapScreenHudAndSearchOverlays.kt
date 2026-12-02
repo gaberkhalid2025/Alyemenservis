@@ -129,6 +129,7 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
     onOpenSearchPanel: () -> Unit,
     onCloseSearchPanel: () -> Unit,
     onRetrySearch: () -> Unit,
+    onPickOnMapClick: () -> Unit = {},
     isSearching: Boolean,
     searchResults: List<RealValhallaNavigator.SearchAddressResult>,
     searchMessage: String?,
@@ -173,8 +174,8 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
         if (searchPanelOpen && (isSearching || searchResults.isNotEmpty() || searchMessage != null)) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF0B0F19).copy(alpha = 0.97f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                color = themeColors.surface.copy(alpha = 0.97f),
+                border = BorderStroke(1.dp, themeColors.border),
                 modifier = Modifier
                     .padding(top = 66.dp, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
@@ -196,32 +197,50 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(24.dp))
                             Text(
                                 text = it,
-                                color = Color(0xFFCBD5E1),
+                                color = themeColors.textSecondary,
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
                             )
-                            Button(
-                                onClick = {
-                                    val q = state.searchQuery.trim()
-                                    if (q.length >= 2) onRetrySearch()
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                                modifier = Modifier.height(36.dp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("إعادة المحاولة", fontSize = 12.sp, color = Color(0xFF00E5FF))
+                                Button(
+                                    onClick = {
+                                        val q = state.searchQuery.trim()
+                                        if (q.length >= 2) onRetrySearch()
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.background),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text("إعادة المحاولة", fontSize = 12.sp, color = themeColors.accent)
+                                }
+                                Button(
+                                    onClick = onPickOnMapClick,
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text("📍 حدد الموقع يدوياً", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
                     LazyColumn {
-                        items(searchResults) { res ->
+                        items(
+                            items = searchResults,
+                            key = { "${it.shortName}_${it.latitude}_${it.longitude}" }
+                        ) { res ->
                             val distM = if (hasRealLocation) {
                                 HaversinePrecisionNavigator.calculateDistance(safeUserLat, safeUserLng, res.latitude, res.longitude)
                             } else null
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable {
                                         onSelectSearchResult(res)
                                         onCloseSearchPanel()
@@ -236,7 +255,7 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         text = res.shortName,
-                                        color = Color.White,
+                                        color = themeColors.textPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -244,7 +263,7 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                                     )
                                     Text(
                                         text = res.displayName,
-                                        color = Color(0xFF94A3B8),
+                                        color = themeColors.textSecondary,
                                         fontSize = 11.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -253,12 +272,12 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                                 if (distM != null) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = Color(0xFF1E293B),
-                                        border = BorderStroke(1.dp, Color(0xFF334155))
+                                        color = themeColors.background,
+                                        border = BorderStroke(1.dp, themeColors.border)
                                     ) {
                                         Text(
                                             text = MapDistanceCalculator.formatDistance(distM),
-                                            color = Color(0xFF00E5FF),
+                                            color = themeColors.accent,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -266,7 +285,7 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                                     }
                                 }
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = themeColors.border.copy(alpha = 0.4f))
                         }
                     }
                 }

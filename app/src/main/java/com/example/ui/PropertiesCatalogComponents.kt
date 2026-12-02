@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -39,11 +41,11 @@ fun PropertiesTabContent(
     onAddPropertyClick: () -> Unit,
     sectionId: String = "properties"
 ) {
-    val properties by viewModel.properties.collectAsState()
-    val cities by viewModel.cities.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
-    val currentPhone by viewModel.currentUserPhone.collectAsState()
-    val currentLang by viewModel.currentLanguage.collectAsState()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val isEn = currentLang == "en"
 
     var searchQuery by remember { mutableStateOf("") }
@@ -325,7 +327,7 @@ fun PropertyListItemCard(
     viewModel: MainViewModel
 ) {
     val context = LocalContext.current
-    val settingsState by viewModel.settings.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
 
     Card(
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),

@@ -180,10 +180,11 @@ fun EnhancedReviewInput(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth().height(70.dp)
             ) {
-                items(selectedImages) { uri ->
-                    AsyncImage(
-                        model = uri,
-                        contentDescription = null,
+                items(selectedImages, key = { it.toString() }) { uri ->
+                    com.example.ui.components.SmartAsyncImage(
+                        model = uri.toString(),
+                        contentDescription = "صورة مرفقة بالتقييم",
+                        fallbackEmoji = "📷",
                         modifier = Modifier
                             .width(60.dp)
                             .fillMaxHeight()

@@ -95,7 +95,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                     }
                                 }
                             }
-                            Divider(color = Color.White.copy(alpha = 0.05f))
+                            HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                         }
                     }
                 }
@@ -152,7 +152,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                         Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف السجل", tint = Color.Red.copy(alpha = 0.8f))
                                     }
                                 }
-                                Divider(color = Color.White.copy(alpha = 0.05f))
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                             }
                         }
                     }
@@ -294,7 +294,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                         Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف الكوبون", tint = Color.Red.copy(alpha = 0.8f))
                                     }
                                 }
-                                Divider(color = Color.White.copy(alpha = 0.05f))
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                             }
                         }
                     }

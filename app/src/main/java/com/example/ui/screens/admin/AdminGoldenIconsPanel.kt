@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -22,7 +24,7 @@ fun LazyListScope.adminGoldenIconsPanel(
     themeColors: VisualThemePalette
 ) {
     item {
-        val settingsState by viewModel.settings.collectAsState()
+        val settingsState by viewModel.settings.collectAsStateWithLifecycle()
         val context = LocalContext.current
 
         var styleInput by remember(settingsState.topNavIconStyle) { mutableStateOf(settingsState.topNavIconStyle) }
@@ -83,7 +85,7 @@ fun LazyListScope.adminGoldenIconsPanel(
                     }
                 }
 
-                Divider(color = Color.Gray.copy(alpha = 0.3f))
+                HorizontalDivider(color = Color.Gray.copy(alpha = 0.3f))
 
                 Text("تخصيص رموز وأيقونات الشريط العلوي:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

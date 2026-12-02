@@ -1,5 +1,7 @@
 package com.example.ui.screens.dashboard.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import com.example.ui.*
 import androidx.compose.foundation.layout.*
@@ -37,7 +39,7 @@ fun StaffManager(
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier
 ) {
-    val staffList by viewModel.staff.collectAsState()
+    val staffList by viewModel.staff.collectAsStateWithLifecycle()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }

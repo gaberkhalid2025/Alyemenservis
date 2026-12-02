@@ -131,7 +131,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     themeColors = themeColors
                 )
 
-                Divider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 4.dp))
 
                 Text("🔗 ربط الحجز الفوري والدفع المتقدم وحالات العربون الخاص", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 
@@ -159,7 +159,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
 
-                Divider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 4.dp))
 
                 Text("📞 نظام المكالمات الصوتية المباشرة داخل التطبيق", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 
@@ -739,7 +739,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                                 Text("📅 رقم طلب الحجز: ${payment.bookingId}", fontSize = 11.sp, color = themeColors.accent)
                             }
 
-                            Divider(color = Color.White.copy(alpha = 0.05f))
+                            HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
 
                             Text("طريقة الدفع: ${if (payment.method == "mobileWallet") "محفظة جوال" else payment.method}", fontSize = 11.sp, color = Color.White)
                             if (payment.walletProvider.isNotEmpty()) {
@@ -774,7 +774,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                             }
 
                             if (payment.status == "PROCESSING" || payment.status == "PENDING") {
-                                Divider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(vertical = 4.dp))
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(vertical = 4.dp))
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -803,7 +803,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                                     }
                                 }
                             } else if (payment.status == "COMPLETED") {
-                                Divider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(vertical = 4.dp))
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.05f), modifier = Modifier.padding(vertical = 4.dp))
                                 Button(
                                     onClick = {
                                         state.refundingPaymentObj = payment

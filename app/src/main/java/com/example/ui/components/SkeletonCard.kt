@@ -5,6 +5,7 @@ import com.example.ui.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -23,10 +23,12 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun ShimmerBrush(): Brush {
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val shimmerColors = listOf(
-        Color(0xFF334155).copy(alpha = 0.6f),
-        Color(0xFF64748B).copy(alpha = 0.2f),
-        Color(0xFF334155).copy(alpha = 0.6f)
+        base.copy(alpha = 0.65f),
+        base.copy(alpha = 0.30f).let { highlight },
+        base.copy(alpha = 0.65f)
     )
 
     val transition = rememberInfiniteTransition(label = "shimmer_transition")
@@ -59,7 +61,7 @@ fun SkeletonCard(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(shapeRadius)),
-        color = Color(0xFF1E293B)
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier

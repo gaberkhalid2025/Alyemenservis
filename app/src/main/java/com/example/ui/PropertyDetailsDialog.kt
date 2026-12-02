@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -47,9 +49,9 @@ fun PropertyDetailsDialog(
     themeColors: VisualThemePalette,
     onDismiss: () -> Unit
 ) {
-    val ratings by viewModel.ratings.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
+    val ratings by viewModel.ratings.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val propReviews = remember(ratings) { ratings.filter { it.targetId == property.id && it.targetType == "PROPERTY" && it.isApproved } }
@@ -108,7 +110,7 @@ fun PropertyDetailsDialog(
                 }
 
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val adminRole by viewModel.adminRole.collectAsState()
+                    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
                     var showEditDialog by remember { mutableStateOf(false) }
 
                     if (adminRole != "GUEST") {
@@ -174,7 +176,7 @@ fun PropertyDetailsDialog(
                         }
                     }
 
-                    Divider(color = themeColors.accent.copy(alpha = 0.15f))
+                    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.15f))
 
                     Text("📝 تفاصيل و مواصفات العقار:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                     Text(property.description, fontSize = 11.sp, color = Color.White)
@@ -278,7 +280,7 @@ fun PropertyDetailsDialog(
                         }
                     }
 
-                    Divider(color = themeColors.accent.copy(alpha = 0.15f))
+                    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.15f))
 
                     // Reviews/Comments list
                     Text("💬 الاستفسارات والتعليقات (${propReviews.size}):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)

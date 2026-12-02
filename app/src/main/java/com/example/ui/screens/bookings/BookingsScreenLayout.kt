@@ -1,5 +1,7 @@
 package com.example.ui.screens.bookings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -25,15 +27,15 @@ fun BookingsScreenLayout(
 ) {
     val context = LocalContext.current
 
-    val bookings by viewModel.bookings.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
-    val isRefreshing by viewModel.isRefreshing.collectAsState()
-    val joinRequestPhone by viewModel.joinRequestPhone.collectAsState()
-    val paymentWallets by viewModel.paymentWallets.collectAsState()
-    val settingsState by viewModel.settings.collectAsState()
+    val bookings by viewModel.bookings.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val joinRequestPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
+    val paymentWallets by viewModel.paymentWallets.collectAsStateWithLifecycle()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
 
     var isCreatingNewBooking by remember { mutableStateOf(false) }
     var selectedBookingForStatus by remember { mutableStateOf<BookingEntity?>(null) }

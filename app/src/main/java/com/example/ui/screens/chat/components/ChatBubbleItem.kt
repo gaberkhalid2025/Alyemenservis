@@ -1,5 +1,7 @@
 package com.example.ui.screens.chat.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -356,10 +358,10 @@ fun ChatBubbleItem(
                     }
                     MediaType.AUDIO -> {
                         val context = LocalContext.current
-                        val currentPlayingId by AudioPlayerManager.currentPlayingId.collectAsState()
-                        val isAudioPlaying by AudioPlayerManager.isPlaying.collectAsState()
-                        val liveProgress by AudioPlayerManager.playbackProgress.collectAsState()
-                        val playbackSpeed by AudioPlayerManager.playbackSpeed.collectAsState()
+                        val currentPlayingId by AudioPlayerManager.currentPlayingId.collectAsStateWithLifecycle()
+                        val isAudioPlaying by AudioPlayerManager.isPlaying.collectAsStateWithLifecycle()
+                        val liveProgress by AudioPlayerManager.playbackProgress.collectAsStateWithLifecycle()
+                        val playbackSpeed by AudioPlayerManager.playbackSpeed.collectAsStateWithLifecycle()
                         val isThisAudioActive = currentPlayingId == message.id && isAudioPlaying
 
                         // Amplitudes for waveform visualization

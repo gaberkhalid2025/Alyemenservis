@@ -1,5 +1,7 @@
 package com.example.ui.dialogs
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -40,10 +42,10 @@ fun BookingDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val settingsState by viewModel.settings.collectAsState()
-    val currentUserNameState by viewModel.currentUserName.collectAsState()
-    val currentUserPhoneState by viewModel.currentUserPhone.collectAsState()
-    val currentUserResidenceState by viewModel.currentUserResidence.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val currentUserNameState by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserPhoneState by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentUserResidenceState by viewModel.currentUserResidence.collectAsStateWithLifecycle()
 
     var customerNameInput by remember { mutableStateOf(currentUserNameState) }
     var customerPhoneInput by remember { mutableStateOf(currentUserPhoneState) }
@@ -58,9 +60,9 @@ fun BookingDialog(
     val landmarkStore = remember { com.example.utils.LandmarkAddressStore(context.applicationContext) }
     var savedLandmarkAddresses by remember { mutableStateOf<List<com.example.utils.LandmarkAddress>>(emptyList()) }
     var selectedLandmark by remember { mutableStateOf<com.example.utils.LandmarkAddress?>(null) }
-    val userLat by viewModel.userLatitude.collectAsState()
-    val userLng by viewModel.userLongitude.collectAsState()
-    val isRealLoc by viewModel.isUserLocationReal.collectAsState()
+    val userLat by viewModel.userLatitude.collectAsStateWithLifecycle()
+    val userLng by viewModel.userLongitude.collectAsStateWithLifecycle()
+    val isRealLoc by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasGps = isRealLoc && LandmarkAddress.isValid(userLat, userLng)
     var showMapPicker by remember { mutableStateOf(false) }
     var showCoordDialog by remember { mutableStateOf(false) }

@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -54,11 +56,11 @@ fun StoreCustomerCatalogView(
     }
 
     val context = LocalContext.current
-    val favoriteIds by viewModel.favoriteIds.collectAsState()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val isFav = remember(favoriteIds, store.id) { favoriteIds.contains(store.id) }
-    val allRatings by viewModel.ratings.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
+    val allRatings by viewModel.ratings.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
 
     val isMedical = store.sectionId.equals("medical", ignoreCase = true) ||
         store.medicalLicenseNo.isNotBlank()
@@ -72,11 +74,11 @@ fun StoreCustomerCatalogView(
 
     val ownerProducts by remember(store.id, context) {
         ProductsRepositoryImpl(context.applicationContext).getOwnerProducts(store.id)
-    }.collectAsState(initial = emptyList<ProductItemEntity>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<ProductItemEntity>())
 
     val specialOffers by remember(store.id) {
         DashboardExtensionsRepositoryImpl().getSpecialOffers(store.id)
-    }.collectAsState(initial = emptyList<SpecialOfferEntity>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<SpecialOfferEntity>())
 
     val doctors by remember(store.id, isMedical, context) {
         if (isMedical) {
@@ -87,7 +89,7 @@ fun StoreCustomerCatalogView(
         } else {
             kotlinx.coroutines.flow.flowOf(emptyList())
         }
-    }.collectAsState(initial = emptyList<DoctorItem>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<DoctorItem>())
 
     val storeProducts = remember(products, ownerProducts, store.id) {
         val fromGlobal = products.filter { it.storeId == store.id && !it.isDeleted }
@@ -176,6 +178,7 @@ fun StoreCustomerCatalogView(
 
     Scaffold(
         containerColor = themeColors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (cartCount > 0) {
                 StoreFloatingCartBar(
@@ -313,7 +316,7 @@ fun StoreCustomerCatalogView(
                         contentPadding = PaddingValues(horizontal = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(productCategories) { catName ->
+                        items(productCategories, key = { it }) { catName ->
                             val isSelected = selectedSubCategory == catName
                             Surface(
                                 onClick = { selectedSubCategory = catName },
@@ -359,7 +362,7 @@ fun StoreCustomerCatalogView(
                 }
             } else {
                 val productPairs = filteredProducts.chunked(2)
-                items(productPairs) { pair ->
+                items(productPairs, key = { pair -> pair.joinToString("_") { it.id } }) { pair ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

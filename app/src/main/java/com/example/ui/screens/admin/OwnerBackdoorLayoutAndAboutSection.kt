@@ -25,7 +25,7 @@ internal fun ColumnScope.OwnerBackdoorLayoutAndAboutSection(
     val context = state.context
 
     // --- Custom Top Bar Icons Controls ---
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
     Text("🎨 تخصيص وترتيب أيقونات شريط الرأس العلوي (Header):", fontSize = 12.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
     Row(
@@ -107,7 +107,7 @@ internal fun ColumnScope.OwnerBackdoorLayoutAndAboutSection(
     }
 
     // --- Custom Categories Layout Controls ---
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
     Text("📁 طريقة عرض وحركة الأقسام (التصنيفات):", fontSize = 12.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -138,7 +138,7 @@ internal fun ColumnScope.OwnerBackdoorLayoutAndAboutSection(
     }
 
     // --- Custom Booking dynamic layouts & rules controls ---
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
     Text("📅 تخصيص شروط واستمارة الحجز اليمني (كاملة بالتفصيل):", fontSize = 12.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
     OutlinedTextField(
@@ -181,7 +181,7 @@ internal fun ColumnScope.OwnerBackdoorLayoutAndAboutSection(
         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
     )
 
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
     Text("🔐 بيانات المدير (Admin) والمصادقة الآمنة:", fontSize = 12.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
     OutlinedTextField(
@@ -204,7 +204,7 @@ internal fun ColumnScope.OwnerBackdoorLayoutAndAboutSection(
     }
 
     Spacer(modifier = Modifier.height(4.dp))
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
     Text("ℹ️ تخصيص صفحة معلومات عن التطبيق (المحتوى والغلاف):", fontSize = 12.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
     Text("نوع غلاف الصفحة المعروض:", fontSize = 11.sp, color = Color.White)

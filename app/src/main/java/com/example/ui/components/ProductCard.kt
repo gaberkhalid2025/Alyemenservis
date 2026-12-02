@@ -156,7 +156,7 @@ fun ProductListItemCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "🔽 ${if (product.price % 1.0 == 0.0) product.price.toLong() else product.price} ريال",
+                            text = "🔽 ${com.example.utils.formatCurrencyYer(product.price)}",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF10B981)

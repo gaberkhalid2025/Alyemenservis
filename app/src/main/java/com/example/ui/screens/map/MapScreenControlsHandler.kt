@@ -5,6 +5,8 @@
 
 package com.example.ui.screens.map
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -129,7 +131,7 @@ internal fun BoxScope.MapControlsDockHost(
                 }
             }
         },
-        isGpsActive = viewModel.isGpsTrackingActive.collectAsState().value,
+        isGpsActive = viewModel.isGpsTrackingActive.collectAsStateWithLifecycle().value,
         themeColors = themeColors,
         currentMapMode = state.currentMapMode,
         onSelectMapMode = { mode, _ ->

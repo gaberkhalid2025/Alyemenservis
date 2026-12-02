@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.background
@@ -38,16 +40,16 @@ fun AppHeaderBar(
     chatReadTrigger: Int = 0,
     onMenuClick: () -> Unit
 ) {
-    val settingsState by viewModel.settings.collectAsState()
-    val currentScreen by viewModel.currentScreen.collectAsState()
-    val allNotifications by viewModel.notifications.collectAsState()
-    val userPhoneState by viewModel.currentUserPhone.collectAsState()
-    val adminRoleState by viewModel.adminRole.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val chatChannels by viewModel.chatChannels.collectAsState()
-    val providers by viewModel.providers.collectAsState()
-    val currentLang by viewModel.currentLanguage.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
+    val allNotifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val userPhoneState by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val adminRoleState by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val chatChannels by viewModel.chatChannels.collectAsStateWithLifecycle()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val isEn = currentLang == "en"
 
     val myProvider = providers.find { it.phone == currentUserPhone }
@@ -74,7 +76,7 @@ fun AppHeaderBar(
 
     val headerContext = LocalContext.current
     val headerSp = remember(headerContext) { headerContext.getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE) }
-    val readNotificationIds by viewModel.readNotificationIds.collectAsState()
+    val readNotificationIds by viewModel.readNotificationIds.collectAsStateWithLifecycle()
     
     // Calculate unread notifications count
     val filteredNotifs = remember(allNotifications, userPhoneState, adminRoleState) {
@@ -144,24 +146,31 @@ fun AppHeaderBar(
                         IconButton(
                             onClick = { viewModel.goBack() },
                             modifier = Modifier
-                                .size(34.dp)
-                                .background(Color(0xFF141A2E), CircleShape)
-                                .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
-                                .shadow(2.dp, CircleShape)
+                                .size(48.dp)
+                                .testTag("header_back_btn")
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "رجوع",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(Color(0xFF141A2E), CircleShape)
+                                    .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
+                                    .shadow(2.dp, CircleShape)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = appStrings.back,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                     } else {
                         // Location Pill (صنعاء ▾) with active Yemeni Cities DropdownMenu
-                        val citiesList by viewModel.cities.collectAsState()
-                        val selectedCityName by viewModel.homeViewModel.selectedCityName.collectAsState()
-                        val activeCityId by viewModel.filterCityId.collectAsState()
+                        val citiesList by viewModel.cities.collectAsStateWithLifecycle()
+                        val selectedCityName by viewModel.homeViewModel.selectedCityName.collectAsStateWithLifecycle()
+                        val activeCityId by viewModel.filterCityId.collectAsStateWithLifecycle()
                         var showCityMenu by remember { mutableStateOf(false) }
                         val displayCityLabel = remember(selectedCityName, activeCityId, citiesList) {
                             when {
@@ -229,12 +238,13 @@ fun AppHeaderBar(
                         Spacer(modifier = Modifier.width(10.dp))
                     }
 
+                    val strings = appStrings
                     val titleText = when (currentScreen) {
-                        "REGISTER_FORM" -> if (isEn) "Join" else "الانضمام"
-                        "ADMIN_PANEL" -> if (isEn) "Admin" else "الإدارة"
-                        "ABOUT_APP" -> if (isEn) "About" else "عن التطبيق"
-                        "BOOKINGS_VIEW" -> if (isEn) "Bookings" else "الحجوزات"
-                        "MAP_VIEW" -> if (isEn) "Map & Radar" else "الخرائط والرادار"
+                        "REGISTER_FORM" -> strings.join
+                        "ADMIN_PANEL" -> strings.adminPanel
+                        "ABOUT_APP" -> strings.aboutApp
+                        "BOOKINGS_VIEW" -> strings.bookings
+                        "MAP_VIEW" -> strings.maps
                         else -> settingsState.customAppName.ifEmpty { "دليل خدمات اليمن" }
                     }
 
@@ -253,10 +263,13 @@ fun AppHeaderBar(
                         shape = RoundedCornerShape(999.dp),
                         color = Color(0xFF141A2E), // Elevated dark-glass background
                         border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.6f)),
-                        shadowElevation = 4.dp
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .testTag("header_orders_btn")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -271,18 +284,20 @@ fun AppHeaderBar(
                         }
                     }
                     
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(2.dp))
 
                     // Refresh Button
-                    val isRefreshingHeader by viewModel.isRefreshing.collectAsState()
+                    val isRefreshingHeader by viewModel.isRefreshing.collectAsStateWithLifecycle()
                     IconButton(
                         onClick = { viewModel.refreshData(showNotification = true) },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("header_refresh_btn")
                     ) {
                         if (isRefreshingHeader) {
-                            CircularProgressIndicator(color = Color(0xFF06B6D4), strokeWidth = 2.dp, modifier = Modifier.size(13.dp))
+                            CircularProgressIndicator(color = Color(0xFF06B6D4), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                         } else {
-                            Icon(Icons.Default.Refresh, null, tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Refresh, contentDescription = strings.refresh, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
                         }
                     }
                 }

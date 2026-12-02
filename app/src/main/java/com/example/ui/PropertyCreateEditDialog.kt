@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -46,12 +48,12 @@ fun PropertyCreateEditDialog(
     onDismiss: () -> Unit,
     sectionId: String = "properties"
 ) {
-    val cities by viewModel.cities.collectAsState()
-    val settingsState by viewModel.settings.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val cities by viewModel.cities.collectAsStateWithLifecycle()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var title by remember { mutableStateOf(property?.title ?: "") }
@@ -361,7 +363,7 @@ fun PropertyCreateEditDialog(
                                     if (bMap != null) {
                                         Image(
                                             bitmap = bMap,
-                                            contentDescription = null,
+                                            contentDescription = "صورة العقار ${index + 1}",
                                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
                                             contentScale = ContentScale.Crop
                                         )

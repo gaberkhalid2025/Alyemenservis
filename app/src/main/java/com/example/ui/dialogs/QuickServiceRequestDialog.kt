@@ -5,6 +5,8 @@
 
 package com.example.ui.dialogs
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -49,13 +51,13 @@ fun QuickServiceRequestScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val dynamicCategories by viewModel.categories.collectAsState()
-    val userLat by viewModel.userLatitude.collectAsState()
-    val userLng by viewModel.userLongitude.collectAsState()
-    val isRealLoc by viewModel.isUserLocationReal.collectAsState()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val dynamicCategories by viewModel.categories.collectAsStateWithLifecycle()
+    val userLat by viewModel.userLatitude.collectAsStateWithLifecycle()
+    val userLng by viewModel.userLongitude.collectAsStateWithLifecycle()
+    val isRealLoc by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasGps = isRealLoc && LandmarkAddress.isValid(userLat, userLng)
 
     // Wizard Step State (1, 2, 3)

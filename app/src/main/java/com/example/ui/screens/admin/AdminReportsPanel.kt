@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -31,7 +33,7 @@ fun AdminReportsPanel(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val reports by viewModel.reports.collectAsState()
+    val reports by viewModel.reports.collectAsStateWithLifecycle()
     var complaintsSearchQuery by remember { mutableStateOf("") }
 
     Column(

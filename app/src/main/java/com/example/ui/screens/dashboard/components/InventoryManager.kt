@@ -1,5 +1,7 @@
 package com.example.ui.screens.dashboard.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import com.example.ui.*
 import androidx.compose.foundation.layout.*
@@ -37,7 +39,7 @@ fun InventoryManager(
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier
 ) {
-    val inventoryList by viewModel.inventory.collectAsState()
+    val inventoryList by viewModel.inventory.collectAsStateWithLifecycle()
 
     var showAddItemDialog by remember { mutableStateOf(false) }
     var newItemName by remember { mutableStateOf("") }

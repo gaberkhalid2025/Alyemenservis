@@ -1,5 +1,7 @@
 package com.example.ui.screens.chat
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.activity.compose.BackHandler
@@ -75,12 +77,12 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    val currentChannel by chatViewModel.currentChannel.collectAsState()
-    val messages by chatViewModel.messages.collectAsState()
-    val presence by chatViewModel.otherUserPresence.collectAsState()
-    val isTypingOther by chatViewModel.isTypingOther.collectAsState()
-    val replyingTo by chatViewModel.replyingToMessage.collectAsState()
-    val searchQuery by chatViewModel.searchQuery.collectAsState()
+    val currentChannel by chatViewModel.currentChannel.collectAsStateWithLifecycle()
+    val messages by chatViewModel.messages.collectAsStateWithLifecycle()
+    val presence by chatViewModel.otherUserPresence.collectAsStateWithLifecycle()
+    val isTypingOther by chatViewModel.isTypingOther.collectAsStateWithLifecycle()
+    val replyingTo by chatViewModel.replyingToMessage.collectAsStateWithLifecycle()
+    val searchQuery by chatViewModel.searchQuery.collectAsStateWithLifecycle()
 
     var isSearchOpen by remember { mutableStateOf(false) }
     var selectedMessageForAction by remember { mutableStateOf<ChatMessage?>(null) }

@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -30,8 +32,8 @@ fun AdminJobsPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
-    val activatedProviders by viewModel.providers.collectAsState()
-    val categories by viewModel.categories.collectAsState()
+    val activatedProviders by viewModel.providers.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
     var activeJobsSearchQuery by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -200,7 +202,7 @@ fun AdminJobApplicantsPanel(
     themeColors: VisualThemePalette
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val applications by viewModel.jobApplications.collectAsState()
+    val applications by viewModel.jobApplications.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatusFilter by remember { mutableStateOf("ALL") }
     var showNotifDialog by remember { mutableStateOf(false) }
@@ -466,10 +468,10 @@ fun AdminCentralizedBlockedPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryFilter by remember { mutableStateOf("ALL") }
 
@@ -622,10 +624,10 @@ fun AdminCentralizedDeletedPanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryFilter by remember { mutableStateOf("ALL") }
 

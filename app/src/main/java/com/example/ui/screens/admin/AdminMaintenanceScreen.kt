@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -49,7 +51,7 @@ fun AdminMaintenanceScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val settingsState by viewModel.settings.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
 
     var isMaint by remember(settingsState.isMaintenanceActive) { mutableStateOf(settingsState.isMaintenanceActive) }
     var emergencyMessage by remember(settingsState.chatDisabledAnnouncement) {
@@ -287,8 +289,13 @@ fun AdminMaintenanceScreenContent(
                                 "timestamp" to System.currentTimeMillis()
                             )
                             viewModel.db.collection("notifications").document(notifId).set(broadcastPayload)
-                            viewModel.triggerNotification("🚨 تنبيه صيانة: $emergencyMessage")
-                            Toast.makeText(context, "📢 تم بث إشعار الطوارئ لكافة المستخدمين عبر Firestore بنجاح!", Toast.LENGTH_SHORT).show()
+                                .addOnSuccessListener {
+                                    viewModel.triggerNotification("🚨 تنبيه صيانة: $emergencyMessage")
+                                    Toast.makeText(context, "📢 تم بث إشعار الطوارئ لكافة المستخدمين عبر Firestore بنجاح!", Toast.LENGTH_SHORT).show()
+                                }
+                                .addOnFailureListener { e ->
+                                    Toast.makeText(context, "❌ تعذر بث الإشعار: ${e.message}", Toast.LENGTH_LONG).show()
+                                }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309)),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),

@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.automirrored.filled.Send
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import com.example.ui.*
 import android.content.Intent
@@ -60,7 +64,7 @@ fun ProviderDetailsDialog(
     var selectedPreviewImage by remember { mutableStateOf<String?>(null) }
     var showReviewSection by remember { mutableStateOf(false) }
 
-    val allRatingsState = viewModel.ratings.collectAsState()
+    val allRatingsState = viewModel.ratings.collectAsStateWithLifecycle()
     val providerRatings = remember(allRatingsState.value, provider.id) {
         allRatingsState.value.filter { it.targetId == provider.id }
     }
@@ -326,7 +330,7 @@ fun ProviderDetailsDialog(
                                 modifier = Modifier.weight(1f).height(44.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Icon(Icons.Default.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("محادثة فورية 💬", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             }
@@ -691,7 +695,7 @@ fun ProviderReviewsListDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val allRatingsState = viewModel.ratings.collectAsState()
+    val allRatingsState = viewModel.ratings.collectAsStateWithLifecycle()
     val providerRatings = remember(allRatingsState.value, provider.id) {
         allRatingsState.value.filter { it.targetId == provider.id }
     }

@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.ui.screens.admin
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import android.widget.Toast
@@ -31,8 +33,8 @@ fun AdminQuickServicePanel(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette
 ) {
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     if (!PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_QUICK_SERVICE,
@@ -125,7 +127,7 @@ fun AdminQuickServicePanel(
                 color = themeColors.textSecondary
             )
 
-            Divider(color = Color.DarkGray)
+            HorizontalDivider(color = Color.DarkGray)
 
             OutlinedTextField(
                 value = quickServiceTitle,
@@ -143,7 +145,7 @@ fun AdminQuickServicePanel(
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
             )
 
-            Divider(color = Color.DarkGray)
+            HorizontalDivider(color = Color.DarkGray)
 
             Text("🎙️ والوسائط المسموح بها في الطلب:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 
@@ -186,7 +188,7 @@ fun AdminQuickServicePanel(
                 )
             }
 
-            Divider(color = Color.DarkGray)
+            HorizontalDivider(color = Color.DarkGray)
 
             Text("📡 نطاق الرادار والبث الجغرافي:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 

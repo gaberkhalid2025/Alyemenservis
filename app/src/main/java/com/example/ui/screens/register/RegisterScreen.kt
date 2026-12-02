@@ -1,5 +1,7 @@
 package com.example.ui.screens.register
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.animation.*
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -51,7 +53,7 @@ fun RegisterScreen(
 ) {
     val context = LocalContext.current
     var showRestoreDialog by remember { mutableStateOf(false) }
-    val targetTypeStr by viewModel.targetRegistrationType.collectAsState()
+    val targetTypeStr by viewModel.targetRegistrationType.collectAsStateWithLifecycle()
     var selectedType by remember(targetTypeStr) {
         mutableStateOf(RegistrationType.fromId(targetTypeStr))
     }
@@ -59,15 +61,15 @@ fun RegisterScreen(
         mutableStateOf(!targetTypeStr.isNullOrBlank())
     }
 
-    val joinPhone by viewModel.joinRequestPhone.collectAsState()
-    val pendingProviders by viewModel.pendingProviders.collectAsState()
-    val providers by viewModel.providers.collectAsState()
-    val notifications by viewModel.notifications.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val categories by viewModel.categories.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
-    val registeredUsersList by viewModel.registeredUsersList.collectAsState()
+    val joinPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
+    val pendingProviders by viewModel.pendingProviders.collectAsStateWithLifecycle()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val registeredUsersList by viewModel.registeredUsersList.collectAsStateWithLifecycle()
 
     val useCase = remember { JoinStatusUseCase() }
     val currentStatus = remember(joinPhone, pendingProviders, providers, stores, properties, categories, notifications, jobs, registeredUsersList, preferredRole) {

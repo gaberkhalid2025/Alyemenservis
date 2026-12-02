@@ -1,5 +1,7 @@
 package com.example
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.example.utils.*
 import com.example.ui.*
 
@@ -42,9 +44,9 @@ fun SmartRecommendationsSection(
     onStoreClick: (StoreEntity) -> Unit,
     onPropertyClick: (PropertyEntity) -> Unit
 ) {
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val settingsState by viewModel.settings.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
 
     // Filter active items
     val activeStores = remember(stores) { stores.filter { it.isActive && !it.isDeleted } }
@@ -171,10 +173,11 @@ fun RecommendationItemCard(
             ) {
                 // 1. Cover image / Banner background
                 if (coverImage.isNotBlank()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = coverImage,
                         contentDescription = title,
                         contentScale = ContentScale.Crop,
+                        fallbackEmoji = "⭐",
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
@@ -250,10 +253,11 @@ fun RecommendationItemCard(
                     contentAlignment = Alignment.Center
                 ) {
                     if (avatarImage.isNotBlank()) {
-                        AsyncImage(
+                        com.example.ui.components.SmartAsyncImage(
                             model = avatarImage,
                             contentDescription = title,
                             contentScale = ContentScale.Crop,
+                            fallbackEmoji = title.take(1).ifEmpty { "🏪" },
                             modifier = Modifier.fillMaxSize().clip(CircleShape)
                         )
                     } else {

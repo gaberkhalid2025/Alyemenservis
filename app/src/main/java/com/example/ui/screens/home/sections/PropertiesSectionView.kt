@@ -1,5 +1,7 @@
 package com.example.ui.screens.home.sections
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,9 +44,9 @@ fun PropertiesSectionView(
     onPropertyClick: (PropertyEntity) -> Unit,
     onCreatePropertyClick: () -> Unit
 ) {
-    val properties by viewModel.properties.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
 
     val activeProperties = remember(properties, currentUserId, adminRole) {
@@ -327,9 +329,9 @@ fun PropertiesSectionView(
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                            modifier = Modifier.height(36.dp)
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
-                                            Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("تفاصيل العقار", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                         }
@@ -337,10 +339,10 @@ fun PropertiesSectionView(
                                         IconButton(
                                             onClick = { onPropertyClick(property) },
                                             modifier = Modifier
-                                                .size(36.dp)
+                                                .size(48.dp)
                                                 .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }

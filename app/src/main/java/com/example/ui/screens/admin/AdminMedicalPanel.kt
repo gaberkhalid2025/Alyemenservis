@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -43,14 +45,14 @@ fun AdminMedicalPanel(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     val adminRole = RoleManager.fromRoleString(adminRoleStr)
     if (!PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_MEDICAL, supervisorPermissions)) {
         PermissionGuard.UnauthorizedView()
         return
     }
-    val allStores by viewModel.stores.collectAsState()
+    val allStores by viewModel.stores.collectAsStateWithLifecycle()
 
     val medicalStores = remember(allStores) {
         allStores.filter {

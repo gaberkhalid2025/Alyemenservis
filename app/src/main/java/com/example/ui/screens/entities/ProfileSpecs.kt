@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.compose.material.icons.automirrored.filled.Send
+
 import androidx.compose.foundation.BorderStroke
 import com.example.ui.*
 import androidx.compose.foundation.background
@@ -103,7 +105,7 @@ fun RestaurantSpecificSpecsView(store: StoreEntity?, products: List<ProductEntit
             Text("🍽️ خدمات المطعم والضيافة", fontWeight = FontWeight.Bold, color = Color(0xFFFBBF24), fontSize = 13.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SpecBadge("أوقات الوجبات:", "فطور - غداء - عشاء", Icons.Default.Favorite)
-                SpecBadge("خدمة التوصيل:", "سريع لجميع الأحياء 🛵", Icons.Default.Send)
+                SpecBadge("خدمة التوصيل:", "سريع لجميع الأحياء 🛵", Icons.AutoMirrored.Filled.Send)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SpecBadge("جلسات عائلية:", "متوفرة وقسم خاص 👨‍👩‍👧", Icons.Default.Home)

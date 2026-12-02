@@ -25,7 +25,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
     val context = state.context
 
     // 📢 Dynamic App Banner Configuration UI
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
     Text("📢 إعداد وتخصيص البنر الإعلاني بالأعلى (الرئيسي):", fontSize = 13.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
     Row(
@@ -163,7 +163,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
         }
     }
 
-    Divider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
+    HorizontalDivider(color = themeColors.accent.copy(alpha = 0.3f), thickness = 1.dp)
 
     Spacer(modifier = Modifier.height(4.dp))
     Text("🖼️ شعار التطبيق المستخدم بالمنصة:", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)

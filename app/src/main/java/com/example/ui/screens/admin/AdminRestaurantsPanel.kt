@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -38,8 +40,8 @@ fun AdminRestaurantsPanel(
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier
 ) {
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     if (!PermissionGuard.hasPermission(
             role = RoleManager.fromRoleString(adminRoleStr),
             permission = PermissionGuard.PERMISSION_RESTAURANTS,
@@ -51,7 +53,7 @@ fun AdminRestaurantsPanel(
     }
 
     val context = LocalContext.current
-    val stores by viewModel.stores.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
     val restaurants = remember(stores) {
         stores.filter {
             it.sectionId == "restaurants" || it.categoryId.contains("rest", true) ||

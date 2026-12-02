@@ -396,10 +396,11 @@ fun AdminSectionEntityCard(
             // صورة الغلاف والصورة الشخصية
             Box(modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(8.dp))) {
                 if (coverUrl.isNotBlank()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = coverUrl,
-                        contentDescription = null,
+                        contentDescription = "صورة الغلاف",
                         contentScale = ContentScale.Crop,
+                        fallbackEmoji = "🏙️",
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -432,10 +433,11 @@ fun AdminSectionEntityCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (logoUrl.isNotBlank()) {
-                        AsyncImage(
+                        com.example.ui.components.SmartAsyncImage(
                             model = logoUrl,
-                            contentDescription = null,
+                            contentDescription = "صورة الحساب $title",
                             contentScale = ContentScale.Crop,
+                            fallbackEmoji = title.take(1).ifBlank { "🏪" },
                             modifier = Modifier.size(36.dp).clip(CircleShape)
                         )
                     } else {

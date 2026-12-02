@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.ui.screens.register
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import androidx.activity.compose.BackHandler
@@ -38,16 +40,16 @@ fun JoinRequestStatusScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val useCase = remember { JoinStatusUseCase() }
 
-    val joinPhone by viewModel.joinRequestPhone.collectAsState()
-    val pendingProviders by viewModel.pendingProviders.collectAsState()
-    val providers by viewModel.providers.collectAsState()
-    val notifications by viewModel.notifications.collectAsState()
-    val bookings by viewModel.bookings.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val categories by viewModel.categories.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
-    val registeredUsersList by viewModel.registeredUsersList.collectAsState()
+    val joinPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
+    val pendingProviders by viewModel.pendingProviders.collectAsStateWithLifecycle()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val bookings by viewModel.bookings.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val registeredUsersList by viewModel.registeredUsersList.collectAsStateWithLifecycle()
 
     var activeChatChannel by remember { mutableStateOf<ChatChannelEntity?>(null) }
 
@@ -99,7 +101,8 @@ fun JoinRequestStatusScreen(
     // Pending & Rejected Views
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = themeColors.background
+        containerColor = themeColors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Column(
             modifier = modifier

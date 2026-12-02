@@ -111,7 +111,7 @@ fun <T : Any> GenericSectionView(
                     )
                 )
             }
-            items(cities) { city ->
+            items(cities, key = { it.id }) { city ->
                 FilterChip(
                     selected = selectedCityId == city.id,
                     onClick = { 
@@ -158,7 +158,7 @@ fun <T : Any> GenericSectionView(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(categories) { cat ->
+                items(categories, key = { it }) { cat ->
                     val isSelected = selectedCategory == cat
                     Surface(
                         color = if (isSelected) themeColors.accent else themeColors.surface,
@@ -193,7 +193,7 @@ fun <T : Any> GenericSectionView(
         // 📄 Content Area
         if (isLoading) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Adaptive(minSize = 165.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
@@ -217,18 +217,18 @@ fun <T : Any> GenericSectionView(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Adaptive(minSize = 165.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 90.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(paginatedItems) { item ->
+                items(paginatedItems, key = { System.identityHashCode(it) }) { item ->
                     itemContent(item)
                 }
 
                 if (visibleItemCount < items.size) {
-                    item(span = { GridItemSpan(2) }) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         Button(
                             onClick = { visibleItemCount += pageSize },
                             modifier = Modifier

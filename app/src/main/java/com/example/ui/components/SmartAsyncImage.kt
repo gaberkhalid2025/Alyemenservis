@@ -8,7 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.CachePolicy
@@ -30,8 +29,8 @@ import coil.request.ImageRequest
  * 🌟 Universal Smart Image Renderer & Optimizer
  * تحسينات الأداء وتوفير البيانات:
  * 1. Memory Cache + Disk Cache Policy لتوفير استهلاك باقة الإنترنت والتحميل السريع
- * 2. Crossfade animations
- * 3. Base64 fallback & Attractive 3D placeholder graphics
+ * 2. Crossfade animations + Shimmer Skeleton أثناء التحميل
+ * 3. Base64 fallback & Attractive placeholder graphics
  */
 @Composable
 fun SmartAsyncImage(
@@ -39,8 +38,8 @@ fun SmartAsyncImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
-    fallbackPlaceholderColor: Color = Color(0xFF1E293B),
-    placeholderIconTint: Color = Color.Gray,
+    fallbackPlaceholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    placeholderIconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fallbackEmoji: String = "✨"
 ) {
     val modelStr = (model as? String)?.trim() ?: ""
@@ -61,6 +60,7 @@ fun SmartAsyncImage(
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 bmp?.asImageBitmap()
             } catch (e: Exception) {
+                android.util.Log.d("SmartAsyncImage", "Base64 decode failed: ${e.message}")
                 null
             }
         }
@@ -100,15 +100,8 @@ fun SmartAsyncImage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(fallbackPlaceholderColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color(0xFF00E5FF),
-                        strokeWidth = 2.dp
-                    )
-                }
+                        .background(ShimmerBrush())
+                )
             },
             error = {
                 DefaultImageFallback(
@@ -139,8 +132,8 @@ private fun DefaultImageFallback(
                 Brush.linearGradient(
                     listOf(
                         fallbackColor,
-                        fallbackColor.copy(alpha = 0.7f),
-                        Color(0xFF0F172A)
+                        fallbackColor.copy(alpha = 0.72f),
+                        MaterialTheme.colorScheme.surface
                     )
                 )
             ),

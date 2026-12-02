@@ -1,5 +1,7 @@
 package com.example.ui.screens.chat
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+
 import androidx.compose.animation.*
 import com.example.ui.*
 import androidx.compose.foundation.background
@@ -138,7 +140,7 @@ fun ChatListScreen(
                     .size(48.dp)
                     .background(themeColors.textPrimary.copy(alpha = 0.08f), CircleShape)
             ) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = themeColors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = themeColors.textPrimary)
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -367,7 +369,7 @@ private fun ChannelItemCard(
     // [إصلاح نهائي] مراقبة حالة التواجد الحقيقية للطرف الآخر
     val presence by remember(otherUserId) {
         chatListViewModel.getPresenceFlow(otherUserId)
-    }.collectAsState(initial = null)
+    }.collectAsStateWithLifecycle(initialValue = null)
 
     val currentPresence = presence
     val isOnline = currentPresence?.isOnline == true
@@ -390,13 +392,14 @@ private fun ChannelItemCard(
             // User Photo with presence badge
             Box(modifier = Modifier.size(52.dp)) {
                 if (otherPhoto.isNotBlank()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = otherPhoto,
                         contentDescription = otherName,
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        fallbackEmoji = otherName.take(1).ifBlank { "👤" }
                     )
                 } else {
                     Box(
@@ -529,7 +532,7 @@ private fun ChannelItemCard(
 
                         IconButton(
                             onClick = onDeleteClick,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,

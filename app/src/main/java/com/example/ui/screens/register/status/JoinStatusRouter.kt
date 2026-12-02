@@ -1,5 +1,7 @@
 package com.example.ui.screens.register.status
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import com.example.ui.*
 import androidx.compose.material3.SnackbarHostState
@@ -115,7 +117,7 @@ object JoinStatusRouter {
                 val clientName = (status.userMap["name"] as? String) ?: "العميل"
                 val clientResidence = (status.userMap["residence"] as? String) ?: "اليمن"
                 val clientId = (status.userMap["id"] as? String) ?: clientPhone
-                val bookings by viewModel.bookings.collectAsState()
+                val bookings by viewModel.bookings.collectAsStateWithLifecycle()
                 ClientPersonalAccountDashboard(
                     viewModel = viewModel,
                     themeColors = themeColors,

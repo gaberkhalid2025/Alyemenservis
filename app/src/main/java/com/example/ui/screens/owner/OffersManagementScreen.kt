@@ -1,5 +1,7 @@
 package com.example.ui.screens.owner
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.BorderStroke
@@ -37,7 +39,7 @@ fun OffersManagementScreen(
     themeColors: VisualThemePalette
 ) {
     val context = LocalContext.current
-    val allCoupons by viewModel.coupons.collectAsState()
+    val allCoupons by viewModel.coupons.collectAsStateWithLifecycle()
     val couponsList = remember(allCoupons, account.id) {
         if (account.id.isNotBlank()) allCoupons.filter { it.storeId == account.id } else allCoupons
     }
@@ -58,7 +60,8 @@ fun OffersManagementScreen(
                 contentColor = Color.Black
             )
         },
-        containerColor = themeColors.background
+        containerColor = themeColors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         Column(
             modifier = Modifier

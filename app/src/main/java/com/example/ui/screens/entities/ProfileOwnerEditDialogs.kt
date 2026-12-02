@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -196,9 +198,9 @@ internal fun ProfileEditDetailsDialog(
     themeColors: VisualThemePalette,
     onDismiss: () -> Unit
 ) {
-    val userLat by viewModel.userLatitude.collectAsState()
-    val userLng by viewModel.userLongitude.collectAsState()
-    val isRealLoc by viewModel.isUserLocationReal.collectAsState()
+    val userLat by viewModel.userLatitude.collectAsStateWithLifecycle()
+    val userLng by viewModel.userLongitude.collectAsStateWithLifecycle()
+    val isRealLoc by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasGps = isRealLoc && LandmarkAddress.isValid(userLat, userLng)
 
     var editName by remember { mutableStateOf(provider?.name ?: store?.name ?: property?.title ?: "") }

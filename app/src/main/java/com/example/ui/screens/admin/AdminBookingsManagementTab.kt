@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.compose.material.icons.automirrored.filled.Send
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -420,7 +422,7 @@ internal fun LazyListScope.adminBookingsManagementTab(
                                     }
                                 }
                             ) {
-                                Icon(imageVector = Icons.Default.Send, contentDescription = "دردشة فورية للتنسيق", tint = Color.Green, modifier = Modifier.size(20.dp))
+                                Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = "دردشة فورية للتنسيق", tint = Color.Green, modifier = Modifier.size(20.dp))
                             }
                             IconButton(onClick = { state.redirectingBookingObj = b }) {
                                 Icon(imageVector = Icons.Default.Refresh, contentDescription = "توجيه الحجز", tint = Color.Cyan, modifier = Modifier.size(20.dp))

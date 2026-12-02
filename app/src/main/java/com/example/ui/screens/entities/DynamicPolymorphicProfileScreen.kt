@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -59,15 +61,15 @@ fun DynamicPolymorphicProfileScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
-    val categories by viewModel.categories.collectAsState()
-    val products by viewModel.products.collectAsState()
-    val ratings by viewModel.ratings.collectAsState()
-    val bookings by viewModel.bookings.collectAsState()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val products by viewModel.products.collectAsStateWithLifecycle()
+    val ratings by viewModel.ratings.collectAsStateWithLifecycle()
+    val bookings by viewModel.bookings.collectAsStateWithLifecycle()
 
-    val allProviders by viewModel.providers.collectAsState()
-    val allStores by viewModel.stores.collectAsState()
-    val allProperties by viewModel.properties.collectAsState()
-    val allJobs by viewModel.jobs.collectAsState()
+    val allProviders by viewModel.providers.collectAsStateWithLifecycle()
+    val allStores by viewModel.stores.collectAsStateWithLifecycle()
+    val allProperties by viewModel.properties.collectAsStateWithLifecycle()
+    val allJobs by viewModel.jobs.collectAsStateWithLifecycle()
 
     val liveProvider = remember(provider, allProviders) {
         provider?.let { p -> allProviders.find { it.id == p.id } ?: p }
@@ -82,10 +84,10 @@ fun DynamicPolymorphicProfileScreen(
         job?.let { j -> allJobs.find { it.id == j.id } ?: j }
     }
 
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
 
     // Determine Entity Type dynamically
     val entityType = remember(liveProvider, liveStore, liveProperty, liveJob, categories) {
@@ -134,14 +136,14 @@ fun DynamicPolymorphicProfileScreen(
     var showReportDialog by remember { mutableStateOf(false) }
 
     val entityId = liveProvider?.id ?: liveStore?.id ?: liveProperty?.id ?: liveJob?.id ?: ""
-    val favoriteIds by viewModel.favoriteIds.collectAsState()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val isFav = remember(favoriteIds, entityId) { favoriteIds.contains(entityId) }
     val entityReviews = remember(ratings, entityId) {
         ratings.filter { it.targetId == entityId }
     }
 
     // Ownership logic: check if logged-in user is the owner
-    val joinPhoneState by viewModel.joinRequestPhone.collectAsState()
+    val joinPhoneState by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
     val isOwner = remember(currentUserId, currentUserPhone, liveProvider, liveStore, liveProperty, adminRole, joinPhoneState) {
         val phoneClean = AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
         val uidClean = currentUserId.trim()

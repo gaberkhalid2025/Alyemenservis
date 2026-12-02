@@ -1,5 +1,7 @@
 package com.example.ui.screens.chat.components
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+
 import androidx.compose.foundation.background
 import com.example.ui.*
 import androidx.compose.foundation.border
@@ -77,7 +79,7 @@ fun ChatHeaderBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = textPrimary)
             }
 
             Box(modifier = Modifier.size(42.dp)) {

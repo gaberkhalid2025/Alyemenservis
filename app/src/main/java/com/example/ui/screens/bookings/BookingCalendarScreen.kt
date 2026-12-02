@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.ui.screens.bookings
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import android.widget.Toast
@@ -65,13 +67,13 @@ fun BookingCalendarScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val bookingsList by viewModel.bookings.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val bookingsList by viewModel.bookings.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
     androidx.activity.compose.BackHandler(enabled = true, onBack = onBack)
 
-    val uiState by calendarViewModel.uiState.collectAsState()
+    val uiState by calendarViewModel.uiState.collectAsStateWithLifecycle()
     val calendarMonthOffset = uiState.calendarMonthOffset
     val selectedDateString = uiState.selectedDateString
     val selectedTimeSlot = uiState.selectedTimeSlot

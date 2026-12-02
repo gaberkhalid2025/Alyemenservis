@@ -1,5 +1,7 @@
 package com.example.ui.screens.admin
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -45,8 +47,8 @@ fun AdminStoresPropertiesPanel(
     initialSector: String = "STORES"
 ) {
     val context = LocalContext.current
-    val adminRoleStr by viewModel.adminRole.collectAsState()
-    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsState()
+    val adminRoleStr by viewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by viewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
     val adminRole = RoleManager.fromRoleString(adminRoleStr)
     val canAccessStores = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_STORES, supervisorPermissions)
     val canAccessProperties = PermissionGuard.hasPermission(adminRole, PermissionGuard.PERMISSION_PROPERTIES, supervisorPermissions)
@@ -55,8 +57,8 @@ fun AdminStoresPropertiesPanel(
         return
     }
 
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
 
     var selectedSection by remember(initialSector, canAccessStores, canAccessProperties) {
         val wantProps = initialSector == "PROPERTIES"

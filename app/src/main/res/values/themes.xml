@@ -1,6 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- [FIX-MEDIUM] إضافة خصائص YemenTheme مع الحفاظ على parent الأصلي
-         ⚠️ لا تغيّر parent: المشروع لا يحتوي MaterialComponents أو AppCompat -->
     <style name="Theme.AlYemenServices" parent="android:Theme.Material.Light.NoActionBar">
         <item name="ysColorPrimary">#00E5FF</item>
         <item name="ysColorSecondary">#00B4D8</item>
@@ -13,9 +12,11 @@
         <item name="ysColorSuccess">#10B981</item>
         <item name="ysColorWarning">#F59E0B</item>
         <item name="ysColorError">#EC4899</item>
-        <item name="android:statusBarColor">#0F172A</item>
-        <item name="android:navigationBarColor">#0F172A</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.AlYemenServices.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#15273B</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="postSplashScreenTheme">@style/Theme.AlYemenServices</item>
     </style>
 </resources>

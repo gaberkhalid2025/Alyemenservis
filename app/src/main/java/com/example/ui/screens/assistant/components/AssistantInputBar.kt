@@ -51,7 +51,7 @@ fun AssistantInputBar(
             IconButton(
                 onClick = onMicClick,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(themeColors.background)
             ) {
@@ -93,7 +93,7 @@ fun AssistantInputBar(
                 onClick = onSend,
                 enabled = typedText.isNotBlank() && !isGenerating,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(if (typedText.isNotBlank()) themeColors.accent else themeColors.surface)
             ) {

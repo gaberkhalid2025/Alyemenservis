@@ -174,8 +174,8 @@ internal fun NavigationTopOverlay(
                         if (waypoints.size > 1 && !isPassed) {
                             IconButton(
                                 onClick = { onRemoveWaypoint(index) },
-                                modifier = Modifier.size(18.dp)
-                            ) { Icon(Icons.Default.Close, contentDescription = "حذف", tint = Color(0xFFEF4444), modifier = Modifier.size(12.dp)) }
+                                modifier = Modifier.size(48.dp)
+                            ) { Icon(Icons.Default.Close, contentDescription = "حذف", tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp)) }
                         }
                     }
                 }
@@ -294,7 +294,7 @@ internal fun NavigationTopOverlay(
                                 @OptIn(ExperimentalFoundationApi::class)
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(48.dp)
                                         .clip(CircleShape)
                                         .combinedClickable(
                                             onClick = onToggleVoice,
@@ -315,11 +315,11 @@ internal fun NavigationTopOverlay(
                                 }
                                 IconButton(
                                     onClick = onOpenVoiceSetup,
-                                    modifier = Modifier.size(36.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Default.Tune, contentDescription = "إعدادات الصوت واللهجة", tint = Color(0xFFCBD5E1), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Tune, contentDescription = "إعدادات الصوت واللهجة", tint = Color(0xFFCBD5E1), modifier = Modifier.size(20.dp))
                                 }
-                                IconButton(onClick = { onToggleTopCardCollapsed(true) }, modifier = Modifier.size(36.dp)) {
+                                IconButton(onClick = { onToggleTopCardCollapsed(true) }, modifier = Modifier.size(48.dp)) {
                                     Icon(Icons.Default.KeyboardArrowUp, contentDescription = "طي", tint = Color(0xFF94A3B8))
                                 }
                             }
@@ -442,7 +442,7 @@ internal fun NavigationBottomOverlay(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(BookingChat.quickReplies) { msg ->
+                items(BookingChat.quickReplies, key = { it }) { msg ->
                     AssistChip(
                         onClick = {
                             chatBridge.send(BookingChat.channelIdFor(bookingId), msg)

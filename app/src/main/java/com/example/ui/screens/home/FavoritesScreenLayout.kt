@@ -1,5 +1,7 @@
 package com.example.ui.screens.home
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -52,11 +54,11 @@ fun FavoritesScreenLayout(
     isEmbedded: Boolean = false
 ) {
     val context = LocalContext.current
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val favoriteIds by viewModel.favoriteIds.collectAsState()
-    val isProvidersLoading by viewModel.isProvidersLoading.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val isProvidersLoading by viewModel.isProvidersLoading.collectAsStateWithLifecycle()
 
     var selectedCategoryIndex by remember { mutableStateOf(0) }
 
@@ -152,7 +154,7 @@ fun FavoritesScreenLayout(
                     IconButton(
                         onClick = onBackClick,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(48.dp)
                             .background(Color.White.copy(alpha = 0.08f), CircleShape)
                     ) {
                         Icon(
@@ -441,7 +443,7 @@ fun FavoriteProviderCard(
             IconButton(
                 onClick = onCall,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
             ) {
                 Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
@@ -450,7 +452,7 @@ fun FavoriteProviderCard(
             IconButton(
                 onClick = onRemoveFavorite,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
             ) {
                 Icon(Icons.Default.Favorite, contentDescription = "إزالة من المفضلة", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
@@ -506,7 +508,7 @@ fun FavoriteStoreCard(
                 IconButton(
                     onClick = onCall,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
                 ) {
                     Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
@@ -516,7 +518,7 @@ fun FavoriteStoreCard(
             IconButton(
                 onClick = onRemoveFavorite,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
             ) {
                 Icon(Icons.Default.Favorite, contentDescription = "إزالة من المفضلة", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
@@ -572,7 +574,7 @@ fun FavoritePropertyCard(
                 IconButton(
                     onClick = onCall,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
                 ) {
                     Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
@@ -582,7 +584,7 @@ fun FavoritePropertyCard(
             IconButton(
                 onClick = onRemoveFavorite,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
             ) {
                 Icon(Icons.Default.Favorite, contentDescription = "إزالة من المفضلة", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))

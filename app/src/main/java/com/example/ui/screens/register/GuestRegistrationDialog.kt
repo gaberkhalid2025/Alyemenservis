@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.example.ui.screens.register
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import android.content.Context
@@ -60,11 +62,11 @@ fun GuestRegistrationDialog(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val currentName = viewModel.currentUserName.collectAsState().value
-    val currentPhone = viewModel.currentUserPhone.collectAsState().value
-    val currentResidence = viewModel.currentUserResidence.collectAsState().value
-    val currentUserId = viewModel.currentUserId.collectAsState().value
-    val settingsState by viewModel.settings.collectAsState()
+    val currentName = viewModel.currentUserName.collectAsStateWithLifecycle().value
+    val currentPhone = viewModel.currentUserPhone.collectAsStateWithLifecycle().value
+    val currentResidence = viewModel.currentUserResidence.collectAsStateWithLifecycle().value
+    val currentUserId = viewModel.currentUserId.collectAsStateWithLifecycle().value
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
 
     var isRestoreMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(currentName) }

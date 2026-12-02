@@ -1,5 +1,7 @@
 package com.example.ui.screens.about
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import com.example.ui.*
 import androidx.compose.foundation.layout.*
@@ -31,7 +33,7 @@ fun AboutAppDialogView(
     onDismiss: () -> Unit,
     aboutViewModel: AboutViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    val uiState by aboutViewModel.uiState.collectAsState()
+    val uiState by aboutViewModel.uiState.collectAsStateWithLifecycle()
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -64,7 +66,7 @@ fun AboutAppDialogView(
                         onClick = onDismiss,
                         modifier = Modifier
                             .background(Color.White.copy(alpha = 0.2f), CircleShape)
-                            .size(36.dp)
+                            .size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -166,7 +168,7 @@ fun AboutAppScreenContent(
     onBackClick: () -> Unit = { viewModel.goBack() },
     aboutViewModel: AboutViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    val uiState by aboutViewModel.uiState.collectAsState()
+    val uiState by aboutViewModel.uiState.collectAsStateWithLifecycle()
     androidx.activity.compose.BackHandler(enabled = true, onBack = onBackClick)
 
     Column(
@@ -193,7 +195,7 @@ fun AboutAppScreenContent(
                 onClick = onBackClick,
                 modifier = Modifier
                     .background(Color.White.copy(alpha = 0.2f), CircleShape)
-                    .size(36.dp)
+                    .size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,

@@ -1,5 +1,7 @@
 package com.example.ui.screens.bookings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.widget.Toast
 import com.example.ui.*
 import androidx.compose.foundation.layout.*
@@ -28,14 +30,14 @@ fun InstantRequestsScreen(
 ) {
     BackHandler { onBackClick() }
     val instantReqViewModel: InstantRequestScreenViewModel = hiltViewModel()
-    val uiState by instantReqViewModel.uiState.collectAsState()
+    val uiState by instantReqViewModel.uiState.collectAsStateWithLifecycle()
 
-    val instantRequests by viewModel.instantRequests.collectAsState()
-    val requestOffers by viewModel.requestOffers.collectAsState()
+    val instantRequests by viewModel.instantRequests.collectAsStateWithLifecycle()
+    val requestOffers by viewModel.requestOffers.collectAsStateWithLifecycle()
     
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
 
     val cleanUserPhone = remember(currentUserPhone) {
         com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)

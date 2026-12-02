@@ -1,5 +1,7 @@
 package com.example.ui.screens.home
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,11 +50,11 @@ fun UnifiedGlobalSearchScreen(
     var debouncedQuery by remember { mutableStateOf("") }
 
     // Read real data sources from MainViewModel
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val jobs by viewModel.jobs.collectAsState()
-    val products by viewModel.products.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val products by viewModel.products.collectAsStateWithLifecycle()
 
     // Server-side search results
     var serverProviders by remember { mutableStateOf<List<ProviderEntity>>(emptyList()) }
@@ -381,7 +383,7 @@ fun UnifiedGlobalSearchScreen(
                         SearchItemCard(
                             title = product.name,
                             subtitle = product.description,
-                            extraInfo = "💰 ${product.price.toInt()} ريال يمني",
+                            extraInfo = "💰 ${com.example.utils.formatCurrencyYer(product.price, "ريال يمني")}",
                             imageUrl = product.imageUrl,
                             fallbackEmoji = "🛍️",
                             themeColors = themeColors,
@@ -448,14 +450,14 @@ fun SearchItemCard(
         ) {
             // Coil AsyncImage / Fallback
             if (imageUrl.isNotBlank()) {
-                AsyncImage(
+                com.example.ui.components.SmartAsyncImage(
                     model = imageUrl,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
+                    fallbackEmoji = fallbackEmoji,
                     modifier = Modifier
                         .size(52.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
                 )
             } else {
                 Box(

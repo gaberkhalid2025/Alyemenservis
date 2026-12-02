@@ -6,6 +6,8 @@
 
 package com.example.ui.screens.map
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -59,7 +61,7 @@ fun MapScreenContent(
     onOpenStoreDetails: (StoreEntity) -> Unit = {},
     onOpenPropertyDetails: (PropertyEntity) -> Unit = {},
     onRequestBooking: (Any) -> Unit = {},
-    themeColors: VisualThemePalette = resolveThemePalette(viewModel.settings.collectAsState().value)
+    themeColors: VisualThemePalette = resolveThemePalette(viewModel.settings.collectAsStateWithLifecycle().value)
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -98,10 +100,10 @@ fun MapScreenContent(
     val groupStore = remember { GroupStore(context) }
     var groupMembers by remember { mutableStateOf(groupStore.all()) }
 
-    val settingsState by viewModel.settings.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val isAdminOrStaff = adminRole.trim().uppercase() in setOf("OWNER", "ADMIN", "SUPERVISOR", "SUPER_ADMIN", "MAIN_ADMIN")
 
     if (!settingsState.isMapFeatureEnabled && !isAdminOrStaff) {
@@ -148,8 +150,8 @@ fun MapScreenContent(
             MapPowerDataPrefs.setEcoMode(context, true)
         }
     }
-    val isEcoMode by MapPowerDataPrefs.ecoMode.collectAsState()
-    val isManualLoc by viewModel.isManualLocationSet.collectAsState()
+    val isEcoMode by MapPowerDataPrefs.ecoMode.collectAsStateWithLifecycle()
+    val isManualLoc by viewModel.isManualLocationSet.collectAsStateWithLifecycle()
     var isPinPickMode by remember { mutableStateOf(false) }
     var centerCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var pinnedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -197,13 +199,13 @@ fun MapScreenContent(
     }
 
     // Data streams from ViewModel
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val bookings by viewModel.bookings.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val bookings by viewModel.bookings.collectAsStateWithLifecycle()
 
-    val userLatState by viewModel.userLatitude.collectAsState()
-    val userLngState by viewModel.userLongitude.collectAsState()
+    val userLatState by viewModel.userLatitude.collectAsStateWithLifecycle()
+    val userLngState by viewModel.userLongitude.collectAsStateWithLifecycle()
 
     val fallbackCityCoords = remember(state.selectedCity) {
         OfflineMapManager.getCityCoordinates(state.selectedCity)
@@ -211,7 +213,7 @@ fun MapScreenContent(
     val rawUserLat = if (userLatState != 0.0 && !userLatState.isNaN()) userLatState else fallbackCityCoords.latitude
     val rawUserLng = if (userLngState != 0.0 && !userLngState.isNaN()) userLngState else fallbackCityCoords.longitude
 
-    val isUserLocationReal by viewModel.isUserLocationReal.collectAsState()
+    val isUserLocationReal by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasRealLocation = isUserLocationReal &&
         userLatState != 0.0 && userLngState != 0.0 && !userLatState.isNaN() && !userLngState.isNaN()
     val safeUserLat = rawUserLat
@@ -231,8 +233,8 @@ fun MapScreenContent(
     var searchRetryNonce by remember { mutableIntStateOf(0) }
     var searchedPlace by remember { mutableStateOf<RealValhallaNavigator.SearchAddressResult?>(null) }
     var showDiagnostics by remember { mutableStateOf(false) }
-    val accuracyM by viewModel.userLocationAccuracyM.collectAsState()
-    val queuedRequests by viewModel.offlineQueueManager.pendingRequests.collectAsState()
+    val accuracyM by viewModel.userLocationAccuracyM.collectAsStateWithLifecycle()
+    val queuedRequests by viewModel.offlineQueueManager.pendingRequests.collectAsStateWithLifecycle()
     val sosPending = queuedRequests.any { it.type == "SOS" }
     var wasSosPending by remember { mutableStateOf(false) }
     LaunchedEffect(sosPending) {
@@ -296,7 +298,7 @@ fun MapScreenContent(
     LaunchedEffect(showLandmarkAddress, showSavedAddresses) {
         savedAddresses = withContext(Dispatchers.IO) { addressStore.getAll() }
     }
-    val accuracyForBanner by viewModel.userLocationAccuracyM.collectAsState()
+    val accuracyForBanner by viewModel.userLocationAccuracyM.collectAsStateWithLifecycle()
     val gpsWeak = hasRealLocation && accuracyForBanner > 50f && accuracyForBanner < Float.MAX_VALUE
 
     var hybridLabels by remember { mutableStateOf(true) }
@@ -563,6 +565,11 @@ fun MapScreenContent(
                 onOpenSearchPanel = { searchPanelOpen = true },
                 onCloseSearchPanel = { searchPanelOpen = false },
                 onRetrySearch = { searchRetryNonce++ },
+                onPickOnMapClick = {
+                    isPinPickMode = true
+                    searchPanelOpen = false
+                    keyboardController?.hide()
+                },
                 isSearching = isSearching,
                 searchResults = searchResults,
                 searchMessage = searchMessage,

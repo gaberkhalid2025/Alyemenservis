@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.example.ui.screens.notifications
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
 import android.content.Context
@@ -55,15 +57,15 @@ fun UserNotificationsContent(
     val notifViewModel = viewModel.notificationViewModel
 
     // Flow Collections via NotificationViewModel
-    val allNotifications by notifViewModel.notifications.collectAsState()
-    val userPhone by notifViewModel.currentUserPhone.collectAsState()
-    val userId by notifViewModel.currentUserId.collectAsState()
-    val adminRole by notifViewModel.adminRole.collectAsState()
-    val readIds by notifViewModel.readNotificationIds.collectAsState()
-    val bookings by viewModel.bookings.collectAsState()
+    val allNotifications by notifViewModel.notifications.collectAsStateWithLifecycle()
+    val userPhone by notifViewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val userId by notifViewModel.currentUserId.collectAsStateWithLifecycle()
+    val adminRole by notifViewModel.adminRole.collectAsStateWithLifecycle()
+    val readIds by notifViewModel.readNotificationIds.collectAsStateWithLifecycle()
+    val bookings by viewModel.bookings.collectAsStateWithLifecycle()
 
-    val activeTab by notifViewModel.activeTab.collectAsState()
-    val selectedTypeFilter by notifViewModel.selectedTypeFilter.collectAsState()
+    val activeTab by notifViewModel.activeTab.collectAsStateWithLifecycle()
+    val selectedTypeFilter by notifViewModel.selectedTypeFilter.collectAsStateWithLifecycle()
     var showClearAllConfirmDialog by remember { mutableStateOf(false) }
     var selectedBookingForDetails by remember { mutableStateOf<com.example.data.BookingEntity?>(null) }
     var selectedGenericNotifForDetails by remember { mutableStateOf<NotificationEntity?>(null) }

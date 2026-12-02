@@ -154,12 +154,12 @@ fun LandmarkAddressScreen(
                 if (results.isNotEmpty() || nearby.isNotEmpty()) {
                     Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF0F172A).copy(alpha = 0.97f), modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
                         LazyColumn {
-                            items(results) { r ->
+                            items(results, key = { "${it.shortName}_${it.latitude}_${it.longitude}" }) { r ->
                                 Text("📍 ${r.shortName}", color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.fillMaxWidth().clickable { chooseLandmark(r.shortName, r.latitude, r.longitude) }.padding(12.dp))
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
                             }
-                            items(nearby) { n ->
+                            items(nearby, key = { "${it.name}_${it.lat}_${it.lng}" }) { n ->
                                 Text("${n.kind}: ${n.name} (${LandmarkAddress.roundMeters(n.distanceM)})", color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.fillMaxWidth().clickable { chooseLandmark(n.name, n.lat, n.lng) }.padding(12.dp))
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
@@ -373,7 +373,7 @@ fun SavedLandmarkAddressesDialog(
         title = { Text("عناويني بالمعلم") },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(addresses) { a ->
+                items(addresses, key = { it.id }) { a ->
                     Column(Modifier.fillMaxWidth().background(Color(0x14FFFFFF), RoundedCornerShape(12.dp)).padding(10.dp)) {
                         Text(a.label, fontWeight = FontWeight.Bold)
                         Text(a.describe(), fontSize = 12.sp)

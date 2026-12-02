@@ -1,5 +1,7 @@
 package com.example.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import com.example.ui.*
@@ -10,6 +12,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,23 +60,23 @@ fun AppNavigator(
     permissionLauncher: ActivityResultLauncher<Array<String>>? = null,
     locationPermissions: Array<String> = emptyArray()
 ) {
-    val currentScreen by viewModel.currentScreen.collectAsState()
-    val settingsState by viewModel.settings.collectAsState()
-    val currentUserId by viewModel.currentUserId.collectAsState()
-    val currentUserName by viewModel.currentUserName.collectAsState()
-    val adminRole by viewModel.adminRole.collectAsState()
+    val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
 
-    val showNotificationsDialog by viewModel.showNotificationsDialog.collectAsState()
-    val showRestoreAccountDialog by viewModel.showRestoreAccountDialog.collectAsState()
+    val showNotificationsDialog by viewModel.showNotificationsDialog.collectAsStateWithLifecycle()
+    val showRestoreAccountDialog by viewModel.showRestoreAccountDialog.collectAsStateWithLifecycle()
 
-    val providers by viewModel.providers.collectAsState()
-    val stores by viewModel.stores.collectAsState()
-    val properties by viewModel.properties.collectAsState()
-    val categories by viewModel.categories.collectAsState()
-    val selectedCategory by viewModel.selectedCategoryId.collectAsState()
-    val requestOffers by viewModel.requestOffers.collectAsState()
-    val joinRequestPhone by viewModel.joinRequestPhone.collectAsState()
-    val currentUserPhone by viewModel.currentUserPhone.collectAsState()
+    val providers by viewModel.providers.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
+    val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val selectedCategory by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
+    val requestOffers by viewModel.requestOffers.collectAsStateWithLifecycle()
+    val joinRequestPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
     val isAllowedDuringMaintenance = settingsState.adminBypassActive && adminRole != "GUEST"
     if (settingsState.isMaintenanceActive && !isAllowedDuringMaintenance) {
@@ -76,39 +84,113 @@ fun AppNavigator(
         return
     }
 
-    Scaffold(
-        topBar = {
-            if (ScreenRoutes.showTopBar(currentScreen, adminRole)) {
-                AppHeaderBar(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onNotificationsClick = { viewModel.navigateToScreen(AppScreens.NOTIFICATIONS_VIEW) },
-                    onChatsClick = { viewModel.navigateToScreen(AppScreens.CHAT_LIST) },
-                    onMenuClick = { viewModel.toggleRestoreAccountDialog(true) }
-                )
-            }
-        },
-        bottomBar = {
-            if (ScreenRoutes.showBottomBar(currentScreen, adminRole)) {
-                AppFooterBar(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onInfoClick = { viewModel.navigateToScreen(AppScreens.ABOUT_APP) }
-                )
-            }
-        },
-        contentWindowInsets = if (currentScreen == AppScreens.CHAT_DIRECT || currentScreen == AppScreens.MAP_VIEW || currentScreen == AppScreens.SMART_ASSISTANT) {
-            WindowInsets(0, 0, 0, 0)
-        } else {
-            ScaffoldDefaults.contentWindowInsets
-        },
-        containerColor = themeColors.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(if (currentScreen == AppScreens.CHAT_DIRECT || currentScreen == AppScreens.MAP_VIEW || currentScreen == AppScreens.SMART_ASSISTANT) PaddingValues(0.dp) else innerPadding)
-        ) {
+    val showBottomBar = ScreenRoutes.showBottomBar(currentScreen, adminRole)
+    val isFullBleedScreen = currentScreen == AppScreens.CHAT_DIRECT || currentScreen == AppScreens.MAP_VIEW || currentScreen == AppScreens.SMART_ASSISTANT
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWideLayout = maxWidth >= 600.dp
+
+        Scaffold(
+            topBar = {
+                if (ScreenRoutes.showTopBar(currentScreen, adminRole)) {
+                    AppHeaderBar(
+                        viewModel = viewModel,
+                        themeColors = themeColors,
+                        onNotificationsClick = { viewModel.navigateToScreen(AppScreens.NOTIFICATIONS_VIEW) },
+                        onChatsClick = { viewModel.navigateToScreen(AppScreens.CHAT_LIST) },
+                        onMenuClick = { viewModel.toggleRestoreAccountDialog(true) }
+                    )
+                }
+            },
+            bottomBar = {
+                if (showBottomBar && !isWideLayout) {
+                    AppFooterBar(
+                        viewModel = viewModel,
+                        themeColors = themeColors,
+                        onInfoClick = { viewModel.navigateToScreen(AppScreens.ABOUT_APP) }
+                    )
+                }
+            },
+            contentWindowInsets = if (isFullBleedScreen) {
+                WindowInsets(0, 0, 0, 0)
+            } else {
+                ScaffoldDefaults.contentWindowInsets
+            },
+            containerColor = themeColors.background
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(if (isFullBleedScreen) PaddingValues(0.dp) else innerPadding)
+            ) {
+                if (showBottomBar && isWideLayout) {
+                    val strings = appStrings
+                    NavigationRail(
+                        containerColor = themeColors.surface,
+                        contentColor = themeColors.textPrimary
+                    ) {
+                        Spacer(Modifier.height(12.dp))
+                        NavigationRailItem(
+                            selected = currentScreen == AppScreens.USER_BROWSE || currentScreen == AppScreens.HOME,
+                            onClick = { viewModel.navigateToScreen(AppScreens.USER_BROWSE) },
+                            icon = { Icon(Icons.Default.Home, contentDescription = strings.home) },
+                            label = { Text(strings.home, fontSize = 11.sp) }
+                        )
+                        if (settingsState.isMapFeatureEnabled && (settingsState.isMapsIconVisible || adminRole != "GUEST")) {
+                            NavigationRailItem(
+                                selected = currentScreen == AppScreens.MAP_VIEW,
+                                onClick = { viewModel.navigateToScreen(AppScreens.MAP_VIEW) },
+                                icon = { Icon(Icons.Default.Map, contentDescription = strings.maps) },
+                                label = { Text(strings.maps, fontSize = 11.sp) }
+                            )
+                        }
+                        if (settingsState.showBookingsIcon && settingsState.isBookingsIconVisible) {
+                            NavigationRailItem(
+                                selected = currentScreen == AppScreens.BOOKINGS_VIEW,
+                                onClick = { viewModel.navigateTo("BOOKINGS_VIEW") },
+                                icon = { Icon(Icons.Default.DateRange, contentDescription = strings.bookings) },
+                                label = { Text(strings.bookings, fontSize = 11.sp) }
+                            )
+                        }
+                        if (settingsState.showInfoIcon) {
+                            NavigationRailItem(
+                                selected = currentScreen == AppScreens.ABOUT_APP,
+                                onClick = { viewModel.navigateToScreen(AppScreens.ABOUT_APP) },
+                                icon = { Icon(Icons.Default.Info, contentDescription = strings.aboutApp) },
+                                label = { Text(strings.aboutApp, fontSize = 11.sp) }
+                            )
+                        }
+                        if (settingsState.showLangIcon) {
+                            NavigationRailItem(
+                                selected = false,
+                                onClick = { viewModel.switchLanguage() },
+                                icon = { Icon(Icons.Default.Public, contentDescription = strings.changeLanguage) },
+                                label = { Text(strings.languageName, fontSize = 11.sp) }
+                            )
+                        }
+                        if (settingsState.showAdminIcon) {
+                            NavigationRailItem(
+                                selected = currentScreen == AppScreens.ADMIN_PANEL,
+                                onClick = { viewModel.navigateTo("ADMIN_PANEL") },
+                                icon = { Icon(Icons.Default.Lock, contentDescription = strings.adminPanel) },
+                                label = { Text(strings.adminPanel, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = if (!isFullBleedScreen && currentScreen != AppScreens.ADMIN_PANEL) Alignment.TopCenter else Alignment.TopStart
+                ) {
+                    Box(
+                        modifier = if (!isFullBleedScreen && currentScreen != AppScreens.ADMIN_PANEL) {
+                            Modifier.fillMaxHeight().widthIn(max = 900.dp).fillMaxWidth()
+                        } else {
+                            Modifier.fillMaxSize()
+                        }
+                    ) {
             when (currentScreen) {
                 AppScreens.USER_BROWSE, AppScreens.HOME -> {
                     var activeSectionIdForCreation by remember { mutableStateOf("") }
@@ -595,7 +677,7 @@ fun AppNavigator(
                     }
                 )
                 AppScreens.OFFERS_LIST -> {
-                    val instantRequestsList by viewModel.instantRequests.collectAsState()
+                    val instantRequestsList by viewModel.instantRequests.collectAsStateWithLifecycle()
                     val targetRequestId = requestOffers.firstOrNull()?.requestId ?: viewModel.selectedRequestId
                     val targetRequest = instantRequestsList.find { it.id == targetRequestId }
                     val isRequestOwner = targetRequest != null && currentUserId.isNotBlank() && targetRequest.userId == currentUserId
@@ -738,7 +820,7 @@ fun AppNavigator(
 
             // ⚠️ SECURITY NOTICE: Backdoor dialog for debugging only.
             // Must be disabled in production builds via BuildConfig.DEBUG check.
-            val showBackdoorDialog by viewModel.showBackdoorDialog.collectAsState()
+            val showBackdoorDialog by viewModel.showBackdoorDialog.collectAsStateWithLifecycle()
             if (showBackdoorDialog) {
                 BackdoorLoginDialog(
                     viewModel = viewModel,
@@ -759,8 +841,11 @@ fun AppNavigator(
             if (showRestoreAccountDialog) {
                 RestoreAccountDialog(viewModel = viewModel, themeColors = themeColors, onDismiss = { viewModel.toggleRestoreAccountDialog(false) })
             }
-            if (showNotificationsDialog) {
-                UserNotificationsDialogView(viewModel = viewModel, themeColors = themeColors, onDismiss = { viewModel.toggleNotificationsDialog(false) })
+                    if (showNotificationsDialog) {
+                        UserNotificationsDialogView(viewModel = viewModel, themeColors = themeColors, onDismiss = { viewModel.toggleNotificationsDialog(false) })
+                    }
+                    }
+                }
             }
         }
     }

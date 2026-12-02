@@ -1,5 +1,7 @@
 package com.example.ui.screens.entities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import com.example.utils.safeStartActivity
@@ -72,22 +74,22 @@ fun ProfileTabContent(
 
     val galleryAlbums by remember(entityId, context) {
         GalleryRepositoryImpl(context.applicationContext).getOwnerGallery(entityId)
-    }.collectAsState(initial = emptyList<GalleryAlbumEntity>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<GalleryAlbumEntity>())
 
     val ownerProducts by remember(entityId, context) {
         ProductsRepositoryImpl(context.applicationContext).getOwnerProducts(entityId)
-    }.collectAsState(initial = emptyList<ProductItemEntity>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<ProductItemEntity>())
 
     val specialOffers by remember(entityId) {
         DashboardExtensionsRepositoryImpl().getSpecialOffers(entityId)
-    }.collectAsState(initial = emptyList<SpecialOfferEntity>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<SpecialOfferEntity>())
 
     val doctors by remember(entityId, context) {
         MedicalRepository(
             FirebaseFirestore.getInstance(),
             LocalAppCacheManager(context.applicationContext)
         ).getDoctors(entityId)
-    }.collectAsState(initial = emptyList<DoctorItem>())
+    }.collectAsStateWithLifecycle(initialValue = emptyList<DoctorItem>())
 
     val mergedProducts = remember(products, ownerProducts, entityId) {
         val fromGlobal = products.filter { it.storeId == entityId }

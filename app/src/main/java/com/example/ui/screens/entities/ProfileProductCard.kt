@@ -110,14 +110,14 @@ fun ProfileProductCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "${product.price.toInt()} ريال",
+                        text = com.example.utils.formatCurrencyYer(product.price),
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF10B981),
                         fontSize = 13.sp
                     )
                     if (hasDiscount && product.oldPrice > product.price) {
                         Text(
-                            text = "${product.oldPrice.toInt()} ر.ي",
+                            text = com.example.utils.formatCurrencyYer(product.oldPrice),
                             fontSize = 9.sp,
                             color = Color.Gray,
                             textDecoration = TextDecoration.LineThrough

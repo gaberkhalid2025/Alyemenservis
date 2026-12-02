@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -64,8 +66,8 @@ fun StoreListItemCard(
         AppCategoryTaxonomy.formatArabicWorkingHours(store.workingHours)
     }
 
-    val userLat by viewModel.userLatitude.collectAsState()
-    val userLon by viewModel.userLongitude.collectAsState()
+    val userLat by viewModel.userLatitude.collectAsStateWithLifecycle()
+    val userLon by viewModel.userLongitude.collectAsStateWithLifecycle()
 
     // حساب المسافة
     val distanceLabel = remember(store.latitude, store.longitude, userLat, userLon) {
