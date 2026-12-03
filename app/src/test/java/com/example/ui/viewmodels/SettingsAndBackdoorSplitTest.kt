@@ -207,7 +207,8 @@ class SettingsAndBackdoorSplitTest {
         vm.updateColorPalette("pal_1", "ذهبي", "#FFD700", "#AA8800")
         vm.deleteColorPalette("pal_1")
         vm.saveCustomPermissionsMatrixToFirestore(listOf("MANAGE_STORES", "VIEW_REPORTS"), "ADMIN")
-        assertTrue(triggeredNotifications.any { it.contains("538") })
+        val totalRegistryCount = com.example.data.models.AdminPermissionsRegistry.allPermissions.size
+        assertTrue(triggeredNotifications.any { it.contains("2 / $totalRegistryCount") })
     }
 
     // =========================================================================
@@ -344,6 +345,9 @@ class SettingsAndBackdoorSplitTest {
         every { mockViewModel.settingsViewModel } returns mockSettingsVm
         every { mockViewModel.authViewModel } returns mockAuthVm
         every { mockViewModel.settings } returns settingsFlow
+        every { mockViewModel.saveCustomSettingsState(any()) } answers {
+            mockSettingsVm.saveCustomSettingsState(firstArg())
+        }
         every { mockAuthVm.verifyAdminOrOwnerPassword("secret123") } returns true
         every { mockAuthVm.verifyAdminOrOwnerPassword("wrong") } returns false
 

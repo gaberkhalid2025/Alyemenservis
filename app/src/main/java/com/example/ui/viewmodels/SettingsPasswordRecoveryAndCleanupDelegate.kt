@@ -421,7 +421,11 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
         val ctx = vm.appContext ?: MyApplication.instance
         if (ctx != null) {
             try {
+                val constraints = androidx.work.Constraints.Builder()
+                    .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                    .build()
                 val request = PeriodicWorkRequestBuilder<AutoCleanupWorker>(24, TimeUnit.HOURS)
+                    .setConstraints(constraints)
                     .setInputData(workDataOf(AutoCleanupWorker.KEY_DAYS_TO_KEEP to days.coerceAtLeast(1)))
                     .build()
                 WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(

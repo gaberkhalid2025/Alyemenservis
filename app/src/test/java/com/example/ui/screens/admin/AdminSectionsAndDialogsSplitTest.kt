@@ -312,7 +312,7 @@ class AdminSectionsAndDialogsSplitTest {
             capturedState.activeSubTab = "FINANCIAL_REPORTS"
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("📈 تقارير الأرباح المتقدمة", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("📈 تقارير الأرباح والإيرادات الفعلية", useUnmergedTree = true).assertIsDisplayed()
     }
 
     // =========================================================================
@@ -381,11 +381,13 @@ class AdminSectionsAndDialogsSplitTest {
             )
         }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("كلمة المرور الجديدة (أو الحالية)")
+            .performTextInput("StrongReset@2026")
         composeTestRule.onNodeWithText("تنفيذ الإجراء وإرسال 🚀", useUnmergedTree = true).performClick()
         verify {
             mockSettingsViewModel.adminResetAccountPassword(
                 phone = "775554433",
-                newPassword = "123456",
+                newPassword = "StrongReset@2026",
                 notifyAction = "DIRECT_PASSWORD",
                 customerName = "متجر النجاح"
             )

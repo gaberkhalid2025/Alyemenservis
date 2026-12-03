@@ -160,8 +160,8 @@ class SecurityManager(context: Context) {
                             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                         )
                     } catch (ex: Throwable) {
-                        Log.w(TAG, "EncryptedSharedPreferences unavailable; falling back to private preferences: ${ex.message}")
-                        appContext.getSharedPreferences(PREFS_FALLBACK_NAME, Context.MODE_PRIVATE)
+                        Log.w(TAG, "EncryptedSharedPreferences unavailable; falling back to AES-GCM wrapped preferences: ${ex.message}")
+                        com.example.utils.SecurityCryptoUtils.createEncryptedFallbackPrefs(appContext, PREFS_FALLBACK_NAME)
                     }
                 }
                 cachedSecurePrefs = resolved

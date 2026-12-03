@@ -139,7 +139,7 @@ class LocationServiceUnitTest {
     }
 
     @Test
-    fun `test fallback to default coordinates when fused client and manager return null`() = runBlocking {
+    fun `test returns error when fused client and manager return null`() = runBlocking {
         shadowApp.grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         shadowLocationManager.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         shadowLocationManager.setLastKnownLocation(LocationManager.GPS_PROVIDER, null)
@@ -147,12 +147,7 @@ class LocationServiceUnitTest {
         defaultNextLocation = null
 
         val result = locationService.getCurrentCoordinates()
-        assertTrue(result is LocationResult.Success)
-
-        val coords = (result as LocationResult.Success).coordinates
-        assertEquals(LocationService.DEFAULT_YEMEN_LAT, coords.latitude, 0.0001)
-        assertEquals(LocationService.DEFAULT_YEMEN_LNG, coords.longitude, 0.0001)
-        assertTrue(coords.isMock)
+        assertTrue(result is LocationResult.Error)
     }
 
     // ==========================================

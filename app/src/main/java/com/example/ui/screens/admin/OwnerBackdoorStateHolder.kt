@@ -6,6 +6,7 @@ import android.util.Base64
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import com.example.data.AdminSettingsEntity
@@ -120,8 +121,8 @@ internal class OwnerBackdoorState(
     var wipeDoubleConfirmed by mutableStateOf(false)
     var wipeErrorMsg by mutableStateOf("")
 
-    lateinit var galleryLauncherForBanner: ActivityResultLauncher<String>
-    lateinit var galleryLauncherForCover: ActivityResultLauncher<String>
+    lateinit var galleryLauncherForBanner: ActivityResultLauncher<PickVisualMediaRequest>
+    lateinit var galleryLauncherForCover: ActivityResultLauncher<PickVisualMediaRequest>
 
     fun saveAllSettings(viewModel: MainViewModel) {
         val currentSettings = settingsState.copy(
@@ -228,7 +229,7 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
     val state = remember { OwnerBackdoorState(settingsState, context, secureStorage) }
 
     state.galleryLauncherForBanner = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         uri?.let {
             try {
@@ -259,7 +260,7 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
     }
 
     state.galleryLauncherForCover = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         uri?.let {
             try {

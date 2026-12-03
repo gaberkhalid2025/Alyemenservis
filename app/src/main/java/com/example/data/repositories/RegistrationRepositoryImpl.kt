@@ -129,27 +129,50 @@ class RegistrationRepositoryImpl(
         }
     }
 
+    private fun validatePhoneAndPassword(phone: String, rawPassword: String): Result<Pair<String, String>> {
+        val cleanPhone = ValidatePhoneUseCase.normalizePhone(phone)
+        if (cleanPhone.isBlank() || cleanPhone.length < 7) {
+            return Result.failure(IllegalArgumentException("رقم الهاتف غير صالح"))
+        }
+        val cleanPassword = rawPassword.trim()
+        if (cleanPassword.isBlank()) {
+            return Result.failure(IllegalArgumentException("لا يمكن التسجيل بدون كلمة مرور صريحة"))
+        }
+        val policyCheck = com.example.utils.SecurityCryptoUtils.validatePasswordPolicy(cleanPassword)
+        if (!policyCheck.first) {
+            return Result.failure(IllegalArgumentException(policyCheck.second ?: "كلمة المرور ضعيفة"))
+        }
+        return Result.success(cleanPhone to cleanPassword)
+    }
+
+    private suspend fun ensureRegisteredAuthUid(cleanPhone: String, cleanPassword: String): String {
+        val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+        val existing = auth.currentUser
+        if (existing != null && !existing.isAnonymous) {
+            return existing.uid
+        }
+        val authEmail = "user_${cleanPhone}@yemen-services.app"
+        runCatching {
+            auth.createUserWithEmailAndPassword(authEmail, cleanPassword).await()
+        }.onFailure {
+            runCatching {
+                auth.signInWithEmailAndPassword(authEmail, cleanPassword).await()
+            }
+        }
+        return auth.currentUser?.uid ?: ""
+    }
+
     override suspend fun registerClient(client: RegistrationEntity.Client): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(client.phone)
-            if (cleanPhone.isBlank() || cleanPhone.length < 7) {
-                return Result.failure(IllegalArgumentException("رقم الهاتف غير صالح"))
-            }
-            val cleanPassword = client.rawPassword.trim()
-            if (cleanPassword.isBlank()) {
-                return Result.failure(IllegalArgumentException("لا يمكن التسجيل بدون كلمة مرور صريحة"))
-            }
-            val policyCheck = com.example.utils.SecurityCryptoUtils.validatePasswordPolicy(cleanPassword)
-            if (!policyCheck.first) {
-                return Result.failure(IllegalArgumentException(policyCheck.second ?: "كلمة المرور ضعيفة"))
-            }
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(client.phone, client.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد طلب تسجيل أو حساب مسجل بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_CLIENT"
-            val currentUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
-            val hashedPassword = com.example.utils.PasswordHasher.hash(client.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "CLIENT",
@@ -215,13 +238,15 @@ class RegistrationRepositoryImpl(
 
     override suspend fun registerProvider(provider: RegistrationEntity.Provider): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(provider.phone)
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(provider.phone, provider.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد طلب انضمام مهني قيد المراجعة بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_PROVIDER"
-            val hashedPassword = com.example.utils.PasswordHasher.hash(provider.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "PROVIDER",
@@ -238,11 +263,14 @@ class RegistrationRepositoryImpl(
                 approvalStatus = "PENDING",
                 submittedAt = System.currentTimeMillis(),
                 createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                uid = currentUid,
+                userId = currentUid
             )
 
             val pendingMap = mapOf(
                 "id" to id,
+                "ownerId" to currentUid,
                 "name" to provider.fullName.trim(),
                 "phone" to cleanPhone,
                 "categoryId" to provider.professionCategory.trim(),
@@ -271,13 +299,15 @@ class RegistrationRepositoryImpl(
 
     override suspend fun registerStore(store: RegistrationEntity.Store): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(store.phone)
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(store.phone, store.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد طلب انضمام متجر قيد المراجعة بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_STORE"
-            val hashedPassword = com.example.utils.PasswordHasher.hash(store.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "STORE",
@@ -296,11 +326,14 @@ class RegistrationRepositoryImpl(
                 approvalStatus = "PENDING",
                 submittedAt = System.currentTimeMillis(),
                 createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                uid = currentUid,
+                userId = currentUid
             )
 
             val pendingMap = mapOf(
                 "id" to id,
+                "ownerId" to currentUid,
                 "name" to store.storeName.trim(),
                 "ownerName" to store.ownerName.trim(),
                 "phone" to cleanPhone,
@@ -331,13 +364,15 @@ class RegistrationRepositoryImpl(
 
     override suspend fun registerRestaurant(restaurant: RegistrationEntity.Restaurant): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(restaurant.phone)
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(restaurant.phone, restaurant.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد طلب انضمام مطعم قيد المراجعة بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_RESTAURANT"
-            val hashedPassword = com.example.utils.PasswordHasher.hash(restaurant.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "RESTAURANT",
@@ -356,11 +391,14 @@ class RegistrationRepositoryImpl(
                 approvalStatus = "PENDING",
                 submittedAt = System.currentTimeMillis(),
                 createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                uid = currentUid,
+                userId = currentUid
             )
 
             val pendingMap = mapOf(
                 "id" to id,
+                "ownerId" to currentUid,
                 "name" to restaurant.restaurantName.trim(),
                 "ownerName" to restaurant.ownerName.trim(),
                 "phone" to cleanPhone,
@@ -391,13 +429,15 @@ class RegistrationRepositoryImpl(
 
     override suspend fun registerMedicalCenter(medical: RegistrationEntity.MedicalCenter): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(medical.phone)
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(medical.phone, medical.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد طلب انضمام مركز طبي قيد المراجعة بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_MEDICAL"
-            val hashedPassword = com.example.utils.PasswordHasher.hash(medical.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "MEDICAL",
@@ -415,11 +455,14 @@ class RegistrationRepositoryImpl(
                 approvalStatus = "PENDING",
                 submittedAt = System.currentTimeMillis(),
                 createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                uid = currentUid,
+                userId = currentUid
             )
 
             val pendingMap = mapOf(
                 "id" to id,
+                "ownerId" to currentUid,
                 "name" to medical.centerName.trim(),
                 "ownerName" to medical.doctorName.trim(),
                 "phone" to cleanPhone,
@@ -450,13 +493,15 @@ class RegistrationRepositoryImpl(
 
     override suspend fun registerProperty(property: RegistrationEntity.Property): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(property.phone)
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(property.phone, property.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد طلب إضافة عقار قيد المراجعة بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_PROPERTY"
-            val hashedPassword = com.example.utils.PasswordHasher.hash(property.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "PROPERTY",
@@ -476,11 +521,14 @@ class RegistrationRepositoryImpl(
                 approvalStatus = "PENDING",
                 submittedAt = System.currentTimeMillis(),
                 createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                uid = currentUid,
+                userId = currentUid
             )
 
             val pendingMap = mapOf(
                 "id" to id,
+                "ownerId" to currentUid,
                 "name" to property.title.trim(),
                 "ownerName" to property.ownerName.trim(),
                 "phone" to cleanPhone,
@@ -511,13 +559,15 @@ class RegistrationRepositoryImpl(
 
     override suspend fun registerJob(job: RegistrationEntity.Job): Result<String> {
         return try {
-            val cleanPhone = ValidatePhoneUseCase.normalizePhone(job.contactPhone)
+            val (cleanPhone, cleanPassword) = validatePhoneAndPassword(job.contactPhone, job.rawPassword)
+                .getOrElse { return Result.failure(it) }
             if (checkExistingPendingRequest(cleanPhone)) {
                 return Result.failure(Exception("يوجد إعلان توظيف قيد المراجعة بالفعل لرقم الهاتف هذا"))
             }
 
             val id = "${cleanPhone}_JOB"
-            val hashedPassword = com.example.utils.PasswordHasher.hash(job.rawPassword)
+            val currentUid = ensureRegisteredAuthUid(cleanPhone, cleanPassword)
+            val hashedPassword = com.example.utils.PasswordHasher.hash(cleanPassword)
             val request = JoinRequestEntity(
                 id = id,
                 type = "JOB",
@@ -536,11 +586,14 @@ class RegistrationRepositoryImpl(
                 approvalStatus = "PENDING",
                 submittedAt = System.currentTimeMillis(),
                 createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                uid = currentUid,
+                userId = currentUid
             )
 
             val pendingMap = mapOf(
                 "id" to id,
+                "ownerId" to currentUid,
                 "name" to job.jobTitle.trim(),
                 "ownerName" to job.companyName.trim(),
                 "phone" to cleanPhone,

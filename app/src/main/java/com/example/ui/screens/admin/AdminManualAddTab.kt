@@ -2,6 +2,7 @@ package com.example.ui.screens.admin
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -154,7 +155,7 @@ internal fun LazyListScope.adminManualAddTab(
 
                     val galleryScope = rememberCoroutineScope()
                     val galleryLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.GetContent()
+                        contract = ActivityResultContracts.PickVisualMedia()
                     ) { uri ->
                         uri?.let { selectedUri ->
                             galleryScope.launch {
@@ -180,7 +181,7 @@ internal fun LazyListScope.adminManualAddTab(
                     Button(
                         onClick = {
                             if (PermissionGuard.hasPermission(state.adminRole, "ADD_UPLOAD_AVATAR", state.supervisorPermissions)) {
-                                galleryLauncher.launch("image/*")
+                                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             } else {
                                 Toast.makeText(context, "🔒 ليس لديك صلاحية رفع الصور", Toast.LENGTH_SHORT).show()
                             }

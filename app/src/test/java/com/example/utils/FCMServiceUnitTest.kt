@@ -54,8 +54,7 @@ class FCMServiceUnitTest {
         val testToken = "fcm_mock_token_sample_12345"
         fcmService.onNewToken(testToken)
 
-        val sp: SharedPreferences = context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
-        val savedToken = sp.getString("fcm_token_backup", null)
+        val savedToken = SecureStorage(context).getSecureStringPublic("fcm_token_backup")
         assertEquals(testToken, savedToken)
     }
 

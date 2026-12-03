@@ -2,6 +2,8 @@
 package com.example.ui.screens.admin
 
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -227,7 +229,7 @@ internal fun ColumnScope.OwnerBackdoorLayoutAndAboutSection(
     if (state.aboutCoverType == "IMAGE") {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
-                onClick = { state.galleryLauncherForCover.launch("image/*") },
+                onClick = { state.galleryLauncherForCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                 modifier = Modifier.weight(1f)
             ) {

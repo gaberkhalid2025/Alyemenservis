@@ -73,28 +73,6 @@ object AdminSecurityManager {
                         }
                     } catch (_: Exception) {}
 
-                    try {
-                        val db = FirebaseFirestore.getInstance()
-                        val adminDoc = db.collection("admin_users").document(user.uid).get().await()
-                        if (adminDoc.exists() && (adminDoc.getBoolean("isActive") ?: true)) {
-                            val role = adminDoc.getString("role")?.uppercase()?.trim() ?: ""
-                            if (role in listOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")) return "OWNER"
-                            if (role == "ADMIN") return "ADMIN"
-                            if (role == "SUPERVISOR") return "SUPERVISOR"
-                        }
-                    } catch (_: Exception) {}
-
-                    try {
-                        val db = FirebaseFirestore.getInstance()
-                        val adminDoc = db.collection("admins").document(user.uid).get().await()
-                        if (adminDoc.exists() && (adminDoc.getBoolean("isActive") ?: true)) {
-                            val role = adminDoc.getString("role")?.uppercase()?.trim() ?: ""
-                            if (role in listOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")) return "OWNER"
-                            if (role == "ADMIN") return "ADMIN"
-                            if (role == "SUPERVISOR") return "SUPERVISOR"
-                        }
-                    } catch (_: Exception) {}
-
                     val tokenClaims = try { user.getIdToken(false).await().claims } catch (_: Exception) { emptyMap() }
                     val cachedClaimRole = resolveRoleFromFirebaseClaims(tokenClaims)
                     if (cachedClaimRole == "OWNER") return "OWNER"
@@ -110,14 +88,9 @@ object AdminSecurityManager {
             // الاستمرار في طبقات التحقق التالية عند عدم تطابق Firebase Auth أو عدم توفر اتصال
         }
 
-        // 2. التحقق من خزنة بيانات الاعتماد (admin_secrets/credentials) أو الإعدادات السحابية (settings/main_settings)
+        // 2. التحقق من الإعدادات السحابية المصرح بها (settings/main_settings) أو المحلية
         try {
             val db = try { FirebaseFirestore.getInstance() } catch (_: Exception) { null }
-            val secretSnap = try {
-                db?.collection("admin_secrets")?.document("credentials")?.get()?.await()
-            } catch (_: Exception) {
-                null
-            }
             val mainSnap = try {
                 db?.collection("settings")?.document("main_settings")?.get()?.await()
             } catch (_: Exception) {
@@ -127,17 +100,13 @@ object AdminSecurityManager {
             val effectiveSettings = settings ?: snapObj
 
             @Suppress("DEPRECATION")
-            val docOwnerPass = secretSnap?.getString("ownerPasswordHash")?.takeIf { it.isNotBlank() }
-                ?: mainSnap?.getString("ownerPasswordHash")?.takeIf { it.isNotBlank() }
+            val docOwnerPass = mainSnap?.getString("ownerPasswordHash")?.takeIf { it.isNotBlank() }
                 ?: effectiveSettings?.ownerPassword.orEmpty()
-            val docOwnerEmail = secretSnap?.getString("ownerEmail")?.takeIf { it.isNotBlank() }
-                ?: mainSnap?.getString("ownerEmail")?.takeIf { it.isNotBlank() }
+            val docOwnerEmail = mainSnap?.getString("ownerEmail")?.takeIf { it.isNotBlank() }
                 ?: effectiveSettings?.ownerEmail.orEmpty()
 
-            val docAdminPass = secretSnap?.getString("adminPasswordHash")?.takeIf { it.isNotBlank() }
-                ?: mainSnap?.getString("adminPasswordHash").orEmpty()
-            val docAdminUser = secretSnap?.getString("adminUsername")?.takeIf { it.isNotBlank() }
-                ?: mainSnap?.getString("adminUsername")?.takeIf { it.isNotBlank() }
+            val docAdminPass = mainSnap?.getString("adminPasswordHash").orEmpty()
+            val docAdminUser = mainSnap?.getString("adminUsername")?.takeIf { it.isNotBlank() }
                 ?: mainSnap?.getString("admin_username")?.takeIf { it.isNotBlank() }
                 ?: effectiveSettings?.adminUsername.orEmpty()
 
@@ -189,7 +158,7 @@ object AdminSecurityManager {
             }
         } catch (_: Exception) {}
 
-        // 5. محاولة التحقق عبر Cloud Function "verifyAdminLogin" كطبقة إضافية
+        // 5. التحقق الموثوق عبر Cloud Function "verifyAdminLogin"
         try {
             if (trimmedUser.contains("@")) {
                 val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
@@ -209,73 +178,6 @@ object AdminSecurityManager {
                         resolvedClaimRole == "SUPERVISOR" -> "SUPERVISOR"
                         else -> null
                     }
-                }
-            }
-        } catch (_: Exception) {}
-
-        // 6. التحقق السحابي المباشر من Firestore للمشرفين والمستخدمين الإداريين (كل استعلام مستقل)
-        val db = try { FirebaseFirestore.getInstance() } catch (_: Exception) { return fallbackAuthRole }
-
-        // 6.أ: فحص المشرفين عبر المعرف المباشر أو الاسم أو البريد
-        try {
-            var supDoc = db.collection("supervisors").document(trimmedUser).get().await()
-            if (!supDoc.exists()) {
-                val byEmail = db.collection("supervisors").whereEqualTo("email", trimmedUser).limit(1).get().await()
-                if (!byEmail.isEmpty) {
-                    supDoc = byEmail.documents[0]
-                } else {
-                    val byName = db.collection("supervisors").whereEqualTo("name", trimmedUser).limit(1).get().await()
-                    if (!byName.isEmpty) {
-                        supDoc = byName.documents[0]
-                    }
-                }
-            }
-            if (supDoc.exists()) {
-                val storedPass = supDoc.getString("passcodeHash")?.takeIf { it.isNotBlank() }
-                    ?: supDoc.getString("passcode")
-                    ?: ""
-                val fieldName = if (!supDoc.getString("passcodeHash").isNullOrBlank()) "passcodeHash" else "passcode"
-                if (AdminCredentialsVault.verifyAndMigrate(supDoc.reference, trimmedPass, storedPass, fieldName)) {
-                    val r = (supDoc.getString("role") ?: "SUPERVISOR").uppercase().trim()
-                    return when {
-                        r.contains("OWNER") || r == "MAIN_ADMIN" || r == "SUPER_ADMIN" -> "OWNER"
-                        r == "ADMIN" -> "ADMIN"
-                        else -> "SUPERVISOR"
-                    }
-                }
-            }
-        } catch (_: Exception) {}
-
-        // 6.ب: فحص جدول admin_users
-        try {
-            var adminQuery = db.collection("admin_users").whereEqualTo("email", trimmedUser).limit(1).get().await()
-            if (adminQuery.isEmpty) {
-                adminQuery = db.collection("admin_users").whereEqualTo("username", trimmedUser).limit(1).get().await()
-            }
-            if (!adminQuery.isEmpty) {
-                val doc = adminQuery.documents[0]
-                val storedPass = doc.getString("passwordHash") ?: doc.getString("password") ?: doc.getString("passcode") ?: ""
-                val role = (doc.getString("role") ?: "ADMIN").uppercase().trim()
-                val fieldName = if (doc.contains("passwordHash")) "passwordHash" else "password"
-                if (AdminCredentialsVault.verifyAndMigrate(doc.reference, trimmedPass, storedPass, fieldName)) {
-                    return if (role.contains("OWNER") || role == "SUPER_ADMIN" || role == "MAIN_ADMIN") "OWNER" else "ADMIN"
-                }
-            }
-        } catch (_: Exception) {}
-
-        // 6.ج: فحص جدول admins
-        try {
-            var adminsQuery = db.collection("admins").whereEqualTo("email", trimmedUser).limit(1).get().await()
-            if (adminsQuery.isEmpty) {
-                adminsQuery = db.collection("admins").whereEqualTo("username", trimmedUser).limit(1).get().await()
-            }
-            if (!adminsQuery.isEmpty) {
-                val doc = adminsQuery.documents[0]
-                val storedPass = doc.getString("passwordHash") ?: doc.getString("password") ?: doc.getString("passcode") ?: ""
-                val role = (doc.getString("role") ?: "ADMIN").uppercase().trim()
-                val fieldName = if (doc.contains("passwordHash")) "passwordHash" else "password"
-                if (AdminCredentialsVault.verifyAndMigrate(doc.reference, trimmedPass, storedPass, fieldName)) {
-                    return if (role.contains("OWNER") || role == "SUPER_ADMIN" || role == "MAIN_ADMIN") "OWNER" else "ADMIN"
                 }
             }
         } catch (_: Exception) {}

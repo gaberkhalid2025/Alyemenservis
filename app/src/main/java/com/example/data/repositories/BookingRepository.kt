@@ -257,6 +257,7 @@ class BookingRepository(
                         "timestamp" to System.currentTimeMillis()
                     )
                     firestore.collection(AppConstants.COL_NOTIFICATIONS).document(userNotifId).set(userNotif)
+                        .addOnFailureListener { e -> Log.w("BookingRepository", "User booking notif failed", e) }
 
                     fun dispatchProviderNotif(phone: String) {
                         val normalizedPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phone)
@@ -276,6 +277,7 @@ class BookingRepository(
                                 "timestamp" to System.currentTimeMillis()
                             )
                             firestore.collection(AppConstants.COL_NOTIFICATIONS).document(providerNotifId).set(providerNotif)
+                                .addOnFailureListener { e -> Log.w("BookingRepository", "Provider booking notif failed", e) }
                         }
                     }
 
@@ -314,6 +316,7 @@ class BookingRepository(
                         "timestamp" to System.currentTimeMillis()
                     )
                     firestore.collection(AppConstants.COL_NOTIFICATIONS).document(adminNotifId).set(adminNotif)
+                        .addOnFailureListener { e -> Log.w("BookingRepository", "Admin booking notif failed", e) }
 
                     AnalyticsEventsHelper.logBookingCreated(context, finalBooking.id, finalBooking.serviceType, finalBooking.totalAmount)
 
@@ -326,11 +329,36 @@ class BookingRepository(
                         ex.message?.contains("network", ignoreCase = true) == true
 
                     if (isOffline) {
-                        // Queue for offline sync and notify caller that cloud sync is pending
-                        cacheManager.queueOfflineAction(
-                            LocalAppCacheManager.OfflineSyncAction(
-                                type = "CREATE_BOOKING",
-                                payloadJson = moshi.adapter(BookingEntity::class.java).toJson(finalBooking)
+                        // Queue in OfflineQueueManager for automatic WorkManager sync + keep LocalAppCacheManager compatibility
+                        val bookingMap = mapOf<String, Any?>(
+                            "id" to finalBooking.id,
+                            "bookingNumber" to finalBooking.bookingNumber,
+                            "bookingCode" to finalBooking.bookingCode,
+                            "pinCode" to finalBooking.pinCode,
+                            "clientId" to finalBooking.clientId,
+                            "providerId" to finalBooking.providerId,
+                            "technicianId" to finalBooking.technicianId,
+                            "providerName" to finalBooking.providerName,
+                            "providerPhone" to finalBooking.providerPhone,
+                            "customerName" to finalBooking.customerName,
+                            "customerPhone" to finalBooking.customerPhone,
+                            "customerArea" to finalBooking.customerArea,
+                            "serviceType" to finalBooking.serviceType,
+                            "serviceName" to finalBooking.serviceName,
+                            "date" to finalBooking.date,
+                            "time" to finalBooking.time,
+                            "scheduledAt" to finalBooking.scheduledAt,
+                            "status" to finalBooking.status,
+                            "totalAmount" to finalBooking.totalAmount,
+                            "createdAt" to finalBooking.createdAt,
+                            "updatedAt" to finalBooking.updatedAt
+                        )
+                        com.example.utils.OfflineQueueManager(context.applicationContext).addToQueue(
+                            com.example.utils.OfflineRequest(
+                                id = finalBooking.id,
+                                type = "BOOKING",
+                                data = bookingMap,
+                                priority = 1
                             )
                         )
                         onError("تعذر الاتصال بالخادم حالياً؛ تم حفظ الحجز محلياً في طابور المزامنة وسيتم إرساله تلقائياً فور عودة الإنترنت.")
@@ -531,7 +559,7 @@ class BookingRepository(
                         "targetValue" to cleanUserPhone,
                         "bookingId" to booking.id,
                         "timestamp" to notifTime
-                    ))
+                    )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel user notif failed", e) }
                 }
 
                 val providerTitle = when(cancelledBy) {
@@ -559,7 +587,7 @@ class BookingRepository(
                         "targetValue" to pTarget,
                         "bookingId" to booking.id,
                         "timestamp" to notifTime
-                    ))
+                    )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel provider notif failed", e) }
                 }
 
                 val aDedup = "CANCEL_BOOKING_ADMIN_${booking.id}"
@@ -573,7 +601,7 @@ class BookingRepository(
                     "targetValue" to "ALL",
                     "bookingId" to booking.id,
                     "timestamp" to notifTime
-                ))
+                )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel admin notif failed", e) }
                 onSuccess()
             }
             .addOnFailureListener {

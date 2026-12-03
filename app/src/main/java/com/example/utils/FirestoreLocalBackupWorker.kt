@@ -26,13 +26,23 @@ class FirestoreLocalBackupWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                ?: return Result.success()
+            val claims = runCatching { authUser.getIdToken(false).await().claims }.getOrNull().orEmpty()
+            val isStaff = (claims["admin"] == true) ||
+                (claims["isAdmin"] == true) ||
+                (claims["isOwner"] == true) ||
+                (claims["isSuperAdmin"] == true) ||
+                (claims["role"]?.toString()?.lowercase() in listOf("admin", "owner", "super_admin", "supervisor"))
+
             Log.d(TAG, "Starting daily local encrypted backup of Firestore cache...")
             val db = FirebaseFirestore.getInstance()
 
-            val collectionsToBackup = listOf(
-                "providers", "stores", "properties", "bookings",
-                "registered_users", "settings", "chats"
-            )
+            val collectionsToBackup = if (isStaff) {
+                listOf("providers", "stores", "properties", "bookings", "registered_users", "settings")
+            } else {
+                listOf("providers", "stores", "properties")
+            }
 
             val rootJson = org.json.JSONObject()
             rootJson.put("timestamp", System.currentTimeMillis().toString())
@@ -96,7 +106,11 @@ class FirestoreLocalBackupWorker(
         private const val WORK_NAME = "DailyFirestoreLocalEncryptedBackup"
 
         fun schedulePeriodicBackup(context: Context) {
+            val constraints = androidx.work.Constraints.Builder()
+                .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                .build()
             val backupRequest = PeriodicWorkRequestBuilder<FirestoreLocalBackupWorker>(24, TimeUnit.HOURS)
+                .setConstraints(constraints)
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
                 .build()
 

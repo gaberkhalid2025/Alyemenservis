@@ -147,10 +147,15 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
 
                 when (settingsState.bannerType) {
                     "IMAGE" -> {
-                        val isRemoteUrl = settingsState.bannerContent.startsWith("http://") || settingsState.bannerContent.startsWith("https://")
+                        val safeBannerUrl = if (settingsState.bannerContent.startsWith("http://", ignoreCase = true)) {
+                            "https://" + settingsState.bannerContent.substring(7)
+                        } else {
+                            settingsState.bannerContent
+                        }
+                        val isRemoteUrl = safeBannerUrl.startsWith("https://", ignoreCase = true)
                         if (isRemoteUrl) {
                             SmartAsyncImage(
-                                model = settingsState.bannerContent,
+                                model = safeBannerUrl,
                                 contentDescription = "إعلان بنر",
                                 modifier = Modifier
                                     .fillMaxWidth()

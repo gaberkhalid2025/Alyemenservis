@@ -412,9 +412,14 @@ fun BannerTextFallback(activeBanner: BannerEntity, themeColors: VisualThemePalet
 @Composable
 fun CategorySectionIconView(iconStr: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 20.dp) {
     if (iconStr.length > 15) {
-        if (iconStr.startsWith("http://") || iconStr.startsWith("https://")) {
+        if (iconStr.startsWith("http://", ignoreCase = true) || iconStr.startsWith("https://", ignoreCase = true)) {
+            val safeIconUrl = if (iconStr.startsWith("http://", ignoreCase = true)) {
+                "https://" + iconStr.substring(7)
+            } else {
+                iconStr
+            }
             SmartAsyncImage(
-                model = iconStr,
+                model = safeIconUrl,
                 contentDescription = "أيقونة القسم",
                 modifier = modifier.size(size),
                 fallbackEmoji = "📁"

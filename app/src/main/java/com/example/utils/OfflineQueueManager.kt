@@ -54,12 +54,14 @@ class OfflineQueueManager @Inject constructor(
         private const val INTER_REQUEST_DELAY_MS = 2500L
     }
 
+    private val storageLock = Any()
+
     init {
         loadQueueFromStorage()
     }
 
-    private fun loadQueueFromStorage() {
-        val jsonStr = prefs.getString(KEY_QUEUE, null) ?: return
+    private fun loadQueueFromStorage() = synchronized(storageLock) {
+        val jsonStr = prefs.getString(KEY_QUEUE, null) ?: return@synchronized
         try {
             val arr = JSONArray(jsonStr)
             val list = mutableListOf<OfflineRequest>()
@@ -100,7 +102,7 @@ class OfflineQueueManager @Inject constructor(
         }
     }
 
-    private fun saveQueueToStorage() {
+    private fun saveQueueToStorage() = synchronized(storageLock) {
         try {
             val arr = JSONArray()
             _pendingRequests.value.forEach { req ->
@@ -129,8 +131,10 @@ class OfflineQueueManager @Inject constructor(
      * 1. إضافة طلب إلى قائمة الانتظار
      */
     fun addToQueue(request: OfflineRequest) {
-        _pendingRequests.update { (it + request).sortedBy { r -> r.priority } }
-        saveQueueToStorage()
+        synchronized(storageLock) {
+            _pendingRequests.update { (it.filterNot { existing -> existing.id == request.id } + request).sortedBy { r -> r.priority } }
+            saveQueueToStorage()
+        }
         Log.d(TAG, "Request added to offline queue: ${request.id} (Type: ${request.type})")
 
         val urgent = request.type == "SOS"
@@ -243,12 +247,15 @@ class OfflineQueueManager @Inject constructor(
                 }
             }
 
-            val mergedList = _pendingRequests.value
-                .filterNot { it.id in completedOrDroppedIds }
-                .map { updatedFailedItems[it.id] ?: it }
-                .sortedBy { it.priority }
-            _pendingRequests.value = mergedList
-            saveQueueToStorage()
+            val mergedList = synchronized(storageLock) {
+                val updated = _pendingRequests.value
+                    .filterNot { it.id in completedOrDroppedIds }
+                    .map { updatedFailedItems[it.id] ?: it }
+                    .sortedBy { it.priority }
+                _pendingRequests.value = updated
+                saveQueueToStorage()
+                updated
+            }
             mergedList.none { it.status == "PENDING" || it.status == "FAILED" }
         } finally {
             _isProcessing.value = false
@@ -302,8 +309,8 @@ class OfflineQueueManager @Inject constructor(
     /**
      * 4. إلغاء طلب من القائمة
      */
-    fun cancelRequest(requestId: String) {
-        _pendingRequests.value = _pendingRequests.value.filterNot { it.id == requestId }
+    fun cancelRequest(requestId: String) = synchronized(storageLock) {
+        _pendingRequests.update { list -> list.filterNot { it.id == requestId } }
         saveQueueToStorage()
     }
 
@@ -311,11 +318,14 @@ class OfflineQueueManager @Inject constructor(
      * 5. إعادة محاولة الطلبات الفاشلة
      */
     fun retryFailedRequests() {
-        val updated = _pendingRequests.value.map {
-            if (it.status == "FAILED") it.copy(status = "PENDING", retryCount = 0) else it
+        synchronized(storageLock) {
+            _pendingRequests.update { list ->
+                list.map {
+                    if (it.status == "FAILED") it.copy(status = "PENDING", retryCount = 0) else it
+                }
+            }
+            saveQueueToStorage()
         }
-        _pendingRequests.value = updated
-        saveQueueToStorage()
         if (isOnline()) {
             processQueue()
         }
@@ -324,7 +334,7 @@ class OfflineQueueManager @Inject constructor(
     /**
      * 6. مسح قائمة الانتظار
      */
-    fun clearQueue() {
+    fun clearQueue() = synchronized(storageLock) {
         _pendingRequests.value = emptyList()
         prefs.edit().remove(KEY_QUEUE).apply()
     }
@@ -332,7 +342,7 @@ class OfflineQueueManager @Inject constructor(
     /**
      * 6-ب. مسح عند الخروج من الحساب مع الإبقاء على نداءات الفزعة SOS فقط
      */
-    fun clearForLogout() {
+    fun clearForLogout() = synchronized(storageLock) {
         _pendingRequests.update { list -> list.filter { it.type == "SOS" } }
         saveQueueToStorage()
     }

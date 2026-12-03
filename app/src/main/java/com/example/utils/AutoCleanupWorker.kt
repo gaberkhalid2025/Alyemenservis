@@ -14,14 +14,38 @@ class AutoCleanupWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                ?: return Result.success()
+            val claims = runCatching { currentUser.getIdToken(false).await().claims }.getOrNull().orEmpty()
+            val isStaff = (claims["admin"] == true) ||
+                (claims["isAdmin"] == true) ||
+                (claims["isOwner"] == true) ||
+                (claims["isSuperAdmin"] == true) ||
+                (claims["role"]?.toString()?.lowercase() in listOf("admin", "owner", "super_admin", "supervisor"))
+
             val daysToKeep = inputData.getInt(KEY_DAYS_TO_KEEP, 30).coerceAtLeast(1)
             val cutoffTime = System.currentTimeMillis() - (daysToKeep * 24L * 60L * 60L * 1000L)
             val db = FirebaseFirestore.getInstance()
-            val snapshot = db.collection("notifications")
-                .whereLessThan("timestamp", cutoffTime)
-                .limit(450)
-                .get()
-                .await()
+
+            val snapshot = if (isStaff) {
+                db.collection("notifications")
+                    .whereLessThan("timestamp", cutoffTime)
+                    .limit(450)
+                    .get()
+                    .await()
+            } else {
+                val sp = applicationContext.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+                val rawPhone = sp.getString("user_phone", "").orEmpty()
+                val decPhone = if (rawPhone.isNotBlank()) SecurityCryptoUtils.decrypt(rawPhone).ifBlank { rawPhone } else ""
+                val normPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(decPhone)
+                if (normPhone.isBlank()) return Result.success()
+                db.collection("notifications")
+                    .whereEqualTo("targetValue", normPhone)
+                    .whereLessThan("timestamp", cutoffTime)
+                    .limit(200)
+                    .get()
+                    .await()
+            }
 
             if (!snapshot.isEmpty) {
                 snapshot.documents.chunked(450).forEach { chunk ->
@@ -31,6 +55,14 @@ class AutoCleanupWorker(
                 }
             }
             Result.success()
+        } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+            if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                Log.w("AutoCleanupWorker", "Skipping cleanup without admin permissions")
+                Result.success()
+            } else {
+                Log.e("AutoCleanupWorker", "Firestore error cleaning expired notifications", e)
+                Result.retry()
+            }
         } catch (e: Exception) {
             Log.e("AutoCleanupWorker", "Error cleaning expired notifications", e)
             Result.retry()

@@ -35,6 +35,9 @@ object SecurityCryptoUtils {
 
     private val secureRandom = SecureRandom()
 
+    private const val SALT_LENGTH = 16
+    private const val CROSS_DEVICE_SEED = "WAM_MasterVault_Fallback_Key_v2"
+
     @Volatile
     private var cachedFallbackKey: SecretKeySpec? = null
 
@@ -90,28 +93,33 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * اشتقاق مفتاح احتياطي ديناميكي في حال تعذر الوصول إلى AndroidKeyStore (مثل اختبارات JVM)
-     * أو لتشفير البيانات العابرة بين جهاز الأدمن وجهاز المستخدم بأمان.
+     * اشتقاق مفتاح احتياطي بملح عشوائي لكل رسالة لحماية البيانات العابرة للأجهزة.
+     */
+    private fun deriveSaltedKey(salt: ByteArray): SecretKeySpec {
+        return try {
+            val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
+            val spec = PBEKeySpec(CROSS_DEVICE_SEED.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+            try {
+                val secret = factory.generateSecret(spec)
+                SecretKeySpec(secret.encoded, "AES")
+            } finally {
+                spec.clearPassword()
+            }
+        } catch (e: Throwable) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            digest.update(salt)
+            SecretKeySpec(digest.digest(CROSS_DEVICE_SEED.toByteArray(Charsets.UTF_8)), "AES")
+        }
+    }
+
+    /**
+     * اشتقاق مفتاح احتياطي متوافق مع النسخ السابقة في حال تعذر الوصول إلى AndroidKeyStore.
      */
     private fun deriveFallbackKey(): SecretKeySpec {
         cachedFallbackKey?.let { return it }
         return synchronized(this) {
             cachedFallbackKey?.let { return@synchronized it }
-            val derived = try {
-                val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
-                val salt = LEGACY_KEYSTORE_ALIAS.toByteArray(Charsets.UTF_8)
-                val seed = "WAM_MasterVault_Fallback_Key_v2".toCharArray()
-                val spec = PBEKeySpec(seed, salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
-                try {
-                    val secret = factory.generateSecret(spec)
-                    SecretKeySpec(secret.encoded, "AES")
-                } finally {
-                    spec.clearPassword()
-                }
-            } catch (e: Throwable) {
-                val digest = MessageDigest.getInstance("SHA-256")
-                SecretKeySpec(digest.digest(LEGACY_KEYSTORE_ALIAS.toByteArray(Charsets.UTF_8)), "AES")
-            }
+            val derived = deriveSaltedKey(LEGACY_KEYSTORE_ALIAS.toByteArray(Charsets.UTF_8))
             cachedFallbackKey = derived
             derived
         }
@@ -162,7 +170,7 @@ object SecurityCryptoUtils {
     /**
      * Encrypts sensitive fields (such as FCM tokens or local credentials) into Base64 encoded AES-GCM cipher text.
      * Generates a unique, cryptographically secure 12-byte random IV for each operation and prefixes it to the ciphertext.
-     * Never returns raw plainText if KeyStore fails; uses fallback derived AES-GCM key instead.
+     * Never returns raw plainText if KeyStore fails; uses salted fallback derived AES-GCM key instead.
      */
     fun encrypt(plainText: String?): String {
         if (plainText.isNullOrEmpty()) return ""
@@ -185,19 +193,21 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * تشفير AES-GCM مشترك عبر الأجهزة (يُستخدم عند تشفير كلمة المرور المؤقتة من جهاز الأدمن ليتمكن جهاز المستخدم من فك تشفيرها)
+     * تشفير AES-GCM مشترك عبر الأجهزة مع ملح عشوائي مستقل 16 بايت لكل عملية (gcm2:)
      */
     fun encryptCrossDevice(plainText: String?): String {
         if (plainText.isNullOrEmpty()) return ""
         return try {
-            val fallbackKey = deriveFallbackKey()
+            val salt = ByteArray(SALT_LENGTH)
+            secureRandom.nextBytes(salt)
+            val saltedKey = deriveSaltedKey(salt)
             val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
             val iv = ByteArray(GCM_IV_LENGTH)
             secureRandom.nextBytes(iv)
             val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
-            cipher.init(Cipher.ENCRYPT_MODE, fallbackKey, gcmSpec)
+            cipher.init(Cipher.ENCRYPT_MODE, saltedKey, gcmSpec)
             val encryptedBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-            "gcm:" + base64Encode(iv + encryptedBytes)
+            "gcm2:" + base64Encode(salt + iv + encryptedBytes)
         } catch (ex: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(ex)
@@ -206,12 +216,31 @@ object SecurityCryptoUtils {
         }
     }
 
+    private fun decryptGcm2Payload(rawBase64: String): String {
+        val decodedBytes = base64Decode(rawBase64)
+        if (decodedBytes.size <= SALT_LENGTH + GCM_IV_LENGTH) return ""
+        val salt = decodedBytes.copyOfRange(0, SALT_LENGTH)
+        val iv = decodedBytes.copyOfRange(SALT_LENGTH, SALT_LENGTH + GCM_IV_LENGTH)
+        val encrypted = decodedBytes.copyOfRange(SALT_LENGTH + GCM_IV_LENGTH, decodedBytes.size)
+        val key = deriveSaltedKey(salt)
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+        return String(cipher.doFinal(encrypted), Charsets.UTF_8)
+    }
+
     /**
-     * فك تشفير النصوص المشفرة عبر الأجهزة (أو محلياً) بأمان دون إرجاع النص المشفر الخام عند الفشل.
+     * فك تشفير النصوص المشفرة عبر الأجهزة (أو محلياً) بأمان مع التوافق العكسي لـ gcm2:/gcm:/gcmx:/CBC.
      */
     fun decryptCrossDevice(encryptedText: String?): String {
         if (encryptedText.isNullOrEmpty()) return ""
         val normalizedInput = encryptedText.trim().removePrefix("enc::").trim()
+        if (normalizedInput.startsWith("gcm2:")) {
+            return try {
+                decryptGcm2Payload(normalizedInput.removePrefix("gcm2:"))
+            } catch (_: Throwable) {
+                ""
+            }
+        }
         if (normalizedInput.startsWith("gcm:") || normalizedInput.startsWith("gcmx:")) {
             return try {
                 val rawBase64 = normalizedInput.removePrefix("gcmx:").removePrefix("gcm:")
@@ -238,13 +267,16 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * Decrypts Base64 encoded AES-GCM cipher text (or legacy AES-CBC payload) back to plain text.
+     * Decrypts Base64 encoded AES-GCM cipher text (gcm2:, gcm:, gcmx:, or legacy AES-CBC payload) back to plain text.
      */
     fun decrypt(encryptedText: String?): String {
         if (encryptedText.isNullOrEmpty()) return ""
         val normalizedInput = encryptedText.trim().removePrefix("enc::").trim()
         if (normalizedInput.isEmpty()) return ""
         return try {
+            if (normalizedInput.startsWith("gcm2:")) {
+                return decryptGcm2Payload(normalizedInput.removePrefix("gcm2:"))
+            }
             if (normalizedInput.startsWith("gcm:") || normalizedInput.startsWith("gcmx:")) {
                 val rawBase64 = normalizedInput.removePrefix("gcmx:").removePrefix("gcm:")
                 val decodedBytes = base64Decode(rawBase64)
@@ -281,6 +313,122 @@ object SecurityCryptoUtils {
                 FirebaseCrashlytics.getInstance().recordException(e)
             } catch (ignored: Throwable) {}
             ""
+        }
+    }
+
+    /**
+     * ينشئ غلاف SharedPreferences مشفر بـ AES-GCM لحماية بيانات الأمان الاحتياطية عند تعذر EncryptedSharedPreferences.
+     */
+    fun createEncryptedFallbackPrefs(context: android.content.Context, name: String): android.content.SharedPreferences {
+        val delegate = (context.applicationContext ?: context).getSharedPreferences(name, android.content.Context.MODE_PRIVATE)
+        return EncryptedFallbackSharedPreferences(delegate)
+    }
+
+    private class EncryptedFallbackSharedPreferences(
+        private val delegate: android.content.SharedPreferences
+    ) : android.content.SharedPreferences {
+
+        private fun readDecrypted(key: String?): String? {
+            if (key == null) return null
+            val raw = delegate.getString(key, null) ?: return null
+            if (raw.startsWith("gcm2:") || raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("enc::")) {
+                val dec = decrypt(raw)
+                return dec.ifEmpty { null }
+            }
+            return raw
+        }
+
+        override fun getAll(): MutableMap<String, *> {
+            val out = mutableMapOf<String, Any?>()
+            for ((k, v) in delegate.all) {
+                out[k] = if (v is String) (readDecrypted(k) ?: v) else v
+            }
+            return out
+        }
+
+        override fun getString(key: String?, defValue: String?): String? = readDecrypted(key) ?: defValue
+
+        override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? =
+            delegate.getStringSet(key, defValues)
+
+        override fun getInt(key: String?, defValue: Int): Int {
+            val dec = readDecrypted(key)
+            return dec?.toIntOrNull() ?: try { delegate.getInt(key, defValue) } catch (_: Throwable) { defValue }
+        }
+
+        override fun getLong(key: String?, defValue: Long): Long {
+            val dec = readDecrypted(key)
+            return dec?.toLongOrNull() ?: try { delegate.getLong(key, defValue) } catch (_: Throwable) { defValue }
+        }
+
+        override fun getFloat(key: String?, defValue: Float): Float {
+            val dec = readDecrypted(key)
+            return dec?.toFloatOrNull() ?: try { delegate.getFloat(key, defValue) } catch (_: Throwable) { defValue }
+        }
+
+        override fun getBoolean(key: String?, defValue: Boolean): Boolean {
+            val dec = readDecrypted(key)
+            return dec?.toBooleanStrictOrNull() ?: try { delegate.getBoolean(key, defValue) } catch (_: Throwable) { defValue }
+        }
+
+        override fun contains(key: String?): Boolean = delegate.contains(key)
+
+        override fun edit(): android.content.SharedPreferences.Editor = EncryptedEditor(delegate.edit())
+
+        override fun registerOnSharedPreferenceChangeListener(
+            listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener?
+        ) = delegate.registerOnSharedPreferenceChangeListener(listener)
+
+        override fun unregisterOnSharedPreferenceChangeListener(
+            listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener?
+        ) = delegate.unregisterOnSharedPreferenceChangeListener(listener)
+
+        private class EncryptedEditor(
+            private val inner: android.content.SharedPreferences.Editor
+        ) : android.content.SharedPreferences.Editor {
+            override fun putString(key: String?, value: String?): android.content.SharedPreferences.Editor {
+                if (key == null) return this
+                if (value == null) inner.remove(key) else inner.putString(key, encrypt(value))
+                return this
+            }
+
+            override fun putStringSet(key: String?, values: MutableSet<String>?): android.content.SharedPreferences.Editor {
+                inner.putStringSet(key, values)
+                return this
+            }
+
+            override fun putInt(key: String?, value: Int): android.content.SharedPreferences.Editor {
+                if (key != null) inner.putString(key, encrypt(value.toString()))
+                return this
+            }
+
+            override fun putLong(key: String?, value: Long): android.content.SharedPreferences.Editor {
+                if (key != null) inner.putString(key, encrypt(value.toString()))
+                return this
+            }
+
+            override fun putFloat(key: String?, value: Float): android.content.SharedPreferences.Editor {
+                if (key != null) inner.putString(key, encrypt(value.toString()))
+                return this
+            }
+
+            override fun putBoolean(key: String?, value: Boolean): android.content.SharedPreferences.Editor {
+                if (key != null) inner.putString(key, encrypt(value.toString()))
+                return this
+            }
+
+            override fun remove(key: String?): android.content.SharedPreferences.Editor {
+                inner.remove(key)
+                return this
+            }
+
+            override fun clear(): android.content.SharedPreferences.Editor {
+                inner.clear()
+                return this
+            }
+
+            override fun commit(): Boolean = inner.commit()
+            override fun apply() = inner.apply()
         }
     }
 

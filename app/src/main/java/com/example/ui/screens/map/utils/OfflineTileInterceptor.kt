@@ -156,9 +156,9 @@ object OfflineTileInterceptor {
             }
         }
 
-        // 2) قص البلاطة الأم (z-1 إلى z-4) من نفس العائلة لمنع المربعات السوداء نهائياً
+        // 2) قص البلاطة الأم (z-1 إلى z-6) من نفس العائلة لمنع المربعات السوداء نهائياً عند التكبير
         val sourcesToCheck = listOf(requested.source to (requested.ext to requested.mime)) + fallbackOrder
-        for (dz in 1..4) {
+        for (dz in 1..6) {
             if (requested.z - dz < 2) break
             val pz = requested.z - dz
             val scale = 1 shl dz
@@ -177,6 +177,34 @@ object OfflineTileInterceptor {
                     cropTileQuadrant(parentBytes, scale, subX, subY)?.let { cropped ->
                         return cropped to "image/jpeg"
                     }
+                }
+            }
+        }
+
+        // 3) عند انقطاع الشبكة بالكامل وغياب العائلة نفسها، استخدم أقرب كاش متاح (شوارع/تضاريس/أقمار) بدلاً من الشاشة الفارغة
+        val crossFamily = if (requested.isSatelliteFamily) {
+            listOf("osm" to ("png" to "image/png"), "vela_esri" to ("jpg" to "image/jpeg"))
+        } else {
+            listOf("sat" to ("jpg" to "image/jpeg"), "sat_clarity" to ("jpg" to "image/jpeg"))
+        }
+        for (dz in 0..4) {
+            if (requested.z - dz < 2) break
+            val pz = requested.z - dz
+            val scale = 1 shl dz
+            val px = requested.x ushr dz
+            val py = requested.y ushr dz
+            val subX = requested.x and (scale - 1)
+            val subY = requested.y and (scale - 1)
+            for ((src, extMime) in crossFamily) {
+                val raw = if (src == "osm") {
+                    readMbtile(context, Tile("osm", pz, px, py, "png", "image/png"))
+                        ?: File(OfflineMapManager.getTileCacheDir(context), "osm/$pz/$px/$py.png").takeIf { it.exists() && it.length() > 0 }?.readBytes()
+                } else {
+                    File(OfflineMapManager.getTileCacheDir(context), "$src/$pz/$px/$py.${extMime.first}").takeIf { it.exists() && it.length() > 0 }?.readBytes()
+                }
+                if (raw != null && isValidImageBytes(raw)) {
+                    if (dz == 0) return raw to extMime.second
+                    cropTileQuadrant(raw, scale, subX, subY)?.let { return it to "image/jpeg" }
                 }
             }
         }

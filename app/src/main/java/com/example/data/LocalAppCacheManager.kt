@@ -122,6 +122,7 @@ class LocalAppCacheManager @Inject constructor(
         val createdAt: Long = System.currentTimeMillis()
     )
 
+    @Synchronized
     fun queueOfflineAction(action: OfflineSyncAction) {
         val currentQueue = getOfflineQueueRaw()
         try {
@@ -143,15 +144,18 @@ class LocalAppCacheManager @Inject constructor(
         }
     }
 
+    @Synchronized
     fun getOfflineQueueRaw(): String {
         return prefs.getString("KEY_OFFLINE_QUEUE", "[]") ?: "[]"
     }
 
+    @Synchronized
     fun clearOfflineQueue() {
         prefs.edit().remove("KEY_OFFLINE_QUEUE").apply()
     }
 
     // 6. Automatic Cache Pruning (Removes cached data older than 30 days)
+    @Synchronized
     fun pruneStaleCache() {
         val now = System.currentTimeMillis()
         val thirtyDaysMs = 30L * 24 * 60 * 60 * 1000

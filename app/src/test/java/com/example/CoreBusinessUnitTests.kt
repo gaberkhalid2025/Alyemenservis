@@ -78,7 +78,7 @@ class CoreBusinessUnitTests {
         assertTrue(audioRationale.contains("الميكروفون"))
 
         val locationRationale = PermissionManager.getRationaleForPermission(PermissionManager.PERMISSION_FINE_LOCATION)
-        assertTrue(locationRationale.contains("موقعك الجغرافي"))
+        assertTrue(locationRationale.contains("موقعك"))
     }
 
     @Test

@@ -86,7 +86,9 @@
 
 
 # ===== Offline Map & Models Safe-Keep =====
--keep class com.example.ui.screens.map.** { *; }
+-keep class com.example.ui.screens.map.MapZone { *; }
+-keep class com.example.ui.screens.map.components.RouteStreetItem { *; }
+-keep class com.example.ui.screens.map.utils.OfflineMapManager$CityCoordinates { *; }
 -keep class com.example.domain.models.** { *; }
 -keep class com.example.data.sources.** { *; }
 
@@ -94,6 +96,7 @@
 -keepattributes JavascriptInterface
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
+    @android.webkit.JavascriptInterface *;
 }
 -keepclasseswithmembernames class * { native <methods>; }
 
@@ -114,6 +117,17 @@
 -keep class com.example.utils.QueueSyncWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
 -keep class com.example.utils.QueueWorkerEntryPoint { *; }
 -keep class com.example.ui.MainViewModel$QueueEntryPoint { *; }
+
+# ===== Wallet, Payment Gateway, Boot Receiver & AI Logic =====
+-keep class com.example.utils.BookingBootReceiver { <init>(); }
+-keep class com.example.utils.Wallet** { *; }
+-keep class com.example.utils.Payment** { *; }
+-keep class com.example.utils.AgoraVoiceManager { *; }
+-keep class com.example.utils.CommunityPlace** { *; }
+-keep class com.google.firebase.ai.** { *; }
+-dontwarn com.google.firebase.ai.**
+-keep class com.google.firebase.appcheck.** { *; }
+-dontwarn com.google.firebase.appcheck.**
 
 # ===== Strip verbose and debug logs in release =====
 -assumenosideeffects class android.util.Log {

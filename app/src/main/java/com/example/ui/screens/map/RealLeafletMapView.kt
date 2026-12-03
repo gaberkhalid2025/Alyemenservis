@@ -122,13 +122,17 @@ fun RealLeafletMapView(
     bottomInsetDp: Int = 104,
     topInsetDp: Int = 0,
     themeColors: VisualThemePalette = resolveThemePalette(AdminSettingsEntity()),
+    navRoute: com.example.utils.NavRouteResult? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var isMapReady by remember { mutableStateOf(false) }
+    var isFirstTilesPainted by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var hasLoadError by remember { mutableStateOf(false) }
     var didInitialCenter by remember { mutableStateOf(false) }
+    val canvasBgColor = remember(nightMode) { if (nightMode) Color(0xFF131B2E) else Color(0xFFEAEFF5) }
+    val webBgHex = if (nightMode) "#131B2E" else "#EAEFF5"
 
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val providersState by rememberUpdatedState(nearbyProviders)
@@ -167,12 +171,22 @@ fun RealLeafletMapView(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // حماية فورية: مؤقت 3.5 ثانية لتشغيل الخريطة المحلية بسلاسة إذا تأخرت WebView
+    // حماية فورية: تزامن لون الخلفية وإلغاء الشاشة السوداء عند بدء الخريطة أو تأخر التهيئة
+    LaunchedEffect(nightMode, webViewRef) {
+        webViewRef?.setBackgroundColor(android.graphics.Color.parseColor(webBgHex))
+    }
+    LaunchedEffect(isMapReady) {
+        if (isMapReady && !isFirstTilesPainted) {
+            kotlinx.coroutines.delay(900L)
+            isFirstTilesPainted = true
+        }
+    }
     LaunchedEffect(isMapReady) {
         if (!isMapReady) {
-            kotlinx.coroutines.delay(3500L)
+            kotlinx.coroutines.delay(4000L)
             if (!isMapReady) {
                 hasLoadError = true
+                isFirstTilesPainted = true
                 onMapLoadFailed?.invoke()
             }
         }
@@ -482,7 +496,7 @@ fun RealLeafletMapView(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(canvasBgColor)
     ) {
         if (!hasLoadError) {
             AndroidView(
@@ -499,7 +513,7 @@ fun RealLeafletMapView(
                         }
                         OfflineTileInterceptor.migrateCacheIfNeeded(ctx)
                         setLayerType(android.view.View.LAYER_TYPE_NONE, null)
-                        setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
+                        setBackgroundColor(android.graphics.Color.parseColor(webBgHex))
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -524,6 +538,14 @@ fun RealLeafletMapView(
                             @JavascriptInterface
                             fun onMapReady() {
                                 mainHandler.post { isMapReady = true }
+                            }
+
+                            @JavascriptInterface
+                            fun onFirstTileRendered() {
+                                mainHandler.post {
+                                    isMapReady = true
+                                    isFirstTilesPainted = true
+                                }
                             }
 
                             @JavascriptInterface
@@ -713,7 +735,7 @@ fun RealLeafletMapView(
                 modifier = Modifier.fillMaxSize()
             )
 
-            if (!isMapReady) {
+            if (!isMapReady || !isFirstTilesPainted) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     OfflineInteractiveMap(
                         userCoords = userCoords,
@@ -733,6 +755,7 @@ fun RealLeafletMapView(
                         onPropertySelected = onPropertySelected,
                         onDeselect = onDeselect,
                         onSwitchToRadar = onSwitchToRadar,
+                        route = navRoute,
                         modifier = Modifier.fillMaxSize()
                     )
                     androidx.compose.material3.Surface(
@@ -754,7 +777,7 @@ fun RealLeafletMapView(
                                 strokeWidth = 2.dp
                             )
                             Text(
-                                text = "جاري تنشيط طبقة القمر الصناعي...",
+                                text = "جاري تجهيز الخريطة والمسار...",
                                 color = themeColors.textPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -783,6 +806,7 @@ fun RealLeafletMapView(
                 onPropertySelected = onPropertySelected,
                 onDeselect = onDeselect,
                 onSwitchToRadar = onSwitchToRadar,
+                route = navRoute,
                 modifier = Modifier.fillMaxSize()
             )
         }

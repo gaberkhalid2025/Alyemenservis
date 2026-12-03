@@ -75,8 +75,13 @@ object AudioPlayerManager {
                 val tempFile = File(context.cacheDir, "temp_voice_play.m4a")
                 FileOutputStream(tempFile).use { it.write(decodedBytes) }
                 player.setDataSource(tempFile.absolutePath)
-            } else if (audioSource.startsWith("http://") || audioSource.startsWith("https://")) {
-                player.setDataSource(audioSource)
+            } else if (audioSource.startsWith("http://", ignoreCase = true) || audioSource.startsWith("https://", ignoreCase = true)) {
+                val safeUrl = if (audioSource.startsWith("http://", ignoreCase = true)) {
+                    "https://" + audioSource.substring(7)
+                } else {
+                    audioSource
+                }
+                player.setDataSource(safeUrl)
             } else if (audioSource.startsWith("content://") || audioSource.startsWith("file://")) {
                 player.setDataSource(context, Uri.parse(audioSource))
             } else {

@@ -2,6 +2,8 @@
 package com.example.ui.screens.admin
 
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -99,9 +101,9 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                 Button(
                     onClick = {
                         if (state.bannerType == "VIDEO") {
-                            state.galleryLauncherForBanner.launch("video/*")
+                            state.galleryLauncherForBanner.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                         } else {
-                            state.galleryLauncherForBanner.launch("image/*")
+                            state.galleryLauncherForBanner.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),

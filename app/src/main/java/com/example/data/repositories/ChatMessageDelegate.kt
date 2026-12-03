@@ -449,28 +449,45 @@ internal class ChatMessageDelegate(
         if (channelId.isBlank() || messageId.isBlank()) return@withContext AppResult.Success(Unit)
         val local = localProvider()
         try {
-            // Local update for immediate UI feedback
-            local?.deleteMessage(channelId, messageId)
-
-            // Remote update
+            val resolvedAuthUid = try {
+                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+            } catch (_: Exception) {
+                ""
+            }
+            val resolvedUserId = currentUserId.trim().ifBlank { resolvedAuthUid }
             val msgRef = channelsCollection.document(channelId).collection("messages").document(messageId)
             val now = System.currentTimeMillis()
             if (forEveryone) {
+                if (resolvedUserId.isBlank()) {
+                    return@withContext AppResult.Error(AppError.ValidationError("currentUserId", "غير مصرح بحذف الرسالة بدون معرف المستخدم"))
+                }
+                val snapshot = msgRef.get().await()
+                val existing = snapshot.toObject(ChatMessage::class.java)
+                if (existing != null && existing.senderId.isNotBlank() &&
+                    existing.senderId != resolvedUserId && existing.senderId != resolvedAuthUid
+                ) {
+                    return@withContext AppResult.Error(AppError.ValidationError("senderId", "غير مصرح لك بحذف هذه الرسالة للجميع"))
+                }
                 msgRef.update(
                     mapOf(
                         "isDeleted" to true,
                         "message" to "تم حذف هذه الرسالة",
+                        "deletedBy" to resolvedUserId,
                         "updatedAt" to now
                     )
                 ).await()
             } else {
-                msgRef.update(
-                    mapOf(
-                        "deletedForUsers" to FieldValue.arrayUnion(currentUserId),
-                        "updatedAt" to now
-                    )
-                ).await()
+                val targetUser = resolvedUserId.ifBlank { currentUserId.trim() }
+                if (targetUser.isNotBlank()) {
+                    msgRef.update(
+                        mapOf(
+                            "deletedForUsers" to FieldValue.arrayUnion(targetUser),
+                            "updatedAt" to now
+                        )
+                    ).await()
+                }
             }
+            local?.deleteMessage(channelId, messageId)
             AppResult.Success(Unit)
         } catch (e: Exception) {
             AppResult.Error(AppError.NetworkError(e))

@@ -38,5 +38,7 @@ data class JoinRequestEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val jobRequirements: String = "",
-    val salaryRange: String = ""
+    val salaryRange: String = "",
+    val uid: String = "",
+    val userId: String = ""
 )

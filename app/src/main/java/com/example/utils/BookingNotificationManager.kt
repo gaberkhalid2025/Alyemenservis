@@ -12,7 +12,9 @@ import com.example.data.BookingEntity
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -25,7 +27,7 @@ class BookingNotificationManager(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -134,7 +136,7 @@ class BookingNotificationManager(
                     "createdAt" to System.currentTimeMillis(),
                     "timestamp" to System.currentTimeMillis()
                 )
-                firestore.collection("notifications").document(safeDocId).set(notificationData)
+                firestore.collection("notifications").document(safeDocId).set(notificationData).await()
             } catch (e: Exception) {
                 Log.w(TAG, "Cloud notification push failed: ${e.message}")
             }
@@ -209,9 +211,11 @@ class BookingNotificationManager(
         val title = "🎉 تم إكمال الخدمة بنجاح"
         val body = "تم تأكيد إنجاز الحجز #${booking.bookingNumber.ifEmpty { booking.id.take(8) }}. نرجو تقييم مستوى الخدمة."
 
+        val canonicalProviderTarget = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.providerPhone)
+            .ifBlank { booking.providerId }
         showLocalNotification(title, body)
         persistNotificationToCloud(booking.clientId.ifEmpty { booking.customerPhone }, "CLIENT", title, body, booking.id, "BOOKING_COMPLETED")
-        persistNotificationToCloud(booking.providerId, "PROVIDER", title, body, booking.id, "BOOKING_COMPLETED")
+        persistNotificationToCloud(canonicalProviderTarget, "PROVIDER", title, body, booking.id, "BOOKING_COMPLETED")
         persistNotificationToCloud("admin", "ADMIN", title, body, booking.id, "BOOKING_COMPLETED")
     }
 
@@ -232,9 +236,11 @@ class BookingNotificationManager(
         }
         val body = "تم إلغاء الحجز رقم #${booking.bookingNumber.ifEmpty { booking.id.take(8) }} من قبل ($displayBy). السبب: ${reason.ifBlank { defaultReason }}."
 
+        val canonicalProviderTarget = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.providerPhone)
+            .ifBlank { booking.providerId }
         showLocalNotification(title, body)
         persistNotificationToCloud(booking.clientId.ifEmpty { booking.customerPhone }, "CLIENT", title, body, booking.id, "BOOKING_CANCELLED")
-        persistNotificationToCloud(booking.providerId, "PROVIDER", title, body, booking.id, "BOOKING_CANCELLED")
+        persistNotificationToCloud(canonicalProviderTarget, "PROVIDER", title, body, booking.id, "BOOKING_CANCELLED")
         persistNotificationToCloud("admin", "ADMIN", title, body, booking.id, "BOOKING_CANCELLED")
     }
 

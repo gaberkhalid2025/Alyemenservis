@@ -462,7 +462,7 @@ fun NavigationScreen(
         else -> NavConfig.SMART_ZOOM_CRUISE_LEVEL
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFF0B1120))) {
+    Box(modifier = modifier.fillMaxSize().background(Color(0xFFEAEFF5))) {
 
         // ───────── الخريطة ─────────
         RealLeafletMapView(
@@ -494,6 +494,7 @@ fun NavigationScreen(
             showLabelsOnMap = showLabelsOnMap,
             recenterTick = navRecenterTick,
             tilt = 0f,
+            navRoute = result,
             modifier = Modifier.fillMaxSize()
         )
 

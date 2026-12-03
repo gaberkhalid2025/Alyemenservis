@@ -129,16 +129,18 @@ class LocationService(
 
             val cts = CancellationTokenSource()
             val location: Location? = suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation { cts.cancel() }
                 try {
+                    val directExecutor = java.util.concurrent.Executor { command -> command.run() }
                     client.getCurrentLocation(priority, cts.token)
-                        .addOnSuccessListener { loc ->
-                            continuation.resume(loc)
+                        .addOnSuccessListener(directExecutor) { loc ->
+                            if (continuation.isActive) continuation.resume(loc)
                         }
-                        .addOnFailureListener { exc ->
-                            continuation.resume(null)
+                        .addOnFailureListener(directExecutor) { _ ->
+                            if (continuation.isActive) continuation.resume(null)
                         }
                 } catch (e: SecurityException) {
-                    continuation.resume(null)
+                    if (continuation.isActive) continuation.resume(null)
                 }
             }
 

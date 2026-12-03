@@ -55,7 +55,12 @@ fun AboutContentRenderer(
     val openUrl = { url: String ->
         if (url.isNotBlank()) {
             try {
-                val finalUrl = if (!url.startsWith("http://") && !url.startsWith("https://")) "https://$url" else url
+                val trimmedUrl = url.trim()
+                val finalUrl = when {
+                    trimmedUrl.startsWith("http://", ignoreCase = true) -> "https://" + trimmedUrl.substring(7)
+                    trimmedUrl.startsWith("https://", ignoreCase = true) -> trimmedUrl
+                    else -> "https://$trimmedUrl"
+                }
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(finalUrl))
                 context.startActivity(intent)
             } catch (e: Exception) {

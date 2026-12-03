@@ -12,6 +12,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
 
 /**
@@ -19,6 +22,8 @@ import java.lang.reflect.Proxy
  * Comprehensive integration test verifying the full user authentication flow
  * (registration, login, logout, and network error handling) using Tasks and Firebase Auth exceptions.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class UserAuthIntegrationTest {
 
     data class TestAuthUser(

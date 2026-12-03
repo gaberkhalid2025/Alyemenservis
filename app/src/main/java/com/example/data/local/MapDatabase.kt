@@ -78,8 +78,9 @@ class MapDao(private val context: Context) {
             val type = Types.newParameterizedType(List::class.java, PropertyEntity::class.java)
             val adapter = moshi.adapter<List<PropertyEntity>>(type)
             val raw = adapter.toJson(properties)
+            val encrypted = SecurityCryptoUtils.encrypt(raw)
             context.getSharedPreferences("YS_Properties_Cache", Context.MODE_PRIVATE)
-                .edit().putString("KEY_PROPERTIES_CACHE", raw).apply()
+                .edit().putString("KEY_PROPERTIES_CACHE", encrypted).apply()
         } catch (e: Exception) {
             android.util.Log.e("MapDao", "Error saving properties cache: ${e.message}", e)
         }
@@ -87,8 +88,10 @@ class MapDao(private val context: Context) {
 
     fun getProperties(): List<PropertyEntity> {
         return try {
-            val raw = context.getSharedPreferences("YS_Properties_Cache", Context.MODE_PRIVATE)
+            val stored = context.getSharedPreferences("YS_Properties_Cache", Context.MODE_PRIVATE)
                 .getString("KEY_PROPERTIES_CACHE", "[]") ?: "[]"
+            if (stored.isEmpty() || stored == "[]") return emptyList()
+            val raw = if (stored.trimStart().startsWith("[")) stored else SecurityCryptoUtils.decrypt(stored)
             if (raw.isEmpty() || raw == "[]") return emptyList()
             val type = Types.newParameterizedType(List::class.java, PropertyEntity::class.java)
             val adapter = moshi.adapter<List<PropertyEntity>>(type)

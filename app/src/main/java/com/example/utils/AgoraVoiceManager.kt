@@ -4,7 +4,9 @@ import com.example.utils.*
 
 import android.Manifest
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -56,6 +58,9 @@ class AgoraVoiceManager(private val context: Context) {
 
     private val _callDuration = MutableStateFlow(0)
     val callDuration: StateFlow<Int> = _callDuration
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
 
     private var currentSession: CallSession? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -126,9 +131,25 @@ class AgoraVoiceManager(private val context: Context) {
     ) {
         if (!isConfigured()) {
             Log.w("AgoraVoiceManager", "Cannot start call: Agora App ID or RTC SDK is missing.")
+            _errorMessage.value = "خدمة المكالمات الصوتية غير مهيأة حالياً (مفقود معرف Agora أو حزمة الصوت)."
             _callState.value = CallState.ERROR
             return
         }
+        val hasAudioPerm = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!hasAudioPerm) {
+            _errorMessage.value = "يرجى منح صلاحية الميكروفون لإجراء المكالمات الصوتية."
+            _callState.value = CallState.ERROR
+            return
+        }
+        if (rtcToken.isBlank()) {
+            _errorMessage.value = "تعذر الحصول على رمز المصادقة الأمني للمكالمة."
+            _callState.value = CallState.ERROR
+            return
+        }
+        _errorMessage.value = null
 
         val channel = if (channelNameInput.isNotBlank()) {
             channelNameInput
@@ -176,7 +197,20 @@ class AgoraVoiceManager(private val context: Context) {
     private fun configureAudioRouting(speakerOn: Boolean) {
         try {
             audioManager?.mode = AudioManager.MODE_IN_COMMUNICATION
-            audioManager?.isSpeakerphoneOn = speakerOn
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val targetType = if (speakerOn) {
+                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                } else {
+                    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+                }
+                val device = audioManager?.availableCommunicationDevices?.firstOrNull { it.type == targetType }
+                if (device != null) {
+                    audioManager.setCommunicationDevice(device)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager?.isSpeakerphoneOn = speakerOn
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -217,8 +251,13 @@ class AgoraVoiceManager(private val context: Context) {
 
         try {
             // ✅ تحرير جميع موارد الصوت بدون كتم صوت النظام
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager?.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager?.isSpeakerphoneOn = false
+            }
             audioManager?.mode = AudioManager.MODE_NORMAL
-            audioManager?.isSpeakerphoneOn = false
             audioManager?.isMicrophoneMute = false
         } catch (e: Exception) {
             e.printStackTrace()
@@ -227,6 +266,7 @@ class AgoraVoiceManager(private val context: Context) {
         handler.postDelayed({
             _callState.value = CallState.IDLE
             _callDuration.value = 0
+            _errorMessage.value = null
             currentSession = null
         }, 1500)
     }

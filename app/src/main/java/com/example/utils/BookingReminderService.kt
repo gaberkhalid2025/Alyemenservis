@@ -61,8 +61,11 @@ object BookingReminderService {
         val dateStr = if (booking.date.isNotBlank()) booking.date else booking.dateString
         val timeStr = if (booking.time.isNotBlank()) booking.time else booking.timeString
 
-        val appointmentMillis = parseDateTimeToMillis(dateStr, timeStr) ?: return
+        val appointmentMillis = parseDateTimeToMillis(dateStr, timeStr)
+            ?: booking.scheduledAt.takeIf { it > 0L }
+            ?: return
         val currentMillis = System.currentTimeMillis()
+        if (appointmentMillis <= currentMillis) return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
@@ -158,34 +161,56 @@ object BookingReminderService {
         alarmManager.cancel(pendingIntent1h)
     }
 
+    private fun normalizeDigits(input: String): String {
+        val sb = StringBuilder(input.length)
+        for (ch in input) {
+            when (ch) {
+                in '٠'..'٩' -> sb.append(('0'.code + (ch.code - '٠'.code)).toChar())
+                in '۰'..'۹' -> sb.append(('0'.code + (ch.code - '۰'.code)).toChar())
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
     private fun parseDateTimeToMillis(dateStr: String, timeStr: String): Long? {
         return try {
-            // ✨ م2: استخدام تحليل التاريخ المباشر لتجنب SimpleDateFormat
-            val parts = dateStr.split("-")
-            if (parts.size != 3) return null
-            val year = parts[0].toIntOrNull() ?: return null
-            val month = parts[1].toIntOrNull() ?: return null
-            val day = parts[2].toIntOrNull() ?: return null
+            val cleanDate = normalizeDigits(dateStr).trim().replace('/', '-')
+            val dateParts = cleanDate.split("-").mapNotNull { it.trim().toIntOrNull() }
+            if (dateParts.size != 3) return null
+            val (year, month, day) = if (dateParts[0] >= 1900) {
+                Triple(dateParts[0], dateParts[1], dateParts[2])
+            } else {
+                Triple(dateParts[2], dateParts[1], dateParts[0])
+            }
+            if (month !in 1..12 || day !in 1..31) return null
             val cal = Calendar.getInstance().apply {
                 set(Calendar.YEAR, year)
                 set(Calendar.MONTH, month - 1)
                 set(Calendar.DAY_OF_MONTH, day)
             }
 
+            val cleanTime = normalizeDigits(timeStr).trim()
             var hour = 9
             var minute = 0
-            if (timeStr.contains(":")) {
-                val parts = timeStr.split(":", " ")
-                hour = parts[0].filter { it.isDigit() }.toIntOrNull() ?: 9
-                minute = parts.getOrNull(1)?.filter { it.isDigit() }?.toIntOrNull() ?: 0
-                if (timeStr.contains("م") || timeStr.contains("PM", ignoreCase = true)) {
-                    if (hour < 12) hour += 12
+            if (cleanTime.contains(":")) {
+                val timeParts = cleanTime.split(":", " ")
+                hour = timeParts[0].filter { it.isDigit() }.toIntOrNull() ?: 9
+                minute = timeParts.getOrNull(1)?.filter { it.isDigit() }?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+                val isPm = cleanTime.contains("م") || cleanTime.contains("مساء") || cleanTime.contains("PM", ignoreCase = true)
+                val isAm = cleanTime.contains("ص") || cleanTime.contains("صباح") || cleanTime.contains("AM", ignoreCase = true)
+                if (isPm && hour < 12) {
+                    hour += 12
+                } else if (isAm && hour == 12) {
+                    hour = 0
                 }
+                hour = hour.coerceIn(0, 23)
             }
 
             cal.set(Calendar.HOUR_OF_DAY, hour)
             cal.set(Calendar.MINUTE, minute)
             cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
             cal.timeInMillis
         } catch (e: Exception) {
             null

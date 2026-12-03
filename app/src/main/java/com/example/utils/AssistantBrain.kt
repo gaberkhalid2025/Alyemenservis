@@ -155,12 +155,21 @@ class LocalGuideBrain(
             (isSpecific && resp.message.isNotBlank())
     }
 
+    private fun isProviderEligible(p: ProviderEntity): Boolean {
+        val status = p.subscriptionStatus.uppercase(Locale.ROOT)
+        return !p.isBlocked && !p.isDeleted && (
+            status == "APPROVED" || status == "ACCEPTED" || status == "ACTIVE" || p.isVerified
+        )
+    }
+
     private fun findProvidersForCategory(catRaw: String, providers: List<ProviderEntity>): List<Any> {
         val cat = normalizeArabic(catRaw)
         if (cat.isBlank()) return emptyList()
         return providers.filter { p ->
-            normalizeArabic(p.profession).contains(cat) ||
-                normalizeArabic(p.specialization).contains(cat)
+            isProviderEligible(p) && (
+                normalizeArabic(p.profession).contains(cat) ||
+                    normalizeArabic(p.specialization).contains(cat)
+            )
         }.take(3)
     }
 
@@ -176,27 +185,33 @@ class LocalGuideBrain(
         )
         if (professions.any { qNorm.contains(it) || translated.contains(it) }) {
             matched.addAll(snapshot.providers.filter { p ->
-                val pName = normalizeArabic(p.name)
-                val pProf = normalizeArabic(p.profession)
-                val pSpec = normalizeArabic(p.specialization)
-                pName.contains(qNorm) ||
-                    (pProf.isNotBlank() && (pProf.contains(qNorm) || qNorm.contains(pProf) || translated.contains(pProf))) ||
-                    (pSpec.isNotBlank() && (pSpec.contains(qNorm) || qNorm.contains(pSpec) || translated.contains(pSpec)))
+                isProviderEligible(p) && run {
+                    val pName = normalizeArabic(p.name)
+                    val pProf = normalizeArabic(p.profession)
+                    val pSpec = normalizeArabic(p.specialization)
+                    pName.contains(qNorm) ||
+                        (pProf.isNotBlank() && (pProf.contains(qNorm) || qNorm.contains(pProf) || translated.contains(pProf))) ||
+                        (pSpec.isNotBlank() && (pSpec.contains(qNorm) || qNorm.contains(pSpec) || translated.contains(pSpec)))
+                }
             }.take(3))
         }
 
         val storeKeys = listOf("مطعم", "اكل", "غداء", "عشاء", "كافيه", "قهوه", "محل", "متجر", "سوبر", "مول", "مركز تجاري", "صيدليه", "مستشفى", "عياده", "طبي")
         if (storeKeys.any { qNorm.contains(it) || translated.contains(it) } || qNorm.contains("شراء")) {
             matched.addAll(snapshot.stores.filter { s ->
-                val sName = normalizeArabic(s.name)
-                val sDesc = normalizeArabic(s.description)
-                sName.contains(qNorm) || sDesc.contains(qNorm) || storeKeys.any { k -> qNorm.contains(k) && (sName.contains(k) || sDesc.contains(k)) }
+                !s.isBlocked && !s.isDeleted && s.isApproved && run {
+                    val sName = normalizeArabic(s.name)
+                    val sDesc = normalizeArabic(s.description)
+                    sName.contains(qNorm) || sDesc.contains(qNorm) || storeKeys.any { k -> qNorm.contains(k) && (sName.contains(k) || sDesc.contains(k)) }
+                }
             }.take(3))
         }
 
         if (qNorm.contains("بيت") || qNorm.contains("شقه") || qNorm.contains("عقار") || qNorm.contains("ايجار") || qNorm.contains("بيع")) {
             matched.addAll(snapshot.properties.filter { pr ->
-                normalizeArabic(pr.title).contains(qNorm) || normalizeArabic(pr.description).contains(qNorm)
+                !pr.isBlocked && !pr.isDeleted && pr.isApproved && (
+                    normalizeArabic(pr.title).contains(qNorm) || normalizeArabic(pr.description).contains(qNorm)
+                )
             }.take(3))
         }
         return matched.distinct()

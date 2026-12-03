@@ -376,9 +376,9 @@ fun AdminPaymentPanel(
                                             return@IconButton
                                         }
                                         editingGateway = gateway
-                                        editApiKey = if (gateway.apiKey.startsWith("gcm:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.apiKey) else gateway.apiKey
-                                        editMerchantId = if (gateway.merchantId.startsWith("gcm:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.merchantId) else gateway.merchantId
-                                        editSecret = if (gateway.secret.startsWith("gcm:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.secret) else gateway.secret
+                                        editApiKey = if (gateway.apiKey.startsWith("gcm:") || gateway.apiKey.startsWith("gcm2:") || gateway.apiKey.startsWith("gcmx:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.apiKey) else gateway.apiKey
+                                        editMerchantId = if (gateway.merchantId.startsWith("gcm:") || gateway.merchantId.startsWith("gcm2:") || gateway.merchantId.startsWith("gcmx:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.merchantId) else gateway.merchantId
+                                        editSecret = if (gateway.secret.startsWith("gcm:") || gateway.secret.startsWith("gcm2:") || gateway.secret.startsWith("gcmx:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.secret) else gateway.secret
                                         editEndpoint = gateway.endpoint
                                         showEditGatewayDialog = true
                                     },

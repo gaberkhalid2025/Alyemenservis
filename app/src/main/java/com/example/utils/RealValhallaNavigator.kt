@@ -470,9 +470,34 @@ object RealValhallaNavigator {
             else -> 44.1910
         }
 
-        // [نظام خرائط وملاحة عالمي - ملكنا]
-        // 1) محلي أولاً: العناوين المحفوظة + الفنيون والمتاجر والعقارات + القاموس الجغرافي اليمني + الكاش الدائم
+        // 1) محلي أولاً: إحداثيات مباشرة / Plus Code + العناوين المحفوظة + الفنيون والمتاجر والعقارات + القاموس الجغرافي اليمني + الكاش الدائم
         val local = mutableListOf<SearchAddressResult>()
+        OfflineYemenGazetteer.parseCoordinates(clean)?.let { (la, lo) ->
+            val formatted = String.format(Locale.US, "%.5f, %.5f", la, lo)
+            local.add(
+                SearchAddressResult(
+                    displayName = "إحداثيات مباشرة: $formatted (${OpenLocationCodeUtil.encode(la, lo)})",
+                    shortName = formatted,
+                    latitude = la,
+                    longitude = lo,
+                    type = "coordinates",
+                    icon = "🧭"
+                )
+            )
+        }
+        OpenLocationCodeUtil.decode(clean)?.let { (la, lo) ->
+            val codeUpper = clean.uppercase(Locale.US)
+            local.add(
+                SearchAddressResult(
+                    displayName = "رمز الموقع الرقمي: $codeUpper",
+                    shortName = codeUpper,
+                    latitude = la,
+                    longitude = lo,
+                    type = "plus_code",
+                    icon = "🔢"
+                )
+            )
+        }
         val expansions = DialectSynonyms.expand(clean).ifEmpty { listOf(nq) }
         val tokens = nq.split(" ").filter { it.length >= 2 }
         fun hit(text: String): Boolean {
@@ -528,7 +553,7 @@ object RealValhallaNavigator {
             local.addAll(OfflineYemenGazetteer.searchCachedOnlineResults(context.applicationContext, clean))
         }
 
-        // 2) بحث أونلاين متكامل (Nominatim + Photon + Overpass للمساجد والمدارس وصالات الأفراح والشوارع) بدون قيد local.size < 6
+        // 2) بحث أونلاين متكامل (Nominatim العالمي + Photon + Overpass + المعالم المجتمعية المشتركة)
         val onlineAvailable = context == null || isNetworkAvailable(context)
         val cacheKey = String.format(Locale.US, "%s_%.2f_%.2f", nq, refLat, refLng)
         val remote: List<SearchAddressResult> = if (onlineAvailable && clean.length >= 2) {
@@ -561,9 +586,16 @@ object RealValhallaNavigator {
                             }
                         } ?: emptyList()
                     }
+                    val communityDef = async {
+                        withTimeoutOrNull(3_000L) {
+                            if (context != null) CustomLandmarkStore.searchOnlineCommunityPlaces(context.applicationContext, clean)
+                            else emptyList()
+                        } ?: emptyList()
+                    }
                     var nomList = nomDef.await().orEmpty()
                     var photonList = photonDef.await()
                     val overpassList = overpassDef.await()
+                    val communityList = communityDef.await()
                     if (nomList.isEmpty() && photonList.isEmpty()) {
                         val altQuery = expansions.firstOrNull { it != clean && it != nq } ?: nq
                         if (altQuery.isNotBlank() && altQuery != clean) {
@@ -572,7 +604,7 @@ object RealValhallaNavigator {
                         }
                     }
                     lastNominatimAt = System.currentTimeMillis()
-                    (overpassList + photonList + nomList)
+                    (communityList + overpassList + photonList + nomList)
                 }
                 if (fetched.isNotEmpty()) {
                     searchCache[cacheKey] = fetched
@@ -604,8 +636,11 @@ object RealValhallaNavigator {
                 tolerantArabicMatch(nq, sn) -> 58
                 else -> 40
             }
-            // نتائج التطبيق المحلية تتقدم على النتائج العامة
-            if (r.type in setOf("saved_landmark", "provider", "store", "property")) s += 35
+            if (r.type in setOf("coordinates", "plus_code")) s += 200
+            // نتائج التطبيق المحلية والمجتمعية تتقدم على النتائج العامة
+            if (r.type in setOf("saved_landmark", "provider", "store", "property", "custom_landmark", "community_place")) s += 35
+            // أولوية جغرافية لليمن مع السماح بالنتائج العالمية
+            if (r.latitude in 11.8..19.2 && r.longitude in 41.5..55.0) s += 45
             if (hasRef && !explicitOtherCity) {
                 val distKm = HaversinePrecisionNavigator.calculateDistance(refLat, refLng, r.latitude, r.longitude) / 1000.0
                 s += when {
@@ -650,7 +685,10 @@ object RealValhallaNavigator {
         kind.contains("شارع") -> "🛣️"
         kind.contains("جولة") -> "🔄"
         kind.contains("فندق") -> "🏨"
-        kind.contains("سوق") -> "🛒"
+        kind.contains("سوق") || kind.contains("محل") -> "🛒"
+        kind.contains("حكومي") || kind.contains("مكتب") -> "🏛️"
+        kind.contains("منزل") || kind.contains("بيت") -> "🏠"
+        kind.contains("شخص") -> "👤"
         kind.contains("بنك") -> "🏦"
         kind.contains("وقود") -> "⛽"
         kind.contains("حي") -> "🏘️"
@@ -668,6 +706,7 @@ object RealValhallaNavigator {
         osmVal == "cafe" -> "☕"
         osmKey == "highway" -> "🛣️"
         osmKey == "shop" || osmVal in listOf("supermarket", "mall", "marketplace") -> "🛒"
+        osmKey == "office" || osmVal in listOf("townhall", "police", "courthouse", "public_building", "government") -> "🏛️"
         osmVal in listOf("hotel", "guest_house", "motel") -> "🏨"
         osmKey == "building" || osmVal in listOf("residential", "house", "apartments") -> "🏠"
         else -> "📍"
@@ -677,7 +716,7 @@ object RealValhallaNavigator {
         return try {
             val encoded = URLEncoder.encode(q, "UTF-8")
             val bias = if (hasBias) "&lat=$lat&lon=$lng" else ""
-            val url = "https://photon.komoot.io/api/?q=$encoded&limit=20$bias"
+            val url = "https://photon.komoot.io/api/?q=$encoded&limit=25$bias"
             val req = okhttp3.Request.Builder()
                 .url(url)
                 .header("User-Agent", "AlYemenServicesApp/1.0 (Android; Photon)")
@@ -694,14 +733,17 @@ object RealValhallaNavigator {
                     if (coords.length() < 2) continue
                     val lo = coords.optDouble(0, Double.NaN)
                     val la = coords.optDouble(1, Double.NaN)
-                    if (la.isNaN() || lo.isNaN()) continue
-                    // نطاق اليمن الجغرافي التقريبي لتفادي نتائج من دول أخرى
-                    if (la !in 11.8..19.2 || lo !in 41.5..55.0) continue
+                    if (!LandmarkAddress.isValid(la, lo)) continue
                     val props = f.optJSONObject("properties") ?: JSONObject()
-                    val name = props.optString("name").ifBlank { props.optString("street") }.ifBlank { continue }
+                    val houseNum = props.optString("housenumber").trim()
+                    val street = props.optString("street").trim()
+                    val streetWithNum = listOf(street, houseNum).filter { it.isNotBlank() }.joinToString(" ")
+                    val name = props.optString("name").ifBlank { streetWithNum }.ifBlank { continue }
                     val city = props.optString("city").ifBlank { props.optString("state") }
                     val district = props.optString("district").ifBlank { props.optString("suburb") }
-                    val parts = listOf(name, district, city).filter { it.isNotBlank() }.distinct()
+                    val country = props.optString("country")
+                    val parts = listOf(name, if (streetWithNum != name) streetWithNum else "", district, city, country)
+                        .filter { it.isNotBlank() }.distinct()
                     val osmKey = props.optString("osm_key")
                     val osmVal = props.optString("osm_value")
                     out.add(
@@ -727,7 +769,7 @@ object RealValhallaNavigator {
         return try {
             val encoded = URLEncoder.encode(q, "UTF-8")
             val viewbox = if (hasUser) "&viewbox=${lng - 1.5},${lat + 1.5},${lng + 1.5},${lat - 1.5}&bounded=0" else ""
-            val url = "${NavConfig.NOMINATIM_BASE_URL}?format=jsonv2&q=$encoded&countrycodes=ye&accept-language=ar&limit=25$viewbox"
+            val url = "${NavConfig.NOMINATIM_BASE_URL}?format=jsonv2&q=$encoded&accept-language=ar&limit=25$viewbox"
             val req = okhttp3.Request.Builder()
                 .url(url)
                 .header("User-Agent", "AlYemenServicesApp/1.0 (Android; Nominatim)")

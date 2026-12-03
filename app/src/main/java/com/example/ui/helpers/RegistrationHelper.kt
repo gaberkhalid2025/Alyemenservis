@@ -32,7 +32,8 @@ class RegistrationHelper(
         maxSizeBytes: Long
     ): String {
         if (input.isBlank()) return ""
-        if (input.startsWith("http://") || input.startsWith("https://")) return input
+        if (input.startsWith("http://", ignoreCase = true)) return "https://" + input.substring(7)
+        if (input.startsWith("https://", ignoreCase = true)) return input
         return try {
             if (input.startsWith("content://") || input.startsWith("file://")) {
                 val uri = android.net.Uri.parse(input)
@@ -142,12 +143,18 @@ class RegistrationHelper(
             if (password.isNotEmpty()) {
                 val valResult = SecurityCryptoUtils.validatePasswordPolicy(password)
                 if (valResult.first) {
-                    val authEmail = "$cleanPhone@yemen-services.app"
+                    val authEmail = "user_$cleanPhone@yemen-services.app"
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
                             com.google.android.gms.tasks.Tasks.await(
                                 auth.createUserWithEmailAndPassword(authEmail, password.trim())
                             )
+                        }.onFailure {
+                            runCatching {
+                                com.google.android.gms.tasks.Tasks.await(
+                                    auth.signInWithEmailAndPassword(authEmail, password.trim())
+                                )
+                            }
                         }
                     }
                 }

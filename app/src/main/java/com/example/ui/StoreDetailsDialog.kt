@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -101,7 +102,7 @@ fun StoreDetailsDialog(
 
     // Cover & Logo Image Pickers for Owner/Admin
     val coverPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         uri?.let {
             try {
@@ -117,7 +118,7 @@ fun StoreDetailsDialog(
     }
 
     val logoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         uri?.let {
             try {
@@ -191,7 +192,7 @@ fun StoreDetailsDialog(
                     ) {
                         if (isOwnerOrAdmin) {
                             Button(
-                                onClick = { coverPickerLauncher.launch("image/*") },
+                                onClick = { coverPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.65f)),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(12.dp)
@@ -259,7 +260,7 @@ fun StoreDetailsDialog(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
                                         .background(themeColors.accent, CircleShape)
-                                        .clickable { logoPickerLauncher.launch("image/*") }
+                                        .clickable { logoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                                         .padding(4.dp)
                                 ) {
                                     Icon(Icons.Default.Edit, contentDescription = "Edit Logo", tint = Color.Black, modifier = Modifier.size(12.dp))

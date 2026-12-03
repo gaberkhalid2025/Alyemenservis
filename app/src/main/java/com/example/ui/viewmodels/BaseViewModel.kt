@@ -225,7 +225,8 @@ open class BaseViewModel : ViewModel() {
         maxSizeBytes: Long = 300 * 1024L
     ): String {
         if (input.isBlank()) return ""
-        if (input.startsWith("http://") || input.startsWith("https://")) return input
+        if (input.startsWith("http://", ignoreCase = true)) return "https://" + input.substring(7)
+        if (input.startsWith("https://", ignoreCase = true)) return input
         return try {
             if (input.startsWith("content://") || input.startsWith("file://")) {
                 val uri = android.net.Uri.parse(input)

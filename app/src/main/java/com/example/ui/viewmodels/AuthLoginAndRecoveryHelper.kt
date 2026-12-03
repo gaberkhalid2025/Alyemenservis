@@ -180,13 +180,17 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                     }
                     runCatching {
                         val auth = FirebaseAuth.getInstance()
-                        if (auth.currentUser == null) {
-                            val virtualEmail = "usr_${finalPhone}@yemen-services.app"
-                            auth.signInWithEmailAndPassword(virtualEmail, cleanPassword)
+                        if (auth.currentUser == null || auth.currentUser?.isAnonymous == true) {
+                            val primaryEmail = "user_${finalPhone}@yemen-services.app"
+                            val legacyEmail = "usr_${finalPhone}@yemen-services.app"
+                            auth.signInWithEmailAndPassword(primaryEmail, cleanPassword)
                                 .addOnFailureListener {
-                                    auth.createUserWithEmailAndPassword(virtualEmail, cleanPassword)
+                                    auth.signInWithEmailAndPassword(legacyEmail, cleanPassword)
                                         .addOnFailureListener {
-                                            auth.signInAnonymously()
+                                            auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword)
+                                                .addOnFailureListener { err ->
+                                                    android.util.Log.w("AuthLoginHelper", "Virtual Firebase Auth sync skipped: ${err.message}")
+                                                }
                                         }
                                 }
                         }
@@ -210,7 +214,7 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
 private fun decryptRecoveryTempPassword(rawPass: String): String {
     return when {
         rawPass.isEmpty() -> ""
-        rawPass.startsWith("gcmx:") -> SecurityCryptoUtils.decryptCrossDevice(rawPass)
+        rawPass.startsWith("gcm2:") || rawPass.startsWith("gcmx:") -> SecurityCryptoUtils.decryptCrossDevice(rawPass)
         rawPass.startsWith("gcm:") || rawPass.startsWith("enc::") ->
             SecurityCryptoUtils.decrypt(rawPass).ifBlank {
                 SecurityCryptoUtils.decryptCrossDevice(rawPass)

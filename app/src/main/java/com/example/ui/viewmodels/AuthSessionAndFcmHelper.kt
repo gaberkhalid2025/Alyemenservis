@@ -85,7 +85,7 @@ internal fun AuthViewModel.getOrGenerateUserIdHelper(): String {
         val sp = cachedAppContext?.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
         val savedGuest = sp?.getString("persistent_guest_id", "")?.takeIf { it.isNotBlank() }?.let {
             SecurityCryptoUtils.decrypt(it).ifBlank {
-                if (!it.startsWith("gcm:") && !it.startsWith("gcmx:") && !it.startsWith("enc::")) it else ""
+                if (!it.startsWith("gcm2:") && !it.startsWith("gcm:") && !it.startsWith("gcmx:") && !it.startsWith("enc::")) it else ""
             }
         }.orEmpty()
         current = if (savedGuest.isNotBlank() && savedGuest != "guest") {
@@ -109,7 +109,7 @@ private fun decryptPrefOrFallback(raw: String): String {
     if (raw.isEmpty()) return ""
     return try {
         SecurityCryptoUtils.decrypt(raw).ifBlank {
-            if (!raw.startsWith("gcm:") && !raw.startsWith("gcmx:") && !raw.startsWith("enc::")) raw else ""
+            if (!raw.startsWith("gcm2:") && !raw.startsWith("gcm:") && !raw.startsWith("gcmx:") && !raw.startsWith("enc::")) raw else ""
         }
     } catch (_: Throwable) {
         raw

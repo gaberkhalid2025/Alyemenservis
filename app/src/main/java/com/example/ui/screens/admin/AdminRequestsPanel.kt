@@ -39,15 +39,17 @@ import com.example.utils.VisualThemePalette
 private fun decryptRequestAttachmentForPreview(raw: String): String {
     val trimmed = raw.trim()
     if (trimmed.isBlank()) return ""
-    if (trimmed.startsWith("http://") ||
-        trimmed.startsWith("https://") ||
+    if (trimmed.startsWith("http://", ignoreCase = true)) {
+        return "https://" + trimmed.substring(7)
+    }
+    if (trimmed.startsWith("https://", ignoreCase = true) ||
         trimmed.startsWith("data:image") ||
         trimmed.startsWith("content://") ||
         trimmed.startsWith("file://")
     ) {
         return trimmed
     }
-    return if (trimmed.startsWith("gcm:") || trimmed.startsWith("gcmx:") || trimmed.startsWith("enc::")) {
+    return if (trimmed.startsWith("gcm2:") || trimmed.startsWith("gcm:") || trimmed.startsWith("gcmx:") || trimmed.startsWith("enc::")) {
         SecurityCryptoUtils.decryptCrossDevice(trimmed).ifBlank {
             SecurityCryptoUtils.decrypt(trimmed)
         }
@@ -827,9 +829,14 @@ fun AdminRequestsPanel(
                         ) {
                             Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                             Spacer(modifier = Modifier.height(6.dp))
-                            if (source.startsWith("http://") || source.startsWith("https://") || source.startsWith("content://") || source.startsWith("file://")) {
+                            if (source.startsWith("http://", ignoreCase = true) || source.startsWith("https://", ignoreCase = true) || source.startsWith("content://", ignoreCase = true) || source.startsWith("file://", ignoreCase = true)) {
+                                val normalizedSource = if (source.startsWith("http://", ignoreCase = true)) {
+                                    "https://" + source.substring(7)
+                                } else {
+                                    source
+                                }
                                 AsyncImage(
-                                    model = source,
+                                    model = normalizedSource,
                                     contentDescription = label,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier

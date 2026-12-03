@@ -796,18 +796,24 @@ fun AddCustomLandmarkDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
-    val kinds = listOf("فندق", "جولة", "شارع", "مسجد", "محطة وقود", "سوق", "مستشفى", "معلم")
-    var selectedKind by remember { mutableStateOf("معلم") }
+    val kinds = listOf(
+        "بيت/منزل", "شخص/عنوان", "محل/سوق", "مدرسة", "مسجد",
+        "مقر حكومي", "جولة", "شارع", "فندق", "محطة وقود", "مستشفى", "معلم"
+    )
+    var selectedKind by remember { mutableStateOf("بيت/منزل") }
+    var sharePublic by remember { mutableStateOf(true) }
+    val plusCode = remember(latitude, longitude) { OpenLocationCodeUtil.encode(latitude, longitude) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF0F172A),
         titleContentColor = Color.White,
-        title = { Text("➕ إضافة معلم في هذه النقطة", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+        title = { Text("➕ إضافة معلم أو عنوان بيت/شخص", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "سيُحفظ هذا المعلم محلياً على جهازك (${OfflineYemenGazetteer.formatCoordinates(latitude, longitude)}) ليظهر في البحث وعناوين التوصيل.",
+                    "الموقع: ${OfflineYemenGazetteer.formatCoordinates(latitude, longitude)}" +
+                        if (plusCode.isNotBlank()) "\nالرمز الرقمي (Plus Code): $plusCode" else "",
                     color = Color(0xFFCBD5E1),
                     fontSize = 11.5.sp
                 )
@@ -824,8 +830,8 @@ fun AddCustomLandmarkDialog(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("اسم المعلم *") },
-                    placeholder = { Text("مثال: فندق السعيد، جولة القادسية، بقالة الأمل") },
+                    label = { Text("الاسم أو العنوان *") },
+                    placeholder = { Text("مثال: بيت أحمد محمد، مدرسة الفلاح، بقالة الأمل") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
@@ -834,6 +840,19 @@ fun AddCustomLandmarkDialog(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "مشاركة العنوان في البحث العام للجميع",
+                        color = Color(0xFFE2E8F0),
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = sharePublic, onCheckedChange = { sharePublic = it })
+                }
             }
         },
         confirmButton = {
@@ -842,7 +861,14 @@ fun AddCustomLandmarkDialog(
                 onClick = {
                     scope.launch {
                         val saved = withContext(Dispatchers.IO) {
-                            CustomLandmarkStore.add(context, name.trim(), selectedKind, latitude, longitude)
+                            CustomLandmarkStore.add(
+                                context = context,
+                                name = name.trim(),
+                                kind = selectedKind,
+                                latitude = latitude,
+                                longitude = longitude,
+                                sharePublic = sharePublic
+                            )
                         }
                         if (saved != null) onAdded(saved) else onDismiss()
                     }

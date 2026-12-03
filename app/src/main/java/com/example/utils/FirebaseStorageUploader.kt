@@ -161,11 +161,9 @@ object FirebaseStorageUploader {
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
             // Check quota guard first
-            val (canUpload, _) = FirebaseStorageQuotaGuard.canUpload(userType, bytes.size.toLong())
+            val (canUpload, quotaMsg) = FirebaseStorageQuotaGuard.canUpload(userType, bytes.size.toLong())
             if (!canUpload) {
-                // بديل آمن وسريع في حال تقييد السيرفر لضمان عدم توقف واجهة المستخدم
-                val safeBase64 = "data:$mimeType;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-                return@withContext Result.success(safeBase64)
+                return@withContext Result.failure(IllegalStateException(quotaMsg.ifBlank { "تم رفض الرفع وفق سياسة الحصة." }))
             }
 
             val storageRef = storage.reference.child(storagePath)
@@ -179,13 +177,7 @@ object FirebaseStorageUploader {
             Result.success(downloadUrl)
         } catch (e: Exception) {
             e.printStackTrace()
-            // في حال عدم توفر اتصال بالإنترنت أو تعذر الوصول إلى Firebase Storage، نعتمد تمثيل البيانات الآمن
-            if (bytes.isNotEmpty()) {
-                val safeBase64 = "data:$mimeType;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-                Result.success(safeBase64)
-            } else {
-                Result.failure(e)
-            }
+            Result.failure(e)
         }
     }
 
@@ -266,7 +258,8 @@ object FirebaseStorageUploader {
     ): String = withContext(Dispatchers.IO) {
         val trimmed = input.trim()
         if (trimmed.isBlank()) return@withContext ""
-        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return@withContext trimmed
+        if (trimmed.startsWith("http://", ignoreCase = true)) return@withContext "https://" + trimmed.substring(7)
+        if (trimmed.startsWith("https://", ignoreCase = true)) return@withContext trimmed
         try {
             val cleanBase64 = if (trimmed.contains(",")) trimmed.substringAfter(",") else trimmed
             val bytes = android.util.Base64.decode(cleanBase64, android.util.Base64.DEFAULT)

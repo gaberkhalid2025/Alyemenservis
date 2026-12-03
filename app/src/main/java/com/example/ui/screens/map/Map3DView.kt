@@ -124,7 +124,7 @@ fun Map3DView(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(Color(0xFFEAEFF5))
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -134,7 +134,7 @@ fun Map3DView(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
+                    setBackgroundColor(android.graphics.Color.parseColor("#EAEFF5"))
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     settings.apply {
                         javaScriptEnabled = true

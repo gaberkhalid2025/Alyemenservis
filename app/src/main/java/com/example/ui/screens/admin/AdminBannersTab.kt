@@ -2,6 +2,7 @@ package com.example.ui.screens.admin
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -100,7 +101,7 @@ internal fun LazyListScope.adminBannersTab(
                     )
 
                     val galleryLauncherForBannerSelection = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.GetContent()
+                        contract = ActivityResultContracts.PickVisualMedia()
                     ) { uri ->
                         if (uri != null) {
                             try {
@@ -127,9 +128,9 @@ internal fun LazyListScope.adminBannersTab(
                     Button(
                         onClick = {
                             if (bannerType == "IMAGE") {
-                                galleryLauncherForBannerSelection.launch("image/*")
+                                galleryLauncherForBannerSelection.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             } else {
-                                galleryLauncherForBannerSelection.launch("video/*")
+                                galleryLauncherForBannerSelection.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),

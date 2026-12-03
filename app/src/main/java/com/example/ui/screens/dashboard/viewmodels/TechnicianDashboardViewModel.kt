@@ -194,11 +194,16 @@ class TechnicianDashboardViewModel @Inject constructor(
         val cleanUri = localUriStr.trim()
         if (cleanUri.isBlank()) return
         viewModelScope.launch {
-            if (cleanUri.startsWith("http://") || cleanUri.startsWith("https://")) {
+            if (cleanUri.startsWith("http://", ignoreCase = true) || cleanUri.startsWith("https://", ignoreCase = true)) {
+                val safeRemoteUrl = if (cleanUri.startsWith("http://", ignoreCase = true)) {
+                    "https://" + cleanUri.substring(7)
+                } else {
+                    cleanUri
+                }
                 val album = com.example.domain.entities.GalleryAlbumEntity(
                     ownerId = ownerId,
                     title = "أعمال سابقة",
-                    imageUrls = listOf(cleanUri)
+                    imageUrls = listOf(safeRemoteUrl)
                 )
                 galleryRepository.saveGalleryAlbum(album).onSuccess {
                     _eventFlow.emit(DashboardEvent.ShowToast("تم حفظ الصورة في المعرض بنجاح ✅"))

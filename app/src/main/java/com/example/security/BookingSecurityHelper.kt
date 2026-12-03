@@ -56,8 +56,8 @@ object BookingSecurityHelper {
                         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                     )
                 } catch (ex: Throwable) {
-                    android.util.Log.e("BookingSecurityHelper", "EncryptedSharedPreferences recreate failed, falling back to private prefs", ex)
-                    appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    android.util.Log.e("BookingSecurityHelper", "EncryptedSharedPreferences recreate failed, falling back to AES-GCM wrapped prefs", ex)
+                    com.example.utils.SecurityCryptoUtils.createEncryptedFallbackPrefs(appCtx, PREFS_NAME)
                 }
             }
             cachedPrefs = resolved

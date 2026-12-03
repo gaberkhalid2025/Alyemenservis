@@ -264,8 +264,11 @@ class StatusRepositoryImpl(
                 com.google.firebase.firestore.SetOptions.merge()
             )
 
-            val resolvedLat = requestDoc.getDouble("latitude")?.takeIf { it != 0.0 } ?: 15.3694
-            val resolvedLng = requestDoc.getDouble("longitude")?.takeIf { it != 0.0 } ?: 44.1910
+            val rawLat = requestDoc.getDouble("latitude")?.takeIf { it != 0.0 }
+            val rawLng = requestDoc.getDouble("longitude")?.takeIf { it != 0.0 }
+            val hasExactLocation = rawLat != null && rawLng != null
+            val resolvedLat = rawLat ?: 15.3694
+            val resolvedLng = rawLng ?: 44.1910
             val resolvedGps = requestDoc.getString("gpsCoords") ?: ""
             val resolvedCustomCat = requestDoc.getString("categoryName")?.takeIf { it.isNotBlank() } ?: resolvedCategory
             val resolvedProfileImg = requestDoc.getString("profileImage") ?: ""
@@ -289,6 +292,7 @@ class StatusRepositoryImpl(
                         "gpsCoords" to resolvedGps,
                         "latitude" to resolvedLat,
                         "longitude" to resolvedLng,
+                        "hasExactLocation" to hasExactLocation,
                         "profileImage" to resolvedProfileImg,
                         "isAvailable" to true,
                         "subscriptionStatus" to "APPROVED",
@@ -322,6 +326,7 @@ class StatusRepositoryImpl(
                         "localNeighborhood" to resolvedNeighborhood,
                         "latitude" to resolvedLat,
                         "longitude" to resolvedLng,
+                        "hasExactLocation" to hasExactLocation,
                         "medicalLicenseNo" to resolvedMedLicense,
                         "isActive" to true,
                         "isApproved" to true,
@@ -349,6 +354,7 @@ class StatusRepositoryImpl(
                         "localNeighborhood" to resolvedNeighborhood,
                         "latitude" to resolvedLat,
                         "longitude" to resolvedLng,
+                        "hasExactLocation" to hasExactLocation,
                         "isActive" to true,
                         "isApproved" to true,
                         "images" to ((requestDoc.get("workImages") as? List<*>)?.filterIsInstance<String>()

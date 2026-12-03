@@ -205,8 +205,8 @@ class ServicesListScreenUiTest {
     // ==========================================
 
     @Test
-    @Config(qualifiers = "port")
     fun `test services list renders properly in portrait orientation`() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+port")
         val sampleServices = listOf(
             ServiceItemUiModel(
                 id = "srv_port",
@@ -226,8 +226,8 @@ class ServicesListScreenUiTest {
     }
 
     @Test
-    @Config(qualifiers = "land")
     fun `test services list renders properly in landscape orientation`() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+land")
         val sampleServices = listOf(
             ServiceItemUiModel(
                 id = "srv_land",

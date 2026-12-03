@@ -184,6 +184,8 @@ class AssistantViewModel : ViewModel() {
                         onSpeechSpeak?.invoke(responseMsg.text)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     _isGenerating.value = false

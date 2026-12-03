@@ -13,8 +13,14 @@ data class LandmarkCandidate(val name: String, val lat: Double, val lng: Double,
 object LandmarkFinder {
     @Volatile var lastError: String? = null
     private val cache = ConcurrentHashMap<String, Pair<Long, List<LandmarkCandidate>>>()
-    private val mutex = Mutex()
-    private const val ENDPOINT = "https://overpass-api.de/api/interpreter"     // يمكن تغييره لخادم Overpass آخر مجاني
+    private val viewportMutex = Mutex()
+    private val searchMutex = Mutex()
+    private val ENDPOINTS = listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+    )
+    private var endpointIdx = 0
 
     suspend fun nearby(lat: Double, lng: Double, radiusM: Int = 1200): List<LandmarkCandidate> = withContext(Dispatchers.IO) {
         lastError = null
@@ -117,14 +123,17 @@ object LandmarkFinder {
         val lo = String.format(Locale.US, "%.5f", lng)
         val streetRadius = radiusM.coerceAtMost(1800)
         val q = "[out:json][timeout:14];(" +
-            "nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(place_of_worship|school|university|college|kindergarten|hospital|clinic|pharmacy|restaurant|cafe|fast_food|bank|fuel|marketplace|events_venue|community_centre|conference_centre|social_centre|banquet_hall)\$\"][\"name\"];" +
-            "nwr(around:$radiusM,$la,$lo)[\"shop\"~\"^(supermarket|mall|department_store|bakery|clothes|electronics)\$\"][\"name\"];" +
-            "nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(mosque|school|hall|events_venue)\$\"][\"name\"];" +
-            "nwr(around:$radiusM,$la,$lo)[\"place\"~\"^(neighbourhood|suburb|quarter)\$\"][\"name\"];" +
-            "way(around:$streetRadius,$la,$lo)[\"highway\"~\"^(trunk|primary|secondary|tertiary)\$\"][\"name\"];" +
-            ");out center 90;"
+            "nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(place_of_worship|school|university|college|kindergarten|hospital|clinic|pharmacy|restaurant|cafe|fast_food|bank|fuel|marketplace|townhall|police|courthouse|post_office|events_venue|community_centre|conference_centre|social_centre|banquet_hall)\$\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"shop\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"office\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(mosque|school|hall|events_venue|government|public|residential)\$\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"place\"~\"^(neighbourhood|suburb|quarter|village|hamlet)\$\"][\"name\"];" +
+            "way(around:$streetRadius,$la,$lo)[\"highway\"~\"^(trunk|primary|secondary|tertiary|residential)\$\"][\"name\"];" +
+            ");out center 100;"
 
-        val result = postOverpass(q, lat, lng, maxResults = 60, kindOf = ::classifyOsmTags)
+        val result = viewportMutex.withLock {
+            postOverpass(q, lat, lng, maxResults = 70, kindOf = ::classifyOsmTags)
+        }
         if (result.isNotEmpty()) {
             cache[key] = System.currentTimeMillis() to result
         }
@@ -151,6 +160,10 @@ object LandmarkFinder {
         if (arRegex.length >= 2) {
             clauses.append("nwr(around:$radiusM,$la,$lo)[\"name\"~\"$arRegex\",i];")
             clauses.append("nwr(around:$radiusM,$la,$lo)[\"name:ar\"~\"$arRegex\",i];")
+            clauses.append("nwr(around:$radiusM,$la,$lo)[\"alt_name\"~\"$arRegex\",i];")
+            clauses.append("nwr(around:$radiusM,$la,$lo)[\"addr:housename\"~\"$arRegex\",i];")
+            clauses.append("nwr(around:$radiusM,$la,$lo)[\"addr:street\"~\"$arRegex\",i];")
+            clauses.append("nwr(around:$radiusM,$la,$lo)[\"operator\"~\"$arRegex\",i];")
         }
         when {
             nq.contains("صاله") || nq.contains("قاعه") || nq.contains("افراح") || nq.contains("اعراس") || nq.contains("مناسبات") -> {
@@ -169,8 +182,8 @@ object LandmarkFinder {
             nq.contains("فندق") || nq.contains("اجنحه") || nq.contains("شقق") || nq.contains("استراحه") -> {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"tourism\"~\"^(hotel|guest_house|motel|apartment)\$\"][\"name\"];")
             }
-            nq.contains("مستشفي") || nq.contains("مستوصف") || nq.contains("عياده") || nq.contains("طبي") -> {
-                clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(hospital|clinic|doctors)\$\"][\"name\"];")
+            nq.contains("مستشفي") || nq.contains("مستوصف") || nq.contains("عياده") || nq.contains("طبي") || nq.contains("صيدليه") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(hospital|clinic|doctors|pharmacy)\$\"][\"name\"];")
             }
             nq.contains("بنك") || nq.contains("صراف") || nq.contains("مصرف") || nq.contains("تحويل") -> {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(bank|atm)\$\"][\"name\"];")
@@ -186,20 +199,30 @@ object LandmarkFinder {
             nq.contains("مطعم") || nq.contains("كافيه") || nq.contains("مقهي") || nq.contains("بوفيه") -> {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(restaurant|fast_food|cafe)\$\"][\"name\"];")
             }
-            nq.contains("مول") || nq.contains("سوق") || nq.contains("متجر") || nq.contains("محل") -> {
-                clauses.append("nwr(around:$radiusM,$la,$lo)[\"shop\"~\"^(supermarket|mall|department_store|clothes|electronics|bakery)\$\"][\"name\"];")
+            nq.contains("مول") || nq.contains("سوق") || nq.contains("متجر") || nq.contains("محل") || nq.contains("دكان") || nq.contains("بقاله") || nq.contains("سوبرماركت") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"shop\"][\"name\"];")
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"=\"marketplace\"][\"name\"];")
+            }
+            nq.contains("مكتب") || nq.contains("شركه") || nq.contains("مقر") || nq.contains("حكومي") || nq.contains("وزاره") || nq.contains("محكمه") || nq.contains("شرطه") || nq.contains("امانه") || nq.contains("بلديه") || nq.contains("محافظه") || nq.contains("مديريه") -> {
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"office\"][\"name\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(townhall|police|courthouse|public_building|embassy)\$\"][\"name\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(government|public|civic|office)\$\"][\"name\"];")
             }
             nq.contains("شارع") || nq.contains("طريق") || nq.contains("دائري") || nq.contains("خط") -> {
                 clauses.append("way(around:$radiusM,$la,$lo)[\"highway\"][\"name\"];")
             }
-            nq.contains("بيت") || nq.contains("منزل") || nq.contains("حاره") || nq.contains("حي") -> {
+            nq.contains("بيت") || nq.contains("منزل") || nq.contains("حاره") || nq.contains("حي") || nq.contains("شقه") || nq.contains("عماره") || nq.contains("مبني") || nq.contains("سكن") || nq.contains("شخص") -> {
                 clauses.append("nwr(around:$radiusM,$la,$lo)[\"place\"~\"^(neighbourhood|suburb|quarter|village|hamlet)\$\"][\"name\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"addr:housename\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"addr:housenumber\"][\"addr:street\"];")
+                clauses.append("nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(house|residential|apartments)\$\"][\"name\"];")
             }
         }
         if (clauses.isEmpty()) return@withContext emptyList()
-        val q = "[out:json][timeout:14];(${clauses});out center 60;"
-        val result = postOverpass(q, centerLat, centerLng, maxResults = 35, kindOf = ::classifyOsmTags)
+        val q = "[out:json][timeout:14];(${clauses});out center 70;"
+        val result = searchMutex.withLock {
+            postOverpass(q, centerLat, centerLng, maxResults = 45, kindOf = ::classifyOsmTags)
+        }
         if (result.isNotEmpty()) {
             cache[cacheKey] = System.currentTimeMillis() to result
         }
@@ -209,10 +232,12 @@ object LandmarkFinder {
     private fun classifyOsmTags(tags: JSONObject): String {
         val amenity = tags.optString("amenity")
         val shop = tags.optString("shop")
+        val office = tags.optString("office")
         val place = tags.optString("place")
         val tourism = tags.optString("tourism")
         val building = tags.optString("building")
         val junction = tags.optString("junction")
+        val houseName = tags.optString("addr:housename")
         val name = tags.optString("name")
         return when {
             amenity == "post_office" || name.contains("بريد") -> "مكتب بريد"
@@ -230,8 +255,11 @@ object LandmarkFinder {
             amenity == "cafe" -> "كافيه"
             amenity == "bank" || amenity == "atm" -> "بنك/صراف"
             amenity == "fuel" -> "محطة وقود"
-            amenity == "marketplace" || shop in listOf("supermarket", "mall", "department_store", "bakery", "clothes", "electronics") -> "سوق"
+            office.isNotBlank() || amenity in listOf("townhall", "police", "courthouse", "public_building", "embassy") ||
+                building in listOf("government", "public", "civic", "office") -> "مقر حكومي/مكتب"
+            amenity == "marketplace" || shop.isNotBlank() -> "محل/سوق"
             place in listOf("neighbourhood", "suburb", "quarter", "village", "hamlet") -> "حي"
+            houseName.isNotBlank() || building in listOf("house", "residential", "apartments") -> "منزل/مبنى"
             tags.has("highway") && !tags.has("amenity") -> "شارع"
             tags.has("building") -> "مبنى"
             else -> "معلم"
@@ -255,50 +283,73 @@ object LandmarkFinder {
         }
     }
 
-    private suspend fun postOverpass(
+    private fun postOverpass(
         query: String,
         originLat: Double,
         originLng: Double,
         maxResults: Int = 25,
         kindOf: (JSONObject) -> String
-    ): List<LandmarkCandidate> = mutex.withLock {
-        try {
-            val formBody = okhttp3.FormBody.Builder()
-                .add("data", query)
-                .build()
-            val req = okhttp3.Request.Builder()
-                .url(ENDPOINT)
-                .header("User-Agent", "AlYemenServicesApp/1.0")
-                .post(formBody)
-                .build()
-            TileHttp.client.newCall(req).execute().use { resp ->
-                when (val code = resp.code) {
-                    200 -> {
-                        val body = resp.body?.string() ?: return emptyList()
-                        val root = JSONObject(body)
-                        val els = root.optJSONArray("elements")
-                        val out = mutableListOf<LandmarkCandidate>()
-                        if (els != null) for (i in 0 until els.length()) {
-                            val e = els.getJSONObject(i)
-                            val tags = e.optJSONObject("tags") ?: JSONObject()
-                            val kind = kindOf(tags)
-                            val rawName = tags.optString("name:ar").ifBlank { tags.optString("name") }
-                            val name = rawName.ifBlank { kind }
-                            val center = e.optJSONObject("center")
-                            val la2 = if (e.has("lat")) e.optDouble("lat") else center?.optDouble("lat") ?: Double.NaN
-                            val lo2 = if (e.has("lon")) e.optDouble("lon") else center?.optDouble("lon") ?: Double.NaN
-                            if (!LandmarkAddress.isValid(la2, lo2)) continue
-                            out.add(LandmarkCandidate(name, la2, lo2, kind, HaversinePrecisionNavigator.calculateDistance(originLat, originLng, la2, lo2)))
+    ): List<LandmarkCandidate> {
+        var lastLocalError: String? = null
+        val startIdx = endpointIdx
+        for (attempt in ENDPOINTS.indices) {
+            val idx = (startIdx + attempt) % ENDPOINTS.size
+            val url = ENDPOINTS[idx]
+            try {
+                val formBody = okhttp3.FormBody.Builder()
+                    .add("data", query)
+                    .build()
+                val req = okhttp3.Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "AlYemenServicesApp/1.0")
+                    .post(formBody)
+                    .build()
+                TileHttp.client.newCall(req).execute().use { resp ->
+                    when (val code = resp.code) {
+                        200 -> {
+                            endpointIdx = idx
+                            val body = resp.body?.string() ?: return emptyList()
+                            val root = JSONObject(body)
+                            val els = root.optJSONArray("elements")
+                            val out = mutableListOf<LandmarkCandidate>()
+                            if (els != null) for (i in 0 until els.length()) {
+                                val e = els.getJSONObject(i)
+                                val tags = e.optJSONObject("tags") ?: JSONObject()
+                                val kind = kindOf(tags)
+                                val rawName = tags.optString("name:ar")
+                                    .ifBlank { tags.optString("name") }
+                                    .ifBlank { tags.optString("addr:housename") }
+                                    .ifBlank {
+                                        val st = tags.optString("addr:street")
+                                        val hn = tags.optString("addr:housenumber")
+                                        if (st.isNotBlank() && hn.isNotBlank()) "$st ($hn)" else st
+                                    }
+                                val name = rawName.ifBlank { kind }
+                                val center = e.optJSONObject("center")
+                                val la2 = if (e.has("lat")) e.optDouble("lat") else center?.optDouble("lat") ?: Double.NaN
+                                val lo2 = if (e.has("lon")) e.optDouble("lon") else center?.optDouble("lon") ?: Double.NaN
+                                if (!LandmarkAddress.isValid(la2, lo2)) continue
+                                out.add(LandmarkCandidate(name, la2, lo2, kind, HaversinePrecisionNavigator.calculateDistance(originLat, originLng, la2, lo2)))
+                            }
+                            lastError = null
+                            return out.distinctBy { "${it.name}_${"%.4f".format(Locale.US, it.lat)}" }.sortedBy { it.distanceM }.take(maxResults)
                         }
-                        out.distinctBy { "${it.name}_${"%.4f".format(Locale.US, it.lat)}" }.sortedBy { it.distanceM }.take(maxResults)
+                        429, 502, 503, 504 -> { lastLocalError = "خدمة المعالم مشغولة، حاول بعد قليل" }
+                        else -> { lastLocalError = "تعذر جلب المعالم (رمز $code)" }
                     }
-                    429, 504 -> { lastError = "خدمة المعالم مشغولة، حاول بعد قليل"; emptyList() }
-                    else -> { lastError = "تعذر جلب المعالم (رمز $code)"; emptyList() }
                 }
+            } catch (e: java.net.UnknownHostException) {
+                lastLocalError = "لا يوجد اتصال بالإنترنت"
+                break
+            } catch (e: java.net.SocketTimeoutException) {
+                lastLocalError = "انتهت مهلة جلب المعالم"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastLocalError = "تعذر جلب المعالم"
             }
-        } catch (e: java.net.UnknownHostException) { lastError = "لا يوجد اتصال بالإنترنت"; emptyList() }
-        catch (e: java.net.SocketTimeoutException) { lastError = "انتهت مهلة جلب المعالم"; emptyList() }
-        catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { lastError = "تعذر جلب المعالم"; emptyList() }
+        }
+        lastError = lastLocalError
+        return emptyList()
     }
 }

@@ -5,6 +5,7 @@ import com.example.ui.*
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -45,9 +46,7 @@ fun ProductAttachmentsSection(
     var selectedType by remember { mutableStateOf("PDF") }
     var customFileName by remember { mutableStateOf("") }
 
-    val filePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
+    val handlePickedAttachment: (Uri?) -> Unit = { uri ->
         uri?.let {
             val name = customFileName.ifBlank { "document_${System.currentTimeMillis()}.${selectedType.lowercase()}" }
             val newAtt = ProductAttachment(
@@ -66,6 +65,18 @@ fun ProductAttachmentsSection(
             showAddDialog = false
             Toast.makeText(context, "تم رفع الملف بنجاح 📁", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        handlePickedAttachment(uri)
+    }
+
+    val imageAttachmentPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        handlePickedAttachment(uri)
     }
 
     Card(
@@ -362,13 +373,16 @@ fun ProductAttachmentsSection(
             confirmButton = {
                 Button(
                     onClick = {
-                        val mime = when (selectedType) {
-                            "PDF" -> "application/pdf"
-                            "EXCEL", "CSV" -> "*/*"
-                            "IMAGE" -> "image/*"
-                            else -> "*/*"
+                        if (selectedType == "IMAGE") {
+                            imageAttachmentPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        } else {
+                            val mime = when (selectedType) {
+                                "PDF" -> "application/pdf"
+                                "EXCEL", "CSV" -> "*/*"
+                                else -> "*/*"
+                            }
+                            filePicker.launch(mime)
                         }
-                        filePicker.launch(mime)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {

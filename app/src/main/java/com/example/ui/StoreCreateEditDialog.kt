@@ -6,6 +6,7 @@ import com.example.utils.*
 import com.example.ui.*
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -129,7 +130,7 @@ fun StoreCreateEditDialog(
     var coverImageBase64 by remember { mutableStateOf(store?.coverImage ?: "") }
 
     val logoImagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             try {
@@ -144,7 +145,7 @@ fun StoreCreateEditDialog(
     }
 
     val coverImagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             try {
@@ -188,7 +189,7 @@ fun StoreCreateEditDialog(
     val isUnlimited = currentMaxPhotos >= 999
 
     val storePhotosUriPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetMultipleContents()
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
         val converted = uris.mapNotNull { uri ->
             val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
@@ -441,7 +442,7 @@ fun StoreCreateEditDialog(
                     }
                     if (isUnlimited || storePhotosList.size < currentMaxPhotos) {
                         Button(
-                            onClick = { storePhotosUriPicker.launch("image/*") },
+                            onClick = { storePhotosUriPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -474,7 +475,7 @@ fun StoreCreateEditDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { logoImagePickerLauncher.launch("image/*") },
+                        onClick = { logoImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)
@@ -487,7 +488,7 @@ fun StoreCreateEditDialog(
                     }
 
                     Button(
-                        onClick = { coverImagePickerLauncher.launch("image/*") },
+                        onClick = { coverImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)

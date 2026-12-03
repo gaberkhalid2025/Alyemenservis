@@ -24,15 +24,17 @@ internal class AdminRequestsAndUsersDelegate(
     private fun decryptAttachmentSafe(raw: String): String {
         val trimmed = raw.trim()
         if (trimmed.isBlank()) return ""
-        if (trimmed.startsWith("http://") ||
-            trimmed.startsWith("https://") ||
+        if (trimmed.startsWith("http://", ignoreCase = true)) {
+            return "https://" + trimmed.substring(7)
+        }
+        if (trimmed.startsWith("https://", ignoreCase = true) ||
             trimmed.startsWith("data:image") ||
             trimmed.startsWith("content://") ||
             trimmed.startsWith("file://")
         ) {
             return trimmed
         }
-        return if (trimmed.startsWith("gcm:") || trimmed.startsWith("gcmx:") || trimmed.startsWith("enc::")) {
+        return if (trimmed.startsWith("gcm2:") || trimmed.startsWith("gcm:") || trimmed.startsWith("gcmx:") || trimmed.startsWith("enc::")) {
             SecurityCryptoUtils.decryptCrossDevice(trimmed).ifBlank {
                 SecurityCryptoUtils.decrypt(trimmed)
             }

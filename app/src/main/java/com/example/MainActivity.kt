@@ -268,16 +268,30 @@ class MainActivity : ComponentActivity() {
         }
 
         try {
-            if (viewModel.adminRole.value != "GUEST" && com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null) {
-                val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                val docRef = firestore.collection("settings").document("main_settings")
-                docRef.get().addOnSuccessListener { snapshot ->
-                    if (snapshot != null && !snapshot.exists() && viewModel.adminRole.value != "GUEST") {
-                        val initSettings = com.example.data.AdminSettingsEntity(
-                            isStoresEnabled = true,
-                            isPropertiesEnabled = true
-                        )
-                        docRef.set(initSettings, com.google.firebase.firestore.SetOptions.merge())
+            val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+            if (viewModel.adminRole.value in listOf("OWNER", "ADMIN", "SUPER_ADMIN", "MAIN_ADMIN") &&
+                authUser != null && !authUser.isAnonymous
+            ) {
+                authUser.getIdToken(false).addOnSuccessListener { tokenResult ->
+                    val claims = tokenResult?.claims.orEmpty()
+                    val roleClaim = (claims["role"] as? String).orEmpty().uppercase()
+                    val hasStaffClaim = claims["isOwner"] == true ||
+                        claims["isSuperAdmin"] == true ||
+                        claims["admin"] == true ||
+                        claims["isAdmin"] == true ||
+                        roleClaim in setOf("OWNER", "ADMIN", "SUPER_ADMIN", "MAIN_ADMIN")
+                    if (hasStaffClaim) {
+                        val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                        val docRef = firestore.collection("settings").document("main_settings")
+                        docRef.get().addOnSuccessListener { snapshot ->
+                            if (snapshot != null && !snapshot.exists()) {
+                                val initSettings = com.example.data.AdminSettingsEntity(
+                                    isStoresEnabled = true,
+                                    isPropertiesEnabled = true
+                                )
+                                docRef.set(initSettings, com.google.firebase.firestore.SetOptions.merge())
+                            }
+                        }
                     }
                 }
             }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import java.util.UUID
 
 /**
@@ -35,62 +36,76 @@ class DirectReplyReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val auth = FirebaseAuth.getInstance()
-                val uid = auth.currentUser?.uid
-                val prefs = appContext.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-                val senderPhone = prefs.getString("user_phone", "").orEmpty()
-                val senderName = prefs.getString("user_name", "مستخدم").orEmpty().ifBlank { "مستخدم" }
-                val senderId = uid ?: senderPhone
-                if (senderId.isBlank()) return@launch
+                withTimeout(8_500L) {
+                    val auth = FirebaseAuth.getInstance()
+                    val uid = auth.currentUser?.uid
+                    val prefs = appContext.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+                    val rawPhone = prefs.getString("user_phone", "").orEmpty()
+                    val rawName = prefs.getString("user_name", "").orEmpty()
+                    val rawId = prefs.getString("user_id", "").orEmpty()
+                    fun decryptOrPlain(v: String): String = if (v.isBlank()) "" else {
+                        SecurityCryptoUtils.decrypt(v).ifBlank {
+                            if (!v.startsWith("gcm:") && !v.startsWith("gcmx:") && !v.startsWith("gcm2:") && !v.startsWith("enc::")) v else ""
+                        }
+                    }
+                    val senderPhone = decryptOrPlain(rawPhone)
+                    val senderName = decryptOrPlain(rawName).ifBlank { "مستخدم" }
+                    val senderId = uid ?: decryptOrPlain(rawId).ifBlank { senderPhone }
+                    if (senderId.isBlank()) return@withTimeout
 
-                val db = FirebaseFirestore.getInstance()
-                val msgId = UUID.randomUUID().toString()
-                val now = System.currentTimeMillis()
-                val msgPayload = hashMapOf(
-                    "id" to msgId,
-                    "channelId" to channelId,
-                    "senderId" to senderId,
-                    "senderName" to senderName,
-                    "senderPhone" to senderPhone,
-                    "text" to replyText,
-                    "mediaType" to "TEXT",
-                    "timestamp" to now,
-                    "isRead" to false
-                )
-                db.collection("chat_channels").document(channelId)
-                    .collection("messages").document(msgId)
-                    .set(msgPayload)
-                    .await()
-
-                val updates = mutableMapOf<String, Any>(
-                    "lastMessage" to replyText,
-                    "lastMessageTime" to now,
-                    "lastTimestamp" to now,
-                    "lastSenderId" to senderId
-                )
-                val targetId = intent.getStringExtra(ChatNotificationHelper.EXTRA_SENDER_ID).orEmpty()
-                if (targetId.isNotBlank()) {
-                    updates[FieldPath.of("unreadCounts", targetId).toString()] = FieldValue.increment(1L)
-                }
-                db.collection("chat_channels").document(channelId)
-                    .update(
-                        "lastMessage", replyText,
-                        "lastMessageTime", now,
-                        "lastTimestamp", now,
-                        "lastSenderId", senderId
+                    val db = FirebaseFirestore.getInstance()
+                    val channelRef = db.collection("chat_channels").document(channelId)
+                    val msgId = UUID.randomUUID().toString()
+                    val now = System.currentTimeMillis()
+                    val msgPayload = hashMapOf(
+                        "id" to msgId,
+                        "channelId" to channelId,
+                        "senderId" to senderId,
+                        "senderName" to senderName,
+                        "senderPhone" to senderPhone,
+                        "message" to replyText,
+                        "mediaType" to "TEXT",
+                        "status" to "SENT",
+                        "syncStatus" to "SYNCED",
+                        "timestamp" to now,
+                        "updatedAt" to now,
+                        "isRead" to false
                     )
-                    .await()
+                    channelRef.collection("messages").document(msgId)
+                        .set(msgPayload)
+                        .await()
 
-                val updatedNotification = NotificationCompat.Builder(appContext, ChatNotificationHelper.CHANNEL_MESSAGES)
-                    .setSmallIcon(com.example.R.drawable.ic_notification)
-                    .setContentTitle("تم إرسال ردك ✅")
-                    .setContentText(replyText)
-                    .setAutoCancel(true)
-                    .build()
-                try {
-                    NotificationManagerCompat.from(appContext).notify(notificationId, updatedNotification)
-                } catch (e: SecurityException) {
-                    android.util.Log.w("DirectReplyReceiver", "Notification permission missing", e)
+                    val targetId = intent.getStringExtra(ChatNotificationHelper.EXTRA_SENDER_ID).orEmpty().trim()
+                    if (targetId.isNotBlank() && targetId != senderId) {
+                        channelRef.update(
+                            FieldPath.of("lastMessage"), replyText,
+                            FieldPath.of("lastMessageTime"), now,
+                            FieldPath.of("lastMessageSenderId"), senderId,
+                            FieldPath.of("updatedAt"), now,
+                            FieldPath.of("unreadCount", targetId), FieldValue.increment(1L)
+                        ).await()
+                    } else {
+                        channelRef.update(
+                            mapOf(
+                                "lastMessage" to replyText,
+                                "lastMessageTime" to now,
+                                "lastMessageSenderId" to senderId,
+                                "updatedAt" to now
+                            )
+                        ).await()
+                    }
+
+                    val updatedNotification = NotificationCompat.Builder(appContext, ChatNotificationHelper.CHANNEL_MESSAGES)
+                        .setSmallIcon(com.example.R.drawable.ic_notification)
+                        .setContentTitle("تم إرسال ردك ✅")
+                        .setContentText(replyText)
+                        .setAutoCancel(true)
+                        .build()
+                    try {
+                        NotificationManagerCompat.from(appContext).notify(notificationId, updatedNotification)
+                    } catch (e: SecurityException) {
+                        android.util.Log.w("DirectReplyReceiver", "Notification permission missing", e)
+                    }
                 }
             } catch (e: Exception) {
                 android.util.Log.e("DirectReplyReceiver", "Direct reply failed", e)

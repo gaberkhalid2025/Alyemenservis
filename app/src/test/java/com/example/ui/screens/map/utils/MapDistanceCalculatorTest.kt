@@ -6,8 +6,8 @@ import org.junit.Test
 
 class MapDistanceCalculatorTest {
     @Test fun formatDistance() {
-        assertEquals("999 م", MapDistanceCalculator.formatDistance(999.4))
-        assertEquals("1.5 كم", MapDistanceCalculator.formatDistance(1500.0))
+        assertEquals("999\u00A0م", MapDistanceCalculator.formatDistance(999.4))
+        assertEquals("1.5\u00A0كم", MapDistanceCalculator.formatDistance(1500.0))
         assertEquals("—", MapDistanceCalculator.formatDistance(Double.NaN))
     }
     @Test fun formatDistanceSpoken() {

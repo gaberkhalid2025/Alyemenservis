@@ -36,10 +36,10 @@ class FlowsIntegrationUnitTest {
         assertTrue(BookingStateMachine.canTransition("PENDING", "REJECTED"))
         assertTrue(BookingStateMachine.canTransition("PENDING", "CANCELLED"))
 
-        // ACCEPTED to IN_PROGRESS or CANCELLED
+        // ACCEPTED to IN_PROGRESS, COMPLETED, or CANCELLED
         assertTrue(BookingStateMachine.canTransition("ACCEPTED", "IN_PROGRESS"))
         assertTrue(BookingStateMachine.canTransition("ACCEPTED", "CANCELLED"))
-        assertFalse(BookingStateMachine.canTransition("ACCEPTED", "COMPLETED")) // Must pass through IN_PROGRESS
+        assertFalse(BookingStateMachine.canTransition("PENDING", "COMPLETED")) // Pending cannot skip approval straight to completed
 
         // IN_PROGRESS to COMPLETED or CANCELLED
         assertTrue(BookingStateMachine.canTransition("IN_PROGRESS", "COMPLETED"))

@@ -11,11 +11,18 @@ import com.example.utils.AdminSecurityManager
 import com.example.utils.AdminSession
 import com.example.utils.SecureAdminStorage
 import com.example.utils.SecureStorage
+import com.google.android.gms.tasks.OnFailureListener
+import com.google.android.gms.tasks.OnSuccessListener
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Transaction
 import io.mockk.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,17 +85,117 @@ class AdminViewModelSplitTest {
         mockDocRef = mockk(relaxed = true)
         mockListenerReg = mockk(relaxed = true)
 
+        fun <T> syncTask(resultValue: T): Task<T> {
+            val task = mockk<Task<T>>(relaxed = true)
+            every { task.isComplete } returns true
+            every { task.isSuccessful } returns true
+            every { task.isCanceled } returns false
+            every { task.exception } returns null
+            every { task.result } returns resultValue
+            every { task.addOnSuccessListener(any()) } answers {
+                @Suppress("UNCHECKED_CAST")
+                firstArg<OnSuccessListener<T>>().onSuccess(resultValue)
+                task
+            }
+            every { task.addOnSuccessListener(any<java.util.concurrent.Executor>(), any()) } answers {
+                @Suppress("UNCHECKED_CAST")
+                secondArg<OnSuccessListener<T>>().onSuccess(resultValue)
+                task
+            }
+            every { task.addOnFailureListener(any()) } returns task
+            every { task.addOnFailureListener(any<java.util.concurrent.Executor>(), any()) } returns task
+            every { task.addOnCompleteListener(any()) } answers {
+                @Suppress("UNCHECKED_CAST")
+                firstArg<com.google.android.gms.tasks.OnCompleteListener<T>>().onComplete(task)
+                task
+            }
+            every { task.addOnCompleteListener(any<java.util.concurrent.Executor>(), any()) } answers {
+                @Suppress("UNCHECKED_CAST")
+                secondArg<com.google.android.gms.tasks.OnCompleteListener<T>>().onComplete(task)
+                task
+            }
+            return task
+        }
+
+        fun <T> syncFailedTask(error: Throwable): Task<T> {
+            val ex = (error as? Exception) ?: RuntimeException(error)
+            val task = mockk<Task<T>>(relaxed = true)
+            every { task.isComplete } returns true
+            every { task.isSuccessful } returns false
+            every { task.isCanceled } returns false
+            every { task.exception } returns ex
+            every { task.addOnSuccessListener(any()) } returns task
+            every { task.addOnFailureListener(any()) } answers {
+                firstArg<OnFailureListener>().onFailure(ex)
+                task
+            }
+            every { task.addOnFailureListener(any<java.util.concurrent.Executor>(), any()) } answers {
+                secondArg<OnFailureListener>().onFailure(ex)
+                task
+            }
+            return task
+        }
+
+        val completedVoidTask = syncTask<Void?>(null)
+
+        fun wireDocRef(ref: DocumentReference, idValue: String) {
+            every { ref.id } returns idValue
+            every { ref.set(any()) } returns completedVoidTask
+            every { ref.set(any(), any<SetOptions>()) } returns completedVoidTask
+            every { ref.update(any<Map<String, Any?>>()) } returns completedVoidTask
+            every { ref.update(any<String>(), any()) } returns completedVoidTask
+            every { ref.delete() } returns completedVoidTask
+        }
+
+        val docRefsById = mutableMapOf<String, DocumentReference>()
         every { mockAuth.currentUser } returns null
         every { mockDb.collection(any()) } returns mockCollection
         every { mockCollection.document() } answers {
             generatedDocCounter += 1
-            mockk<DocumentReference>(relaxed = true).also { ref ->
-                every { ref.id } returns "doc_$generatedDocCounter"
+            val newId = "doc_$generatedDocCounter"
+            docRefsById.getOrPut(newId) {
+                mockk<DocumentReference>(relaxed = true).also { ref ->
+                    wireDocRef(ref, newId)
+                }
             }
         }
-        every { mockCollection.document(any()) } returns mockDocRef
-        every { mockDocRef.id } returns "fixed_doc_id"
+        every { mockCollection.document(any()) } answers {
+            val docId = firstArg<String>()
+            docRefsById.getOrPut(docId) {
+                mockk<DocumentReference>(relaxed = true).also { ref ->
+                    wireDocRef(ref, docId)
+                }
+            }
+        }
+        wireDocRef(mockDocRef, "fixed_doc_id")
         every { mockCollection.addSnapshotListener(any<com.google.firebase.firestore.EventListener<com.google.firebase.firestore.QuerySnapshot>>()) } returns mockListenerReg
+
+        every { mockDb.runTransaction(any<Transaction.Function<Any?>>()) } answers {
+            val fn = firstArg<Transaction.Function<Any?>>()
+            val mockTx = mockk<Transaction>(relaxed = true)
+            every { mockTx.get(any()) } answers {
+                val ref = firstArg<DocumentReference>()
+                val wallet = appState._internalWallets.value.find { it.id == ref.id }
+                mockk<DocumentSnapshot>(relaxed = true).also { snap ->
+                    every { snap.exists() } returns (wallet != null)
+                    every { snap.toObject(InternalWalletEntity::class.java) } returns wallet
+                }
+            }
+            every { mockTx.set(any(), any()) } answers {
+                val obj = secondArg<Any>()
+                if (obj is InternalWalletEntity) {
+                    val rest = appState._internalWallets.value.filterNot { it.id == obj.id }
+                    appState._internalWallets.value = rest + obj
+                }
+                mockTx
+            }
+            try {
+                val res = fn.apply(mockTx)
+                syncTask(res)
+            } catch (e: Throwable) {
+                syncFailedTask(e)
+            }
+        }
 
         mockkStatic(FirebaseFirestore::class)
         every { FirebaseFirestore.getInstance() } returns mockDb
@@ -472,8 +579,11 @@ class AdminViewModelSplitTest {
         vm.performWalletTransaction("w1", "فني 1", "771", "PROVIDER", "DEPOSIT", 250.0, "مكافأة")
         assertTrue(triggeredNotifications.last().contains("750.0"))
 
-        vm.performWalletTransaction("w1", "فني 1", "771", "PROVIDER", "WITHDRAWAL", 900.0, "سحب")
+        vm.performWalletTransaction("w1", "فني 1", "771", "PROVIDER", "WITHDRAWAL", 750.0, "سحب")
         assertTrue(triggeredNotifications.last().contains("0.0"))
+
+        vm.performWalletTransaction("w1", "فني 1", "771", "PROVIDER", "WITHDRAWAL", 900.0, "سحب زائد")
+        assertTrue(triggeredNotifications.last().contains("الرصيد غير كافٍ"))
 
         // createPayment calculation & verification validation
         appState._settings.value = AdminSettingsEntity(

@@ -3,6 +3,7 @@ package com.example
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -102,7 +103,7 @@ fun PropertyCreateEditDialog(
     val isUnlimited = currentMaxPhotos >= 999
 
     val propPhotosUriPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetMultipleContents()
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
         val converted = uris.mapNotNull { uri ->
             val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
@@ -384,7 +385,7 @@ fun PropertyCreateEditDialog(
                     }
                     if (isUnlimited || propPhotosList.size < currentMaxPhotos) {
                         Button(
-                            onClick = { propPhotosUriPicker.launch("image/*") },
+                            onClick = { propPhotosUriPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                             modifier = Modifier.fillMaxWidth()
                         ) {

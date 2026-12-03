@@ -42,14 +42,21 @@ fun SmartAsyncImage(
     placeholderIconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     fallbackEmoji: String = "✨"
 ) {
-    val modelStr = (model as? String)?.trim() ?: ""
+    val rawModelStr = (model as? String)?.trim() ?: ""
+    val modelStr = remember(rawModelStr) {
+        if (rawModelStr.startsWith("http://", ignoreCase = true)) {
+            "https://" + rawModelStr.substring(7)
+        } else {
+            rawModelStr
+        }
+    }
 
     val isBase64 = remember(modelStr) {
         modelStr.isNotBlank() &&
-                !modelStr.startsWith("http://") &&
-                !modelStr.startsWith("https://") &&
-                !modelStr.startsWith("content://") &&
-                !modelStr.startsWith("file://")
+                !modelStr.startsWith("http://", ignoreCase = true) &&
+                !modelStr.startsWith("https://", ignoreCase = true) &&
+                !modelStr.startsWith("content://", ignoreCase = true) &&
+                !modelStr.startsWith("file://", ignoreCase = true)
     }
 
     if (isBase64) {
@@ -79,7 +86,7 @@ fun SmartAsyncImage(
                 emoji = fallbackEmoji
             )
         }
-    } else if (modelStr.isNotBlank() && (modelStr.startsWith("http://") || modelStr.startsWith("https://") || modelStr.startsWith("content://") || modelStr.startsWith("file://"))) {
+    } else if (modelStr.isNotBlank() && (modelStr.startsWith("http://", ignoreCase = true) || modelStr.startsWith("https://", ignoreCase = true) || modelStr.startsWith("content://", ignoreCase = true) || modelStr.startsWith("file://", ignoreCase = true))) {
         val context = LocalContext.current
         val imageRequest = remember(modelStr) {
             ImageRequest.Builder(context)

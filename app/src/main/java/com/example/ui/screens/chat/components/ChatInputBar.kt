@@ -4,6 +4,7 @@ import android.Manifest
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -119,7 +120,7 @@ fun ChatInputBar(
     }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
             val validation = ChatValidationUtils.validateFile(uri, context, true)
@@ -133,7 +134,7 @@ fun ChatInputBar(
     }
 
     val videoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
             val validation = ChatValidationUtils.validateFile(uri, context, isImage = false, isVideo = true)
@@ -314,8 +315,8 @@ fun ChatInputBar(
                         textPrimary = textPrimary,
                         accentColor = accentColor,
                         context = context,
-                        onPickImage = { imagePickerLauncher.launch("image/*") },
-                        onPickVideo = { videoPickerLauncher.launch("video/*") },
+                        onPickImage = { imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onPickVideo = { videoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                         onLaunchCamera = { file, uri ->
                             pendingCameraFile = file
                             pendingCameraUri = uri

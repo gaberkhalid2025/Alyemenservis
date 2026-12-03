@@ -10,6 +10,8 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.google.firebase.firestore.FirebaseFirestore
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 @Keep
 data class Payment(
@@ -97,7 +99,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         try {
             val sharedPrefs = safeCtx.getSharedPreferences("yemen_gateway_secure_vault", Context.MODE_PRIVATE)
             val raw = sharedPrefs.getString("active_txs_v1", null) ?: return
-            val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:")) {
+            val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("gcm2:")) {
                 SecurityCryptoUtils.decrypt(raw)
             } else raw
             if (json.isBlank()) return
@@ -133,7 +135,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         val sharedPrefs = safeCtx.getSharedPreferences("yemen_gateway_secure_vault", Context.MODE_PRIVATE)
         val raw = sharedPrefs.getString("gateways_list_v1", null) ?: return getDefaultGateways()
         return try {
-            val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:")) {
+            val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("gcm2:")) {
                 SecurityCryptoUtils.decrypt(raw)
             } else {
                 raw
@@ -155,11 +157,12 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         val list = getGateways(safeCtx).toMutableList()
         list.removeAll { it.id == config.id }
 
+        fun isEncryptedPrefixed(v: String) = v.startsWith("gcm:") || v.startsWith("gcm2:") || v.startsWith("gcmx:")
         // Encrypt sensitive fields securely with cross-device key matching getDecryptedConfig
         val secureConfig = config.copy(
-            apiKey = if (config.apiKey.isNotBlank() && !config.apiKey.startsWith("gcm:")) SecurityCryptoUtils.encryptCrossDevice(config.apiKey) else config.apiKey,
-            secret = if (config.secret.isNotBlank() && !config.secret.startsWith("gcm:")) SecurityCryptoUtils.encryptCrossDevice(config.secret) else config.secret,
-            merchantId = if (config.merchantId.isNotBlank() && !config.merchantId.startsWith("gcm:")) SecurityCryptoUtils.encryptCrossDevice(config.merchantId) else config.merchantId
+            apiKey = if (config.apiKey.isNotBlank() && !isEncryptedPrefixed(config.apiKey)) SecurityCryptoUtils.encryptCrossDevice(config.apiKey) else config.apiKey,
+            secret = if (config.secret.isNotBlank() && !isEncryptedPrefixed(config.secret)) SecurityCryptoUtils.encryptCrossDevice(config.secret) else config.secret,
+            merchantId = if (config.merchantId.isNotBlank() && !isEncryptedPrefixed(config.merchantId)) SecurityCryptoUtils.encryptCrossDevice(config.merchantId) else config.merchantId
         )
 
         list.add(secureConfig)
@@ -228,12 +231,32 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
      * Decrypts configurations securely on-the-fly when performing live financial operations
      */
     fun getDecryptedConfig(config: GatewayConfig): GatewayConfig {
+        fun decIfNeeded(v: String): String =
+            if (v.startsWith("gcm:") || v.startsWith("gcm2:") || v.startsWith("gcmx:")) SecurityCryptoUtils.decryptCrossDevice(v) else v
         return config.copy(
-            apiKey = if (config.apiKey.startsWith("gcm:")) SecurityCryptoUtils.decryptCrossDevice(config.apiKey) else config.apiKey,
-            secret = if (config.secret.startsWith("gcm:")) SecurityCryptoUtils.decryptCrossDevice(config.secret) else config.secret,
-            merchantId = if (config.merchantId.startsWith("gcm:")) SecurityCryptoUtils.decryptCrossDevice(config.merchantId) else config.merchantId
+            apiKey = decIfNeeded(config.apiKey),
+            secret = decIfNeeded(config.secret),
+            merchantId = decIfNeeded(config.merchantId)
         )
     }
+
+    private fun computeHmacSha256Hex(secret: String, payload: String): String {
+        return try {
+            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+            mac.init(javax.crypto.spec.SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+            mac.doFinal(payload.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    /**
+     * معالجة وتنفيذ عملية الدفع بأمان خارج خيط الواجهة (Dispatchers.IO)
+     */
+    suspend fun processPaymentAsync(payment: Payment, settings: AdminSettingsEntity? = null): Result<PaymentResult> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            processPayment(payment, settings)
+        }
 
     /**
      * معالجة وتنفيذ عملية الدفع (Hybrid Mode: Local + Real)
@@ -267,7 +290,44 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
 
             if (matchedGateway != null && matchedGateway.isEnabled && matchedGateway.apiKey.isNotBlank() && isSystemEnabled) {
                 val decConfig = getDecryptedConfig(matchedGateway)
-                val txId = "TXN-PENDING-${UUID.randomUUID().toString().take(12).uppercase()}"
+                val txId = "TXN-LIVE-${UUID.randomUUID().toString().take(12).uppercase()}"
+                val endpointUrl = decConfig.endpoint.trim()
+                if (!endpointUrl.startsWith("https://", ignoreCase = true)) {
+                    return Result.failure(IllegalStateException("رابط بوابة الدفع يجب أن يستخدم HTTPS الآمن."))
+                }
+                val payloadJson = org.json.JSONObject().apply {
+                    put("transactionId", txId)
+                    put("userId", payment.userId)
+                    put("amount", payment.amount)
+                    put("currency", payment.currency)
+                    put("method", payment.method)
+                    put("merchantId", decConfig.merchantId)
+                    put("walletNumber", payment.walletNumber)
+                    put("transferId", payment.transferId)
+                    put("timestamp", payment.timestamp)
+                }.toString()
+                val signature = if (decConfig.secret.isNotBlank()) computeHmacSha256Hex(decConfig.secret, payloadJson) else ""
+                val client = okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+                    .build()
+                val reqBody = payloadJson.toRequestBody(
+                    "application/json; charset=utf-8".toMediaType()
+                )
+                val request = okhttp3.Request.Builder()
+                    .url(endpointUrl)
+                    .header("Authorization", "Bearer ${decConfig.apiKey}")
+                    .header("X-Signature", signature)
+                    .post(reqBody)
+                    .build()
+
+                val response = client.newCall(request).execute()
+                response.use { resp ->
+                    if (!resp.isSuccessful) {
+                        return Result.failure(IllegalStateException("رفضت بوابة ${decConfig.name} العملية (HTTP ${resp.code})."))
+                    }
+                }
+
                 val recordedPayment = payment.copy(id = txId)
                 activeTransactions[txId] = recordedPayment
                 saveCachedTransactions()
@@ -290,7 +350,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 val result = PaymentResult(
                     success = true,
                     transactionId = txId,
-                    message = "تم تسجيل طلب الدفع رقم $txId لدى بوابة ${decConfig.name} بانتظار تأكيد السداد.",
+                    message = "تم تنفيذ طلب الدفع رقم $txId لدى بوابة ${decConfig.name} بانتظار تأكيد السداد.",
                     timestamp = System.currentTimeMillis()
                 )
                 Result.success(result)
@@ -358,17 +418,22 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
             }
             val now = System.currentTimeMillis()
             val confCode = "CONF-${UUID.randomUUID().toString().take(6).uppercase()}"
-            try {
-                firestore.collection("payment_transactions").document(cleanTxId)
-                    .set(
-                        mapOf(
-                            "status" to "CONFIRMED",
-                            "confirmationCode" to confCode,
-                            "confirmedAt" to now
-                        ),
-                        com.google.firebase.firestore.SetOptions.merge()
-                    )
-            } catch (_: Exception) {}
+            if (context != null) {
+                runCatching {
+                    val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                    if (authUser != null && !authUser.isAnonymous) {
+                        com.google.firebase.functions.FirebaseFunctions.getInstance()
+                            .getHttpsCallable("updatePaymentTransactionStatus")
+                            .call(
+                                mapOf(
+                                    "transactionId" to cleanTxId,
+                                    "action" to "CONFIRM",
+                                    "confirmationCode" to confCode
+                                )
+                            )
+                    }
+                }
+            }
             val confirmation = PaymentConfirmation(
                 transactionId = cleanTxId,
                 isConfirmed = true,
@@ -393,16 +458,21 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         return try {
             activeTransactions.remove(cleanTxId)
             saveCachedTransactions()
-            try {
-                firestore.collection("payment_transactions").document(cleanTxId)
-                    .set(
-                        mapOf(
-                            "status" to "CANCELLED",
-                            "cancelledAt" to System.currentTimeMillis()
-                        ),
-                        com.google.firebase.firestore.SetOptions.merge()
-                    )
-            } catch (_: Exception) {}
+            if (context != null) {
+                runCatching {
+                    val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                    if (authUser != null && !authUser.isAnonymous) {
+                        com.google.firebase.functions.FirebaseFunctions.getInstance()
+                            .getHttpsCallable("updatePaymentTransactionStatus")
+                            .call(
+                                mapOf(
+                                    "transactionId" to cleanTxId,
+                                    "action" to "CANCEL"
+                                )
+                            )
+                    }
+                }
+            }
             Result.success(true)
         } catch (e: Exception) {
             Result.failure(e)
@@ -428,17 +498,22 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 activeTransactions.remove(cleanTxId)
             }
             saveCachedTransactions()
-            try {
-                firestore.collection("payment_transactions").document(cleanTxId)
-                    .set(
-                        mapOf(
-                            "status" to if (isFullRefund) "REFUNDED" else "PARTIAL_REFUND",
-                            "refundedAmount" to amount,
-                            "refundedAt" to System.currentTimeMillis()
-                        ),
-                        com.google.firebase.firestore.SetOptions.merge()
-                    )
-            } catch (_: Exception) {}
+            if (context != null) {
+                runCatching {
+                    val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                    if (authUser != null && !authUser.isAnonymous) {
+                        com.google.firebase.functions.FirebaseFunctions.getInstance()
+                            .getHttpsCallable("updatePaymentTransactionStatus")
+                            .call(
+                                mapOf(
+                                    "transactionId" to cleanTxId,
+                                    "action" to "REFUND",
+                                    "refundedAmount" to amount
+                                )
+                            )
+                    }
+                }
+            }
             Result.success(true)
         } catch (e: Exception) {
             Result.failure(e)

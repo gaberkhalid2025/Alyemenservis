@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
@@ -55,6 +56,49 @@ class SyncWorker(
 
             // 2. معالجة طابور وضع عدم الاتصال (Offline Queue) والانتظار الفعلي حتى اكتمال الإرسال
             val queueSuccess = offlineQueue.processQueueSuspend()
+
+            // 2-ب. تفريغ أي حجوزات محفوظة في طابور LocalAppCacheManager القديم ونقلها/إرسالها للسحابة
+            try {
+                val legacyCache = com.example.data.LocalAppCacheManager(applicationContext)
+                val rawQueue = legacyCache.getOfflineQueueRaw()
+                val arr = org.json.JSONArray(rawQueue)
+                if (arr.length() > 0) {
+                    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    var allSynced = true
+                    for (i in 0 until arr.length()) {
+                        val item = arr.optJSONObject(i) ?: continue
+                        if (item.optString("type") == "CREATE_BOOKING") {
+                            val payloadStr = item.optString("payloadJson")
+                            if (payloadStr.isNotBlank()) {
+                                val payloadObj = org.json.JSONObject(payloadStr)
+                                val docId = payloadObj.optString("id").ifBlank { java.util.UUID.randomUUID().toString() }
+                                val dataMap = mutableMapOf<String, Any?>()
+                                val keys = payloadObj.keys()
+                                while (keys.hasNext()) {
+                                    val k = keys.next()
+                                    val v = payloadObj.opt(k)
+                                    if (v != null && v != org.json.JSONObject.NULL) {
+                                        dataMap[k] = v
+                                    }
+                                }
+                                try {
+                                    db.collection(com.example.utils.AppConstants.COL_BOOKINGS)
+                                        .document(docId)
+                                        .set(dataMap, com.google.firebase.firestore.SetOptions.merge())
+                                        .await()
+                                } catch (_: Exception) {
+                                    allSynced = false
+                                }
+                            }
+                        }
+                    }
+                    if (allSynced) {
+                        legacyCache.clearOfflineQueue()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Legacy offline queue flush skipped: ${e.message}")
+            }
 
             // 3. تنظيف الكاش المحلي والرسائل القديمة (>30 يوماً) لتوفير الذاكرة وسعة الجهاز
             try {

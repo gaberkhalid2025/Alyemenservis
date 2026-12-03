@@ -28,7 +28,7 @@ class QueueSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
             )
         }
         val n = androidx.core.app.NotificationCompat.Builder(applicationContext, "queue_sync")
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(com.example.R.drawable.ic_notification)
             .setContentTitle("جارٍ إرسال طلباتك المحفوظة")
             .setOngoing(true)
             .build()

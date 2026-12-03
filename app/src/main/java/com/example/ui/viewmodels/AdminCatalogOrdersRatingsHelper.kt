@@ -330,16 +330,15 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
             val ratingsList = snapshot.documents.mapNotNull { it.toObject(RatingEntity::class.java) }
             val count = ratingsList.size
             val avg = if (count > 0) ratingsList.map { it.rating }.sum() / count else 5.0f
+            val currentRole = vm.adminRole.value.uppercase()
+            val canDirectWriteProtectedEntity = currentRole in setOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")
 
             if (targetType.equals("PROVIDER", ignoreCase = true) ||
                 targetType.equals("TECHNICIAN", ignoreCase = true)
             ) {
-                vm.db.collection("providers").document(targetId).get().addOnSuccessListener { provSnap ->
-                    val prov = provSnap.toObject(ProviderEntity::class.java)
-                    if (prov != null) {
-                        vm.db.collection("providers").document(targetId)
-                            .set(prov.copy(rating = avg, numReviews = count))
-                    }
+                if (canDirectWriteProtectedEntity) {
+                    vm.db.collection("providers").document(targetId)
+                        .update(mapOf("rating" to avg, "numReviews" to count))
                 }
                 val provList = vm.mainViewModel.homeViewModel.providers.value.toMutableList()
                 val pIdx = provList.indexOfFirst { it.id == targetId }
@@ -352,12 +351,9 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
                 targetType.equals("RESTAURANT", ignoreCase = true) ||
                 targetType.equals("MEDICAL", ignoreCase = true)
             ) {
-                vm.db.collection("stores").document(targetId).get().addOnSuccessListener { storeSnap ->
-                    val store = storeSnap.toObject(StoreEntity::class.java)
-                    if (store != null) {
-                        vm.db.collection("stores").document(targetId)
-                            .set(store.copy(rating = avg, numReviews = count))
-                    }
+                if (canDirectWriteProtectedEntity) {
+                    vm.db.collection("stores").document(targetId)
+                        .update(mapOf("rating" to avg, "numReviews" to count))
                 }
                 val sList = vm.stores.value.toMutableList()
                 val sIdx = sList.indexOfFirst { it.id == targetId }
@@ -366,12 +362,9 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
                     vm._stores.value = sList
                 }
             } else if (targetType.equals("PROPERTY", ignoreCase = true)) {
-                vm.db.collection("properties").document(targetId).get().addOnSuccessListener { propSnap ->
-                    val prop = propSnap.toObject(PropertyEntity::class.java)
-                    if (prop != null) {
-                        vm.db.collection("properties").document(targetId)
-                            .set(prop.copy(rating = avg, numReviews = count))
-                    }
+                if (canDirectWriteProtectedEntity) {
+                    vm.db.collection("properties").document(targetId)
+                        .update(mapOf("rating" to avg, "numReviews" to count))
                 }
                 val pList = vm.properties.value.toMutableList()
                 val propIdx = pList.indexOfFirst { it.id == targetId }

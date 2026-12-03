@@ -67,8 +67,8 @@ object SecureAdminStorage {
                     cachedEncryptedPrefs = recreated
                     recreated
                 } catch (ex: Throwable) {
-                    android.util.Log.e("SecureAdminStorage", "Failed to init secure storage, falling back to private prefs", ex)
-                    val fallback = appContext.getSharedPreferences("${PREFS_NAME}_fallback", Context.MODE_PRIVATE)
+                    android.util.Log.e("SecureAdminStorage", "Failed to init secure storage, falling back to AES-GCM wrapped prefs", ex)
+                    val fallback = SecurityCryptoUtils.createEncryptedFallbackPrefs(appContext, "${PREFS_NAME}_fallback")
                     cachedEncryptedPrefs = fallback
                     fallback
                 }
