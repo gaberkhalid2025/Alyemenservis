@@ -131,16 +131,19 @@ fun MainViewModel.navigateToScreen(screen: String) {
     if (screen == AppScreens.USER_BROWSE || screen == AppScreens.HOME || screen == "MAIN") {
         _screenBackStack.value = listOf(AppScreens.USER_BROWSE)
         _currentScreen.value = AppScreens.USER_BROWSE
+        persistNavState()
         return
     }
     val updated = _screenBackStack.value.toMutableList()
     if (updated.isNotEmpty() && updated.last() == screen) {
         _currentScreen.value = screen
+        persistNavState()
         return
     }
     updated.add(screen)
     _screenBackStack.value = updated
     _currentScreen.value = screen
+    persistNavState()
 }
 
 fun MainViewModel.navigateAndRemoveScreens(targetScreen: String, screensToRemove: List<String>) {
@@ -149,11 +152,13 @@ fun MainViewModel.navigateAndRemoveScreens(targetScreen: String, screensToRemove
     if (targetScreen == AppScreens.USER_BROWSE || targetScreen == AppScreens.HOME || targetScreen == "MAIN") {
         _screenBackStack.value = listOf(AppScreens.USER_BROWSE)
         _currentScreen.value = AppScreens.USER_BROWSE
+        persistNavState()
         return
     }
     updated.add(targetScreen)
     _screenBackStack.value = updated
     _currentScreen.value = targetScreen
+    persistNavState()
 }
 
 fun MainViewModel.navigateTo(screen: String) {
@@ -164,6 +169,7 @@ fun MainViewModel.goBack(): Boolean {
     // If currently on Home, do not navigate backwards. Return false so MainActivity handles 2-press exit.
     if (_currentScreen.value == AppScreens.USER_BROWSE || _currentScreen.value == AppScreens.HOME || _currentScreen.value == "MAIN") {
         _screenBackStack.value = listOf(AppScreens.USER_BROWSE)
+        persistNavState()
         return false
     }
     val current = _screenBackStack.value
@@ -172,10 +178,12 @@ fun MainViewModel.goBack(): Boolean {
         updated.removeAt(updated.size - 1)
         _screenBackStack.value = updated
         _currentScreen.value = updated.last()
+        persistNavState()
         return true
     } else {
         _currentScreen.value = AppScreens.USER_BROWSE
         _screenBackStack.value = listOf(AppScreens.USER_BROWSE)
+        persistNavState()
         return true
     }
 }

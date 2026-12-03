@@ -37,6 +37,27 @@ object AdminSecurityManager {
         return null
     }
 
+    private suspend fun ensureFirebaseStaffSession(username: String, password: String) {
+        if (!username.contains("@")) return
+        try {
+            val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+            val current = auth.currentUser
+            val currentRole = if (current != null && !current.isAnonymous) {
+                runCatching { resolveRoleFromFirebaseClaims(current.getIdToken(false).await().claims) }.getOrNull()
+            } else null
+            if (currentRole != null) return
+
+            val signedUser = runCatching {
+                auth.signInWithEmailAndPassword(username, password).await().user
+            }.getOrNull()
+            if (signedUser != null) {
+                runCatching { signedUser.getIdToken(true).await() }
+            }
+        } catch (_: Exception) {
+            // لا نعطل الدخول المحلي في حالة عدم توفر الشبكة
+        }
+    }
+
     suspend fun verifyCredentials(
         username: String,
         passwordAttempt: String,
@@ -114,6 +135,7 @@ object AdminSecurityManager {
                 val ownerUserMatches = docOwnerEmail.isNotBlank() &&
                         trimmedUser.equals(docOwnerEmail.trim(), ignoreCase = true)
                 if (ownerUserMatches && SecurityCryptoUtils.verifyAdminPassword(trimmedPass, docOwnerPass)) {
+                    ensureFirebaseStaffSession(trimmedUser, trimmedPass)
                     return "OWNER"
                 }
             }
@@ -122,6 +144,7 @@ object AdminSecurityManager {
                 val adminUserMatches = docAdminUser.isNotBlank() &&
                         trimmedUser.equals(docAdminUser.trim(), ignoreCase = true)
                 if (adminUserMatches && SecurityCryptoUtils.verifyAdminPassword(trimmedPass, docAdminPass)) {
+                    ensureFirebaseStaffSession(trimmedUser, trimmedPass)
                     return "ADMIN"
                 }
             }
@@ -131,9 +154,11 @@ object AdminSecurityManager {
         if (context != null) {
             try {
                 if (SecureAdminStorage.verifyFallbackCredentials(context, trimmedUser, trimmedPass, "OWNER")) {
+                    ensureFirebaseStaffSession(trimmedUser, trimmedPass)
                     return "OWNER"
                 }
                 if (SecureAdminStorage.verifyFallbackCredentials(context, trimmedUser, trimmedPass, "ADMIN")) {
+                    ensureFirebaseStaffSession(trimmedUser, trimmedPass)
                     return "ADMIN"
                 }
             } catch (_: Exception) {}

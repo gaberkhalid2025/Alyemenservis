@@ -35,7 +35,8 @@ class ChatPresenceManager(
 
     private val realtimeDb: FirebaseDatabase? by lazy {
         try {
-            FirebaseDatabase.getInstance()
+            val dbUrl = com.google.firebase.FirebaseApp.getInstance().options.databaseUrl
+            if (!dbUrl.isNullOrBlank()) FirebaseDatabase.getInstance() else null
         } catch (e: Exception) {
             Log.w("ChatPresenceManager", "RealtimeDatabase unavailable: ${e.message}")
             null

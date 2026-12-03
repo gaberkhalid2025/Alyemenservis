@@ -114,7 +114,27 @@ class RegistrationHelper(
             }
 
             try {
-                triggerNotification("⏳ جاري ضغط الصور وحفظ الملفات في سحابة التخزين...")
+            if (password.isNotEmpty()) {
+                val valResult = SecurityCryptoUtils.validatePasswordPolicy(password)
+                if (valResult.first) {
+                    val authEmail = "user_$cleanPhone@yemen-services.app"
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            com.google.android.gms.tasks.Tasks.await(
+                                auth.createUserWithEmailAndPassword(authEmail, password.trim())
+                            )
+                        }.onFailure {
+                            runCatching {
+                                com.google.android.gms.tasks.Tasks.await(
+                                    auth.signInWithEmailAndPassword(authEmail, password.trim())
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            triggerNotification("⏳ جاري ضغط الصور وحفظ الملفات في سحابة التخزين...")
             val finalSelfie = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 uploadImageStringOrUri(
                     context, photoPath,
@@ -140,25 +160,6 @@ class RegistrationHelper(
             }
             val encSelfie = if (finalSelfie.isNotEmpty()) SecurityCryptoUtils.encrypt(finalSelfie) else ""
             val encIdCard = if (finalIdCard.isNotEmpty()) SecurityCryptoUtils.encrypt(finalIdCard) else ""
-            if (password.isNotEmpty()) {
-                val valResult = SecurityCryptoUtils.validatePasswordPolicy(password)
-                if (valResult.first) {
-                    val authEmail = "user_$cleanPhone@yemen-services.app"
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching {
-                            com.google.android.gms.tasks.Tasks.await(
-                                auth.createUserWithEmailAndPassword(authEmail, password.trim())
-                            )
-                        }.onFailure {
-                            runCatching {
-                                com.google.android.gms.tasks.Tasks.await(
-                                    auth.signInWithEmailAndPassword(authEmail, password.trim())
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             val requestType = when (catId.uppercase()) {
                 "STORE" -> "STORE"
                 "RESTAURANT" -> "RESTAURANT"

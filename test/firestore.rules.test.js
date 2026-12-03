@@ -48,4 +48,41 @@ describe('firestore.rules', () => {
         }).firestore();
         await assertSucceeds(db.collection('chat_channels').doc('c1').collection('messages').doc('m1').get());
     });
+
+    test('مستخدم لا يقرأ إشعاراً خاصاً لمستخدم آخر', async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+            await ctx.firestore().collection('notifications').doc('n_priv').set({
+                title: 'خاص', targetType: 'USER', targetValue: 'user2', notificationType: 'INFO'
+            });
+        });
+        const db = testEnv.authenticatedContext('user1').firestore();
+        await assertFails(db.collection('notifications').doc('n_priv').get());
+    });
+
+    test('مستخدم يقرأ إشعار البث العام الموجه للجميع', async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+            await ctx.firestore().collection('notifications').doc('n_all').set({
+                title: 'إعلان', targetType: 'ALL', targetValue: 'ALL', notificationType: 'ANNOUNCEMENT'
+            });
+        });
+        const db = testEnv.authenticatedContext('user1').firestore();
+        await assertSucceeds(db.collection('notifications').doc('n_all').get());
+    });
+
+    test('مستخدم لا يستطيع تعديل رصيد internal_wallets مباشرة', async () => {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+            await ctx.firestore().collection('internal_wallets').doc('user1').set({
+                id: 'user1', balance: 1000
+            });
+        });
+        const db = testEnv.authenticatedContext('user1').firestore();
+        await assertFails(db.collection('internal_wallets').doc('user1').update({ balance: 999999 }));
+    });
+
+    test('مستخدم لا ينشئ حجزاً مقفلاً عند الإنشاء', async () => {
+        const db = testEnv.authenticatedContext('user1').firestore();
+        await assertFails(db.collection('bookings').doc('b_locked').set({
+            clientId: 'user1', isLocked: true, status: 'PENDING'
+        }));
+    });
 });

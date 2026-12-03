@@ -208,6 +208,9 @@ internal class AdminAuthAndSystemDelegate(
                             )
                         )
                     }
+                    if (!com.example.BuildConfig.DEBUG && com.example.security.SecurityManager.isDeviceCompromised()) {
+                        recordAuditLog("SECURITY_WARNING", "Admin sign-in from rooted or hooked environment")
+                    }
                     vm._adminRole.value = assignedRole
                     vm._supervisorPermissions.value = perms
                     ensurePasswordRecoveryListenerIfStaff(assignedRole)
@@ -275,6 +278,9 @@ internal class AdminAuthAndSystemDelegate(
                                 permissions = listOf("ALL")
                             )
                         )
+                    }
+                    if (!com.example.BuildConfig.DEBUG && com.example.security.SecurityManager.isDeviceCompromised()) {
+                        recordAuditLog("SECURITY_WARNING", "Owner sign-in from rooted or hooked environment")
                     }
                     vm._adminRole.value = "OWNER"
                     vm._supervisorPermissions.value = listOf("ALL")

@@ -259,7 +259,7 @@ data class AdminSettingsEntity(
 
     // Voice Call In-App System Controls
     // ملاحظة أمنية: عند التعارض، disableVoiceCalls يتفوق على voiceCallsEnabled
-    val voiceCallsEnabled: Boolean = true,
+    val voiceCallsEnabled: Boolean = false,
     val voiceCallsAllowedCategories: String = "",
     val voiceCallsAllowedProviders: String = "",
     val voiceCallsAllowedUsers: String = "",

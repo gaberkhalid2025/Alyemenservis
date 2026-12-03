@@ -183,16 +183,23 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                         if (auth.currentUser == null || auth.currentUser?.isAnonymous == true) {
                             val primaryEmail = "user_${finalPhone}@yemen-services.app"
                             val legacyEmail = "usr_${finalPhone}@yemen-services.app"
-                            auth.signInWithEmailAndPassword(primaryEmail, cleanPassword)
-                                .addOnFailureListener {
-                                    auth.signInWithEmailAndPassword(legacyEmail, cleanPassword)
-                                        .addOnFailureListener {
-                                            auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword)
-                                                .addOnFailureListener { err ->
-                                                    android.util.Log.w("AuthLoginHelper", "Virtual Firebase Auth sync skipped: ${err.message}")
-                                                }
-                                        }
+                            val signedInPrimary = runCatching {
+                                auth.signInWithEmailAndPassword(primaryEmail, cleanPassword).await()
+                                true
+                            }.getOrDefault(false)
+                            if (!signedInPrimary) {
+                                val signedInLegacy = runCatching {
+                                    auth.signInWithEmailAndPassword(legacyEmail, cleanPassword).await()
+                                    true
+                                }.getOrDefault(false)
+                                if (!signedInLegacy) {
+                                    runCatching {
+                                        auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword).await()
+                                    }.onFailure { err ->
+                                        android.util.Log.w("AuthLoginHelper", "Virtual Firebase Auth sync skipped: ${err.message}")
+                                    }
                                 }
+                            }
                         }
                     }
                     if (_adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {

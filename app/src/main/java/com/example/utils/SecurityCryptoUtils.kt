@@ -41,7 +41,17 @@ object SecurityCryptoUtils {
     @Volatile
     private var cachedFallbackKey: SecretKeySpec? = null
 
+    private fun isAndroidKeyStoreAvailable(): Boolean = try {
+        KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER) != null
+    } catch (_: Throwable) {
+        false
+    }
+
     fun getSecretKey(): SecretKey {
+        if (!isAndroidKeyStoreAvailable()) {
+            // بيئة اختبار JVM/Robolectric لا تملك AndroidKeyStore
+            return deriveFallbackKey()
+        }
         return try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER).apply {
                 load(null)
@@ -53,8 +63,14 @@ object SecurityCryptoUtils {
                 generateAndStoreKey()
             }
         } catch (e: Throwable) {
-            // خط دفاع احتياطي في حال غياب مزود AndroidKeyStore (مثل بيئات اختبارات JVM)
-            deriveFallbackKey()
+            try {
+                FirebaseCrashlytics.getInstance().recordException(e)
+            } catch (_: Throwable) {}
+            try {
+                generateAndStoreKey()
+            } catch (regenEx: Throwable) {
+                throw IllegalStateException("AndroidKeyStore key generation/retrieval failed", regenEx)
+            }
         }
     }
 

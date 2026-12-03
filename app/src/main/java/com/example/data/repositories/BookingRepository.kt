@@ -409,6 +409,43 @@ class BookingRepository(
         }
     }
 
+    private fun dispatchBookingActionToCloud(
+        payload: Map<String, Any?>,
+        onSuccess: () -> Unit,
+        onFallbackDirect: () -> Unit,
+        onServerRejected: (String) -> Unit
+    ) {
+        val authUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+        if (authUser == null) {
+            onFallbackDirect()
+            return
+        }
+        try {
+            com.google.firebase.functions.FirebaseFunctions.getInstance()
+                .getHttpsCallable("manageBookingAction")
+                .call(payload)
+                .addOnSuccessListener { onSuccess() }
+                .addOnFailureListener { ex ->
+                    val fnEx = ex as? com.google.firebase.functions.FirebaseFunctionsException
+                    val isBusinessRejection = fnEx != null && fnEx.code in listOf(
+                        com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
+                        com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION,
+                        com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
+                        com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND
+                    )
+                    if (isBusinessRejection) {
+                        onServerRejected(fnEx?.localizedMessage ?: "تعذر تنفيذ العملية من الخادم")
+                    } else {
+                        Log.w("BookingRepository", "manageBookingAction fallback to Firestore: ${ex.message}")
+                        onFallbackDirect()
+                    }
+                }
+        } catch (e: Exception) {
+            Log.w("BookingRepository", "manageBookingAction unavailable, falling back: ${e.message}")
+            onFallbackDirect()
+        }
+    }
+
     /**
      * Updates status of a booking (e.g. APPROVED, IN_PROGRESS, COMPLETED).
      */
@@ -452,14 +489,27 @@ class BookingRepository(
         }
         saveToCache(current)
 
-        firestore.collection(AppConstants.COL_BOOKINGS).document(bookingId)
-            .update(updates)
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener {
-                // Rollback local cache on failure
+        dispatchBookingActionToCloud(
+            payload = mapOf(
+                "action" to "UPDATE_STATUS",
+                "bookingId" to bookingId,
+                "newStatus" to newStatus
+            ),
+            onSuccess = onSuccess,
+            onFallbackDirect = {
+                firestore.collection(AppConstants.COL_BOOKINGS).document(bookingId)
+                    .update(updates)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener {
+                        saveToCache(previousBookings)
+                        onError(it.localizedMessage ?: "فشل تحديث حالة الحجز")
+                    }
+            },
+            onServerRejected = { msg ->
                 saveToCache(previousBookings)
-                onError(it.localizedMessage ?: "فشل تحديث حالة الحجز")
+                onError(msg)
             }
+        )
     }
 
     /**
@@ -529,86 +579,103 @@ class BookingRepository(
         }
         saveToCache(current)
 
-        firestore.collection(AppConstants.COL_BOOKINGS).document(booking.id)
-            .update(updates)
-            .addOnSuccessListener {
-                AnalyticsEventsHelper.logBookingCancelled(context, booking.id, cancellationReason)
-                val notifTime = System.currentTimeMillis()
-                
-                val userTitle = when(cancelledBy) {
-                    "USER" -> "تم إلغاء حجزك بنجاح"
-                    "PROVIDER" -> "اعتذر الفني عن الحجز"
-                    else -> "تم إلغاء حجزك من قبل الإدارة"
-                }
-                val userMsg = when(cancelledBy) {
-                    "USER" -> "تم إلغاء طلب الحجز #${booking.bookingNumber} بناءً على طلبك. السبب: $cancellationReason"
-                    "PROVIDER" -> "قام الفني بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-                    else -> "قامت الإدارة بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-                }
+        val dispatchCancelNotifications = {
+            AnalyticsEventsHelper.logBookingCancelled(context, booking.id, cancellationReason)
+            val notifTime = System.currentTimeMillis()
 
-                val cleanUserPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.effectiveCustomerPhone)
-                if (cleanUserPhone.isNotBlank()) {
-                    val uDedup = "CANCEL_BOOKING_USER_${booking.id}"
-                    val uId = "notif_$uDedup"
-                    firestore.collection(AppConstants.COL_NOTIFICATIONS).document(uId).set(mapOf(
-                        "id" to uId,
-                        "dedupKey" to uDedup,
-                        "title" to userTitle,
-                        "message" to userMsg,
-                        "targetType" to "USER",
-                        "targetValue" to cleanUserPhone,
-                        "bookingId" to booking.id,
-                        "timestamp" to notifTime
-                    )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel user notif failed", e) }
-                }
+            val userTitle = when(cancelledBy) {
+                "USER" -> "تم إلغاء حجزك بنجاح"
+                "PROVIDER" -> "اعتذر الفني عن الحجز"
+                else -> "تم إلغاء حجزك من قبل الإدارة"
+            }
+            val userMsg = when(cancelledBy) {
+                "USER" -> "تم إلغاء طلب الحجز #${booking.bookingNumber} بناءً على طلبك. السبب: $cancellationReason"
+                "PROVIDER" -> "قام الفني بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
+                else -> "قامت الإدارة بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
+            }
 
-                val providerTitle = when(cancelledBy) {
-                    "USER" -> "قام العميل بإلغاء الحجز"
-                    "PROVIDER" -> "تم إلغاء الحجز بنجاح"
-                    else -> "قامت الإدارة بإلغاء الحجز"
-                }
-                val providerMsg = when(cancelledBy) {
-                    "USER" -> "قام العميل بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-                    "PROVIDER" -> "تم إلغاء الحجز #${booking.bookingNumber} بناءً على طلبك. السبب: $cancellationReason"
-                    else -> "قامت الإدارة بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-                }
-
-                val pTarget = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.providerPhone)
-                    .ifBlank { booking.providerId.trim() }
-                if (pTarget.isNotBlank()) {
-                    val pDedup = "CANCEL_BOOKING_PROVIDER_${booking.id}"
-                    val pId = "notif_$pDedup"
-                    firestore.collection(AppConstants.COL_NOTIFICATIONS).document(pId).set(mapOf(
-                        "id" to pId,
-                        "dedupKey" to pDedup,
-                        "title" to providerTitle,
-                        "message" to providerMsg,
-                        "targetType" to "PROVIDER",
-                        "targetValue" to pTarget,
-                        "bookingId" to booking.id,
-                        "timestamp" to notifTime
-                    )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel provider notif failed", e) }
-                }
-
-                val aDedup = "CANCEL_BOOKING_ADMIN_${booking.id}"
-                val aId = "notif_$aDedup"
-                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(aId).set(mapOf(
-                    "id" to aId,
-                    "dedupKey" to aDedup,
-                    "title" to "إشعار إداري: إلغاء حجز",
-                    "message" to "تم إلغاء الحجز #${booking.bookingNumber} من قبل $cancelledBy. السبب: $cancellationReason",
-                    "targetType" to "ADMIN_ONLY",
-                    "targetValue" to "ALL",
+            val cleanUserPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.effectiveCustomerPhone)
+            if (cleanUserPhone.isNotBlank()) {
+                val uDedup = "CANCEL_BOOKING_USER_${booking.id}"
+                val uId = "notif_$uDedup"
+                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(uId).set(mapOf(
+                    "id" to uId,
+                    "dedupKey" to uDedup,
+                    "title" to userTitle,
+                    "message" to userMsg,
+                    "targetType" to "USER",
+                    "targetValue" to cleanUserPhone,
                     "bookingId" to booking.id,
                     "timestamp" to notifTime
-                )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel admin notif failed", e) }
-                onSuccess()
+                )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel user notif failed", e) }
             }
-            .addOnFailureListener {
-                // Rollback local cache on failure
+
+            val providerTitle = when(cancelledBy) {
+                "USER" -> "قام العميل بإلغاء الحجز"
+                "PROVIDER" -> "تم إلغاء الحجز بنجاح"
+                else -> "قامت الإدارة بإلغاء الحجز"
+            }
+            val providerMsg = when(cancelledBy) {
+                "USER" -> "قام العميل بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
+                "PROVIDER" -> "تم إلغاء الحجز #${booking.bookingNumber} بناءً على طلبك. السبب: $cancellationReason"
+                else -> "قامت الإدارة بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
+            }
+
+            val pTarget = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.providerPhone)
+                .ifBlank { booking.providerId.trim() }
+            if (pTarget.isNotBlank()) {
+                val pDedup = "CANCEL_BOOKING_PROVIDER_${booking.id}"
+                val pId = "notif_$pDedup"
+                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(pId).set(mapOf(
+                    "id" to pId,
+                    "dedupKey" to pDedup,
+                    "title" to providerTitle,
+                    "message" to providerMsg,
+                    "targetType" to "PROVIDER",
+                    "targetValue" to pTarget,
+                    "bookingId" to booking.id,
+                    "timestamp" to notifTime
+                )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel provider notif failed", e) }
+            }
+
+            val aDedup = "CANCEL_BOOKING_ADMIN_${booking.id}"
+            val aId = "notif_$aDedup"
+            firestore.collection(AppConstants.COL_NOTIFICATIONS).document(aId).set(mapOf(
+                "id" to aId,
+                "dedupKey" to aDedup,
+                "title" to "إشعار إداري: إلغاء حجز",
+                "message" to "تم إلغاء الحجز #${booking.bookingNumber} من قبل $cancelledBy. السبب: $cancellationReason",
+                "targetType" to "ADMIN_ONLY",
+                "targetValue" to "ALL",
+                "bookingId" to booking.id,
+                "timestamp" to notifTime
+            )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel admin notif failed", e) }
+            onSuccess()
+        }
+
+        dispatchBookingActionToCloud(
+            payload = mapOf(
+                "action" to "CANCEL",
+                "bookingId" to booking.id,
+                "pin" to inputPinOrPassword,
+                "reason" to cancellationReason,
+                "cancelledBy" to cancelledBy
+            ),
+            onSuccess = { dispatchCancelNotifications() },
+            onFallbackDirect = {
+                firestore.collection(AppConstants.COL_BOOKINGS).document(booking.id)
+                    .update(updates)
+                    .addOnSuccessListener { dispatchCancelNotifications() }
+                    .addOnFailureListener {
+                        saveToCache(previousBookings)
+                        onError(it.localizedMessage ?: "فشل إلغاء الحجز")
+                    }
+            },
+            onServerRejected = { msg ->
                 saveToCache(previousBookings)
-                onError(it.localizedMessage ?: "فشل إلغاء الحجز")
+                onError(msg)
             }
+        )
     }
 
     /**
@@ -698,13 +765,37 @@ class BookingRepository(
         val current = previousBookings.map { if (it.id == itemToSave.id) itemToSave else it }
         saveToCache(current)
 
-        firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-            .set(itemToSave)
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener {
+        dispatchBookingActionToCloud(
+            payload = mapOf(
+                "action" to "RESCHEDULE",
+                "bookingId" to itemToSave.id,
+                "pin" to inputPin,
+                "date" to newDate,
+                "time" to newTime,
+                "scheduledAt" to recomputedScheduledAt,
+                "customerArea" to itemToSave.customerArea,
+                "serviceDetails" to itemToSave.serviceDetails.ifBlank { itemToSave.serviceType }
+            ),
+            onSuccess = {
+                firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
+                    .set(itemToSave, com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { onSuccess() }
+            },
+            onFallbackDirect = {
+                firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
+                    .set(itemToSave)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener {
+                        saveToCache(previousBookings)
+                        onError(it.localizedMessage ?: "فشل تحديث البيانات")
+                    }
+            },
+            onServerRejected = { msg ->
                 saveToCache(previousBookings)
-                onError(it.localizedMessage ?: "فشل تحديث البيانات")
+                onError(msg)
             }
+        )
     }
 
     /**

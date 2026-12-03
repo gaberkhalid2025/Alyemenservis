@@ -26,6 +26,110 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        private fun ensureColumnExists(
+            db: androidx.sqlite.db.SupportSQLiteDatabase,
+            tableName: String,
+            columnName: String,
+            columnDefinition: String
+        ) {
+            try {
+                var exists = false
+                db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+                    val nameIdx = cursor.getColumnIndex("name")
+                    while (cursor.moveToNext()) {
+                        if (nameIdx >= 0 && cursor.getString(nameIdx) == columnName) {
+                            exists = true
+                            break
+                        }
+                    }
+                }
+                if (!exists) {
+                    db.execSQL("ALTER TABLE `$tableName` ADD COLUMN `$columnName` $columnDefinition")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("AppDatabase", "Column migration failed for $tableName.$columnName", e)
+            }
+        }
+
+        private fun ensureAllColumns(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            val tableColumns = mapOf(
+                "chat_channels" to listOf(
+                    "title" to "TEXT NOT NULL DEFAULT ''",
+                    "type" to "TEXT NOT NULL DEFAULT 'DIRECT'",
+                    "participantsJson" to "TEXT NOT NULL DEFAULT '[]'",
+                    "lastMessage" to "TEXT NOT NULL DEFAULT ''",
+                    "lastMessageTime" to "INTEGER NOT NULL DEFAULT 0",
+                    "lastMessageSenderId" to "TEXT NOT NULL DEFAULT ''",
+                    "unreadCountJson" to "TEXT NOT NULL DEFAULT '{}'",
+                    "syncStatus" to "TEXT NOT NULL DEFAULT 'SYNCED'",
+                    "updatedAt" to "INTEGER NOT NULL DEFAULT 0"
+                ),
+                "chat_messages" to listOf(
+                    "channelId" to "TEXT NOT NULL DEFAULT ''",
+                    "senderId" to "TEXT NOT NULL DEFAULT ''",
+                    "senderName" to "TEXT NOT NULL DEFAULT ''",
+                    "senderPhoto" to "TEXT NOT NULL DEFAULT ''",
+                    "message" to "TEXT NOT NULL DEFAULT ''",
+                    "mediaType" to "TEXT NOT NULL DEFAULT 'TEXT'",
+                    "mediaUrl" to "TEXT NOT NULL DEFAULT ''",
+                    "status" to "TEXT NOT NULL DEFAULT 'SENT'",
+                    "isEncrypted" to "INTEGER NOT NULL DEFAULT 0",
+                    "timestamp" to "INTEGER NOT NULL DEFAULT 0",
+                    "syncStatus" to "TEXT NOT NULL DEFAULT 'SYNCED'"
+                ),
+                "bookings" to listOf(
+                    "customerName" to "TEXT NOT NULL DEFAULT ''",
+                    "customerPhone" to "TEXT NOT NULL DEFAULT ''",
+                    "customerArea" to "TEXT NOT NULL DEFAULT ''",
+                    "serviceType" to "TEXT NOT NULL DEFAULT ''",
+                    "providerId" to "TEXT NOT NULL DEFAULT ''",
+                    "providerName" to "TEXT NOT NULL DEFAULT ''",
+                    "dateString" to "TEXT NOT NULL DEFAULT ''",
+                    "timeString" to "TEXT NOT NULL DEFAULT ''",
+                    "status" to "TEXT NOT NULL DEFAULT 'PENDING'",
+                    "pinCode" to "TEXT NOT NULL DEFAULT ''",
+                    "bookingNumber" to "TEXT NOT NULL DEFAULT ''",
+                    "totalAmount" to "REAL NOT NULL DEFAULT 0.0",
+                    "advancePayment" to "REAL NOT NULL DEFAULT 0.0",
+                    "paymentStatus" to "TEXT NOT NULL DEFAULT ''",
+                    "scheduledAt" to "INTEGER NOT NULL DEFAULT 0",
+                    "createdAt" to "INTEGER NOT NULL DEFAULT 0",
+                    "updatedAt" to "INTEGER NOT NULL DEFAULT 0"
+                ),
+                "instant_requests" to listOf(
+                    "requestCode" to "TEXT NOT NULL DEFAULT ''",
+                    "secretPin" to "TEXT NOT NULL DEFAULT ''",
+                    "userId" to "TEXT NOT NULL DEFAULT ''",
+                    "userName" to "TEXT NOT NULL DEFAULT ''",
+                    "userPhone" to "TEXT NOT NULL DEFAULT ''",
+                    "userCity" to "TEXT NOT NULL DEFAULT ''",
+                    "serviceTitle" to "TEXT NOT NULL DEFAULT ''",
+                    "description" to "TEXT NOT NULL DEFAULT ''",
+                    "status" to "TEXT NOT NULL DEFAULT 'OPEN'",
+                    "acceptedPrice" to "REAL NOT NULL DEFAULT 0.0",
+                    "createdAt" to "INTEGER NOT NULL DEFAULT 0",
+                    "expiresAt" to "INTEGER NOT NULL DEFAULT 0",
+                    "offersCount" to "INTEGER NOT NULL DEFAULT 0"
+                ),
+                "request_offers" to listOf(
+                    "requestId" to "TEXT NOT NULL DEFAULT ''",
+                    "requestCode" to "TEXT NOT NULL DEFAULT ''",
+                    "technicianId" to "TEXT NOT NULL DEFAULT ''",
+                    "technicianName" to "TEXT NOT NULL DEFAULT ''",
+                    "technicianPhone" to "TEXT NOT NULL DEFAULT ''",
+                    "price" to "REAL NOT NULL DEFAULT 0.0",
+                    "estimatedArrivalTime" to "TEXT NOT NULL DEFAULT ''",
+                    "status" to "TEXT NOT NULL DEFAULT 'PENDING'",
+                    "createdAt" to "INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+            for ((table, cols) in tableColumns) {
+                for ((col, def) in cols) {
+                    ensureColumnExists(db, table, col, def)
+                }
+            }
+        }
+
         private fun ensureAllIndices(db: androidx.sqlite.db.SupportSQLiteDatabase) {
             val statements = listOf(
                 "CREATE INDEX IF NOT EXISTS `index_chat_channels_lastMessageTime` ON `chat_channels` (`lastMessageTime`)",
@@ -67,18 +171,21 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                ensureAllColumns(db)
                 ensureAllIndices(db)
             }
         }
 
         val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                ensureAllColumns(db)
                 ensureAllIndices(db)
             }
         }
 
         val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                ensureAllColumns(db)
                 ensureAllIndices(db)
             }
         }

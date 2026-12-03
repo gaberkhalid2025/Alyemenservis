@@ -1,6 +1,7 @@
 // functions/index.js
 const functions = require('firebase-functions');
 const admin = require('firebase-admin');
+const crypto = require('crypto');
 const { SecretManagerServiceClient } = require('@google-cloud/secret-manager');
 
 // تهيئة Firebase Admin (إذا لم تكن مهيأة)
@@ -853,6 +854,7 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
 
     const uid = context.auth.uid;
     const token = context.auth.token || {};
+    const tokenEmail = String(token.email || '').toLowerCase();
     const isStaff = token.admin === true || token.isAdmin === true || token.isOwner === true ||
         token.isSuperAdmin === true || ['admin', 'owner', 'super_admin', 'supervisor'].includes((token.role || '').toLowerCase());
 
@@ -862,25 +864,13 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     const walletId = String(data?.walletId || `wallet_${uid}`).trim();
     const targetWalletId = String(data?.targetWalletId || '').trim();
     const note = String(data?.note || '').slice(0, 200);
-
-    if (!['YER', 'USD', 'SAR'].includes(currency)) {
-        throw new functions.https.HttpsError('invalid-argument', 'العملة غير مدعومة.');
-    }
-    if (!Number.isFinite(amount) || amount <= 0) {
-        throw new functions.https.HttpsError('invalid-argument', 'المبلغ غير صالح.');
-    }
-    if (currency === 'YER' && !Number.isInteger(amount)) {
-        throw new functions.https.HttpsError('invalid-argument', 'الريال اليمني لا يقبل الكسور.');
-    }
-    if ((action === 'DEPOSIT') && !isStaff) {
-        throw new functions.https.HttpsError('permission-denied', 'الإيداع المباشر يتطلب اعتماد الإدارة أو طلب شحن.');
-    }
-    if ((action === 'WITHDRAW' || action === 'TRANSFER') &&
-        !isStaff &&
-        walletId !== uid &&
-        walletId !== `wallet_${uid}`) {
-        throw new functions.https.HttpsError('permission-denied', 'لا تملك صلاحية السحب أو التحويل من هذه المحفظة.');
-    }
+    const rawWalletOwner = walletId.replace(/^wallet_/, '');
+    const emailMatchesWallet = !!tokenEmail && (
+        tokenEmail === `${rawWalletOwner}@yemen-services.app` ||
+        tokenEmail === `user_${rawWalletOwner}@yemen-services.app` ||
+        tokenEmail === `usr_${rawWalletOwner}@yemen-services.app`
+    );
+    const isWalletOwner = walletId === uid || walletId === `wallet_${uid}` || emailMatchesWallet;
 
     const fieldName = currency === 'USD' ? 'balanceUsd' : (currency === 'SAR' ? 'balanceSar' : 'balanceYer');
     const walletRef = db.collection('wallets').doc(walletId);
@@ -888,7 +878,7 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     const txId = `TXN-${now}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
     if (action === 'ENSURE') {
-        if (!isStaff && walletId !== uid && walletId !== `wallet_${uid}`) {
+        if (!isStaff && !isWalletOwner) {
             throw new functions.https.HttpsError('permission-denied', 'لا تملك صلاحية إنشاء هذه المحفظة.');
         }
         const walletSnap = await walletRef.get();
@@ -900,7 +890,7 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
         }
         const newWallet = {
             id: walletId,
-            userId: walletId.replace(/^wallet_/, '') || uid,
+            userId: rawWalletOwner || uid,
             type: String(data?.type || 'USER').toUpperCase(),
             balanceYer: 0,
             balanceUsd: 0,
@@ -926,7 +916,7 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
         const walletSnap = await walletRef.get();
         const existing = walletSnap.exists ? (walletSnap.data() || {}) : {
             id: walletId,
-            userId: walletId.replace(/^wallet_/, ''),
+            userId: rawWalletOwner,
             balanceYer: 0,
             balanceUsd: 0,
             balanceSar: 0,
@@ -944,6 +934,22 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
             walletId,
             status: nextStatus
         };
+    }
+
+    if (!['YER', 'USD', 'SAR'].includes(currency)) {
+        throw new functions.https.HttpsError('invalid-argument', 'العملة غير مدعومة.');
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+        throw new functions.https.HttpsError('invalid-argument', 'المبلغ غير صالح.');
+    }
+    if (currency === 'YER' && !Number.isInteger(amount)) {
+        throw new functions.https.HttpsError('invalid-argument', 'الريال اليمني لا يقبل الكسور.');
+    }
+    if ((action === 'DEPOSIT') && !isStaff) {
+        throw new functions.https.HttpsError('permission-denied', 'الإيداع المباشر يتطلب اعتماد الإدارة أو طلب شحن.');
+    }
+    if ((action === 'WITHDRAW' || action === 'TRANSFER') && !isStaff && !isWalletOwner) {
+        throw new functions.https.HttpsError('permission-denied', 'لا تملك صلاحية السحب أو التحويل من هذه المحفظة.');
     }
 
     const result = await db.runTransaction(async (tx) => {
@@ -1065,7 +1071,19 @@ exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, con
     }
 
     const existing = txSnap.data() || {};
-    const isOwner = existing.userId === uid || existing.userId === `usr_${uid}`;
+    const tokenEmail = String(token.email || '').toLowerCase();
+    const existingOwner = String(existing.userId || '').trim();
+    const existingPhone = String(existing.customerPhone || '').trim();
+    const matchesTokenEmail = (val) => !!val && !!tokenEmail && (
+        tokenEmail === `${val}@yemen-services.app` ||
+        tokenEmail === `user_${val}@yemen-services.app` ||
+        tokenEmail === `usr_${val}@yemen-services.app`
+    );
+    const isOwner = existingOwner === uid ||
+        existingOwner === `usr_${uid}` ||
+        existingOwner === `user_${uid}` ||
+        matchesTokenEmail(existingOwner) ||
+        matchesTokenEmail(existingPhone);
 
     if ((action === 'CONFIRM' || action === 'REFUND') && !isStaff) {
         throw new functions.https.HttpsError('permission-denied', 'اعتماد الدفع أو الاسترداد يتطلب صلاحية الإدارة.');
@@ -1098,7 +1116,142 @@ exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, con
 });
 
 /**
- * 🧹 13. تنظيف الإشعارات الأقدم من 30 يوماً تلقائياً من الخادم
+ * 📅 13. إدارة الحجوزات بأمان على الخادم (قاعدة الـ 8 ساعات + انتقالات الحالة + رمز الأمان)
+ */
+exports.manageBookingAction = functions.https.onCall(async (data, context) => {
+    if (!context.auth) {
+        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول لإدارة الحجز.');
+    }
+
+    const uid = context.auth.uid;
+    const token = context.auth.token || {};
+    const tokenEmail = String(token.email || '').toLowerCase();
+    const isStaff = token.admin === true || token.isAdmin === true || token.isOwner === true ||
+        token.isSuperAdmin === true || ['admin', 'owner', 'super_admin', 'supervisor'].includes((token.role || '').toLowerCase());
+
+    const bookingId = String(data?.bookingId || '').trim();
+    const action = String(data?.action || '').toUpperCase().trim();
+    const newStatusInput = String(data?.newStatus || '').toUpperCase().trim();
+    const reason = String(data?.reason || '').slice(0, 300);
+    const pinInput = String(data?.pin || '').trim();
+    const newDate = String(data?.newDate || '').trim();
+    const newTime = String(data?.newTime || '').trim();
+
+    if (!bookingId || !['CANCEL', 'UPDATE_STATUS', 'RESCHEDULE'].includes(action)) {
+        throw new functions.https.HttpsError('invalid-argument', 'بيانات إجراء الحجز غير مكتملة.');
+    }
+
+    const bookingRef = db.collection('bookings').doc(bookingId);
+    const bookingSnap = await bookingRef.get();
+    if (!bookingSnap.exists) {
+        throw new functions.https.HttpsError('not-found', 'الحجز غير موجود.');
+    }
+    const existing = bookingSnap.data() || {};
+
+    const matchesEmail = (val) => !!val && !!tokenEmail && (
+        tokenEmail === `${val}@yemen-services.app` ||
+        tokenEmail === `user_${val}@yemen-services.app` ||
+        tokenEmail === `usr_${val}@yemen-services.app`
+    );
+    const isParticipant = isStaff ||
+        existing.clientId === uid ||
+        existing.providerId === uid ||
+        existing.ownerId === uid ||
+        matchesEmail(existing.clientId) ||
+        matchesEmail(existing.providerId) ||
+        matchesEmail(existing.customerPhone) ||
+        matchesEmail(existing.providerPhone);
+
+    if (!isParticipant) {
+        throw new functions.https.HttpsError('permission-denied', 'غير مصرح لك بتعديل هذا الحجز.');
+    }
+
+    const normalizeStatus = (s) => {
+        const u = String(s || 'PENDING').toUpperCase().trim();
+        if (u === 'APPROVED' || u === 'CONFIRMED') return 'ACCEPTED';
+        if (u === 'IN_PREPARATION' || u === 'READY') return 'IN_PROGRESS';
+        if (u === 'DELIVERED') return 'COMPLETED';
+        return u;
+    };
+
+    const allowedTransitions = {
+        PENDING: ['UNDER_REVIEW', 'ACCEPTED', 'REJECTED', 'CANCELLED'],
+        UNDER_REVIEW: ['ACCEPTED', 'REJECTED', 'CANCELLED', 'PENDING'],
+        ACCEPTED: ['IN_PROGRESS', 'COMPLETED', 'PAID', 'CANCELLED'],
+        IN_PROGRESS: ['COMPLETED', 'PAID', 'CANCELLED'],
+        COMPLETED: ['PAID', 'CLOSED'],
+        PAID: ['COMPLETED', 'CLOSED'],
+        CLOSED: [],
+        CANCELLED: [],
+        REJECTED: []
+    };
+
+    const currStatus = normalizeStatus(existing.status);
+    const now = Date.now();
+    const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
+    const scheduledAt = Number(existing.scheduledAt || 0);
+
+    if (action === 'CANCEL') {
+        if (!isStaff) {
+            if (existing.isLocked === true) {
+                throw new functions.https.HttpsError('failed-precondition', 'هذا الحجز مقفل ولا يمكن إلغاؤه.');
+            }
+            if (['IN_PROGRESS', 'COMPLETED', 'PAID', 'CLOSED', 'CANCELLED', 'REJECTED'].includes(currStatus)) {
+                throw new functions.https.HttpsError('failed-precondition', 'حالة الحجز الحالية لا تسمح بالإلغاء.');
+            }
+            if (scheduledAt > 0 && (scheduledAt - now) <= EIGHT_HOURS_MS) {
+                throw new functions.https.HttpsError('failed-precondition', 'لا يمكن الإلغاء قبل الموعد بأقل من 8 ساعات.');
+            }
+            if (existing.pinHash && pinInput) {
+                const candidateHash = crypto.createHash('sha256').update(pinInput).digest('hex');
+                if (candidateHash !== existing.pinHash) {
+                    throw new functions.https.HttpsError('permission-denied', 'رمز الأمان غير صحيح.');
+                }
+            }
+        }
+        await bookingRef.set({
+            status: 'CANCELLED',
+            cancellationReason: reason,
+            cancelledAt: now,
+            updatedAt: now
+        }, { merge: true });
+        return { success: true, bookingId, status: 'CANCELLED' };
+    }
+
+    if (action === 'RESCHEDULE') {
+        if (!newDate || !newTime) {
+            throw new functions.https.HttpsError('invalid-argument', 'التاريخ والوقت الجديدان مطلوبان.');
+        }
+        if (!isStaff && (existing.isLocked === true || (scheduledAt > 0 && (scheduledAt - now) <= EIGHT_HOURS_MS))) {
+            throw new functions.https.HttpsError('failed-precondition', 'تعديل الموعد غير متاح قبل الموعد بأقل من 8 ساعات.');
+        }
+        await bookingRef.set({
+            date: newDate,
+            time: newTime,
+            dateString: newDate,
+            timeString: newTime,
+            rescheduledAt: now,
+            updatedAt: now
+        }, { merge: true });
+        return { success: true, bookingId, date: newDate, time: newTime };
+    }
+
+    const targetStatus = normalizeStatus(newStatusInput);
+    const validTargets = allowedTransitions[currStatus] || [];
+    if (!isStaff && currStatus !== targetStatus && !validTargets.includes(targetStatus)) {
+        throw new functions.https.HttpsError('failed-precondition', `انتقال غير مسموح من ${currStatus} إلى ${targetStatus}.`);
+    }
+
+    await bookingRef.set({
+        status: targetStatus,
+        notes: reason ? reason : (existing.notes || ''),
+        updatedAt: now
+    }, { merge: true });
+    return { success: true, bookingId, status: targetStatus };
+});
+
+/**
+ * 🧹 14. تنظيف الإشعارات الأقدم من 30 يوماً تلقائياً من الخادم
  */
 exports.cleanupExpiredNotifications = functions.pubsub
     .schedule('every 24 hours')

@@ -32,8 +32,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.activity.SystemBarStyle
 import kotlinx.coroutines.launch
@@ -65,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private var lastBackPressTime = 0L
     
     private var voiceResultCallback: ((String) -> Unit)? = null
+    private var pendingVoicePermissionCallback: ((String) -> Unit)? = null
     private val voiceRecognitionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -74,6 +73,30 @@ class MainActivity : ComponentActivity() {
             if (!matches.isNullOrEmpty()) {
                 voiceResultCallback?.invoke(matches[0])
             }
+        }
+    }
+
+    private val recordAudioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            Toast.makeText(this, "🎙️ تم تفعيل الميكروفون بنجاح!", Toast.LENGTH_SHORT).show()
+            val pending = pendingVoicePermissionCallback ?: voiceResultCallback
+            pendingVoicePermissionCallback = null
+            pending?.let { startVoiceInput(it) }
+        } else {
+            pendingVoicePermissionCallback = null
+            Toast.makeText(this, "❌ تم رفض إذن الميكروفون. يمكنك البحث بالكتابة.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val postNotificationsPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            Toast.makeText(this, "🔔 تم تفعيل الإشعارات بنجاح!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "⚠️ تم رفض الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -112,21 +135,23 @@ class MainActivity : ComponentActivity() {
 
     fun startVoiceInput(onResult: (String) -> Unit) {
         if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            if (androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(this, android.Manifest.permission.RECORD_AUDIO)) {
+            pendingVoicePermissionCallback = onResult
+            if (shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO)) {
                 android.app.AlertDialog.Builder(this)
                     .setTitle("🎙️ إذن الميكروفون")
                     .setMessage("نحتاج إلى إذن الميكروفون لتمكين ميزة البحث الصوتي والأوامر الصوتية الذكية مع المساعد الذكي لمساعدتك بسرعة وسهولة.")
                     .setPositiveButton("منح الإذن 👍") { _, _ ->
-                        androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.RECORD_AUDIO), 101)
+                        recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                     }
                     .setNegativeButton("إلغاء ❌") { dialog, _ ->
+                        pendingVoicePermissionCallback = null
                         dialog.dismiss()
                         Toast.makeText(this, "تم إلغاء منح إذن الصوت. يمكنك البحث بالكتابة بدلاً من ذلك.", Toast.LENGTH_SHORT).show()
                     }
                     .create()
                     .show()
             } else {
-                androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.RECORD_AUDIO), 101)
+                recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                 Toast.makeText(this, "⚠️ فضلاً وافق على إذن استخدام المايك في النافذة المنبثقة لخدمتك بالكامل", Toast.LENGTH_LONG).show()
             }
             return
@@ -231,6 +256,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        // 🔐 تهيئة App Check مع Intent التشغيل قبل أي ViewModel أو UI أو عملية Firebase
+        configureAppCheck(this, intent)
+
         pendingNavigationIntent.value = intent
         handleTrackingIntent(intent)
         
@@ -306,12 +335,12 @@ class MainActivity : ComponentActivity() {
                         "android.permission.POST_NOTIFICATIONS"
                     ) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 ) {
-                    if (androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(this, "android.permission.POST_NOTIFICATIONS")) {
+                    if (shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
                         android.app.AlertDialog.Builder(this)
                             .setTitle("🔔 إذن الإشعارات")
                             .setMessage("نحتاج إلى إذن الإشعارات لإرسال التحديثات الهامة حول حجوزاتك، العروض الجديدة، ورسائل الدردشة الفورية.")
                             .setPositiveButton("منح الإذن 👍") { _, _ ->
-                                androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf("android.permission.POST_NOTIFICATIONS"), 102)
+                                postNotificationsPermissionLauncher.launch("android.permission.POST_NOTIFICATIONS")
                             }
                             .setNegativeButton("إلغاء ❌") { dialog, _ ->
                                 dialog.dismiss()
@@ -320,11 +349,7 @@ class MainActivity : ComponentActivity() {
                             .create()
                             .show()
                     } else {
-                        androidx.core.app.ActivityCompat.requestPermissions(
-                            this,
-                            arrayOf("android.permission.POST_NOTIFICATIONS"),
-                            102
-                        )
+                        postNotificationsPermissionLauncher.launch("android.permission.POST_NOTIFICATIONS")
                     }
                 }
             }
@@ -336,7 +361,7 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            val viewModel: MainViewModel = hiltViewModel()
+            val viewModel = this@MainActivity.viewModel
             val settingsState by viewModel.settings.collectAsStateWithLifecycle()
             val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
 
@@ -527,12 +552,8 @@ class MainActivity : ComponentActivity() {
                 colorScheme = colors.scheme,
                 typography = appTypography
             ) {
-                val appStrings = if (currentLang == "en") com.example.ui.EnStrings else com.example.ui.ArStrings
                 val isEn = currentLang == "en"
-                CompositionLocalProvider(
-                    LocalLayoutDirection provides (if (isEn) LayoutDirection.Ltr else LayoutDirection.Rtl),
-                    com.example.ui.LocalAppStrings provides appStrings
-                ) {
+                com.example.ui.LocalizationProvider(langCode = currentLang) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = colors.background
@@ -649,31 +670,47 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun configureAppCheck(context: Context, intent: Intent?) {
+        val tag = "AppCheckInit"
+        val debugTokenExtra = "FIREBASE_APPCHECK_DEBUG_TOKEN"
+        val debugStorePrefix = "com.google.firebase.appcheck.debug.store."
+        val debugSecretKey = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
+        try {
+            if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) {
+                com.google.firebase.FirebaseApp.initializeApp(context)
+            }
+            val firebaseAppCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
+            if (BuildConfig.DEBUG) {
+                val debugToken = intent?.getStringExtra(debugTokenExtra)
+                if (!debugToken.isNullOrEmpty()) {
+                    val persistenceKey = com.google.firebase.FirebaseApp.getInstance().persistenceKey
+                    val prefs = context.getSharedPreferences(
+                        "$debugStorePrefix$persistenceKey",
+                        Context.MODE_PRIVATE
+                    )
+                    prefs.edit()
+                        .putString(debugSecretKey, debugToken)
+                        .commit()
+                    android.util.Log.d(tag, "App Check debug secret persisted synchronously.")
+                }
+                val debugFactoryClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
+                val getInstanceMethod = debugFactoryClass.getMethod("getInstance")
+                val factory = getInstanceMethod.invoke(null) as com.google.firebase.appcheck.AppCheckProviderFactory
+                firebaseAppCheck.installAppCheckProviderFactory(factory)
+                android.util.Log.d(tag, "DebugAppCheckProviderFactory installed.")
+            } else {
+                firebaseAppCheck.installAppCheckProviderFactory(
+                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
+                )
+                android.util.Log.d(tag, "PlayIntegrityAppCheckProviderFactory installed.")
+            }
+        } catch (e: Throwable) {
+            android.util.Log.e(tag, "Failed to configure Firebase App Check", e)
+        }
+    }
+
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         // لا تفعل شيئاً - منع إعادة الإنشاء
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        when (requestCode) {
-            101 -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    Toast.makeText(this, "🎙️ تم تفعيل الميكروفون بنجاح!", Toast.LENGTH_SHORT).show()
-                    voiceResultCallback?.let { callback ->
-                        startVoiceInput(callback)
-                    }
-                } else {
-                    Toast.makeText(this, "❌ تم رفض إذن الميكروفون. يمكنك البحث بالكتابة.", Toast.LENGTH_SHORT).show()
-                }
-            }
-            102 -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    Toast.makeText(this, "🔔 تم تفعيل الإشعارات بنجاح!", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "⚠️ تم رفض الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
     }
 }

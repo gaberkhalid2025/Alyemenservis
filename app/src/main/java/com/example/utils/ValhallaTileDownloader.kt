@@ -34,6 +34,10 @@ import java.util.zip.ZipInputStream
 object ValhallaTileDownloader {
 
     const val DEFAULT_DOWNLOAD_URL = "https://github.com/maher202021/Vela2026/releases/download/yemen-valhalla-1/yemen_valhalla_tiles.zip"
+    val FALLBACK_MIRROR_URLS = listOf(
+        DEFAULT_DOWNLOAD_URL,
+        "https://github.com/maher202021/Vela2026/releases/latest/download/yemen_valhalla_tiles.zip"
+    )
     const val EXPECTED_DOWNLOAD_MB = 26
     const val EXPECTED_INSTALLED_MB = 65
     private const val TAG = "ValhallaDownloader"
@@ -134,69 +138,110 @@ object ValhallaTileDownloader {
         }
     }
 
+    fun computeFileSha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { fis ->
+            val buf = ByteArray(16384)
+            var n: Int
+            while (fis.read(buf).also { n = it } != -1) {
+                digest.update(buf, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     suspend fun downloadAndExtractTiles(
         context: Context,
         downloadUrl: String = DEFAULT_DOWNLOAD_URL,
         onProgress: (Float, String) -> Unit
+    ): Result<Boolean> = downloadAndExtractTilesVerified(
+        context = context,
+        downloadUrl = downloadUrl,
+        expectedSha256 = null,
+        onProgress = onProgress
+    )
+
+    suspend fun downloadAndExtractTilesVerified(
+        context: Context,
+        downloadUrl: String = DEFAULT_DOWNLOAD_URL,
+        expectedSha256: String? = null,
+        onProgress: (Float, String) -> Unit
     ): Result<Boolean> = withContext(Dispatchers.IO) {
-        var connection: HttpURLConnection? = null
-        try {
-            if (context.filesDir.usableSpace < MIN_FREE_BYTES) {
-                return@withContext Result.failure(IOException("مساحة التخزين غير كافية (يلزم نحو 140 ميجابايت للتثبيت الآمن)"))
-            }
-            onProgress(0.03f, "جاري الاتصال بخادم الخرائط...")
+        if (context.filesDir.usableSpace < MIN_FREE_BYTES) {
+            return@withContext Result.failure(IOException("مساحة التخزين غير كافية (يلزم نحو 140 ميجابايت للتثبيت الآمن)"))
+        }
+        onProgress(0.03f, "جاري الاتصال بخادم الخرائط...")
 
-            var currentUrl = downloadUrl
-            var redirectsCount = 0
-            var finalConnection: HttpURLConnection? = null
+        val candidateUrls = (listOf(downloadUrl.trim()) + FALLBACK_MIRROR_URLS)
+            .filter { it.isNotBlank() }
+            .distinct()
+        var lastError: Throwable = IOException("تعذر الاتصال بخوادم تحميل الخرائط")
 
-            while (redirectsCount < 6) {
-                val url = URL(currentUrl)
-                connection = (url.openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15_000
-                    readTimeout = 45_000
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "AlYemenServicesApp/1.0 (Android; MapTiles)")
+        for ((mirrorIndex, candidateUrl) in candidateUrls.withIndex()) {
+            var connection: HttpURLConnection? = null
+            try {
+                if (mirrorIndex > 0) {
+                    onProgress(0.04f, "جاري المحاولة عبر الخادم البديل (${mirrorIndex + 1}/${candidateUrls.size})...")
                 }
+                var currentUrl = candidateUrl
+                var redirectsCount = 0
+                var finalConnection: HttpURLConnection? = null
 
-                val status = connection.responseCode
-                if (status == HttpURLConnection.HTTP_MOVED_TEMP ||
-                    status == HttpURLConnection.HTTP_MOVED_PERM ||
-                    status == 307 || status == 308
-                ) {
-                    val newLocation = connection.getHeaderField("Location")
-                    if (!newLocation.isNullOrBlank()) {
-                        connection.disconnect()
-                        currentUrl = newLocation
-                        redirectsCount++
-                        continue
+                while (redirectsCount < 6) {
+                    val url = URL(currentUrl)
+                    connection = (url.openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 15_000
+                        readTimeout = 45_000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "AlYemenServicesApp/1.0 (Android; MapTiles)")
+                    }
+
+                    val status = connection.responseCode
+                    if (status == HttpURLConnection.HTTP_MOVED_TEMP ||
+                        status == HttpURLConnection.HTTP_MOVED_PERM ||
+                        status == 307 || status == 308
+                    ) {
+                        val newLocation = connection.getHeaderField("Location")
+                        if (!newLocation.isNullOrBlank()) {
+                            connection.disconnect()
+                            currentUrl = newLocation
+                            redirectsCount++
+                            continue
+                        }
+                    }
+
+                    if (status == HttpURLConnection.HTTP_OK) {
+                        finalConnection = connection
+                        break
+                    } else {
+                        throw IOException("رد الخادم: $status ($candidateUrl)")
                     }
                 }
 
-                if (status == HttpURLConnection.HTTP_OK) {
-                    finalConnection = connection
-                    break
-                } else {
-                    return@withContext Result.failure(IOException("رد الخادم: $status"))
+                if (finalConnection == null) {
+                    throw IOException("تعذر متابعة رابط التحميل بعد عدة محاولات ($candidateUrl)")
                 }
-            }
 
-            if (finalConnection == null) {
-                return@withContext Result.failure(IOException("تعذر متابعة رابط التحميل بعد عدة محاولات"))
+                val totalHint = finalConnection.contentLengthLong
+                val installResult = finalConnection.inputStream.use {
+                    installFromZip(context, it, totalHint, candidateUrl, onProgress, expectedSha256)
+                }
+                if (installResult.isSuccess) {
+                    return@withContext installResult
+                }
+                lastError = installResult.exceptionOrNull() ?: lastError
+            } catch (e: CancellationException) {
+                File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
+                throw e
+            } catch (t: Throwable) {
+                Log.w(TAG, "Download mirror failed ($candidateUrl): ${t.message}")
+                File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
+                lastError = t
+            } finally {
+                try { connection?.disconnect() } catch (_: Exception) {}
             }
-
-            val totalHint = finalConnection.contentLengthLong
-            finalConnection.inputStream.use { installFromZip(context, it, totalHint, downloadUrl, onProgress) }
-        } catch (e: CancellationException) {
-            File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
-            throw e
-        } catch (t: Throwable) {
-            Log.e(TAG, "Download failed: ${t.message}", t)
-            File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
-            Result.failure(t)
-        } finally {
-            try { connection?.disconnect() } catch (_: Exception) {}
         }
+        Result.failure(lastError)
     }
 
     suspend fun importFromUri(
@@ -244,7 +289,8 @@ object ValhallaTileDownloader {
         input: InputStream,
         totalHint: Long,
         sourceUrl: String,
-        onProgress: (Float, String) -> Unit
+        onProgress: (Float, String) -> Unit,
+        expectedSha256: String? = null
     ): Result<Boolean> {
         val tmpDir = File(context.filesDir, TMP_DIR_NAME)
         tmpDir.deleteRecursively()
@@ -353,6 +399,11 @@ object ValhallaTileDownloader {
         }
 
         val sha = digest.digest().joinToString("") { "%02x".format(it) }
+        if (!expectedSha256.isNullOrBlank() && !sha.equals(expectedSha256.trim(), ignoreCase = true)) {
+            dir.deleteRecursively()
+            if (old.exists()) old.renameTo(dir)
+            return Result.failure(IOException("فشل التحقق من سلامة بصمة حزمة الخرائط (SHA-256 mismatch)"))
+        }
         File(dir, MARKER_FILE_NAME).writeText(
             JSONObject().put("version", 2)
                 .put("sha256", sha)

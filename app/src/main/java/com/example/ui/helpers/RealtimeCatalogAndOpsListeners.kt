@@ -147,68 +147,199 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         }
     }
 
-    // 7. Notifications (Realtime limit with pagination support) (Listener 7)
-    registerQueryListener(
-        db.collection("notifications").orderBy("timestamp", Query.Direction.DESCENDING)
-            .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
-    ) { snapshot, error ->
-        if (error != null) {
-            error.printStackTrace()
-            return@registerQueryListener
-        }
-        if (snapshot != null) {
-            val fetched = snapshot.documents.mapNotNull { doc ->
-                try {
-                    val obj = doc.toObject(NotificationEntity::class.java)
-                    val finalObj = if (obj != null && obj.id.isEmpty()) {
-                        obj.copy(id = doc.id)
-                    } else {
-                        obj
-                    }
-                    if (finalObj != null && finalObj.isValid()) finalObj else null
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    null
-                }
-            }.distinctBy { it.id.ifBlank { "${it.title}_${it.timestamp}" } }.sortedByDescending { it.timestamp }
-            appState._notifications.value = fetched
-        }
-    }
-
-    // 8. Chat Channels (Realtime limit with pagination support) (Listener 8)
-    registerQueryListener(
-        db.collection("chat_channels").orderBy("timestamp", Query.Direction.DESCENDING)
-            .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
-    ) { snapshot, error ->
-        appState._isChatChannelsLoading.value = false
-        if (error != null) {
-            error.printStackTrace()
-            return@registerQueryListener
-        }
-        if (snapshot != null) {
-            val fetched = snapshot.documents.mapNotNull { doc ->
-                try {
-                    doc.toObject(ChatChannelEntity::class.java)?.copy(id = doc.id)?.toCanonicalChannel()
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    null
-                }
-            }.sortedByDescending { it.lastMessageTime.coerceAtLeast(it.timestamp) }
-            appState._chatChannels.value = fetched
-        }
-    }
-
-    // 9. Pending Providers (Realtime Listener 9 - Staff gets active review queue, user gets own requests)
     val fbUser = try {
         FirebaseAuth.getInstance().currentUser
     } catch (_: Exception) {
         null
     }
-    val isStaffAuth = fbUser != null && !fbUser.isAnonymous
-    val userPhone = fbUser?.phoneNumber?.takeIf { it.isNotBlank() }?.let {
-        AppPreferenceHelper.normalizePhoneNumber(it)
-    }.orEmpty()
+    val cachedClaims = try {
+        val tokenTask = fbUser?.getIdToken(false)
+        if (tokenTask != null && tokenTask.isSuccessful) tokenTask.result?.claims else null
+    } catch (_: Exception) {
+        null
+    }
+    val isStaffByClaims = com.example.utils.AdminSecurityManager.resolveRoleFromFirebaseClaims(cachedClaims) != null
+    val emailPrefix = fbUser?.email?.substringBefore("@").orEmpty()
+    val isSyntheticUserEmail = fbUser?.email.orEmpty().endsWith("@yemen-services.app", ignoreCase = true)
+    val isStaffAuth = isStaffByClaims || (fbUser != null && !fbUser.isAnonymous && fbUser.email?.contains("@") == true && !isSyntheticUserEmail)
 
+    val rawEmailPhone = emailPrefix
+        .removePrefix("user_")
+        .removePrefix("usr_")
+        .takeIf { it.any(Char::isDigit) }
+        .orEmpty()
+    val userPhone = (fbUser?.phoneNumber?.takeIf { it.isNotBlank() } ?: rawEmailPhone)
+        .takeIf { it.isNotBlank() }
+        ?.let { AppPreferenceHelper.normalizePhoneNumber(it) }
+        .orEmpty()
+
+    // 7. Notifications (Staff gets full stream; regular/guest users query only permitted broadcast & personal targets)
+    fun parseNotifications(snapshot: com.google.firebase.firestore.QuerySnapshot?): List<NotificationEntity> {
+        if (snapshot == null) return emptyList()
+        return snapshot.documents.mapNotNull { doc ->
+            try {
+                val obj = doc.toObject(NotificationEntity::class.java)
+                val finalObj = if (obj != null && obj.id.isEmpty()) obj.copy(id = doc.id) else obj
+                if (finalObj != null && finalObj.isValid()) finalObj else null
+            } catch (e: Exception) {
+                e.printStackTrace()
+                null
+            }
+        }
+    }
+
+    if (isStaffAuth) {
+        registerQueryListener(
+            db.collection("notifications").orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
+        ) { snapshot, error ->
+            if (error != null) {
+                error.printStackTrace()
+                return@registerQueryListener
+            }
+            if (snapshot != null) {
+                appState._notifications.value = parseNotifications(snapshot)
+                    .distinctBy { it.id.ifBlank { "${it.title}_${it.timestamp}" } }
+                    .sortedByDescending { it.timestamp }
+            }
+        }
+    } else if (fbUser != null) {
+        val publicNotifs = mutableListOf<NotificationEntity>()
+        val personalNotifs = mutableListOf<NotificationEntity>()
+        fun publishMergedNotifs() {
+            appState._notifications.value = (publicNotifs + personalNotifs)
+                .distinctBy { it.id.ifBlank { "${it.title}_${it.timestamp}" } }
+                .sortedByDescending { it.timestamp }
+        }
+
+        registerQueryListener(
+            db.collection("notifications")
+                .whereEqualTo("targetValue", "ALL")
+                .whereIn("targetType", listOf("ALL", "USERS", "PUBLIC"))
+                .limit(40)
+        ) { snapshot, error ->
+            if (error == null && snapshot != null) {
+                synchronized(publicNotifs) {
+                    publicNotifs.clear()
+                    publicNotifs.addAll(parseNotifications(snapshot))
+                    publishMergedNotifs()
+                }
+            }
+        }
+
+        val personalTargets = listOfNotNull(
+            fbUser.uid.takeIf { it.isNotBlank() },
+            userPhone.takeIf { it.isNotBlank() },
+            rawEmailPhone.takeIf { it.isNotBlank() }
+        ).distinct().take(10)
+
+        if (personalTargets.isNotEmpty()) {
+            registerQueryListener(
+                db.collection("notifications")
+                    .whereIn("targetValue", personalTargets)
+                    .limit(40)
+            ) { snapshot, error ->
+                if (error == null && snapshot != null) {
+                    synchronized(personalNotifs) {
+                        personalNotifs.clear()
+                        personalNotifs.addAll(parseNotifications(snapshot))
+                        publishMergedNotifs()
+                    }
+                }
+            }
+        }
+    }
+
+    // 8. Chat Channels (Staff gets all; users query only channels matching their participants / participantUids)
+    fun parseChatChannels(snapshot: com.google.firebase.firestore.QuerySnapshot?): List<ChatChannelEntity> {
+        if (snapshot == null) return emptyList()
+        return snapshot.documents.mapNotNull { doc ->
+            try {
+                doc.toObject(ChatChannelEntity::class.java)?.copy(id = doc.id)?.toCanonicalChannel()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                null
+            }
+        }
+    }
+
+    if (isStaffAuth) {
+        registerQueryListener(
+            db.collection("chat_channels").orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
+        ) { snapshot, error ->
+            appState._isChatChannelsLoading.value = false
+            if (error != null) {
+                error.printStackTrace()
+                return@registerQueryListener
+            }
+            if (snapshot != null) {
+                appState._chatChannels.value = parseChatChannels(snapshot)
+                    .sortedByDescending { it.lastMessageTime.coerceAtLeast(it.timestamp) }
+            }
+        }
+    } else if (fbUser != null) {
+        val byParticipant = mutableListOf<ChatChannelEntity>()
+        val byUid = mutableListOf<ChatChannelEntity>()
+        fun publishMergedChannels() {
+            appState._chatChannels.value = (byParticipant + byUid)
+                .distinctBy { it.id }
+                .sortedByDescending { it.lastMessageTime.coerceAtLeast(it.timestamp) }
+        }
+
+        val participantCandidates = listOfNotNull(
+            fbUser.uid.takeIf { it.isNotBlank() },
+            userPhone.takeIf { it.isNotBlank() },
+            emailPrefix.takeIf { it.isNotBlank() },
+            userPhone.takeIf { it.isNotBlank() }?.let { "prov_$it" },
+            userPhone.takeIf { it.isNotBlank() }?.let { "store_$it" },
+            userPhone.takeIf { it.isNotBlank() }?.let { "prop_$it" },
+            emailPrefix.takeIf { it.isNotBlank() }?.let { "prov_$it" },
+            emailPrefix.takeIf { it.isNotBlank() }?.let { "store_$it" },
+            emailPrefix.takeIf { it.isNotBlank() }?.let { "prop_$it" }
+        ).distinct().take(10)
+
+        if (participantCandidates.isNotEmpty()) {
+            registerQueryListener(
+                db.collection("chat_channels")
+                    .whereArrayContainsAny("participants", participantCandidates)
+                    .limit(40)
+            ) { snapshot, error ->
+                appState._isChatChannelsLoading.value = false
+                if (error == null && snapshot != null) {
+                    synchronized(byParticipant) {
+                        byParticipant.clear()
+                        byParticipant.addAll(parseChatChannels(snapshot))
+                        publishMergedChannels()
+                    }
+                }
+            }
+        }
+
+        if (fbUser.uid.isNotBlank()) {
+            registerQueryListener(
+                db.collection("chat_channels")
+                    .whereArrayContains("participantUids", fbUser.uid)
+                    .limit(40)
+            ) { snapshot, error ->
+                appState._isChatChannelsLoading.value = false
+                if (error == null && snapshot != null) {
+                    synchronized(byUid) {
+                        byUid.clear()
+                        byUid.addAll(parseChatChannels(snapshot))
+                        publishMergedChannels()
+                    }
+                }
+            }
+        }
+        if (participantCandidates.isEmpty() && fbUser.uid.isBlank()) {
+            appState._isChatChannelsLoading.value = false
+        }
+    } else {
+        appState._isChatChannelsLoading.value = false
+    }
+
+    // 9. Pending Providers (Realtime Listener 9 - Staff gets active review queue, user gets own requests)
     val pendingQuery = when {
         isStaffAuth -> db.collection("pending_providers").limit(40)
         userPhone.isNotBlank() -> db.collection("pending_providers").whereEqualTo("phone", userPhone).limit(5)

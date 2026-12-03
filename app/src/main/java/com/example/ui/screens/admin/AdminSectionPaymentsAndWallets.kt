@@ -166,8 +166,11 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                 OptionCheckboxCard(
                     title = "تفعيل نظام المكالمات الصوتية داخل التطبيق",
                     subtitle = "السماح بإجراء مكالمات صوتية مباشرة وفورية بجودة عالية بين الأطراف",
-                    isChecked = state.voiceCallsEnabledInput,
-                    onCheckedChange = { state.voiceCallsEnabledInput = it },
+                    isChecked = state.voiceCallsEnabledInput && !state.disableVoiceCallsInput,
+                    onCheckedChange = { enabled ->
+                        state.voiceCallsEnabledInput = enabled
+                        state.disableVoiceCallsInput = !enabled
+                    },
                     themeColors = themeColors
                 )
 
@@ -349,15 +352,26 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                             linkedCategoriesForInstantBooking = state.linkedCategoriesForInstantBookingInput,
                             linkedProvidersForDeposit = state.linkedProvidersForDepositInput,
                             exemptUsersFromDeposit = state.exemptUsersFromDepositInput,
-                            voiceCallsEnabled = state.voiceCallsEnabledInput,
+                            voiceCallsEnabled = state.voiceCallsEnabledInput && !state.disableVoiceCallsInput,
                             voiceCallsAllowedCategories = state.voiceCallsAllowedCategoriesInput,
                             voiceCallsAllowedProviders = state.voiceCallsAllowedProvidersInput,
                             voiceCallsAllowedUsers = state.voiceCallsAllowedUsersInput,
-                            disableVoiceCalls = state.disableVoiceCallsInput,
+                            disableVoiceCalls = state.disableVoiceCallsInput || !state.voiceCallsEnabledInput,
                             hideTopHeaderBar = state.hideTopHeaderBarInput,
                             customAppName = state.customAppNameInput
                         )
                         viewModel.saveCustomSettingsState(updatedSettings)
+                        runCatching {
+                            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                .collection("settings").document("voice_calls")
+                                .set(
+                                    mapOf(
+                                        "voiceCallsEnabled" to updatedSettings.voiceCallsEnabled,
+                                        "updatedAt" to System.currentTimeMillis()
+                                    ),
+                                    com.google.firebase.firestore.SetOptions.merge()
+                                )
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)

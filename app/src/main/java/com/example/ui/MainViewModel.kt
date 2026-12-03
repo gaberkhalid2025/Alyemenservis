@@ -45,7 +45,8 @@ class MainViewModel @Inject constructor(
     val storeManagementViewModel: StoreManagementViewModel = StoreManagementViewModel(appState),
     val propertyManagementViewModel: PropertyManagementViewModel = PropertyManagementViewModel(appState),
     val jobManagementViewModel: JobManagementViewModel = JobManagementViewModel(appState),
-    val paymentManagementViewModel: PaymentManagementViewModel = PaymentManagementViewModel(appState)
+    val paymentManagementViewModel: PaymentManagementViewModel = PaymentManagementViewModel(appState),
+    internal val savedStateHandle: androidx.lifecycle.SavedStateHandle = androidx.lifecycle.SavedStateHandle()
 ) : BaseViewModel() {
 
     val preferenceHelper = AppPreferenceHelper()
@@ -330,6 +331,17 @@ class MainViewModel @Inject constructor(
     fun openInAppMap(latitude: Double, longitude: Double, label: String = "موقع مشارك", startNavigation: Boolean = false) =
         openInAppMapHelper(latitude, longitude, label, startNavigation)
 
+    internal fun persistNavState() {
+        runCatching {
+            savedStateHandle["nav_current_screen"] = _currentScreen.value
+            savedStateHandle["nav_back_stack"] = ArrayList(_screenBackStack.value)
+            savedStateHandle["nav_selected_request_id"] = selectedRequestId
+            savedStateHandle["nav_target_chat_channel_id"] = targetChatChannelId
+            savedStateHandle["nav_target_chat_user_id"] = targetChatUserId
+            savedStateHandle["nav_target_chat_user_name"] = targetChatUserName
+        }
+    }
+
     fun openDirectChat(
         targetUserId: String,
         targetUserName: String,
@@ -349,6 +361,24 @@ class MainViewModel @Inject constructor(
     val notificationViewModel = NotificationViewModel(this)
 
     init {
+        savedStateHandle.get<ArrayList<String>>("nav_back_stack")?.takeIf { it.isNotEmpty() }?.let { stack ->
+            _screenBackStack.value = stack.toList()
+        }
+        savedStateHandle.get<String>("nav_current_screen")?.takeIf { it.isNotBlank() }?.let { scr ->
+            _currentScreen.value = scr
+        }
+        savedStateHandle.get<String>("nav_selected_request_id")?.let { reqId ->
+            if (reqId.isNotBlank()) selectedRequestId = reqId
+        }
+        savedStateHandle.get<String?>("nav_target_chat_channel_id")?.let { chId ->
+            targetChatChannelId = chId
+        }
+        savedStateHandle.get<String?>("nav_target_chat_user_id")?.let { uid ->
+            targetChatUserId = uid
+        }
+        savedStateHandle.get<String?>("nav_target_chat_user_name")?.let { uName ->
+            targetChatUserName = uName
+        }
         _stores.value = getDefaultStoresList()
         _properties.value = getDefaultPropertiesList()
         viewModelScope.launch {

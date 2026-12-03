@@ -127,10 +127,11 @@ class WalletManager(private val context: Context? = null) {
                                 "action" to "ENSURE",
                                 "walletId" to wallet.id,
                                 "type" to wallet.type,
-                                "amount" to 1,
                                 "currency" to "YER"
                             )
-                        )
+                        ).addOnFailureListener { e ->
+                            android.util.Log.w("WalletManager", "ENSURE wallet callable failed: ${e.message}")
+                        }
                     }
                 }
             }
@@ -480,11 +481,12 @@ class WalletManager(private val context: Context? = null) {
                                 hashMapOf(
                                     "action" to "FREEZE",
                                     "walletId" to wallet.id,
-                                    "amount" to 1,
                                     "currency" to "YER",
                                     "note" to reason.trim()
                                 )
-                            )
+                            ).addOnFailureListener { e ->
+                                android.util.Log.w("WalletManager", "FREEZE wallet callable failed: ${e.message}")
+                            }
                     }
                 }
             }
@@ -511,11 +513,12 @@ class WalletManager(private val context: Context? = null) {
                                 hashMapOf(
                                     "action" to "UNFREEZE",
                                     "walletId" to wallet.id,
-                                    "amount" to 1,
                                     "currency" to "YER",
                                     "note" to "Unfrozen by admin"
                                 )
-                            )
+                            ).addOnFailureListener { e ->
+                                android.util.Log.w("WalletManager", "UNFREEZE wallet callable failed: ${e.message}")
+                            }
                     }
                 }
             }

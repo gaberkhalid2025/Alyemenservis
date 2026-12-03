@@ -10,8 +10,6 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -51,27 +49,7 @@ class MyApplication : Application() {
             }
             Log.d("MyApplication", "✅ Firebase initialized successfully")
 
-            // 🔐 Firebase App Check - حماية من Abuse (اختيار المزود المناسب حسب بيئة البناء)
-            try {
-                val firebaseAppCheck = FirebaseAppCheck.getInstance()
-                if (BuildConfig.DEBUG) {
-                    try {
-                        val debugFactoryClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
-                        val getInstanceMethod = debugFactoryClass.getMethod("getInstance")
-                        val factory = getInstanceMethod.invoke(null) as com.google.firebase.appcheck.AppCheckProviderFactory
-                        firebaseAppCheck.installAppCheckProviderFactory(factory)
-                        Log.d("MyApplication", "✅ DebugAppCheckProviderFactory installed via reflection")
-                    } catch (e: Throwable) {
-                        Log.w("MyApplication", "⚠️ Debug AppCheck provider unavailable: ${e.message}")
-                    }
-                } else {
-                    firebaseAppCheck.installAppCheckProviderFactory(
-                        PlayIntegrityAppCheckProviderFactory.getInstance()
-                    )
-                }
-            } catch (appCheckEx: Throwable) {
-                Log.w("MyApplication", "⚠️ AppCheck initialization note: ${appCheckEx.message}")
-            }
+            // App Check يتم تهيئته حصراً داخل MainActivity.onCreate() مع Intent التشغيل
 
             // محاولة تسجيل الدخول كمجهول بأمان دون تعطيل مسار التطبيق
             try {

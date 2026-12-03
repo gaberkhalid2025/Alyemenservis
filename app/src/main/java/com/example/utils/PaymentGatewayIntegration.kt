@@ -197,6 +197,38 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         } catch (_: Exception) {}
     }
 
+    /**
+     * مزامنة بيانات البوابات العامة من Firestore مع الحفاظ على المفاتيح المشفرة محلياً فقط.
+     */
+    suspend fun syncPublicGatewaysFromCloud(ctx: Context? = context): Result<List<GatewayConfig>> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val safeCtx = ctx ?: return@withContext Result.success(emptyList())
+                val snap = com.google.android.gms.tasks.Tasks.await(firestore.collection("payment_gateways").get())
+                val localById = getGateways(safeCtx).associateBy { it.id }.toMutableMap()
+                snap.documents.forEach { doc ->
+                    val id = doc.getString("id")?.takeIf { it.isNotBlank() } ?: doc.id
+                    val existing = localById[id]
+                    val merged = GatewayConfig(
+                        id = id,
+                        name = doc.getString("name")?.takeIf { it.isNotBlank() } ?: existing?.name.orEmpty(),
+                        isEnabled = doc.getBoolean("isEnabled") ?: existing?.isEnabled ?: false,
+                        apiKey = existing?.apiKey.orEmpty(),
+                        merchantId = existing?.merchantId.orEmpty(),
+                        secret = existing?.secret.orEmpty(),
+                        endpoint = doc.getString("endpoint")?.takeIf { it.isNotBlank() } ?: existing?.endpoint.orEmpty(),
+                        description = doc.getString("description")?.takeIf { it.isNotBlank() } ?: existing?.description.orEmpty()
+                    )
+                    localById[id] = merged
+                }
+                val mergedList = localById.values.toList()
+                saveGatewaysList(safeCtx, mergedList)
+                Result.success(mergedList)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     private fun saveGatewaysList(ctx: Context, list: List<GatewayConfig>) {
         val sharedPrefs = ctx.getSharedPreferences("yemen_gateway_secure_vault", Context.MODE_PRIVATE)
         try {

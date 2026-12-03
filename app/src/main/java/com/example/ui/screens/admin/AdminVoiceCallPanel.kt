@@ -69,14 +69,26 @@ fun AdminVoiceCallPanel(
 
     fun persistVoiceSettings(enabled: Boolean, hq: Boolean, rec: Boolean) {
         isSaving = true
+        val now = System.currentTimeMillis()
         val payload = mapOf(
             "voiceCallsEnabled" to enabled,
             "highQualityAudio" to hq,
             "recordCallsEnabled" to rec,
-            "updatedAt" to System.currentTimeMillis()
+            "updatedAt" to now
+        )
+        val mainSettingsPatch = mapOf(
+            "voiceCallsEnabled" to enabled,
+            "disableVoiceCalls" to !enabled
+        )
+        val currentSettings = viewModel.settings.value
+        viewModel.settingsViewModel._settings.value = currentSettings.copy(
+            voiceCallsEnabled = enabled,
+            disableVoiceCalls = !enabled
         )
         db.collection("settings").document("voice_calls").set(payload)
             .addOnSuccessListener {
+                db.collection("settings").document("main_settings")
+                    .set(mainSettingsPatch, com.google.firebase.firestore.SetOptions.merge())
                 isSaving = false
                 android.widget.Toast.makeText(context, "تم حفظ إعدادات المكالمات الصوتية ✅", android.widget.Toast.LENGTH_SHORT).show()
             }

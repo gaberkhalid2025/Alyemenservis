@@ -25,6 +25,12 @@ service firebase.storage {
       return request.auth != null && request.auth.uid != null;
     }
 
+    // التحقق من أن المستخدم مسجل بحساب حقيقي وليس مجهولاً
+    function isRealUser() {
+      return isAuthenticated() &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     // التحقق من أن المستخدم هو صاحب المعرف
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
@@ -109,7 +115,7 @@ service firebase.storage {
                                 request.resource.contentType.matches('audio/.*') ||
                                 isAllowedVideoType() ||
                                 isAllowedDocType() ||
-                                request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel|zip|x-zip-compressed|octet-stream)') ||
+                                request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel|zip|x-zip-compressed)') ||
                                 request.resource.contentType.matches('text/plain'));
       allow delete: if isAdmin();
     }
@@ -123,7 +129,7 @@ service firebase.storage {
                                 request.resource.contentType.matches('audio/.*') ||
                                 isAllowedVideoType() ||
                                 isAllowedDocType() ||
-                                request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel|zip|x-zip-compressed|octet-stream)') ||
+                                request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel|zip|x-zip-compressed)') ||
                                 request.resource.contentType.matches('text/plain'));
       allow delete: if isAdmin();
     }
@@ -131,7 +137,7 @@ service firebase.storage {
     // 3. وسائط مزودي الخدمات والفنيين (/providers/{providerId}/... بما فيها work_photos و portfolio)
     match /providers/{providerId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(providerId) || isAuthenticated()) &&
+      allow create: if (isAdmin() || isOwner(providerId) || isRealUser()) &&
                        isValidMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        (isAllowedImageType() || isAllowedDocType());
@@ -141,7 +147,7 @@ service firebase.storage {
     // 4. صور المتاجر ومنتجاتها (/stores/{storeId}/... بما فيها products و photos)
     match /stores/{storeId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(storeId) || isAuthenticated()) &&
+      allow create: if (isAdmin() || isOwner(storeId) || isRealUser()) &&
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
@@ -151,7 +157,7 @@ service firebase.storage {
     // 5. صور العقارات المعروضة (/properties/{propertyId}/... بما فيها photos)
     match /properties/{propertyId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(propertyId) || isAuthenticated()) &&
+      allow create: if (isAdmin() || isOwner(propertyId) || isRealUser()) &&
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();

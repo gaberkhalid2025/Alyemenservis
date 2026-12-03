@@ -150,20 +150,22 @@ fun OwnerBackdoorPanelLayout(viewModel: MainViewModel, themeColors: VisualThemeP
             )
         }
 
-        if (state.showRegistrationTestScreen) {
-            RegistrationTestScreen(
-                viewModel = viewModel,
-                themeColors = themeColors,
-                onDismiss = { state.showRegistrationTestScreen = false }
-            )
-        }
+        if (com.example.BuildConfig.DEBUG) {
+            if (state.showRegistrationTestScreen) {
+                RegistrationTestScreen(
+                    viewModel = viewModel,
+                    themeColors = themeColors,
+                    onDismiss = { state.showRegistrationTestScreen = false }
+                )
+            }
 
-        if (state.showAssistantTestScreen) {
-            AssistantTestScreen(
-                viewModel = viewModel,
-                themeColors = themeColors,
-                onDismiss = { state.showAssistantTestScreen = false }
-            )
+            if (state.showAssistantTestScreen) {
+                AssistantTestScreen(
+                    viewModel = viewModel,
+                    themeColors = themeColors,
+                    onDismiss = { state.showAssistantTestScreen = false }
+                )
+            }
         }
     }
 }

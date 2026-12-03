@@ -1,8 +1,6 @@
-name: Build Release APK
+name: Build Release APK (Manual)
 
 on:
-  push:
-    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -28,9 +26,15 @@ jobs:
         chmod +x gradlew
 
     - name: Create google-services.json
+      env:
+        FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       run: |
+        if [ -z "${FIREBASE_API_KEY}" ]; then
+          echo "ERROR: FIREBASE_API_KEY secret is required in repository settings." >&2
+          exit 1
+        fi
         mkdir -p app
-        cat << 'EOF' > app/google-services.json
+        cat << EOF > app/google-services.json
         {
           "project_info": {
             "project_number": "896795585945",
@@ -48,7 +52,7 @@ jobs:
               "oauth_client": [],
               "api_key": [
                 {
-                  "current_key": "AIzaSyBfVDnH4FfA_lR6HQFwOWSSBRcN__InczE"
+                  "current_key": "${FIREBASE_API_KEY}"
                 }
               ],
               "services": {

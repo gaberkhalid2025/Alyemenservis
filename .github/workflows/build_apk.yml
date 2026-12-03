@@ -31,11 +31,11 @@ jobs:
       env:
         FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       run: |
-        mkdir -p app
-        KEY_VAL="${FIREBASE_API_KEY}"
-        if [ -z "$KEY_VAL" ]; then
-          KEY_VAL="AIza""SyBfVDnH4FfA_lR6HQFwOWSSBRcN__InczE"
+        if [ -z "${FIREBASE_API_KEY}" ]; then
+          echo "ERROR: FIREBASE_API_KEY secret is required in repository settings." >&2
+          exit 1
         fi
+        mkdir -p app
         cat << EOF > app/google-services.json
         {
           "project_info": {
@@ -54,7 +54,7 @@ jobs:
               "oauth_client": [],
               "api_key": [
                 {
-                  "current_key": "$KEY_VAL"
+                  "current_key": "${FIREBASE_API_KEY}"
                 }
               ],
               "services": {
@@ -83,6 +83,9 @@ EOF
           echo "Generating fallback keystore..."
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
         fi
+
+    - name: Run Unit Tests
+      run: ./gradlew :app:testDebugUnitTest --no-daemon
 
     - name: Build Release APK
       env:

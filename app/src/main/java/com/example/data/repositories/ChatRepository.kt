@@ -30,7 +30,8 @@ class ChatRepository(
     private val presenceCollection = firestore.collection("user_presence")
     private val realtimeDb: FirebaseDatabase? by lazy {
         try {
-            FirebaseDatabase.getInstance()
+            val dbUrl = com.google.firebase.FirebaseApp.getInstance().options.databaseUrl
+            if (!dbUrl.isNullOrBlank()) FirebaseDatabase.getInstance() else null
         } catch (_: Exception) {
             null
         }

@@ -37,7 +37,8 @@ service cloud.firestore {
     function emailMatchesPhoneOrId(val) {
       return ('email' in request.auth.token) && request.auth.token.email is string && val is string && (
         request.auth.token.email == (val + '@yemen-services.app') ||
-        request.auth.token.email == ('user_' + val + '@yemen-services.app')
+        request.auth.token.email == ('user_' + val + '@yemen-services.app') ||
+        request.auth.token.email == ('usr_' + val + '@yemen-services.app')
       );
     }
 
@@ -96,12 +97,12 @@ service cloud.firestore {
     }
     match /offers/{d} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isRealUser() && (isStaff() || matchesOwner(request.resource.data));
       allow update, delete: if isStaff() || matchesOwner(resource.data);
     }
     match /{path=**}/offers/{offerId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isRealUser();
       allow update: if isSignedIn() && (
         isStaff() ||
         matchesOwner(resource.data) ||
@@ -173,22 +174,22 @@ service cloud.firestore {
     // 2. طلبات الانضمام المعلقة والوظائف
     match /join_requests/{d} {
       allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid || matchesOwner(resource.data)));
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (isStaff() || !('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW']);
       allow update, delete: if isStaff();
     }
     match /pending_providers/{d} {
       allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.ownerId == request.auth.uid || matchesOwner(resource.data)));
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (isStaff() || !('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW']);
       allow update, delete: if isStaff();
     }
     match /jobs/{d} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isRealUser();
       allow update, delete: if isStaff() || matchesOwner(resource.data);
     }
     match /job_listings/{d} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isRealUser();
       allow update, delete: if isStaff() || matchesOwner(resource.data);
     }
     match /job_applications/{d} {
@@ -229,13 +230,13 @@ service cloud.firestore {
       match /favorites/{favId} {
         allow read, write: if isSignedIn() && (
           request.auth.uid == userId ||
-          (('email' in request.auth.token) && request.auth.token.email is string && request.auth.token.email == (userId + '@yemen-services.app')) ||
+          emailMatchesPhoneOrId(userId) ||
           isStaff()
         );
       }
     }
     match /favorites/{favId} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
       allow read, update, delete: if isSignedIn() && (isStaff() || matchesOwner(resource.data));
     }
     match /registered_users/{userId} {
@@ -268,7 +269,7 @@ service cloud.firestore {
         resource == null ||
         resource.data.uid == request.auth.uid ||
         matchesOwner(resource.data) ||
-        (('email' in request.auth.token) && request.auth.token.email is string && request.auth.token.email == (d + '@yemen-services.app'))
+        emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
       allow create: if isSignedIn();
@@ -278,7 +279,7 @@ service cloud.firestore {
         resource == null ||
         resource.data.uid == request.auth.uid ||
         matchesOwner(resource.data) ||
-        (('email' in request.auth.token) && request.auth.token.email is string && request.auth.token.email == (d + '@yemen-services.app'))
+        emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
       allow create: if isSignedIn();
@@ -288,7 +289,7 @@ service cloud.firestore {
         resource == null ||
         resource.data.uid == request.auth.uid ||
         matchesOwner(resource.data) ||
-        (('email' in request.auth.token) && request.auth.token.email is string && request.auth.token.email == (d + '@yemen-services.app'))
+        emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
       allow create: if isSignedIn();
@@ -304,7 +305,12 @@ service cloud.firestore {
         resource.data.providerPhone == request.auth.uid ||
         matchesOwner(resource.data)
       );
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('isLocked' in request.resource.data) || request.resource.data.isLocked == false) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW', 'ACCEPTED'])
+        )
+      );
       allow update, delete: if isSignedIn() && (
         isStaff() ||
         resource.data.clientId == request.auth.uid ||
@@ -362,7 +368,9 @@ service cloud.firestore {
         resource.data.storeId == request.auth.uid ||
         matchesOwner(resource.data)
       );
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || !('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW']
+      );
       allow update, delete: if isSignedIn() && (
         isStaff() ||
         resource.data.userId == request.auth.uid ||
@@ -378,7 +386,9 @@ service cloud.firestore {
         resource.data.storeId == request.auth.uid ||
         matchesOwner(resource.data)
       );
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || !('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW']
+      );
       allow update, delete: if isSignedIn() && (
         isStaff() ||
         resource.data.userId == request.auth.uid ||
@@ -429,8 +439,18 @@ service cloud.firestore {
       allow delete: if isStaff() || (isSignedIn() && resource.data.reporterId == request.auth.uid);
     }
     match /notifications/{notifId} {
-      allow read: if isSignedIn();
-      allow create: if isRealUser();
+      allow read: if isSignedIn() && (
+        isStaff() ||
+        (resource.data.targetValue == 'ALL' && resource.data.targetType in ['ALL', 'USERS', 'PUBLIC']) ||
+        resource.data.targetValue == request.auth.uid ||
+        emailMatchesPhoneOrId(resource.data.targetValue) ||
+        matchesOwner(resource.data)
+      );
+      allow create: if isRealUser() || (
+        isSignedIn() &&
+        ('notificationType' in request.resource.data) &&
+        request.resource.data.notificationType in ['JOIN_REQUEST', 'PASSWORD_RECOVERY', 'ACCOUNT_RECOVERY']
+      );
       allow update, delete: if isSignedIn() && (
         isStaff() ||
         resource.data.targetValue == request.auth.uid ||
@@ -443,7 +463,7 @@ service cloud.firestore {
         isStaff() ||
         matchesOwner(resource.data) ||
         (('customerId' in resource.data) && resource.data.customerId == request.auth.uid) ||
-        (('customerPhone' in resource.data) && ('email' in request.auth.token) && request.auth.token.email is string && request.auth.token.email == (resource.data.customerPhone + '@yemen-services.app'))
+        (('customerPhone' in resource.data) && emailMatchesPhoneOrId(resource.data.customerPhone))
       );
       allow create: if isRealUser();
       allow update, delete: if isStaff() || matchesOwner(resource.data);
@@ -486,7 +506,7 @@ service cloud.firestore {
     }
     match /transactions/{d} {
       allow read: if isSignedIn() && (isStaff() || resource.data.userId == request.auth.uid || matchesOwner(resource.data));
-      allow create: if isSignedIn();
+      allow create: if isRealUser() && (isStaff() || matchesOwner(request.resource.data));
       allow update, delete: if isStaff();
     }
 
@@ -580,12 +600,22 @@ service cloud.firestore {
     // 9. التقييمات والمراجعات والبلاغات والخدمات المساندة
     match /reviews/{d} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isRealUser() && (
+        isStaff() ||
+        !('userId' in request.resource.data) ||
+        request.resource.data.userId == request.auth.uid ||
+        emailMatchesPhoneOrId(request.resource.data.userId)
+      );
       allow update, delete: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
     match /ratings/{d} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isRealUser() && (
+        isStaff() ||
+        !('userId' in request.resource.data) ||
+        request.resource.data.userId == request.auth.uid ||
+        emailMatchesPhoneOrId(request.resource.data.userId)
+      );
       allow update, delete: if isSignedIn()
                 && (resource.data.userId == request.auth.uid
                     || isOwnerOrAdmin());
@@ -605,7 +635,7 @@ service cloud.firestore {
     }
     match /ai_assistant_sessions/{d} {
       allow read: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (isStaff() || request.resource.data.userId == request.auth.uid || matchesOwner(request.resource.data));
       allow update, delete: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
