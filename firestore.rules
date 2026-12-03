@@ -257,9 +257,9 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
-    // 5. الإعدادات العامة (قراءة للمستخدمين المسجلين عدا الأسرار، وتعديل للإدارة والمالك فقط)
+    // 5. الإعدادات العامة (قراءة فورية لجميع العملاء عدا الأسرار، وتعديل للإدارة والمالك فقط)
     match /settings/{d} {
-      allow read: if d != 'admin_secrets' && isSignedIn();
+      allow read: if d != 'admin_secrets';
       allow write: if isOwnerOrAdmin();
     }
 

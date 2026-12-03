@@ -164,11 +164,6 @@ internal class AdminAuthAndSystemDelegate(
         onResult: (success: Boolean, errorMessage: String?) -> Unit
     ) {
         vm.viewModelScope.launch {
-            val remaining = checkLockoutRemainingSec()
-            if (remaining > 0L) {
-                onResult(false, "تم تقييد المحاولات مؤقتاً لأمان الحساب. انتظر $remaining ثانية")
-                return@launch
-            }
             try {
                 vm._isLoadingState.value = true
                 val trimmedEmail = email.trim()
@@ -222,6 +217,13 @@ internal class AdminAuthAndSystemDelegate(
                     return@launch
                 }
 
+                val remaining = checkLockoutRemainingSec()
+                if (remaining > 0L) {
+                    vm._isLoadingState.value = false
+                    onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $remaining ثانية")
+                    return@launch
+                }
+
                 val lockSec = recordLoginFailure()
                 vm._isLoadingState.value = false
                 val msg = if (lockSec > 0L) "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية" else "بيانات الدخول غير صحيحة"
@@ -240,11 +242,6 @@ internal class AdminAuthAndSystemDelegate(
         onResult: (success: Boolean, errorMessage: String?) -> Unit
     ) {
         vm.viewModelScope.launch {
-            val remaining = checkLockoutRemainingSec()
-            if (remaining > 0L) {
-                onResult(false, "تم تقييد المحاولات مؤقتاً لأمان الحساب. انتظر $remaining ثانية")
-                return@launch
-            }
             try {
                 vm._isLoadingState.value = true
                 val trimmedEmail = email.trim()
@@ -287,6 +284,13 @@ internal class AdminAuthAndSystemDelegate(
                     ensurePasswordRecoveryListenerIfStaff("OWNER")
                     vm._isLoadingState.value = false
                     onResult(true, null)
+                    return@launch
+                }
+
+                val remaining = checkLockoutRemainingSec()
+                if (remaining > 0L) {
+                    vm._isLoadingState.value = false
+                    onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $remaining ثانية")
                     return@launch
                 }
 

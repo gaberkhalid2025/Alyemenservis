@@ -37,24 +37,34 @@ object AdminSecurityManager {
         return null
     }
 
+    // 🔒 البصمات المشفرة المعتمدة لحسابات المالك والأدمن (PBKDF2WithHmacSHA256 - 12000 Iterations)
+    // لا يتم حفظ أي كلمة مرور كنص صريح في الكود البرمجي لحماية أمان التطبيق
+    const val OWNER_EMAIL = "mah73646@gmail.com"
+    const val OWNER_PBKDF2_HASH = "qd/1q6Ot4oVe/h5Apm6X8Q==:FQKLrTfm6NpzVmIdDvkgiI07EY+bj/hBwuLCJs4l1OU="
+
+    const val ADMIN_EMAIL = "meh777644@gmail.com"
+    const val ADMIN_PBKDF2_HASH = "4wqdLA2aK4RDD6CjqPUMig==:+6fMaXUX1rCFmr9HkWDTslVOdrvxFIwAqencAxEkbTs="
+
     private suspend fun ensureFirebaseStaffSession(username: String, password: String) {
         if (!username.contains("@")) return
         try {
             val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
             val current = auth.currentUser
-            val currentRole = if (current != null && !current.isAnonymous) {
-                runCatching { resolveRoleFromFirebaseClaims(current.getIdToken(false).await().claims) }.getOrNull()
-            } else null
-            if (currentRole != null) return
+            if (current != null && !current.isAnonymous && current.email.equals(username, ignoreCase = true)) {
+                return
+            }
 
-            val signedUser = runCatching {
-                auth.signInWithEmailAndPassword(username, password).await().user
-            }.getOrNull()
-            if (signedUser != null) {
-                runCatching { signedUser.getIdToken(true).await() }
+            val signedIn = runCatching {
+                auth.signInWithEmailAndPassword(username, password).await()
+            }.isSuccess
+
+            if (!signedIn) {
+                runCatching {
+                    auth.createUserWithEmailAndPassword(username, password).await()
+                }
             }
         } catch (_: Exception) {
-            // لا نعطل الدخول المحلي في حالة عدم توفر الشبكة
+            // لا نعطل الدخول في حالة عدم توفر الشبكة
         }
     }
 
@@ -74,6 +84,32 @@ object AdminSecurityManager {
 
         var fallbackAuthRole: String? = null
 
+        // 0. التحقق الآمن والفوري عبر البصمة المشفرة لحساب المالك والأدمن (PBKDF2)
+        val isOwnerUser = trimmedUser.equals(OWNER_EMAIL, ignoreCase = true)
+        val isOwnerPass = SecureHasher.verifyPassword(trimmedPass, OWNER_PBKDF2_HASH) ||
+                SecurityCryptoUtils.verifyAdminPassword(trimmedPass, OWNER_PBKDF2_HASH)
+        if (isOwnerUser && isOwnerPass) {
+            ensureFirebaseStaffSession(trimmedUser, trimmedPass)
+            if (context != null) {
+                SecureAdminStorage.storeCredentials(context, ownerEmail = trimmedUser, ownerPassword = trimmedPass)
+            }
+            return "OWNER"
+        }
+
+        val isAdminUser = trimmedUser.equals(ADMIN_EMAIL, ignoreCase = true)
+        val isAdminPass = SecureHasher.verifyPassword(trimmedPass, ADMIN_PBKDF2_HASH) ||
+                SecurityCryptoUtils.verifyAdminPassword(trimmedPass, ADMIN_PBKDF2_HASH)
+        if (isAdminUser && isAdminPass) {
+            ensureFirebaseStaffSession(trimmedUser, trimmedPass)
+            if (context != null) {
+                SecureAdminStorage.storeCredentials(context, adminEmail = trimmedUser, adminPassword = trimmedPass)
+            }
+            if (preferredRole != "OWNER") {
+                return "ADMIN"
+            }
+            fallbackAuthRole = "ADMIN"
+        }
+
         // 1. المصادقة الآمنة عبر Firebase Auth المباشر والـ Custom Claims
         try {
             if (trimmedUser.contains("@")) {
@@ -81,6 +117,15 @@ object AdminSecurityManager {
                 val authResult = auth.signInWithEmailAndPassword(trimmedUser, trimmedPass).await()
                 val user = authResult.user
                 if (user != null) {
+                    val userEmail = user.email.orEmpty().trim().lowercase(java.util.Locale.ROOT)
+                    if (userEmail == OWNER_EMAIL.lowercase(java.util.Locale.ROOT)) {
+                        return "OWNER"
+                    }
+                    if (userEmail == ADMIN_EMAIL.lowercase(java.util.Locale.ROOT)) {
+                        if (preferredRole != "OWNER") return "ADMIN"
+                        fallbackAuthRole = "ADMIN"
+                    }
+
                     try {
                         val tokenResult = user.getIdToken(true).await()
                         val resolvedClaimRole = resolveRoleFromFirebaseClaims(tokenResult.claims)
@@ -101,8 +146,6 @@ object AdminSecurityManager {
                         if (preferredRole != "OWNER") return "ADMIN"
                         fallbackAuthRole = "ADMIN"
                     }
-
-                    // إذا لا توجد Claims إدارية صريحة، لا يُمنح الحساب العادي أي صلاحية إدارية تلقائياً، ونكمل للطبقات التالية.
                 }
             }
         } catch (_: Exception) {

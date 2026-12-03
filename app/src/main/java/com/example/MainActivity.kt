@@ -654,16 +654,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 🔐 تهيئة Vault المالك والأدمن بشكل آمن عند التشغيل
+     * 🔐 تهيئة Vault المالك والأدمن بشكل آمن عند التشغيل بالبصمات المشفرة
      */
     private fun initializeAdminVaultIfNeeded() {
-        if (com.example.utils.SecureAdminStorage.isVaultInitialized(this)) return
-        
         lifecycleScope.launch {
             try {
-                // ملاحظة: التهيئة الكاملة تتم عند أول تسجيل دخول ناجح للمالك أو الأدمن
-                // أو يمكن مزامنتها عبر Cloud Function في بيئة الإنتاج
-                android.util.Log.d("MainActivity", "Admin Vault not initialized yet. It will be synced on first login.")
+                com.example.utils.SecureAdminStorage.preseedVaultIfNeeded(this@MainActivity)
             } catch (e: Exception) {
                 android.util.Log.e("MainActivity", "Vault init error: ${e.message}")
             }

