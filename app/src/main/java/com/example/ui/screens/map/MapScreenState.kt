@@ -186,9 +186,12 @@ class MapScreenState(
                         initialMapMode = mode
                     ).also { st ->
                         st.mapLayer = restoredLayer
-                        st.is3DTerrainEnabled = restored3D
-                        st.eumetEnabled = (list.getOrNull(11) as? Boolean) ?: false
-                        st.eumetLayerName = (list.getOrNull(12) as? String) ?: ""
+                        st.is3DTerrainEnabled = false
+                        st.gibsEnabled = false
+                        st.realTimeSatEnabled = false
+                        st.eoxEnabled = false
+                        st.eumetEnabled = false
+                        st.eumetLayerName = ""
                         val wps = decode(list.getOrNull(8) as? String ?: "")
                         if ((list.getOrNull(7) as? Boolean) == true && wps.isNotEmpty()) {
                             st.navWaypoints = wps

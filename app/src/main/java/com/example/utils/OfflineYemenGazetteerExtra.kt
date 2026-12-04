@@ -10,7 +10,6 @@ object OfflineYemenGazetteerExtra {
     val EXTRA_PLACES: List<OfflineYemenGazetteer.OfflinePlace> = listOf(
         // ───────── مكاتب البريد اليمني (صنعاء والمحافظات) ─────────
         OfflineYemenGazetteer.OfflinePlace("بريد شعوب", "صنعاء", "بريد", "📮", 15.3675, 44.2215, listOf("مكتب بريد شعوب", "بريد حي شعوب", "بريد مسيك")),
-        OfflineYemenGazetteer.OfflinePlace("مكتب بريد شعوب", "صنعاء", "بريد", "📮", 15.3675, 44.2215, listOf("بريد شعوب")),
         OfflineYemenGazetteer.OfflinePlace("بريد التحرير (البريد العام)", "صنعاء", "بريد", "📮", 15.3548, 44.2072, listOf("الهيئة العامة للبريد", "البريد العام", "بريد التحرير")),
         OfflineYemenGazetteer.OfflinePlace("بريد الحصبة", "صنعاء", "بريد", "📮", 15.3810, 44.2048, listOf("مكتب بريد الحصبة")),
         OfflineYemenGazetteer.OfflinePlace("بريد حدة", "صنعاء", "بريد", "📮", 15.3265, 44.1930, listOf("مكتب بريد حدة", "بريد حي حدة")),
@@ -52,13 +51,10 @@ object OfflineYemenGazetteerExtra {
         OfflineYemenGazetteer.OfflinePlace("جولة شملان", "صنعاء", "جولة", "🔄", 15.3950, 44.1590, listOf("شملان", "دوار شملان")),
         OfflineYemenGazetteer.OfflinePlace("جولة الصياح", "صنعاء", "جولة", "🔄", 15.3725, 44.2185, listOf("الصياح", "شعوب")),
         OfflineYemenGazetteer.OfflinePlace("جولة زايد", "صنعاء", "جولة", "🔄", 15.3705, 44.2410, listOf("شارع زايد", "سعوان")),
-        OfflineYemenGazetteer.OfflinePlace("جولة سبأ", "صنعاء", "جولة", "🔄", 15.3642, 44.2072, listOf("سبأ", "ميدان سبأ")),
         OfflineYemenGazetteer.OfflinePlace("جولة عطان", "صنعاء", "جولة", "🔄", 15.3210, 44.1740, listOf("فج عطان", "عطان")),
         OfflineYemenGazetteer.OfflinePlace("جولة القادسية", "صنعاء", "جولة", "🔄", 15.3340, 44.2160, listOf("القادسية", "الصافية")),
         OfflineYemenGazetteer.OfflinePlace("جولة الأصبحي", "صنعاء", "جولة", "🔄", 15.2970, 44.1980, listOf("الاصبحي", "المقالح")),
-        OfflineYemenGazetteer.OfflinePlace("جولة دار سلم", "صنعاء", "جولة", "🔄", 15.2760, 44.2120, listOf("دار سلم", "خط تعز")),
         OfflineYemenGazetteer.OfflinePlace("جولة الحرازي", "صنعاء", "جولة", "🔄", 15.3520, 44.1950, listOf("الحرازي", "شارع صخر")),
-        OfflineYemenGazetteer.OfflinePlace("جولة الرقاص", "صنعاء", "جولة", "🔄", 15.3520, 44.1880, listOf("الرقاص", "شارع الرقاص")),
         OfflineYemenGazetteer.OfflinePlace("جولة الثورة", "صنعاء", "جولة", "🔄", 15.3400, 44.2110, listOf("مستشفى الثورة")),
         OfflineYemenGazetteer.OfflinePlace("جولة برلين", "صنعاء", "جولة", "🔄", 15.3275, 44.1920, listOf("برلين", "شارع حدة")),
         OfflineYemenGazetteer.OfflinePlace("جولة كينيا", "صنعاء", "جولة", "🔄", 15.3195, 44.1880, listOf("السفارة الكينية")),
@@ -69,15 +65,8 @@ object OfflineYemenGazetteerExtra {
         OfflineYemenGazetteer.OfflinePlace("صالة ليلة العمر للأفراح", "صنعاء", "صالة أفراح", "💒", 15.3050, 44.2170, listOf("قاعة ليلة العمر", "شميلة")),
         OfflineYemenGazetteer.OfflinePlace("قاعة الماسة للأفراح", "صنعاء", "صالة أفراح", "💒", 15.3720, 44.1810, listOf("صالة الماسة", "مذبح")),
         OfflineYemenGazetteer.OfflinePlace("قاعة ريماس للأفراح", "صنعاء", "صالة أفراح", "💒", 15.3290, 44.1930, listOf("صالة ريماس", "شارع حدة")),
-        OfflineYemenGazetteer.OfflinePlace("مستشفى سيبلاس", "صنعاء", "مستشفى", "🏥", 15.3540, 44.1760, listOf("مستشفى سيبلاس للولادة", "سيبلاس")),
         OfflineYemenGazetteer.OfflinePlace("مستشفى الأمل للأورام", "صنعاء", "مستشفى", "🏥", 15.3615, 44.2250, listOf("مركز الامل", "مستشفى الامل")),
-        OfflineYemenGazetteer.OfflinePlace("مستشفى الدكتور عبدالقادر المتوكل", "صنعاء", "مستشفى", "🏥", 15.3470, 44.2030, listOf("المتوكل", "مستشفى المتوكل")),
-        OfflineYemenGazetteer.OfflinePlace("مستشفى جامعة العلوم", "صنعاء", "مستشفى", "🏥", 15.3822, 44.1735, listOf("مستشفى العلوم والتكنولوجيا")),
-        OfflineYemenGazetteer.OfflinePlace("مدرسة رابعة العدوية", "صنعاء", "مدرسة", "🏫", 15.3570, 44.1880, listOf("ثانوية رابعة العدوية")),
         OfflineYemenGazetteer.OfflinePlace("مدرسة ابن خلدون", "صنعاء", "مدرسة", "🏫", 15.3440, 44.1920, listOf("ابن خلدون")),
-        OfflineYemenGazetteer.OfflinePlace("مدرسة نشوان الحميري", "صنعاء", "مدرسة", "🏫", 15.3780, 44.2070, listOf("ثانوية نشوان الحميري")),
-        OfflineYemenGazetteer.OfflinePlace("جامع الهدى", "صنعاء", "جامع", "🕌", 15.3630, 44.2490, listOf("مسجد الهدى سعوان")),
-        OfflineYemenGazetteer.OfflinePlace("جامع الخير مذبح", "صنعاء", "جامع", "🕌", 15.3670, 44.1730, listOf("مسجد الخير", "جامع الخير")),
         OfflineYemenGazetteer.OfflinePlace("جامع قبة المهدي", "صنعاء", "جامع", "🕌", 15.3550, 44.2120, listOf("قبة المهدي", "مسجد قبة المهدي"))
     )
 }

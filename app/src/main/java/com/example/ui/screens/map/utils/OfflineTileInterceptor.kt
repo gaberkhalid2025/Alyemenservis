@@ -20,7 +20,7 @@ object OfflineTileInterceptor {
     private const val MAX_TILE_BYTES = 2 * 1024 * 1024
     private const val CACHE_TTL_MS = 30L * 24L * 3600L * 1000L // 30 يوماً لتوفير الباقة
     private const val MAX_DISK_CACHE_BYTES = 120L * 1024L * 1024L
-    private const val CACHE_VERSION = 4
+    private const val CACHE_VERSION = 5
 
     private val CACHEABLE_HOSTS = setOf(
         "tile.openstreetmap.org",
@@ -98,20 +98,17 @@ object OfflineTileInterceptor {
     }
 
     private fun mirrorUrls(t: Tile): List<Pair<String, String>> = when (t.source) {
-        "topo" -> listOf(
-            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
+        "osm" -> listOf(
+            "https://tile.openstreetmap.de/${t.z}/${t.x}/${t.y}.png" to "image/png"
         )
-        "osm", "osm_de", "hot" -> listOf(
-            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
+        "hot" -> listOf(
+            "https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png" to "image/png"
         )
         "sat" -> listOf(
             "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
         "sat_clarity" -> listOf(
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
-        )
-        "vela_esri" -> listOf(
-            "https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png" to "image/png"
         )
         else -> emptyList()
     }
@@ -124,40 +121,80 @@ object OfflineTileInterceptor {
         return isPng || isJpg || isWebp
     }
 
+    /**
+     * يكتشف ويرفض البلاطات البيضاء أو الرمادية الفارغة ("Map data not yet available") أو السوداء تماماً
+     * لمنع ظهور مربعات بيضاء/سوداء متقطعة على الخريطة.
+     */
+    private fun isUniformPlaceholderTile(t: Tile, bytes: ByteArray): Boolean {
+        if (t.isOverlay) return false
+        val sizeThreshold = if (t.isSatelliteFamily) 5_800 else 1_600
+        if (bytes.size > sizeThreshold) return false
+        return try {
+            val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return true
+            try {
+                val w = bmp.width
+                val h = bmp.height
+                if (w < 8 || h < 8) return true
+                var minLum = 255
+                var maxLum = 0
+                var greyLightCount = 0
+                var pitchBlackCount = 0
+                var total = 0
+                val stepX = (w / 5).coerceAtLeast(1)
+                val stepY = (h / 5).coerceAtLeast(1)
+                var y = stepY
+                while (y < h - 1) {
+                    var x = stepX
+                    while (x < w - 1) {
+                        val px = bmp.getPixel(x, y)
+                        val r = (px ushr 16) and 0xFF
+                        val g = (px ushr 8) and 0xFF
+                        val b = px and 0xFF
+                        val lum = (r * 299 + g * 587 + b * 114) / 1000
+                        if (lum < minLum) minLum = lum
+                        if (lum > maxLum) maxLum = lum
+                        val maxDiff = maxOf(kotlin.math.abs(r - g), kotlin.math.abs(g - b), kotlin.math.abs(r - b))
+                        if (lum >= 195 && maxDiff <= 12) greyLightCount++
+                        if (lum <= 10) pitchBlackCount++
+                        total++
+                        x += stepX
+                    }
+                    y += stepY
+                }
+                if (total == 0) return false
+                val spread = maxLum - minLum
+                (spread <= 14 && (maxLum >= 205 || minLum <= 12)) ||
+                    (t.isSatelliteFamily && (greyLightCount * 100 / total) >= 80) ||
+                    (t.isSatelliteFamily && (pitchBlackCount * 100 / total) >= 85)
+            } finally {
+                bmp.recycle()
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     private fun findSameFamilyCachedTile(context: Context, requested: Tile): Pair<ByteArray, String>? {
         if (requested.isOverlay) return null
-        val fallbackOrder = if (requested.isSatelliteFamily) {
-            listOf(
+        val fallbackOrder = when {
+            requested.isSatelliteFamily -> listOf(
                 "sat" to ("jpg" to "image/jpeg"),
                 "sat_clarity" to ("jpg" to "image/jpeg")
             )
-        } else {
-            listOf(
+            requested.source == "vela_esri" -> listOf(
+                "vela_esri" to ("jpg" to "image/jpeg")
+            )
+            requested.source == "topo" || requested.source == "esri_topo" -> listOf(
+                "topo" to ("png" to "image/png"),
+                "esri_topo" to ("jpg" to "image/jpeg")
+            )
+            else -> listOf(
                 "osm" to ("png" to "image/png"),
-                "vela_esri" to ("jpg" to "image/jpeg"),
-                "esri_topo" to ("jpg" to "image/jpeg"),
-                "hot" to ("png" to "image/png"),
-                "topo" to ("png" to "image/png")
+                "hot" to ("png" to "image/png")
             )
         }
 
-        // 1) نفس المستوى من نفس العائلة البصرية فقط (منع خلط صور الأقمار مع الشوارع)
-        for ((src, extMime) in fallbackOrder) {
-            if (src == requested.source) continue
-            if (src == "osm") {
-                readMbtile(context, requested.copy(source = "osm", ext = "png", mime = "image/png"))?.let {
-                    if (isValidImageBytes(it)) return it to "image/png"
-                }
-            }
-            val f = File(OfflineMapManager.getTileCacheDir(context), "$src/${requested.z}/${requested.x}/${requested.y}.${extMime.first}")
-            if (f.exists() && f.length() > 0) {
-                val b = f.readBytes()
-                if (isValidImageBytes(b)) return b to extMime.second
-            }
-        }
-
-        // 2) قص البلاطة الأم (z-1 إلى z-6) من نفس العائلة لمنع المربعات السوداء نهائياً عند التكبير
-        val sourcesToCheck = listOf(requested.source to (requested.ext to requested.mime)) + fallbackOrder
+        // 1) قص البلاطة الأم من نفس المصدر أولاً للحفاظ على تجانس الصورة دون مربعات متنافرة
         for (dz in 1..6) {
             if (requested.z - dz < 2) break
             val pz = requested.z - dz
@@ -166,28 +203,36 @@ object OfflineTileInterceptor {
             val py = requested.y ushr dz
             val subX = requested.x and (scale - 1)
             val subY = requested.y and (scale - 1)
-            for ((src, extMime) in sourcesToCheck) {
-                val parentBytes = if (src == "osm") {
-                    readMbtile(context, Tile("osm", pz, px, py, "png", "image/png"))
-                        ?: File(OfflineMapManager.getTileCacheDir(context), "osm/$pz/$px/$py.png").takeIf { it.exists() && it.length() > 0 }?.readBytes()
-                } else {
-                    File(OfflineMapManager.getTileCacheDir(context), "$src/$pz/$px/$py.${extMime.first}").takeIf { it.exists() && it.length() > 0 }?.readBytes()
-                }
-                if (parentBytes != null && isValidImageBytes(parentBytes)) {
-                    cropTileQuadrant(parentBytes, scale, subX, subY)?.let { cropped ->
-                        return cropped to "image/jpeg"
-                    }
+            val ownParent = if (requested.source == "osm") {
+                readMbtile(context, Tile("osm", pz, px, py, "png", "image/png"))
+                    ?: File(OfflineMapManager.getTileCacheDir(context), "osm/$pz/$px/$py.png").takeIf { it.exists() && it.length() > 0 }?.readBytes()
+            } else {
+                File(OfflineMapManager.getTileCacheDir(context), "${requested.source}/$pz/$px/$py.${requested.ext}").takeIf { it.exists() && it.length() > 0 }?.readBytes()
+            }
+            if (ownParent != null && isValidImageBytes(ownParent) && !isUniformPlaceholderTile(requested, ownParent)) {
+                cropTileQuadrant(ownParent, scale, subX, subY)?.let { cropped ->
+                    return cropped to "image/jpeg"
                 }
             }
         }
 
-        // 3) عند انقطاع الشبكة بالكامل وغياب العائلة نفسها، استخدم أقرب كاش متاح (شوارع/تضاريس/أقمار) بدلاً من الشاشة الفارغة
-        val crossFamily = if (requested.isSatelliteFamily) {
-            listOf("osm" to ("png" to "image/png"), "vela_esri" to ("jpg" to "image/jpeg"))
-        } else {
-            listOf("sat" to ("jpg" to "image/jpeg"), "sat_clarity" to ("jpg" to "image/jpeg"))
+        // 2) نفس المستوى من نفس النمط البديل المتجانس (مثل sat <-> sat_clarity)
+        for ((src, extMime) in fallbackOrder) {
+            if (src == requested.source) continue
+            if (src == "osm") {
+                readMbtile(context, requested.copy(source = "osm", ext = "png", mime = "image/png"))?.let {
+                    if (isValidImageBytes(it) && !isUniformPlaceholderTile(requested, it)) return it to "image/png"
+                }
+            }
+            val f = File(OfflineMapManager.getTileCacheDir(context), "$src/${requested.z}/${requested.x}/${requested.y}.${extMime.first}")
+            if (f.exists() && f.length() > 0) {
+                val b = f.readBytes()
+                if (isValidImageBytes(b) && !isUniformPlaceholderTile(requested, b)) return b to extMime.second
+            }
         }
-        for (dz in 0..4) {
+
+        // 3) قص البلاطة الأم من البديل المتجانس (بدون خلط صور الأقمار مع الشوارع إطلاقاً)
+        for (dz in 1..6) {
             if (requested.z - dz < 2) break
             val pz = requested.z - dz
             val scale = 1 shl dz
@@ -195,16 +240,18 @@ object OfflineTileInterceptor {
             val py = requested.y ushr dz
             val subX = requested.x and (scale - 1)
             val subY = requested.y and (scale - 1)
-            for ((src, extMime) in crossFamily) {
-                val raw = if (src == "osm") {
+            for ((src, extMime) in fallbackOrder) {
+                if (src == requested.source) continue
+                val parentBytes = if (src == "osm") {
                     readMbtile(context, Tile("osm", pz, px, py, "png", "image/png"))
                         ?: File(OfflineMapManager.getTileCacheDir(context), "osm/$pz/$px/$py.png").takeIf { it.exists() && it.length() > 0 }?.readBytes()
                 } else {
                     File(OfflineMapManager.getTileCacheDir(context), "$src/$pz/$px/$py.${extMime.first}").takeIf { it.exists() && it.length() > 0 }?.readBytes()
                 }
-                if (raw != null && isValidImageBytes(raw)) {
-                    if (dz == 0) return raw to extMime.second
-                    cropTileQuadrant(raw, scale, subX, subY)?.let { return it to "image/jpeg" }
+                if (parentBytes != null && isValidImageBytes(parentBytes) && !isUniformPlaceholderTile(requested, parentBytes)) {
+                    cropTileQuadrant(parentBytes, scale, subX, subY)?.let { cropped ->
+                        return cropped to "image/jpeg"
+                    }
                 }
             }
         }
@@ -272,7 +319,7 @@ object OfflineTileInterceptor {
             val age = System.currentTimeMillis() - cache.lastModified()
             if (offlineOnly || eco || age <= CACHE_TTL_MS) {
                 val bytes = cache.readBytes()
-                if (isValidImageBytes(bytes)) {
+                if (isValidImageBytes(bytes) && !isUniformPlaceholderTile(tile, bytes)) {
                     memoryCache.put(tile.key, CachedTile(bytes, tile.mime))
                     return tileResponse(bytes, tile.mime)
                 } else {
@@ -289,10 +336,10 @@ object OfflineTileInterceptor {
             return WebResourceResponse("text/plain", "utf-8", 404, "Not Cached", CORS_HEADERS, ByteArrayInputStream(ByteArray(0)))
         }
 
-        val downloaded = download(url)?.let { it to tile.mime } ?: run {
+        val downloaded = download(url)?.takeUnless { isUniformPlaceholderTile(tile, it) }?.let { it to tile.mime } ?: run {
             var mirrorResult: Pair<ByteArray, String>? = null
             for ((mirrorUrl, mirrorMime) in mirrorUrls(tile)) {
-                val mBytes = download(mirrorUrl)
+                val mBytes = download(mirrorUrl)?.takeUnless { isUniformPlaceholderTile(tile, it) }
                 if (mBytes != null) {
                     mirrorResult = mBytes to mirrorMime
                     break
@@ -304,7 +351,7 @@ object OfflineTileInterceptor {
         if (downloaded == null) {
             if (cache.exists() && cache.length() > 0) {
                 val old = cache.readBytes()
-                if (isValidImageBytes(old)) {
+                if (isValidImageBytes(old) && !isUniformPlaceholderTile(tile, old)) {
                     memoryCache.put(tile.key, CachedTile(old, tile.mime))
                     return tileResponse(old, tile.mime)
                 }

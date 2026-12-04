@@ -234,11 +234,10 @@ internal fun BoxScope.MapControlsDockHost(
             }
         },
         onOpenCoordinateEntry = onShowCoordinateDialog,
-        hasMoreLayersActive = state.eumetEnabled || state.gibsEnabled || state.eoxEnabled || state.realTimeSatEnabled ||
-            state.quakesEnabled || state.rainEnabled ||
+        hasMoreLayersActive = state.quakesEnabled || state.rainEnabled ||
             state.peakEnabled || state.coverageEnabled || state.hazardEnabled ||
             state.reliabilityEnabled || state.nightMode,
-        hasLayerOverlayActive = state.is3DTerrainEnabled || state.mapLayer == MapLayer.VALHALLA_OFFLINE ||
+        hasLayerOverlayActive = state.mapLayer == MapLayer.VALHALLA_OFFLINE ||
             state.currentMapMode == MapMode.VELA || state.currentMapMode == MapMode.SATELLITE_CLARITY ||
             state.currentMapMode == MapMode.OSM || state.currentMapMode == MapMode.TOPO,
         onOpenMoreLayers = {

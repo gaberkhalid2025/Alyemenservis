@@ -21,14 +21,12 @@ import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
 import com.example.ui.screens.map.components.ArVpsCameraOverlay
 import com.example.ui.screens.map.components.RadarRenderer
-import com.example.ui.screens.map.utils.MapJsonBuilder
 import com.example.utils.*
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /**
  * 🗺️ MapScreenViewportAndOverlays
- * عرض الخريطة الرئيسي (AR VPS / Radar / 3D / Leaflet)، وتفويض عناصر التحكم العائمة
+ * عرض الخريطة الرئيسي (AR VPS / Radar / RealLeafletMapView)، وتفويض عناصر التحكم العائمة
  * والشريط العلوي وبطاقات المحطات إلى MapViewportFloatingControls وMapScreenHudAndSearchOverlays وMapWaypointsAndBottomCards
  */
 @Composable
@@ -133,99 +131,95 @@ internal fun BoxScope.MapScreenViewport(
                     .padding(16.dp)
             )
         }
-    } else if (state.is3DTerrainEnabled && is3DAvailable && !use3DCssFallback) {
-        val markersJson3D = remember(
+    } else {
+        val waypointTriples = remember(state.selectedWaypoints.toList(), groupMembers) {
+            buildList {
+                state.selectedWaypoints.forEachIndexed { idx, wp ->
+                    add(Triple("${idx + 1}. ${wp.name}", wp.latitude, wp.longitude))
+                }
+                groupMembers.forEach { member ->
+                    val lat = member.lastLat
+                    val lng = member.lastLng
+                    if (lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) {
+                        add(Triple("👥 ${member.label.ifBlank { "عضو" }}", lat, lng))
+                    }
+                }
+            }
+        }
+
+        val focusTarget = remember(searchedPlace, pinnedPoint) {
+            searchedPlace?.let { Triple(it.shortName, it.latitude, it.longitude) }
+                ?: pinnedPoint?.let { Triple("📌 نقطة محددة", it.first, it.second) }
+        }
+
+        val activeZones = remember(
+            showZones,
+            state.reliabilityEnabled,
+            state.peakEnabled,
+            state.coverageEnabled,
+            coverageRefreshTick,
             filteredProviders,
             filteredStores,
-            filteredProperties,
-            state.dynamicOffsets.toMap(),
-            safeUserLat,
-            safeUserLng
+            bookings
         ) {
-            MapJsonBuilder.buildMarkersJson(
-                nearbyProviders = filteredProviders.take(MapJsonBuilder.MAX_PER_TYPE),
-                nearbyStores = filteredStores.take(MapJsonBuilder.MAX_PER_TYPE),
-                nearbyProperties = filteredProperties.take(MapJsonBuilder.MAX_PER_TYPE),
-                dynamicOffsets = state.dynamicOffsets,
-                safeUserLat = safeUserLat,
-                safeUserLng = safeUserLng
-            )
-        }
-        Map3DView(
-            centerLat = safeUserLat,
-            centerLng = safeUserLng,
-            userCoords = if (hasRealLocation) Pair(safeUserLat, safeUserLng) else null,
-            markersJson = markersJson3D,
-            currentMapMode = state.currentMapMode,
-            selectedCity = state.selectedCity,
-            hybridLabels = hybridLabels,
-            gibsEnabled = state.gibsEnabled,
-            gibsProduct = state.gibsProduct,
-            eoxEnabled = state.eoxEnabled,
-            realTimeSatEnabled = state.realTimeSatEnabled,
-            realTimeSatFeed = state.realTimeSatFeed,
-            offlineOnly = state.mapLayer == MapLayer.VALHALLA_OFFLINE,
-            pickMode = isPinPickMode,
-            focusPoint = searchedPlace?.let { Triple(it.shortName, it.latitude, it.longitude) }
-                ?: pinnedPoint?.let { Triple("📌 نقطة محددة", it.first, it.second) },
-            zoomInTick = state.zoomInTick,
-            zoomOutTick = state.zoomOutTick,
-            recenterTick = state.recenterTick,
-            onMarkerClicked = { id, type ->
-                when (type) {
-                    "PROVIDER" -> filteredProviders.find { it.id == id }?.let { state.selectedEntity = it }
-                    "STORE", "RESTAURANT", "MEDICAL" -> filteredStores.find { it.id == id }?.let { state.selectedEntity = it }
-                    "PROPERTY" -> filteredProperties.find { it.id == id }?.let { state.selectedEntity = it }
+            buildList {
+                if (showZones || state.reliabilityEnabled) {
+                    addAll(ReliabilityZones.build(filteredProviders, filteredStores))
                 }
-            },
-            onDeselect = { state.selectedEntity = null },
-            onMapPicked = onMapPicked,
-            onMapLongPressed = onMapPicked,
-            onMapCenterChanged = onCenterChanged,
-            onFallbackCss3D = { reason -> onFallback3DCss(reason, false) },
-            onUnavailable = { reason -> onFallback3DCss(reason, true) },
-            modifier = Modifier.fillMaxSize()
-        )
-    } else {
+                if (state.peakEnabled) {
+                    val providerLocs = filteredProviders.associate { it.id to (it.latitude to it.longitude) }
+                    val stamps = bookings.mapNotNull { b ->
+                        val coords = providerLocs[b.providerId] ?: return@mapNotNull null
+                        val ts = if (b.scheduledAt > 0L) b.scheduledAt else b.createdAt
+                        if (ts <= 0L || !LandmarkAddress.isValid(coords.first, coords.second)) return@mapNotNull null
+                        BookingStamp(coords.first, coords.second, ts)
+                    }
+                    if (stamps.isNotEmpty()) {
+                        addAll(PeakPredictor.toMapZones(PeakPredictor.predict(stamps, System.currentTimeMillis())))
+                    }
+                }
+                if (state.coverageEnabled) {
+                    addAll(CoverageLog.deadZones(context))
+                }
+            }
+        }
+
+        val activeHazards = remember(state.hazardEnabled, state.liveTrafficEnabled, filteredProviders, roadReports) {
+            buildList {
+                if (state.hazardEnabled) {
+                    addAll(HazardAlerts.roadDifficultyZones(filteredProviders))
+                    addAll(roadReports.map { it.toMapZone() })
+                } else if (state.liveTrafficEnabled && roadReports.isNotEmpty()) {
+                    addAll(roadReports.map { it.toMapZone() })
+                }
+            }
+        }
+
         RealLeafletMapView(
             userCoords = Pair(safeUserLat, safeUserLng),
+            hasUserLocation = hasRealLocation,
             nearbyProviders = filteredProviders,
             nearbyStores = filteredStores,
             nearbyProperties = filteredProperties,
-            dynamicOffsets = state.dynamicOffsets,
-            currentMapMode = state.currentMapMode,
             selectedCity = state.selectedCity,
-            tilt = if (state.is3DTerrainEnabled) 55f else 0f,
-            zoomScale = state.zoomScale,
-            onZoomScaleChange = { state.zoomScale = it },
-            panOffset = state.panOffset,
-            onPanOffsetChange = { state.panOffset = it },
+            dynamicOffsets = state.dynamicOffsets.toMap(),
+            currentMapMode = state.currentMapMode,
             selectedEntity = state.selectedEntity,
             onProviderSelected = { state.selectedEntity = it },
             onStoreSelected = { state.selectedEntity = it },
             onPropertySelected = { state.selectedEntity = it },
             onDeselect = { state.selectedEntity = null },
-            onSwitchToRadar = { state.isRadarMode = true },
-            onTilesStatus = onTilesStatus,
+            waypointMarkers = waypointTriples,
+            focusPoint = focusTarget,
+            pickMode = isPinPickMode,
             hybridLabels = hybridLabels,
+            ecoMode = isEcoMode,
+            onMapPicked = onMapPicked,
+            onMapLongPressed = onMapPicked,
+            onMapCenterChanged = onCenterChanged,
+            onTilesStatus = onTilesStatus,
             osmPoisJson = osmPoisJson,
             onOsmPoiSelected = { name, kind, lat, lng ->
-                val ic = when (kind) {
-                    "مسجد" -> "🕌"
-                    "مدرسة" -> "🏫"
-                    "جامعة" -> "🎓"
-                    "صالة أفراح" -> "💒"
-                    "مستشفى", "عيادة" -> "🏥"
-                    "صيدلية" -> "💊"
-                    "مطعم" -> "🍴"
-                    "كافيه" -> "☕"
-                    "سوق" -> "🛒"
-                    "بنك" -> "🏦"
-                    "محطة وقود" -> "⛽"
-                    "فندق" -> "🏨"
-                    "حي" -> "🏘️"
-                    else -> "📍"
-                }
                 onSelectOsmPoi(
                     RealValhallaNavigator.SearchAddressResult(
                         displayName = if (kind.isNotBlank()) "$name ($kind)" else name,
@@ -233,107 +227,24 @@ internal fun BoxScope.MapScreenViewport(
                         latitude = lat,
                         longitude = lng,
                         type = "osm_poi",
-                        icon = ic
+                        icon = "📍"
                     )
                 )
             },
             nightMode = state.nightMode,
-            gibsEnabled = state.gibsEnabled,
-            gibsProduct = state.gibsProduct,
-            onGibsStatus = { ok ->
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(
-                        if (ok) "🛰️ تم تحميل صور ناسا الفضائية لليوم بنجاح"
-                        else "تعذر تحميل بيانات ناسا لليوم (جاري المحاولة بالتاريخ السابق)"
-                    )
-                }
-            },
             zoomInTick = state.zoomInTick,
             zoomOutTick = state.zoomOutTick,
             useZoomTicks = true,
-            focusPoint = searchedPlace?.let { Triple(it.shortName, it.latitude, it.longitude) }
-                ?: pinnedPoint?.let { Triple("📌 نقطة محددة", it.first, it.second) },
-            pickMode = isPinPickMode,
-            ecoMode = isEcoMode,
-            onMapPicked = onMapPicked,
-            onMapLongPressed = onMapPicked,
-            onMapCenterChanged = onCenterChanged,
-            waypointMarkers = remember(groupMembers, roadReports) {
-                val memberMarkers = groupMembers.mapNotNull { m ->
-                    val lat = m.lastLat
-                    val lng = m.lastLng
-                    if (!m.expired && lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) {
-                        Triple("👥 ${m.label}", lat, lng)
-                    } else null
-                }
-                val reportMarkers = roadReports.map { r ->
-                    Triple(r.title.ifBlank { "🚧 بلاغ طريق" }, r.latitude, r.longitude)
-                }
-                memberMarkers + reportMarkers
-            },
-            zones = remember(
-                showZones,
-                state.reliabilityEnabled,
-                state.peakEnabled,
-                state.coverageEnabled,
-                state.hazardEnabled,
-                coverageRefreshTick,
-                filteredProviders,
-                filteredStores,
-                bookings,
-                roadReports
-            ) {
-                val combined = mutableListOf<MapZone>()
-                if (showZones || state.reliabilityEnabled) {
-                    combined.addAll(ReliabilityZones.build(filteredProviders, filteredStores))
-                }
-                if (state.peakEnabled) {
-                    val provById = filteredProviders.associateBy { it.id }
-                    val stamps = bookings.mapNotNull { b ->
-                        val p = provById[b.providerId] ?: return@mapNotNull null
-                        val t = if (b.scheduledAt > 0L) b.scheduledAt else b.createdAt
-                        if (t > 0L && LandmarkAddress.isValid(p.latitude, p.longitude)) {
-                            BookingStamp(p.latitude, p.longitude, t)
-                        } else null
-                    }
-                    if (stamps.isNotEmpty()) {
-                        val peakZones = PeakPredictor.predict(stamps, System.currentTimeMillis())
-                        combined.addAll(PeakPredictor.toMapZones(peakZones))
-                    }
-                }
-                if (state.coverageEnabled) {
-                    combined.addAll(CoverageLog.deadZones(context))
-                }
-                if (state.hazardEnabled) {
-                    combined.addAll(HazardAlerts.roadDifficultyZones(filteredProviders))
-                }
-                if (roadReports.isNotEmpty()) {
-                    combined.addAll(roadReports.map { it.toMapZone() })
-                }
-                combined
-            },
-            eoxEnabled = state.eoxEnabled,
+            zones = activeZones,
+            hazardZones = activeHazards,
             quakesJson = quakesJson,
             rainUrl = rainUrl,
-            eumetEnabled = state.eumetEnabled,
-            eumetLayer = state.eumetLayerName,
-            onOverlayStatus = { name, failing, msg ->
-                if (failing && msg.isNotBlank()) {
-                    coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
-                }
-                if (failing && name == "eumet") {
-                    state.eumetEnabled = false
-                }
-            },
             offlineOnly = state.mapLayer == MapLayer.VALHALLA_OFFLINE,
             isValhallaDownloaded = isTilesDownloaded,
             valhallaSizeMb = valhallaSizeMb,
-            realTimeSatEnabled = state.realTimeSatEnabled,
-            realTimeSatFeed = state.realTimeSatFeed,
             showLabelsOnMap = state.showLabelsOnMap,
             recenterTick = state.recenterTick,
-            bottomInsetDp = 24,
-            topInsetDp = 0,
+            followUser = false,
             modifier = Modifier.fillMaxSize()
         )
 

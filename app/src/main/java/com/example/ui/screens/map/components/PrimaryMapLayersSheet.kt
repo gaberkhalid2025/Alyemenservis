@@ -77,7 +77,7 @@ fun PrimaryLayersBottomSheet(
                         color = Color.White
                     )
                     Text(
-                        text = "خرائط الأساس، وضع أوفلاين، والتضاريس 3D",
+                        text = "خرائط الأساس ووضع العمل بلا إنترنت",
                         fontSize = 11.sp,
                         color = Color(0xFF94A3B8)
                     )
@@ -112,7 +112,7 @@ fun PrimaryLayersBottomSheet(
                 }
             }
 
-            SectionTitle("وضع التشغيل والمنظور ثلاثي الأبعاد", Color(0xFF10B981))
+            SectionTitle("وضع التشغيل بلا إنترنت", Color(0xFF10B981))
 
             SheetSwitchCard(
                 icon = Icons.Default.OfflinePin,
@@ -155,24 +155,6 @@ fun PrimaryLayersBottomSheet(
                     }
                 }
             }
-
-            SheetSwitchCard(
-                icon = Icons.Default.Terrain,
-                title = "عرض التضاريس ثلاثية الأبعاد (3D Terrain)",
-                subtitle = if (is3DAvailable) {
-                    "ارتفاعات الجبال وإمالة الكاميرا (62°) مع حماية تلقائية ضد الشاشة السوداء"
-                } else {
-                    "وضع المنظور المائل 3D التوافقي للخرائط"
-                },
-                checked = is3DTerrainEnabled,
-                enabled = true,
-                onCheckedChange = { enabled ->
-                    onToggle3DTerrain(enabled)
-                    onDismiss()
-                },
-                accentColor = Color(0xFFA78BFA),
-                testTag = "sheet_3d_terrain_switch"
-            )
 
             HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
@@ -333,18 +315,7 @@ internal fun UnifiedMapBaseTabContent(
         }
     }
 
-    if (isVisible("TERRAIN_3D")) {
-        LayerRow(
-            title = labelOf("TERRAIN_3D", "التضاريس ثلاثية الأبعاد (3D)"),
-            subtitle = if (is3DAvailable) "ارتفاعات الجبال وإمالة الكاميرا (62°)" else "وضع المنظور المائل 3D للخرائط",
-            checked = is3DTerrainEnabled,
-            onChange = { enabled ->
-                onToggle3DTerrain(enabled)
-                onDismiss()
-            },
-            testTag = "unified_3d_terrain_switch"
-        )
-    }
+    // تم إيقاف طبقة 3D Terrain في الواجهة لتفادي الشاشة السوداء وضمان استقرار Leaflet.
 
     if (isVisible("NIGHT_MODE")) {
         LayerRow(
