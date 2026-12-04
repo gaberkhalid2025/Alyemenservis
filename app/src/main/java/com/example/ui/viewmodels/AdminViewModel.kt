@@ -41,6 +41,7 @@ class AdminViewModel @Inject constructor(
     val supervisorPermissions: StateFlow<List<String>> = _supervisorPermissions.asStateFlow()
 
     // --- Callback/Lambda Properties for decoupling ---
+    var getAuthViewModel: (() -> AuthViewModel)? = null
     var getHomeViewModel: (() -> HomeViewModel)? = null
     var getSettingsViewModel: (() -> SettingsViewModel)? = null
     var getBookingViewModel: (() -> BookingViewModel)? = null

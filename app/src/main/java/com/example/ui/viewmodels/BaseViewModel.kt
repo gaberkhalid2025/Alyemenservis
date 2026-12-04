@@ -149,7 +149,7 @@ open class BaseViewModel : ViewModel() {
             }
             onSuccess(result)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("BaseViewModel", "Coroutine error: $errorMessage", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCoroutineException", errorMessage, e)
             triggerNotification("❌ $errorMessage: ${e.localizedMessage}")
             onError(e)
@@ -175,7 +175,7 @@ open class BaseViewModel : ViewModel() {
                 }
             )
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("BaseViewModel", "Callback error: $errorMessage", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreException", errorMessage, e)
             triggerNotification("❌ $errorMessage: ${e.localizedMessage}")
             onError(e)
@@ -248,7 +248,7 @@ open class BaseViewModel : ViewModel() {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("BaseViewModel", "uploadImageStringOrUri fallback: ${e.message}")
             input
         }
     }
@@ -300,7 +300,7 @@ class FirestorePaginationHelper<T : Any>(
             return items
             
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("FirestorePagination", "loadNextPage failed: ${e.message}")
             return emptyList()
         }
     }

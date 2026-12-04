@@ -116,7 +116,7 @@ fun LandmarkAddressScreen(
     }
 
     Box(modifier.fillMaxSize().background(Color(0xFF0B0F19))) {
-        RealLeafletMapView(
+        MapLibreMapView(
             userCoords = if (hasRealLocation) Pair(centerLat, centerLng) else Pair(0.0, 0.0),
             nearbyProviders = emptyList(), nearbyStores = emptyList(), nearbyProperties = emptyList(),
             dynamicOffsets = emptyMap(),

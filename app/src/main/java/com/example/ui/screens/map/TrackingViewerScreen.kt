@@ -44,7 +44,7 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0F19))) {
         val s = snap
-        RealLeafletMapView(
+        MapLibreMapView(
             userCoords = Pair(0.0, 0.0),
             nearbyProviders = emptyList(),
             nearbyStores = emptyList(),

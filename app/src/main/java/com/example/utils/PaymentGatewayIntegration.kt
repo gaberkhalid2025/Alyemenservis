@@ -10,6 +10,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -84,6 +85,15 @@ data class GatewayConfig(
  * Supports both offline local demo mode and real-time live payment gateways controlled securely by Admin.
  */
 class PaymentGatewayIntegration(private val context: Context? = null) {
+
+    companion object {
+        private val sharedHttpClient: okhttp3.OkHttpClient by lazy {
+            okhttp3.OkHttpClient.Builder()
+                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+        }
+    }
 
     private val isPaymentEnabledFromBuild: Boolean = BuildConfig.IS_PAYMENT_ENABLED
     private val activeTransactions = java.util.concurrent.ConcurrentHashMap<String, Payment>()
@@ -204,7 +214,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val safeCtx = ctx ?: return@withContext Result.success(emptyList())
-                val snap = com.google.android.gms.tasks.Tasks.await(firestore.collection("payment_gateways").get())
+                val snap = firestore.collection("payment_gateways").get().await()
                 val localById = getGateways(safeCtx).associateBy { it.id }.toMutableMap()
                 snap.documents.forEach { doc ->
                     val id = doc.getString("id")?.takeIf { it.isNotBlank() } ?: doc.id
@@ -339,10 +349,6 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                     put("timestamp", payment.timestamp)
                 }.toString()
                 val signature = if (decConfig.secret.isNotBlank()) computeHmacSha256Hex(decConfig.secret, payloadJson) else ""
-                val client = okhttp3.OkHttpClient.Builder()
-                    .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                    .readTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
-                    .build()
                 val reqBody = payloadJson.toRequestBody(
                     "application/json; charset=utf-8".toMediaType()
                 )
@@ -353,7 +359,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                     .post(reqBody)
                     .build()
 
-                val response = client.newCall(request).execute()
+                val response = sharedHttpClient.newCall(request).execute()
                 response.use { resp ->
                     if (!resp.isSuccessful) {
                         return Result.failure(IllegalStateException("رفضت بوابة ${decConfig.name} العملية (HTTP ${resp.code})."))

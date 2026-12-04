@@ -47,7 +47,7 @@ object ImageUtils {
 
             Base64.encodeToString(bytes, Base64.NO_WRAP)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("ImageUtils", "uriToBase64 failed: ${e.message}")
             ""
         }
     }
@@ -99,7 +99,7 @@ object ImageUtils {
 
                 Base64.encodeToString(compressedBytes, Base64.DEFAULT)
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("ImageUtils", "compressAndOptimizeImage failed: ${e.message}")
                 ""
             }
         }

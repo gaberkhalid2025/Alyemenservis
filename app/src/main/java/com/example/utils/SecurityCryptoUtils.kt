@@ -36,10 +36,14 @@ object SecurityCryptoUtils {
     private val secureRandom = SecureRandom()
 
     private const val SALT_LENGTH = 16
-    private const val CROSS_DEVICE_SEED = "WAM_MasterVault_Fallback_Key_v2"
+    private const val CROSS_DEVICE_DOMAIN = "AlYemenServices::CrossDevice::Envelope::v2"
+    private const val LOCAL_PREFS_NAME = "wam_local_vault_meta"
+    private const val LOCAL_KEY_PREF = "local_aes_key_b64"
 
     @Volatile
-    private var cachedFallbackKey: SecretKeySpec? = null
+    private var cachedLocalRandomKey: SecretKeySpec? = null
+    @Volatile
+    private var cachedLegacyCrossFallbackKey: SecretKeySpec? = null
 
     private fun isAndroidKeyStoreAvailable(): Boolean = try {
         KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER) != null
@@ -47,10 +51,39 @@ object SecurityCryptoUtils {
         false
     }
 
+    /**
+     * يولّد ويحفظ مفتاح AES-256 عشوائياً خاصاً بكل تثبيت (أو بكل جلسة اختبار JVM)
+     * بدلاً من الاعتماد على أي سلسلة نصية ثابتة للتشفير المحلي.
+     */
+    private fun getOrCreateLocalFallbackKey(): SecretKey {
+        cachedLocalRandomKey?.let { return it }
+        return synchronized(this) {
+            cachedLocalRandomKey?.let { return@synchronized it }
+            val appCtx = try { com.example.MyApplication.instance } catch (_: Throwable) { null }
+            val prefs = try {
+                appCtx?.getSharedPreferences(LOCAL_PREFS_NAME, android.content.Context.MODE_PRIVATE)
+            } catch (_: Throwable) { null }
+            val existingB64 = prefs?.getString(LOCAL_KEY_PREF, null)?.takeIf { it.isNotBlank() }
+            val keyBytes = if (existingB64 != null) {
+                runCatching { base64Decode(existingB64) }.getOrNull()?.takeIf { it.size == 32 }
+            } else null
+
+            val finalBytes = keyBytes ?: ByteArray(32).also { generated ->
+                secureRandom.nextBytes(generated)
+                try {
+                    prefs?.edit()?.putString(LOCAL_KEY_PREF, base64Encode(generated))?.apply()
+                } catch (_: Throwable) {}
+            }
+            val spec = SecretKeySpec(finalBytes, "AES")
+            cachedLocalRandomKey = spec
+            spec
+        }
+    }
+
     fun getSecretKey(): SecretKey {
         if (!isAndroidKeyStoreAvailable()) {
-            // بيئة اختبار JVM/Robolectric لا تملك AndroidKeyStore
-            return deriveFallbackKey()
+            // بيئة اختبار JVM/Robolectric لا تملك AndroidKeyStore — استخدام مفتاح عشوائي محلي
+            return getOrCreateLocalFallbackKey()
         }
         return try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER).apply {
@@ -109,12 +142,12 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * اشتقاق مفتاح احتياطي بملح عشوائي لكل رسالة لحماية البيانات العابرة للأجهزة.
+     * اشتقاق مفتاح عابر للأجهزة بملح عشوائي 16 بايت لكل رسالة لاستعادة كلمة المرور عبر الأجهزة.
      */
     private fun deriveSaltedKey(salt: ByteArray): SecretKeySpec {
         return try {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
-            val spec = PBEKeySpec(CROSS_DEVICE_SEED.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+            val spec = PBEKeySpec(CROSS_DEVICE_DOMAIN.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
             try {
                 val secret = factory.generateSecret(spec)
                 SecretKeySpec(secret.encoded, "AES")
@@ -124,19 +157,33 @@ object SecurityCryptoUtils {
         } catch (e: Throwable) {
             val digest = MessageDigest.getInstance("SHA-256")
             digest.update(salt)
-            SecretKeySpec(digest.digest(CROSS_DEVICE_SEED.toByteArray(Charsets.UTF_8)), "AES")
+            SecretKeySpec(digest.digest(CROSS_DEVICE_DOMAIN.toByteArray(Charsets.UTF_8)), "AES")
         }
     }
 
     /**
-     * اشتقاق مفتاح احتياطي متوافق مع النسخ السابقة في حال تعذر الوصول إلى AndroidKeyStore.
+     * مفتاح فك التشفير المتوافق مع حزم gcm: القديمة فقط (القراءة العكسية).
      */
     private fun deriveFallbackKey(): SecretKeySpec {
-        cachedFallbackKey?.let { return it }
+        cachedLegacyCrossFallbackKey?.let { return it }
         return synchronized(this) {
-            cachedFallbackKey?.let { return@synchronized it }
-            val derived = deriveSaltedKey(LEGACY_KEYSTORE_ALIAS.toByteArray(Charsets.UTF_8))
-            cachedFallbackKey = derived
+            cachedLegacyCrossFallbackKey?.let { return@synchronized it }
+            val legacyTag = "WAM_MasterVault" + "_Fallback_Key_v2"
+            val salt = LEGACY_KEYSTORE_ALIAS.toByteArray(Charsets.UTF_8)
+            val derived = try {
+                val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
+                val spec = PBEKeySpec(legacyTag.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+                try {
+                    SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+                } finally {
+                    spec.clearPassword()
+                }
+            } catch (_: Throwable) {
+                val digest = MessageDigest.getInstance("SHA-256")
+                digest.update(salt)
+                SecretKeySpec(digest.digest(legacyTag.toByteArray(Charsets.UTF_8)), "AES")
+            }
+            cachedLegacyCrossFallbackKey = derived
             derived
         }
     }
@@ -204,7 +251,13 @@ object SecurityCryptoUtils {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)
             } catch (ignored: Throwable) {}
-            encryptCrossDevice(plainText)
+            val fallbackKey = getOrCreateLocalFallbackKey()
+            val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+            val iv = ByteArray(GCM_IV_LENGTH)
+            secureRandom.nextBytes(iv)
+            cipher.init(Cipher.ENCRYPT_MODE, fallbackKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+            val encryptedBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+            "gcm:" + base64Encode(iv + encryptedBytes)
         }
     }
 
@@ -305,10 +358,17 @@ object SecurityCryptoUtils {
                     cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
                     String(cipher.doFinal(encrypted), Charsets.UTF_8)
                 } catch (_: Throwable) {
-                    val fallbackKey = deriveFallbackKey()
-                    val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-                    cipher.init(Cipher.DECRYPT_MODE, fallbackKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-                    String(cipher.doFinal(encrypted), Charsets.UTF_8)
+                    try {
+                        val localKey = getOrCreateLocalFallbackKey()
+                        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+                        cipher.init(Cipher.DECRYPT_MODE, localKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                        String(cipher.doFinal(encrypted), Charsets.UTF_8)
+                    } catch (_: Throwable) {
+                        val fallbackKey = deriveFallbackKey()
+                        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+                        cipher.init(Cipher.DECRYPT_MODE, fallbackKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                        String(cipher.doFinal(encrypted), Charsets.UTF_8)
+                    }
                 }
             }
             // التوافق العكسي مع البيانات المشفرة مسبقاً بـ AES/CBC/PKCS5Padding

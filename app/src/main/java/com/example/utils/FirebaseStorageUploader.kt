@@ -104,7 +104,7 @@ object FirebaseStorageUploader {
 
                 outputBytes
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("FirebaseStorageUploader", "compressImageToBytes failed: ${e.message}")
                 null
             }
         }
@@ -176,7 +176,7 @@ object FirebaseStorageUploader {
             val downloadUrl = storageRef.downloadUrl.await().toString()
             Result.success(downloadUrl)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("FirebaseStorageUploader", "uploadBytesToStorage failed: ${e.message}", e)
             Result.failure(e)
         }
     }
@@ -277,7 +277,7 @@ object FirebaseStorageUploader {
                 if (pdfUpload.isSuccess) return@withContext pdfUpload.getOrThrow()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("FirebaseStorageUploader", "resolveBase64ToStorageUrl fallback: ${e.message}")
         }
         trimmed
     }
@@ -296,7 +296,7 @@ object FirebaseStorageUploader {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("FirebaseStorageUploader", "cleanOldCacheFiles failed: ${e.message}")
         }
     }
 }

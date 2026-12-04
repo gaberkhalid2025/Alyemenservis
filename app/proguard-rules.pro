@@ -92,7 +92,7 @@
 -keep class com.example.domain.models.** { *; }
 -keep class com.example.data.sources.** { *; }
 
-# ===== Leaflet JavaScript Bridge & JNI =====
+# ===== MapLibre GL JavaScript Bridge & JNI =====
 -keepattributes JavascriptInterface
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;

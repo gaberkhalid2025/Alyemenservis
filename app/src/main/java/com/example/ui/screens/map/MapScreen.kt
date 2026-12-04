@@ -19,7 +19,7 @@ import com.example.utils.resolveThemePalette
  * - MapScreenState (State container)
  * - MapScreenFilters (City & category filter logic)
  * - RadarRenderer (Canvas radar with dual pulses & sweep animation)
- * - RealLeafletMapView (OSM Tiles + Clustering + Offline Cache)
+ * - MapLibreMapView (MapLibre GL OSM Tiles + Clustering + Offline Cache)
  * - LandmarkAddressScreen (Visual Landmark Addresses for GPS jamming resilience)
  * - Map3DView (MapLibre GL 3D vector map)
  */

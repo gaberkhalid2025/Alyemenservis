@@ -76,6 +76,7 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
             onCreated = onComplete
         )
     }
+    adminViewModel.getAuthViewModel = { authViewModel }
     adminViewModel.getHomeViewModel = { homeViewModel }
     adminViewModel.getSettingsViewModel = { settingsViewModel }
     adminViewModel.getBookingViewModel = { bookingViewModel }

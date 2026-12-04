@@ -25,7 +25,7 @@ data class MapFullReport(
 /**
  * 🗺️ MapTestRunner
  * فحص هندسي حقيقي لنظام الخرائط مبني على التحقق الفعلي من ملفات الأصول،
- * حزمة الملاحة، محرك التوجيه، إحداثيات المدن، ومكتبات Leaflet و MapLibre GL.
+ * حزمة الملاحة، محرك التوجيه، إحداثيات المدن، ومكتبة MapLibre GL مع التحقق من خلو الأصول من Leaflet و Carto.
  */
 class MapTestRunner(private val context: Context) {
 
@@ -44,7 +44,7 @@ class MapTestRunner(private val context: Context) {
 
         val step1 = addStep("التحقق من إحداثيات المدن اليمنية", "فحص دقة إحداثيات صنعاء وعدن وتعز في OfflineMapManager")
         val step2 = addStep("حساب المسافات الجغرافية", "اختبار دقة حاسبة المسافات Haversine")
-        val step3 = addStep("أصول خريطة Leaflet", "التحقق من وجود map.html و leaflet.js و leaflet.css")
+        val step3 = addStep("أصول خريطة MapLibre GL", "التحقق من وجود map.html و maplibre-gl.js و maplibre-gl.css وخلوها من Leaflet و Carto")
         val step4 = addStep("أصول الخريطة ثلاثية الأبعاد MapLibre", "التحقق من وجود map3d.html و maplibre-gl.js و maplibre-gl.css")
         val step5 = addStep("حزمة الملاحة الأوفلاين Valhalla", "التحقق من تثبيت ملف بلاطات الملاحة المحلية")
         val step6 = addStep("محرك التوجيه والملاحة", "فحص قدرة محرك الملاحة على إنتاج مسار تجريبي")
@@ -79,27 +79,31 @@ class MapTestRunner(private val context: Context) {
                 step2.notes = "خطأ في حساب المسافة: $dist كم"
             }
 
-            // 3. فحص أصول Leaflet + خلوها من Carto المدفوع + حظر Carto في OfflineTileInterceptor
-            onProgress("📁 فحص 3/10: فحص أصول Leaflet وحظر مصادر API KEY REQUIRED...")
+            // 3. فحص أصول MapLibre GL + التأكد من حذف Leaflet + خلوها من Carto المدفوع + حظر Carto في OfflineTileInterceptor
+            onProgress("📁 فحص 3/10: فحص أصول MapLibre GL وحظر Leaflet و مصادر API KEY REQUIRED...")
             val assetList = context.assets.list("")?.toSet() ?: emptySet()
-            val leafletOk = assetList.contains("map.html") && assetList.contains("leaflet.js") && assetList.contains("leaflet.css")
-            val mapHtmlClean = if (leafletOk) {
+            val mapLibreOk = assetList.contains("map.html") && assetList.contains("maplibre-gl.js") && assetList.contains("maplibre-gl.css")
+            val noLeafletAssets = !assetList.contains("leaflet.js") && !assetList.contains("leaflet.css") && !assetList.contains("leaflet.markercluster.js")
+            val mapHtmlClean = if (mapLibreOk) {
                 runCatching {
                     val html = context.assets.open("map.html").bufferedReader().use { it.readText() }
-                    !html.contains("cartocdn.com", ignoreCase = true) && !html.contains("carto.com/basemaps", ignoreCase = true)
+                    html.contains("maplibregl", ignoreCase = true) &&
+                        !html.contains("leaflet", ignoreCase = true) &&
+                        !html.contains("cartocdn.com", ignoreCase = true) &&
+                        !html.contains("carto.com/basemaps", ignoreCase = true)
                 }.getOrDefault(false)
             } else false
             val cartoBlocked = OfflineTileInterceptor.intercept(
                 context,
                 "https://a.basemaps.cartocdn.com/light_all/15/10/10.png"
             )?.statusCode == 404
-            if (leafletOk && mapHtmlClean && cartoBlocked) {
+            if (mapLibreOk && noLeafletAssets && mapHtmlClean && cartoBlocked) {
                 step3.status = "SUCCESS"
                 step3.verified = true
-                step3.notes = "ملفات Leaflet مكتملة وخالية من Carto مع تأكيد حظر البلاطات المدفوعة."
+                step3.notes = "ملفات MapLibre GL مكتملة وخالية تماماً من Leaflet و Carto مع تأكيد حظر البلاطات المدفوعة."
             } else {
                 step3.status = "FAILED"
-                step3.notes = "نقص في Leaflet أو وجود رابط Carto غير محظور (leaflet=$leafletOk, clean=$mapHtmlClean, blocked=$cartoBlocked)."
+                step3.notes = "خلل في أصول الخريطة (mapLibre=$mapLibreOk, noLeaflet=$noLeafletAssets, clean=$mapHtmlClean, blocked=$cartoBlocked)."
             }
 
             // 4. فحص أصول 3D

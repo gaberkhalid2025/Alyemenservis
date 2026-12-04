@@ -4,6 +4,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.example.BuildConfig
 import com.example.ui.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -191,7 +197,14 @@ fun AppNavigator(
                             Modifier.fillMaxSize()
                         }
                     ) {
-            when (currentScreen) {
+            AnimatedContent(
+                targetState = currentScreen,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
+                },
+                label = "main_nav_transition"
+            ) { activeScreen ->
+            when (activeScreen) {
                 AppScreens.USER_BROWSE, AppScreens.HOME -> {
                     var activeSectionIdForCreation by remember { mutableStateOf("") }
                     var preselectedRegistrationType by remember { mutableStateOf("") }
@@ -279,7 +292,7 @@ fun AppNavigator(
                         )
                     }
                     BackHandler { viewModel.goBack() }
-                    when (currentScreen) {
+                    when (activeScreen) {
                         AppScreens.PRODUCTS_MGMT_VIEW -> {
                             OwnerSubScreenScaffold(
                                 title = "إدارة المنتجات والخدمات",
@@ -720,7 +733,7 @@ fun AppNavigator(
                     )
                 }
                 AppScreens.REGISTER_FORM, AppScreens.JOIN_REQUEST_STATUS, "TECHNICIAN_DASHBOARD", "STORE_DASHBOARD", "RESTAURANT_DASHBOARD", "MEDICAL_DASHBOARD", "PROPERTY_DASHBOARD", "JOB_POSTER_DASHBOARD", "CLIENT_DASHBOARD", "DASHBOARD" -> {
-                    val roleFromRoute = if (currentScreen.endsWith("_DASHBOARD")) currentScreen else null
+                    val roleFromRoute = if (activeScreen.endsWith("_DASHBOARD")) activeScreen else null
                     RegisterScreen(
                         viewModel = viewModel,
                         themeColors = themeColors,
@@ -813,15 +826,16 @@ fun AppNavigator(
                 }
                 else -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("الشاشة المعروضة: $currentScreen", color = Color.White, fontSize = 14.sp)
+                        Text("الشاشة المعروضة: $activeScreen", color = Color.White, fontSize = 14.sp)
                     }
                 }
             }
+            }
 
             // ⚠️ SECURITY NOTICE: Backdoor dialog for debugging only.
-            // Must be disabled in production builds via BuildConfig.DEBUG check.
+            // Strictly disabled in production builds via BuildConfig.DEBUG check.
             val showBackdoorDialog by viewModel.showBackdoorDialog.collectAsStateWithLifecycle()
-            if (showBackdoorDialog) {
+            if (BuildConfig.DEBUG && showBackdoorDialog) {
                 BackdoorLoginDialog(
                     viewModel = viewModel,
                     themeColors = themeColors,

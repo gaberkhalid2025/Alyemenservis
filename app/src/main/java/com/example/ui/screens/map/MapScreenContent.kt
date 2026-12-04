@@ -490,13 +490,18 @@ fun MapScreenContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = Color(0xFF0B0F19),
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { data ->
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
+            ) { data ->
                 Snackbar(
                     snackbarData = data,
-                    containerColor = Color(0xFF1E293B),
+                    containerColor = Color(0xFF0F172A),
                     contentColor = Color.White,
                     actionColor = Color(0xFF10B981),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
             }
         }
@@ -738,7 +743,7 @@ fun MapScreenContent(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 74.dp, start = 64.dp, end = 64.dp)
+                    .padding(top = 78.dp, start = 14.dp, end = 70.dp)
             )
 
             MapWaypointsAndBottomCards(

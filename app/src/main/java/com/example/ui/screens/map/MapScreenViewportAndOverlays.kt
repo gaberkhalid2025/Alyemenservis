@@ -26,7 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 
 /**
  * 🗺️ MapScreenViewportAndOverlays
- * عرض الخريطة الرئيسي (AR VPS / Radar / RealLeafletMapView)، وتفويض عناصر التحكم العائمة
+ * عرض الخريطة الرئيسي (AR VPS / Radar / MapLibreMapView)، وتفويض عناصر التحكم العائمة
  * والشريط العلوي وبطاقات المحطات إلى MapViewportFloatingControls وMapScreenHudAndSearchOverlays وMapWaypointsAndBottomCards
  */
 @Composable
@@ -196,7 +196,7 @@ internal fun BoxScope.MapScreenViewport(
             }
         }
 
-        RealLeafletMapView(
+        MapLibreMapView(
             userCoords = Pair(safeUserLat, safeUserLng),
             hasUserLocation = hasRealLocation,
             nearbyProviders = filteredProviders,

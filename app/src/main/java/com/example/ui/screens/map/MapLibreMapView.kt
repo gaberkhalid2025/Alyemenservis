@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -26,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
+import com.example.ui.screens.map.components.OfflineInteractiveMap
 import com.example.ui.screens.map.utils.MapJsonBuilder
 import com.example.ui.screens.map.utils.OfflineMapManager
 import com.example.ui.screens.map.utils.OfflineTileInterceptor
@@ -79,7 +81,7 @@ private fun extractPointPair(pt: Any?): Pair<Double, Double>? = when (pt) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun RealLeafletMapView(
+fun MapLibreMapView(
     userCoords: Pair<Double, Double> = Pair(15.3694, 44.1910),
     hasUserLocation: Boolean = true,
     nearbyProviders: List<ProviderEntity> = emptyList(),
@@ -108,8 +110,8 @@ fun RealLeafletMapView(
     tilt: Float = 0f,
     zoomScale: Float = 1f,
     onZoomScaleChange: (Float) -> Unit = {},
-    panOffset: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero,
-    onPanOffsetChange: (androidx.compose.ui.geometry.Offset) -> Unit = {},
+    panOffset: Offset = Offset.Zero,
+    onPanOffsetChange: (Offset) -> Unit = {},
     onSwitchToRadar: (() -> Unit)? = null,
     onTilesStatus: ((Boolean) -> Unit)? = null,
     osmPoisJson: String? = "[]",
@@ -169,10 +171,44 @@ fun RealLeafletMapView(
     val tilesStatusCb by rememberUpdatedState(onTilesStatus)
     val poiSelectedCb by rememberUpdatedState(onOsmPoiSelected)
     val userPannedCb by rememberUpdatedState(onUserPanned)
+    val unavailableCb by rememberUpdatedState(onUnavailable)
     val offlineOnlyState by rememberUpdatedState(offlineOnly)
 
     var webView by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
+    var webGlUnavailable by remember { mutableStateOf(false) }
+    var fallbackZoom by remember { mutableFloatStateOf(zoomScale) }
+    var fallbackPan by remember { mutableStateOf(panOffset) }
+
+    if (webGlUnavailable) {
+        OfflineInteractiveMap(
+            userCoords = userCoords,
+            hasUserLocation = hasUserLocation,
+            nearbyProviders = nearbyProviders,
+            nearbyStores = nearbyStores,
+            nearbyProperties = nearbyProperties,
+            selectedCity = selectedCity,
+            zoomScale = fallbackZoom,
+            onZoomScaleChange = {
+                fallbackZoom = it
+                onZoomScaleChange(it)
+            },
+            panOffset = fallbackPan,
+            onPanOffsetChange = {
+                fallbackPan = it
+                onPanOffsetChange(it)
+            },
+            selectedEntity = selectedEntity,
+            onProviderSelected = onProviderSelected,
+            onStoreSelected = onStoreSelected,
+            onPropertySelected = onPropertySelected,
+            onDeselect = onDeselect,
+            dynamicOffsets = dynamicOffsets,
+            onSwitchToRadar = onSwitchToRadar,
+            modifier = modifier
+        )
+        return
+    }
 
     val modeKey = when (currentMapMode) {
         MapMode.OSM -> "OSM"
@@ -247,13 +283,21 @@ fun RealLeafletMapView(
                         @Suppress("DEPRECATION")
                         allowUniversalAccessFromFileURLs = false
                         javaScriptCanOpenWindowsAutomatically = false
-                        userAgentString = "AlYemenServicesApp/1.0 (Android; OpenStreetMap)"
+                        userAgentString = "AlYemenServicesApp/1.0 (Android; MapLibreGL)"
                     }
 
                     addJavascriptInterface(object {
                         @JavascriptInterface
                         fun onMapReady() {
                             mainHandler.post { ready = true }
+                        }
+
+                        @JavascriptInterface
+                        fun onWebGlUnavailable(reason: String) {
+                            mainHandler.post {
+                                webGlUnavailable = true
+                                unavailableCb?.invoke(reason)
+                            }
                         }
 
                         @JavascriptInterface
@@ -320,11 +364,8 @@ fun RealLeafletMapView(
                     webViewClient = object : WebViewClient() {
                         private val allowedLocalAssets = mapOf(
                             "/assets/map.html" to ("text/html" to "map.html"),
-                            "/assets/leaflet.js" to ("application/javascript" to "leaflet.js"),
-                            "/assets/leaflet.css" to ("text/css" to "leaflet.css"),
-                            "/assets/leaflet.markercluster.js" to ("application/javascript" to "leaflet.markercluster.js"),
-                            "/assets/MarkerCluster.css" to ("text/css" to "MarkerCluster.css"),
-                            "/assets/MarkerCluster.Default.css" to ("text/css" to "MarkerCluster.Default.css")
+                            "/assets/maplibre-gl.js" to ("application/javascript" to "maplibre-gl.js"),
+                            "/assets/maplibre-gl.css" to ("text/css" to "maplibre-gl.css")
                         )
 
                         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {

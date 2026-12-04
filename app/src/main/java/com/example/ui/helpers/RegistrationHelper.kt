@@ -50,7 +50,7 @@ class RegistrationHelper(
                 FirebaseStorageUploader.resolveBase64ToStorageUrl(input, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("RegistrationHelper", "Image upload failed: ${e.message}")
             ""
         }
     }
@@ -110,7 +110,7 @@ class RegistrationHelper(
                     return@launch
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("RegistrationHelper", "Join request duplicate check skipped: ${e.message}")
             }
 
             try {
@@ -353,7 +353,7 @@ class RegistrationHelper(
                     onSubmissionResult?.invoke(false)
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.e("RegistrationHelper", "submitJoinForm error: ${e.message}", e)
                 com.example.utils.AppErrorLogManager.logFirestoreError("RegistrationHelper", "Error in submitJoinForm", e)
                 triggerNotification("❌ حدث خطأ أثناء إرسال الطلب: ${e.localizedMessage ?: "يرجى المحاولة مجدداً"}")
                 onSubmissionResult?.invoke(false)

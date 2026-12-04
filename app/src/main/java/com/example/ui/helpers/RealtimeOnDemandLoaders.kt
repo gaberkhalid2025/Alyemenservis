@@ -34,7 +34,7 @@ internal suspend fun loadOnDemandInitialDataHelper(
         appState._products.value = helper.loadProducts(limit)
         appState._jobListings.value = helper.loadJobListings(limit)
     } catch (e: Exception) {
-        e.printStackTrace()
+        android.util.Log.w("RealtimeOnDemand", "Failed initial load: ${e.message}", e)
     }
 }
 
@@ -234,3 +234,54 @@ internal suspend fun loadActivityLogsHelper(db: FirebaseFirestore, limit: Long):
         .get().await().documents.mapNotNull { it.toObject(ActivityLogEntity::class.java)?.copy(id = it.id) }
         .sortedByDescending { it.timestamp }
 } catch (_: Exception) { emptyList() }
+
+internal suspend fun loadProvidersPageHelper(
+    db: FirebaseFirestore,
+    lastSnapshot: com.google.firebase.firestore.DocumentSnapshot?,
+    limit: Long
+): Pair<List<ProviderEntity>, com.google.firebase.firestore.DocumentSnapshot?> = try {
+    var query: Query = db.collection("providers").limit(limit)
+    if (lastSnapshot != null) query = query.startAfter(lastSnapshot)
+    val snap = query.get().await()
+    val list = snap.documents.mapNotNull { doc ->
+        runCatching { doc.toObject(ProviderEntity::class.java)?.copy(id = doc.id) }.getOrNull()
+    }.filter { !it.isDeleted && !it.isBlocked }
+    Pair(list, snap.documents.lastOrNull())
+} catch (e: Exception) {
+    android.util.Log.w("RealtimeOnDemand", "loadProvidersPageHelper failed: ${e.message}")
+    Pair(emptyList(), null)
+}
+
+internal suspend fun loadStoresPageHelper(
+    db: FirebaseFirestore,
+    lastSnapshot: com.google.firebase.firestore.DocumentSnapshot?,
+    limit: Long
+): Pair<List<StoreEntity>, com.google.firebase.firestore.DocumentSnapshot?> = try {
+    var query: Query = db.collection("stores").limit(limit)
+    if (lastSnapshot != null) query = query.startAfter(lastSnapshot)
+    val snap = query.get().await()
+    val list = snap.documents.mapNotNull { doc ->
+        runCatching { doc.toObject(StoreEntity::class.java)?.copy(id = doc.id) }.getOrNull()
+    }.filter { !it.isDeleted && !it.isBlocked }
+    Pair(list, snap.documents.lastOrNull())
+} catch (e: Exception) {
+    android.util.Log.w("RealtimeOnDemand", "loadStoresPageHelper failed: ${e.message}")
+    Pair(emptyList(), null)
+}
+
+internal suspend fun loadPropertiesPageHelper(
+    db: FirebaseFirestore,
+    lastSnapshot: com.google.firebase.firestore.DocumentSnapshot?,
+    limit: Long
+): Pair<List<PropertyEntity>, com.google.firebase.firestore.DocumentSnapshot?> = try {
+    var query: Query = db.collection("properties").limit(limit)
+    if (lastSnapshot != null) query = query.startAfter(lastSnapshot)
+    val snap = query.get().await()
+    val list = snap.documents.mapNotNull { doc ->
+        runCatching { doc.toObject(PropertyEntity::class.java)?.copy(id = doc.id) }.getOrNull()
+    }.filter { !it.isDeleted && !it.isBlocked }
+    Pair(list, snap.documents.lastOrNull())
+} catch (e: Exception) {
+    android.util.Log.w("RealtimeOnDemand", "loadPropertiesPageHelper failed: ${e.message}")
+    Pair(emptyList(), null)
+}

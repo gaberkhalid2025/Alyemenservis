@@ -263,7 +263,18 @@ service cloud.firestore {
       allow write: if isOwnerOrAdmin();
     }
 
-    // 6. استعادة الحسابات وكلمات المرور
+    // 6. استعادة الحسابات وكلمات المرور (حماية ضد حقن مستندات محلولة مسبقاً أو انتحال UID)
+    function isValidRecoveryCreate() {
+      return isSignedIn() && (
+        isStaff() || (
+          request.resource.data.phone is string &&
+          request.resource.data.phone.size() >= 7 &&
+          (!('status' in request.resource.data) || request.resource.data.status == 'PENDING') &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid)
+        )
+      );
+    }
+
     match /password_resets/{d} {
       allow read: if isStaff() || (isSignedIn() && (
         resource == null ||
@@ -272,7 +283,7 @@ service cloud.firestore {
         emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
-      allow create: if isSignedIn();
+      allow create: if isValidRecoveryCreate();
     }
     match /password_recovery_requests/{d} {
       allow read: if isStaff() || (isSignedIn() && (
@@ -282,7 +293,7 @@ service cloud.firestore {
         emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
-      allow create: if isSignedIn();
+      allow create: if isValidRecoveryCreate();
     }
     match /account_recovery_requests/{d} {
       allow read: if isStaff() || (isSignedIn() && (
@@ -292,7 +303,7 @@ service cloud.firestore {
         emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
-      allow create: if isSignedIn();
+      allow create: if isValidRecoveryCreate();
     }
 
     // 7. الحجوزات والطلبات والمواعيد والمحافظ والإشعارات
@@ -307,6 +318,9 @@ service cloud.firestore {
       );
       allow create: if isSignedIn() && (
         isStaff() || (
+          request.resource.data.customerPhone is string &&
+          request.resource.data.customerPhone.size() >= 7 &&
+          (!('clientId' in request.resource.data) || request.resource.data.clientId == '' || request.resource.data.clientId == request.auth.uid) &&
           (!('isLocked' in request.resource.data) || request.resource.data.isLocked == false) &&
           (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW', 'ACCEPTED'])
         )
@@ -621,16 +635,31 @@ service cloud.firestore {
                     || isOwnerOrAdmin());
     }
     match /reports/{d} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          (!('status' in request.resource.data) || request.resource.data.status == 'PENDING')
+        )
+      );
       allow read, update, delete: if isStaff();
     }
     match /review_reports/{d} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('reporterUserId' in request.resource.data) || request.resource.data.reporterUserId == '' || request.resource.data.reporterUserId == request.auth.uid) &&
+          request.resource.data.keys().size() <= 16
+        )
+      );
       allow read, update, delete: if isStaff();
     }
     match /coming_soon_subscribers/{d} {
       allow read: if isStaff() || (isSignedIn() && matchesOwner(resource.data));
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          request.resource.data.serviceKey is string &&
+          request.resource.data.keys().size() <= 12
+        )
+      );
       allow update, delete: if isStaff() || (isSignedIn() && matchesOwner(resource.data));
     }
     match /ai_assistant_sessions/{d} {
@@ -651,20 +680,42 @@ service cloud.firestore {
     match /database_backups/{d} { allow read, write: if isStaff(); }
     match /settings_backups/{d} { allow read, write: if isStaff(); }
     match /activity_logs/{d} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid) &&
+          request.resource.data.keys().size() <= 20
+        )
+      );
       allow read, update, delete: if isStaff();
     }
     match /user_behavior_logs/{d} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid) &&
+          request.resource.data.keys().size() <= 20
+        )
+      );
       allow read, update, delete: if isStaff();
     }
     match /sos_alerts/{d} {
       allow read: if isStaff() || (isSignedIn() && matchesOwner(resource.data));
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid)
+        )
+      );
       allow update, delete: if isStaff();
     }
     match /offline_sync_logs/{d} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          request.resource.data.keys().size() <= 20
+        )
+      );
       allow read, update, delete: if isStaff();
     }
 

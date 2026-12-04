@@ -30,7 +30,7 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
         firestoreListeners.add(reg)
         reg
     } catch (e: Exception) {
-        e.printStackTrace()
+        android.util.Log.e("RealtimeSyncHelper", "Failed to add Query listener: ${e.message}", e)
         com.example.utils.AppErrorLogManager.logFirestoreError("RealtimeSyncHelper", "Failed to add Query listener", e)
         null
     }
@@ -43,7 +43,7 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
         firestoreListeners.add(reg)
         reg
     } catch (e: Exception) {
-        e.printStackTrace()
+        android.util.Log.e("RealtimeSyncHelper", "Failed to add Document listener: ${e.message}", e)
         com.example.utils.AppErrorLogManager.logFirestoreError("RealtimeSyncHelper", "Failed to add Document listener", e)
         null
     }
@@ -55,12 +55,12 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
                 try {
                     iterator.next().remove()
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RealtimeSyncHelper", "Listener remove failed: ${e.message}")
                 }
             }
             firestoreListeners.clear()
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("RealtimeSyncHelper", "clearListeners error: ${e.message}")
         }
     }
 
@@ -164,4 +164,22 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
 
     suspend fun searchJobs(query: String, limit: Long = 30): List<JobEntity> =
         searchJobsHelper(db, query, limit)
+
+    suspend fun loadProvidersPage(
+        lastSnapshot: DocumentSnapshot? = null,
+        limit: Long = ON_DEMAND_FETCH_LIMIT
+    ): Pair<List<ProviderEntity>, DocumentSnapshot?> =
+        loadProvidersPageHelper(db, lastSnapshot, limit)
+
+    suspend fun loadStoresPage(
+        lastSnapshot: DocumentSnapshot? = null,
+        limit: Long = ON_DEMAND_FETCH_LIMIT
+    ): Pair<List<StoreEntity>, DocumentSnapshot?> =
+        loadStoresPageHelper(db, lastSnapshot, limit)
+
+    suspend fun loadPropertiesPage(
+        lastSnapshot: DocumentSnapshot? = null,
+        limit: Long = ON_DEMAND_FETCH_LIMIT
+    ): Pair<List<PropertyEntity>, DocumentSnapshot?> =
+        loadPropertiesPageHelper(db, lastSnapshot, limit)
 }

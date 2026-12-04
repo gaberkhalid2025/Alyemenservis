@@ -22,7 +22,7 @@ object OfflineTileInterceptor {
     private const val MAX_TILE_BYTES = 2 * 1024 * 1024
     private const val CACHE_TTL_MS = 30L * 24L * 3600L * 1000L // 30 يوماً لتوفير الباقة
     private const val MAX_DISK_CACHE_BYTES = 120L * 1024L * 1024L
-    private const val CACHE_VERSION = 6
+    private const val CACHE_VERSION = 7
 
     private val CACHEABLE_HOSTS = setOf(
         "tile.openstreetmap.org",

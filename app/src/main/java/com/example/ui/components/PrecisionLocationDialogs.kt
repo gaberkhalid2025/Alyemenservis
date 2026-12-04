@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.screens.map.MapMode
-import com.example.ui.screens.map.RealLeafletMapView
+import com.example.ui.screens.map.MapLibreMapView
 import com.example.utils.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -402,7 +402,7 @@ fun InteractiveMapLocationPickerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0F19))) {
-            RealLeafletMapView(
+            MapLibreMapView(
                 userCoords = if (hasGps && LandmarkAddress.isValid(gpsLat, gpsLng)) gpsLat to gpsLng else 0.0 to 0.0,
                 nearbyProviders = emptyList(),
                 nearbyStores = emptyList(),

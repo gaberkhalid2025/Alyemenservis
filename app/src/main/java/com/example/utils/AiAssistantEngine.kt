@@ -167,7 +167,7 @@ class AiAssistantEngine(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("AiAssistantEngine", "Failed loading asset guides: ${e.message}")
         }
     }
 

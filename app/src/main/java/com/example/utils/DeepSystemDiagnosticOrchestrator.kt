@@ -249,7 +249,7 @@ object DeepSystemDiagnosticOrchestrator {
         if (mp != null) {
             val list = mp.steps.mapIndexed { idx, s ->
                 mapSimpleStep(
-                    sysTitle = "9. نظام الخريطة التفاعلية الأصلية GPS و Compose Map",
+                    sysTitle = "9. نظام الخريطة التفاعلية GPS و MapLibre GL",
                     subCat = "فحص خريطة #${idx + 1}",
                     stepName = s.stepName,
                     desc = s.description,
@@ -258,11 +258,11 @@ object DeepSystemDiagnosticOrchestrator {
                     fileName = "MapTestRunner.kt",
                     lineNumber = 58 + (idx * 12),
                     functionName = "runMapTest()",
-                    probableCause = "خلل في تهيئة إحداثيات المدن أو الـ GPS.",
-                    suggestedFix = "التحقق من إحداثيات المدن في OfflineMapManager."
+                    probableCause = "خلل في تهيئة إحداثيات المدن أو أصول MapLibre GL أو GPS.",
+                    suggestedFix = "التحقق من إحداثيات المدن وأصول map.html و OfflineMapManager."
                 )
             }
-            systemMap["9. نظام الخريطة التفاعلية الأصلية GPS و Compose Map"] = list
+            systemMap["9. نظام الخريطة التفاعلية GPS و MapLibre GL"] = list
         }
 
         // 10. Search

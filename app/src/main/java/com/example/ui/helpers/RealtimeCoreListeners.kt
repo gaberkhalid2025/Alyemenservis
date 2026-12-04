@@ -12,7 +12,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
     // 1. Settings (Document main_settings)
     registerDocListener(db.collection("settings").document("main_settings")) { snapshot, error ->
         if (error != null) {
-            error.printStackTrace()
+            android.util.Log.w("RealtimeCore", "Settings listener error: ${error.message}")
             return@registerDocListener
         }
         if (snapshot != null && snapshot.exists()) {
@@ -30,7 +30,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     appState._maxKmRadius.value = it.maxSearchRadiusKm
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("RealtimeCore", "Settings parse error: ${e.message}")
             }
         } else {
             appState._settings.value = AdminSettingsEntity()
@@ -60,7 +60,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
     // 2. Categories (Listener 2)
     registerQueryListener(db.collection("categories")) { snapshot, error ->
         if (error != null) {
-            error.printStackTrace()
+            android.util.Log.w("RealtimeCore", "Categories listener error: ${error.message}")
             return@registerQueryListener
         }
         if (snapshot != null) {
@@ -73,7 +73,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                         obj
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RealtimeCore", "Category parse error: ${e.message}")
                     null
                 }
             }.distinctBy { it.id }.sortedWith(compareByDescending<CategoryEntity> { it.isPinned }.thenBy { it.order })
@@ -84,7 +84,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
     // 3. Cities (Listener 3)
     registerQueryListener(db.collection("cities")) { snapshot, error ->
         if (error != null) {
-            error.printStackTrace()
+            android.util.Log.w("RealtimeCore", "Cities listener error: ${error.message}")
             return@registerQueryListener
         }
         if (snapshot != null) {
@@ -92,7 +92,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                 try {
                     doc.toObject(CityEntity::class.java)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RealtimeCore", "City parse error: ${e.message}")
                     null
                 }
             }
@@ -106,7 +106,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
     ) { snapshot, error ->
         appState._isProvidersLoading.value = false
         if (error != null) {
-            error.printStackTrace()
+            android.util.Log.w("RealtimeCore", "Providers listener error: ${error.message}")
             return@registerQueryListener
         }
         if (snapshot != null) {
@@ -115,7 +115,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     val parsed = doc.toObject(ProviderEntity::class.java)
                     parsed?.copy(id = doc.id)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RealtimeCore", "Provider parse fallback for ${doc.id}: ${e.message}")
                     try {
                         ProviderEntity(
                             id = doc.id,
@@ -147,7 +147,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                             providerType = doc.getString("providerType") ?: ""
                         )
                     } catch (ex: Exception) {
-                        ex.printStackTrace()
+                        android.util.Log.w("RealtimeCore", "Provider fallback parse failed for ${doc.id}: ${ex.message}")
                         null
                     }
                 }

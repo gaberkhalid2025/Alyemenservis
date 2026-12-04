@@ -505,12 +505,14 @@ internal class AdminProvidersAndCatalogDelegate(
         cityId: String,
         profileImage: String,
         idCardImage: String,
-        @Suppress("UNUSED_PARAMETER") forensicImage: String,
+        forensicImage: String,
         price: Double,
         isVip: Boolean
     ) {
+        val provId = "prov_" + UUID.randomUUID().toString().take(6)
+        val initialForensic = listOfNotNull(forensicImage.takeIf { it.isNotBlank() && it.length < 300_000 })
         val newP = ProviderEntity(
-            id = "prov_" + UUID.randomUUID().toString().take(6),
+            id = provId,
             name = name,
             phone = phone,
             categoryId = catId,
@@ -519,6 +521,7 @@ internal class AdminProvidersAndCatalogDelegate(
             cityId = cityId,
             profileImage = profileImage.ifEmpty { "https://cdn-icons-png.flaticon.com/512/147/147144.png" },
             coverImage = idCardImage.ifEmpty { "https://img.freepik.com/free-photo/view-of-yemen_1150-12349.jpg" },
+            workPhotosBase64 = initialForensic,
             previewPrice = price,
             isVip = isVip,
             isVerified = true,
@@ -529,6 +532,20 @@ internal class AdminProvidersAndCatalogDelegate(
             subscriptionExpiry = System.currentTimeMillis() + (30L * 24 * 60 * 60 * 1000)
         )
         vm.db.collection("providers").document(newP.id).set(newP)
+        if (forensicImage.isNotBlank() && forensicImage.length >= 300_000) {
+            vm.viewModelScope.launch {
+                val uploadedUrl = runCatching {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        forensicImage,
+                        FirebaseStorageUploader.getPortfolioImagePath(provId),
+                        maxSizeBytes = 250 * 1024L
+                    )
+                }.getOrDefault("")
+                if (uploadedUrl.isNotBlank()) {
+                    vm.db.collection("providers").document(provId).update("workPhotosBase64", listOf(uploadedUrl))
+                }
+            }
+        }
         vm.mainViewModel.triggerNotification("✨ تم إضافة الفني $name يدوياً بالدليل اليمني بنجاح")
     }
 

@@ -47,11 +47,14 @@ class CriticalSecurityAndRegressionTest {
     }
 
     @Test
-    fun `SecurityCryptoUtils encrypt and decrypt cross-device round-trip succeeds`() {
+    fun `SecurityCryptoUtils encrypt and decrypt cross-device round-trip succeeds with random IV`() {
         val plain = "AlYemen_Secret_2026_صنعاء"
-        val enc = SecurityCryptoUtils.encrypt(plain)
-        assertNotEquals(plain, enc)
-        assertEquals(plain, SecurityCryptoUtils.decrypt(enc))
+        val enc1 = SecurityCryptoUtils.encrypt(plain)
+        val enc2 = SecurityCryptoUtils.encrypt(plain)
+        assertNotEquals(plain, enc1)
+        assertNotEquals("Same plaintext must produce distinct ciphertexts via random IV", enc1, enc2)
+        assertEquals(plain, SecurityCryptoUtils.decrypt(enc1))
+        assertEquals(plain, SecurityCryptoUtils.decrypt(enc2))
 
         val crossEnc = SecurityCryptoUtils.encryptCrossDevice(plain)
         assertNotEquals(plain, crossEnc)
@@ -70,7 +73,7 @@ class CriticalSecurityAndRegressionTest {
     }
 
     @Test
-    fun `OfflineTileInterceptor blocks legacy Carto API-key tile URLs and map html has zero Carto refs`() {
+    fun `OfflineTileInterceptor blocks legacy Carto and map assets use MapLibre GL with zero Leaflet`() {
         val blockedBasemaps = OfflineTileInterceptor.intercept(
             context,
             "https://a.basemaps.cartocdn.com/light_all/15/19200/14100.png"
@@ -83,9 +86,27 @@ class CriticalSecurityAndRegressionTest {
         )
         assertEquals(404, blockedCartoApi?.statusCode)
 
+        val assets = context.assets.list("")?.toSet() ?: emptySet()
+        assertFalse("leaflet.js must be removed", assets.contains("leaflet.js"))
+        assertFalse("leaflet.css must be removed", assets.contains("leaflet.css"))
+        assertFalse("leaflet.markercluster.js must be removed", assets.contains("leaflet.markercluster.js"))
+        assertTrue("maplibre-gl.js must exist", assets.contains("maplibre-gl.js"))
+        assertTrue("maplibre-gl.css must exist", assets.contains("maplibre-gl.css"))
+
         val mapHtml = context.assets.open("map.html").bufferedReader().use { it.readText() }
+        assertTrue("map.html must initialize MapLibre GL", mapHtml.contains("maplibregl", ignoreCase = true))
+        assertFalse("map.html must not contain Leaflet references", mapHtml.contains("leaflet", ignoreCase = true))
         assertFalse("map.html must not contain cartocdn URLs", mapHtml.contains("cartocdn.com", ignoreCase = true))
         assertFalse("map.html must not contain carto basemap URLs", mapHtml.contains("carto.com/basemaps", ignoreCase = true))
+    }
+
+    @Test
+    fun `PaymentGatewayIntegration rejects non-positive amounts and unsupported methods`() {
+        val gateway = com.example.utils.PaymentGatewayIntegration(context)
+        val zeroResult = gateway.processPayment(com.example.utils.Payment(userId = "u1", amount = 0.0, method = "CASH"))
+        assertTrue("Non-positive payment amount must fail", zeroResult.isFailure)
+        val badMethod = gateway.processPayment(com.example.utils.Payment(userId = "u1", amount = 1000.0, method = "INVALID_GATEWAY"))
+        assertTrue("Unsupported payment method must fail", badMethod.isFailure)
     }
 
     @Test

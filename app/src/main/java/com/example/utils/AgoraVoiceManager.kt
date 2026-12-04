@@ -181,7 +181,7 @@ class AgoraVoiceManager(private val context: Context) {
         try {
             audioManager?.isMicrophoneMute = newMute
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("AgoraVoiceManager", "toggleMute failed: ${e.message}")
         }
     }
 
@@ -212,7 +212,7 @@ class AgoraVoiceManager(private val context: Context) {
                 audioManager?.isSpeakerphoneOn = speakerOn
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("AgoraVoiceManager", "configureAudioRouting failed: ${e.message}")
         }
     }
 
@@ -260,7 +260,7 @@ class AgoraVoiceManager(private val context: Context) {
             audioManager?.mode = AudioManager.MODE_NORMAL
             audioManager?.isMicrophoneMute = false
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("AgoraVoiceManager", "endCall audio cleanup failed: ${e.message}")
         }
 
         handler.postDelayed({

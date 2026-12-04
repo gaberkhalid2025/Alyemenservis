@@ -41,7 +41,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                         )
                     } else null
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RealtimeCatalog", "Store parse fallback for ${doc.id}: ${e.message}")
                     try {
                         StoreEntity(
                             id = doc.id,
@@ -71,7 +71,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                             providerType = doc.getString("providerType") ?: ""
                         )
                     } catch (ex: Exception) {
-                        ex.printStackTrace()
+                        android.util.Log.w("RealtimeCatalog", "Store fallback parse failed for ${doc.id}: ${ex.message}")
                         null
                     }
                 }
@@ -110,7 +110,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                         )
                     } else null
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RealtimeCatalog", "Property parse fallback for ${doc.id}: ${e.message}")
                     try {
                         PropertyEntity(
                             id = doc.id,
@@ -138,7 +138,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                             isBlocked = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
                         )
                     } catch (ex: Exception) {
-                        ex.printStackTrace()
+                        android.util.Log.w("RealtimeCatalog", "Property fallback parse failed for ${doc.id}: ${ex.message}")
                         null
                     }
                 }
@@ -182,7 +182,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 val finalObj = if (obj != null && obj.id.isEmpty()) obj.copy(id = doc.id) else obj
                 if (finalObj != null && finalObj.isValid()) finalObj else null
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("RealtimeCatalog", "Notification parse error: ${e.message}")
                 null
             }
         }
@@ -194,7 +194,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         ) { snapshot, error ->
             if (error != null) {
-                error.printStackTrace()
+                android.util.Log.w("RealtimeCatalog", "Staff notifications listener error: ${error.message}")
                 return@registerQueryListener
             }
             if (snapshot != null) {
@@ -257,7 +257,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             try {
                 doc.toObject(ChatChannelEntity::class.java)?.copy(id = doc.id)?.toCanonicalChannel()
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("RealtimeCatalog", "ChatChannel parse error: ${e.message}")
                 null
             }
         }
@@ -270,7 +270,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         ) { snapshot, error ->
             appState._isChatChannelsLoading.value = false
             if (error != null) {
-                error.printStackTrace()
+                android.util.Log.w("RealtimeCatalog", "Staff chat_channels listener error: ${error.message}")
                 return@registerQueryListener
             }
             if (snapshot != null) {

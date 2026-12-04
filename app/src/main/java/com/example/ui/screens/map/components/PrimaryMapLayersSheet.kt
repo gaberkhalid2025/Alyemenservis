@@ -315,7 +315,7 @@ internal fun UnifiedMapBaseTabContent(
         }
     }
 
-    // تم إيقاف طبقة 3D Terrain في الواجهة لتفادي الشاشة السوداء وضمان استقرار Leaflet.
+    // تم إيقاف طبقة 3D Terrain الثقيلة في الواجهة لتفادي الشاشة السوداء وضمان استقرار MapLibre GL.
 
     if (isVisible("NIGHT_MODE")) {
         LayerRow(

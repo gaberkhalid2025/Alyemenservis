@@ -256,7 +256,7 @@ open class HomeViewModel @Inject constructor(
             }
             com.example.MyApplication.logFirebaseEvent("select_category", bundle)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("HomeViewModel", "logFirebaseEvent select_category warning: ${e.message}")
         }
     }
 
@@ -270,7 +270,7 @@ open class HomeViewModel @Inject constructor(
             }
             com.example.MyApplication.logFirebaseEvent("search_query", bundle)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("HomeViewModel", "logFirebaseEvent search_query warning: ${e.message}")
         }
     }
 

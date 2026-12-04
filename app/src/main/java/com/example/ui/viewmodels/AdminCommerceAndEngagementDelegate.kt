@@ -227,8 +227,35 @@ internal class AdminCommerceAndEngagementDelegate(
     fun deleteRating(ratingId: String) = deleteRatingOp(vm, ratingId)
     fun approveRating(ratingId: String, isApproved: Boolean) = approveRatingOp(vm, ratingId, isApproved)
 
-    fun submitRating(@Suppress("UNUSED_PARAMETER") providerId: String, rating: Int) {
-        vm.mainViewModel.triggerNotification("⭐ شكراً لتقييمك $rating نجوم!")
+    fun submitRating(providerId: String, rating: Int) {
+        val safeRating = rating.coerceIn(1, 5).toFloat()
+        val ratingId = vm.db.collection("ratings").document().id
+        val authVm = vm.getAuthViewModel?.invoke()
+        val resolvedUserId = authVm?.currentUserId?.value?.takeIf { it.isNotBlank() }
+            ?: vm.firebaseAuth.currentUser?.uid
+            ?: ""
+        val resolvedUserName = authVm?.currentUserName?.value?.takeIf { it.isNotBlank() }
+            ?: vm.firebaseAuth.currentUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: "عميل"
+        val resolvedUserPhone = authVm?.currentUserPhone?.value?.takeIf { it.isNotBlank() }
+            ?: vm.firebaseAuth.currentUser?.phoneNumber
+            ?: ""
+        val entity = RatingEntity(
+            id = ratingId,
+            targetId = providerId,
+            targetType = "PROVIDER",
+            userId = resolvedUserId,
+            userName = resolvedUserName,
+            userPhone = resolvedUserPhone,
+            rating = safeRating,
+            qualityRating = safeRating,
+            speedRating = safeRating,
+            professionalismRating = safeRating,
+            priceFairnessRating = safeRating
+        )
+        submitRatingEntityOp(vm, entity) {
+            vm.mainViewModel.triggerNotification("⭐ شكراً لتقييمك ${rating.coerceIn(1, 5)} نجوم!")
+        }
     }
 
     fun submitRating(ratingEntity: RatingEntity, onComplete: () -> Unit = {}) =

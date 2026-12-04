@@ -69,7 +69,7 @@ class MainViewModel @Inject constructor(
             stopNavigationTracking()
             freshnessJob?.cancel()
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("MainViewModel", "onCleared cleanup warning: ${e.message}")
         }
     }
 

@@ -59,7 +59,7 @@ object PermissionManager {
             }
             context.startActivity(intent)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("PermissionManager", "openAppSettings failed: ${e.message}")
         }
     }
 }

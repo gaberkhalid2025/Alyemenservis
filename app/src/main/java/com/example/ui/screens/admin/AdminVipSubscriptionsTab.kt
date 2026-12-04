@@ -14,7 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import com.example.ui.*
+import com.example.utils.SecurityCryptoUtils
 import com.example.utils.VisualThemePalette
 
 internal fun LazyListScope.adminVipSubscriptionsTab(
@@ -95,14 +98,37 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                 Text("رقم الهاتف: ${p.phone}", fontSize = 11.sp, color = themeColors.textSecondary)
                 Text("حالة الاشتراك الفني: ${p.subscriptionStatus}", fontSize = 11.sp, color = themeColors.accent)
 
-                if (!p.password.isNullOrBlank()) {
+                Text("🔒 كلمة المرور محمية ومشفرة (لا تُعرض)", fontSize = 11.sp, color = themeColors.textSecondary)
+                val issuedTempMap = remember { mutableStateMapOf<String, String>() }
+                val issuedTemp = issuedTempMap[p.id]
+
+                Button(
+                    onClick = {
+                        val tempPass = SecurityCryptoUtils.generateStrongTempPassword(10)
+                        viewModel.adminResolvePasswordReset(context, p.phone, tempPass) { ok ->
+                            if (ok) {
+                                issuedTempMap[p.id] = tempPass
+                                Toast.makeText(context, "✅ تم إصدار كلمة مرور مؤقتة آمنة لـ ${p.name}", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "❌ تعذر تحديث كلمة المرور المؤقتة", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                    modifier = Modifier.fillMaxWidth().height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text("🔄 إصدار كلمة مرور مؤقتة جديدة", color = themeColors.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+
+                if (!issuedTemp.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("🔑 كلمة المرور: ${p.password}", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                    Text("🔑 كلمة المرور المؤقتة (للمشاركة الفورية): $issuedTemp", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
                             onClick = {
-                                val whatsappText = "مرحباً يا غالي، كلمة المرور الخاصة بحسابك الفني في دليل خدمات اليمن هي: ${p.password}"
+                                val whatsappText = "مرحباً يا غالي، كلمة المرور المؤقتة الخاصة بحسابك الفني في دليل خدمات اليمن هي: $issuedTemp (يرجى تغييرها بعد الدخول)"
                                 val whatsappUrl = "https://wa.me/967${p.phone.trim().removePrefix("0").removePrefix("+967")}?text=${Uri.encode(whatsappText)}"
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
@@ -120,7 +146,7 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
 
                         Button(
                             onClick = {
-                                val smsText = "مرحباً يا غالي، كلمة المرور الخاصة بحسابك الفني في دليل خدمات اليمن هي: ${p.password}"
+                                val smsText = "مرحباً يا غالي، كلمة المرور المؤقتة الخاصة بحسابك الفني هي: $issuedTemp"
                                 try {
                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${p.phone}")).apply {
                                         putExtra("sms_body", smsText)
@@ -140,12 +166,12 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                         Button(
                             onClick = {
                                 viewModel.addNotification(
-                                    title = "🔑 تذكير بكلمة المرور الخاصة بك",
-                                    message = "مرحباً يا غالي، كلمة المرور الخاصة بحسابك الفني هي: ${p.password}",
+                                    title = "🔑 كلمة مرور مؤقتة لحسابك",
+                                    message = "تم إصدار كلمة مرور مؤقتة لحسابك الفني عبر الإدارة. استخدم ميزة استعادة كلمة المرور داخل التطبيق لتفعيلها بأمان.",
                                     targetType = "USER",
                                     targetValue = p.phone
                                 )
-                                Toast.makeText(context, "تم إرسال تذكير بكلمة المرور للفني بنجاح كإشعار داخلي", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "تم إرسال إشعار آمن للفني دون كشف كلمة المرور", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
                             modifier = Modifier.height(28.dp),

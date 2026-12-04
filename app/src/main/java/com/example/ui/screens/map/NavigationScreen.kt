@@ -504,7 +504,7 @@ fun NavigationScreen(
             )
         }
 
-        // ───────── الخريطة (MapLibre 3D مع رجوع تلقائي لـ Leaflet 2D عند الحاجة) ─────────
+        // ───────── الخريطة (MapLibre 3D مع رجوع تلقائي لـ MapLibre 2D عند الحاجة) ─────────
         if (use3DNav) {
             Nav3DView(
                 userLat = userLat,
@@ -524,7 +524,7 @@ fun NavigationScreen(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            RealLeafletMapView(
+            MapLibreMapView(
                 userCoords = Pair(userLat, userLng),
                 nearbyProviders = nearbyProviders,
                 nearbyStores = nearbyStores,

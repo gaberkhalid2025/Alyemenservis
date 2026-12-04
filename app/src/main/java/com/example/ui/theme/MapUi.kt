@@ -193,6 +193,7 @@ fun StatusPill(
 ) {
     Row(
         modifier
+            .widthIn(max = 270.dp)
             .clip(RoundedCornerShape(50))
             .background(MapUi.SurfaceSolid)
             .border(1.dp, color.copy(alpha = 0.70f), RoundedCornerShape(50))
@@ -201,6 +202,13 @@ fun StatusPill(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         icon?.let { Icon(it, null, tint = color, modifier = Modifier.size(14.dp)) }
-        Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        )
     }
 }

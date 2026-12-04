@@ -1,4 +1,4 @@
-// [تحسين مدمج] محول بيانات الخريطة التفاعلية Leaflet WebView
+// [تحسين مدمج] محول بيانات الخريطة التفاعلية MapLibre GL WebView
 package com.example.ui.screens.map.utils
 
 import com.example.data.PropertyEntity
@@ -13,8 +13,8 @@ import org.json.JSONObject
 
 /**
  * 🗺️ MapJsonBuilder
- * // [تحسين مدمج] نشط ويعمل لبناء كائنات JSON للعلامات التفاعلية على خريطة Leaflet
- * Builds structured JSON strings for Leaflet WebView markers.
+ * // [تحسين مدمج] نشط ويعمل لبناء كائنات JSON للعلامات التفاعلية على خريطة MapLibre GL
+ * Builds structured JSON strings for MapLibre GL WebView markers.
  */
 object MapJsonBuilder {
 
@@ -168,7 +168,7 @@ object MapJsonBuilder {
             jsonArray.put(obj)
         }
 
-        android.util.Log.d("MapJsonBuilder", "Built ${jsonArray.length()} markers for Leaflet Map (Providers: ${nearbyProviders.size}, Stores: ${nearbyStores.size}, Properties: ${nearbyProperties.size})")
+        android.util.Log.d("MapJsonBuilder", "Built ${jsonArray.length()} markers for MapLibre Map (Providers: ${nearbyProviders.size}, Stores: ${nearbyStores.size}, Properties: ${nearbyProperties.size})")
         return jsonArray.toString()
     }
 }

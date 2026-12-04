@@ -232,8 +232,11 @@ exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
     }
     
     try {
-        // التحقق عبر Firebase Auth REST API بدون الاعتماد على functions.config المهجور
-        const apiKey = process.env.FIREBASE_API_KEY || process.env.WEB_API_KEY || 'AIzaSyBfVDnH4FfA_lR6HQFwOWSSBRcN__InczE';
+        // التحقق عبر Firebase Auth REST API عبر متغيرات البيئة فقط بدون أي مفتاح مضمن
+        const apiKey = process.env.FIREBASE_API_KEY || process.env.WEB_API_KEY;
+        if (!apiKey) {
+            throw new functions.https.HttpsError('failed-precondition', 'FIREBASE_API_KEY environment variable is not configured');
+        }
         const response = await fetchWithTimeout(
             `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
             {

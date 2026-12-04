@@ -294,8 +294,8 @@ fun RegistrationTestScreen(
                         onCopyError = { clipboardManager.setText(AnnotatedString(it)) }
                     )
                     TestSystem.MAPS -> RenderDetailedSystemSection(
-                        title = "9. نظام الخريطة التفاعلية GPS و Leaflet",
-                        details = masterDiagnosticReport.systemDetails["9. نظام الخريطة التفاعلية GPS و Leaflet"],
+                        title = "9. نظام الخريطة التفاعلية GPS و MapLibre GL",
+                        details = masterDiagnosticReport.systemDetails["9. نظام الخريطة التفاعلية GPS و MapLibre GL"],
                         onCopyError = { clipboardManager.setText(AnnotatedString(it)) }
                     )
                     TestSystem.SEARCH -> RenderDetailedSystemSection(
@@ -807,7 +807,7 @@ fun RenderMasterDiagnosticSummary(
                     RenderSummaryRow("6. نظام التقييمات ومراجعة الأبعاد", rev != null, rev?.passed ?: 0, rev?.failed ?: 0)
                     RenderSummaryRow("7. نظام الإشعارات والتنبيهات الجغرافية", noti != null, noti?.passed ?: 0, noti?.failed ?: 0)
                     RenderSummaryRow("8. نظام البلاغات والشكاوى الإدارية", rep != null, rep?.passed ?: 0, rep?.failed ?: 0)
-                    RenderSummaryRow("9. نظام الخريطة GPS و Leaflet (9 فحوصات)", mp != null, mp?.passed ?: 0, mp?.failed ?: 0)
+                    RenderSummaryRow("9. نظام الخريطة GPS و MapLibre GL (10 فحوصات)", mp != null, mp?.passed ?: 0, mp?.failed ?: 0)
                     RenderSummaryRow("10. نظام البحث والفلترة الذكي", srh != null, srh?.passed ?: 0, srh?.failed ?: 0)
                     RenderSummaryRow("11. نظام الملفات الشخصية (8 أنواع حسابات)", prof != null, prof?.passed ?: 0, prof?.failed ?: 0)
                     RenderSummaryRow("12. نظام صلاحيات الأدمن والمالك (38 تبويباً)", perm != null, perm?.passed ?: 0, perm?.failed ?: 0)
@@ -956,7 +956,7 @@ suspend fun runAll13SystemsSequentialTests(
     delay(300)
 
     mapRunner.runMapTest(
-        onProgress = { onProgress("🗺️ [9/13] الخريطة GPS و Leaflet: $it") },
+        onProgress = { onProgress("🗺️ [9/13] الخريطة GPS و MapLibre GL: $it") },
         onComplete = { mp = it }
     )
     delay(300)
