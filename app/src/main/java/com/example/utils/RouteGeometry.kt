@@ -1,0 +1,138 @@
+package com.example.utils
+
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+data class SnapResult(
+    val onRoute: Boolean,
+    val fromStartM: Double,
+    val toEndM: Double,
+    val perpM: Double,
+    val snapLat: Double,
+    val snapLng: Double
+)
+
+object RouteGeometry {
+    private const val SNAP_MAX_M = 80.0
+
+    fun totalLength(route: List<Pair<Double, Double>>): Double {
+        var sum = 0.0
+        for (i in 0 until route.size - 1) {
+            sum += HaversinePrecisionNavigator.calculateDistance(
+                route[i].first, route[i].second,
+                route[i + 1].first, route[i + 1].second
+            )
+        }
+        return sum
+    }
+
+    fun analyzePoint(lat: Double, lng: Double, route: List<Pair<Double, Double>>): SnapResult {
+        if (route.size < 2) {
+            return SnapResult(false, 0.0, 0.0, Double.MAX_VALUE, lat, lng)
+        }
+        val cum = DoubleArray(route.size)
+        for (i in 1 until route.size) {
+            cum[i] = cum[i - 1] + HaversinePrecisionNavigator.calculateDistance(
+                route[i - 1].first, route[i - 1].second,
+                route[i].first, route[i].second
+            )
+        }
+        val total = cum.last()
+
+        val cosLat = cos(Math.toRadians(lat)).coerceAtLeast(0.1)
+        val mPerLat = 111_320.0
+        val mPerLng = 111_320.0 * cosLat
+
+        var bestD = Double.MAX_VALUE
+        var bestAlong = 0.0
+        var bestLat = lat
+        var bestLng = lng
+
+        for (i in 0 until route.size - 1) {
+            val a = route[i]
+            val b = route[i + 1]
+            val ax = (a.second - lng) * mPerLng
+            val ay = (a.first - lat) * mPerLat
+            val bx = (b.second - lng) * mPerLng
+            val by = (b.first - lat) * mPerLat
+            val dx = bx - ax
+            val dy = by - ay
+            val len2 = dx * dx + dy * dy
+            val t = if (len2 < 1e-6) 0.0 else ((-(ax * dx + ay * dy)) / len2).coerceIn(0.0, 1.0)
+            val px = ax + t * dx
+            val py = ay + t * dy
+            val d = sqrt(px * px + py * py)
+            if (d < bestD) {
+                bestD = d
+                bestAlong = cum[i] + t * (cum[i + 1] - cum[i])
+                bestLat = a.first + t * (b.first - a.first)
+                bestLng = a.second + t * (b.second - a.second)
+            }
+        }
+        return SnapResult(
+            onRoute = bestD <= SNAP_MAX_M,
+            fromStartM = bestAlong,
+            toEndM = max(0.0, total - bestAlong),
+            perpM = bestD,
+            snapLat = bestLat,
+            snapLng = bestLng
+        )
+    }
+}
+
+data class PointInfo(
+    val name: String,
+    val category: String?,
+    val lat: Double,
+    val lng: Double,
+    val onRoute: Boolean,
+    val fromStartM: Double?,
+    val toEndM: Double?,
+    val fromUserM: Double?
+)
+
+object PointInfoBuilder {
+    fun build(
+        lat: Double,
+        lng: Double,
+        name: String?,
+        category: String?,
+        route: List<Pair<Double, Double>>,
+        userLat: Double?,
+        userLng: Double?
+    ): PointInfo {
+        val snap = if (route.size >= 2) RouteGeometry.analyzePoint(lat, lng, route) else null
+        val fromUser = if (userLat != null && userLng != null && LandmarkAddress.isValid(userLat, userLng)) {
+            HaversinePrecisionNavigator.calculateDistance(userLat, userLng, lat, lng)
+        } else null
+        val on = snap?.onRoute == true
+        return PointInfo(
+            name = name?.takeIf { it.isNotBlank() } ?: "%.5f, %.5f".format(java.util.Locale.US, lat, lng),
+            category = category,
+            lat = lat,
+            lng = lng,
+            onRoute = on,
+            fromStartM = if (on) snap?.fromStartM else null,
+            toEndM = if (on) snap?.toEndM else null,
+            fromUserM = fromUser
+        )
+    }
+}
+
+object ReverseName {
+    fun of(lat: Double, lng: Double, pois: List<PlaceHit>): Pair<String?, String?> {
+        var best: PlaceHit? = null
+        var bestD = 120.0
+        for (p in pois) {
+            val d = HaversinePrecisionNavigator.calculateDistance(lat, lng, p.lat, p.lng)
+            if (d < bestD) {
+                bestD = d
+                best = p
+            }
+        }
+        return best?.name to best?.category
+    }
+}

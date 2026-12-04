@@ -89,6 +89,7 @@ fun RealLeafletMapView(
     onMarkerSelected: (String, String) -> Unit = { _, _ -> },
     onMapClicked: () -> Unit = {},
     onMapLongPressed: (Double, Double) -> Unit = { _, _ -> },
+    onMapTap: ((Double, Double) -> Unit)? = null,
     onMapCenterChanged: (Double, Double) -> Unit = { _, _ -> },
     dynamicOffsets: Map<String, Pair<Double, Double>> = emptyMap(),
     currentMapMode: MapMode = MapMode.SATELLITE,
@@ -163,6 +164,7 @@ fun RealLeafletMapView(
     val mapClickedCb by rememberUpdatedState(onMapClicked)
     val mapPickedCb by rememberUpdatedState(onMapPicked)
     val longPressedCb by rememberUpdatedState(onMapLongPressed)
+    val mapTapCb by rememberUpdatedState(onMapTap)
     val centerChangedCb by rememberUpdatedState(onMapCenterChanged)
     val tilesStatusCb by rememberUpdatedState(onTilesStatus)
     val poiSelectedCb by rememberUpdatedState(onOsmPoiSelected)
@@ -295,6 +297,11 @@ fun RealLeafletMapView(
                         }
 
                         @JavascriptInterface
+                        fun onMapTap(lat: Double, lng: Double) {
+                            mainHandler.post { mapTapCb?.invoke(lat, lng) }
+                        }
+
+                        @JavascriptInterface
                         fun onMapCenterChanged(lat: Double, lng: Double) {
                             mainHandler.post { centerChangedCb(lat, lng) }
                         }
@@ -346,12 +353,18 @@ fun RealLeafletMapView(
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             view?.evaluateJavascript(
-                                "if (window.initMap) { window.initMap($initLat, $initLng, $initZoom, '$modeKey'); }",
+                                "if (window.initMap) { window.initMap($initLat, $initLng, $initZoom, '$modeKey'); }" +
+                                    if (com.example.BuildConfig.DEBUG) " if (window.enablePerfHud) { window.enablePerfHud(); }" else "",
                                 null
                             )
                         }
                     }
 
+                    val cachePrefs = ctx.getSharedPreferences("tile_cache_meta", android.content.Context.MODE_PRIVATE)
+                    if (cachePrefs.getBoolean("clear_webview", false)) {
+                        runCatching { clearCache(true) }
+                        cachePrefs.edit().putBoolean("clear_webview", false).apply()
+                    }
                     loadUrl("https://appassets.local/assets/map.html")
                     webView = this
                 }
@@ -406,8 +419,13 @@ fun RealLeafletMapView(
             safeUserLng = userCoords.second
         )
     }
+    var lastSentMarkersHash by remember { mutableIntStateOf(0) }
     LaunchedEffect(ready, markersJson) {
         if (!ready) return@LaunchedEffect
+        kotlinx.coroutines.delay(250)
+        val h = markersJson.hashCode()
+        if (h == lastSentMarkersHash) return@LaunchedEffect
+        lastSentMarkersHash = h
         val b64 = encodeB64(markersJson)
         webView?.evaluateJavascript("if (window.setMarkersBase64) { window.setMarkersBase64('$b64'); }", null)
     }

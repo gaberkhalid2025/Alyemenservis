@@ -103,15 +103,13 @@ fun GlassPanel(
 ) {
     Box(
         modifier = modifier
-            .shadow(4.dp, shape, clip = false, ambientColor = MapUi.RoyalShadow.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.45f))
             .clip(shape)
-            .background(MapUi.GlassPanelBrush)
-            .border(BorderStroke(1.dp, MapUi.GlassRimBrush), shape),
+            .background(MapUi.SurfaceSolid)
+            .border(BorderStroke(1.dp, MapUi.Border), shape),
         content = content
     )
 }
 
-/** كرية زجاجية ثلاثية الأبعاد (Glass Orb) مع لمعة علوية وإطار مضيء. */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
@@ -123,46 +121,14 @@ fun GlassIconButton(
     size: Dp = 48.dp
 ) {
     val fg = tint ?: if (active) MapUi.Accent else MapUi.TextPrimary
-    val orbBrush = if (active) {
-        Brush.verticalGradient(
-            listOf(
-                MapUi.RoyalTop.copy(alpha = 0.45f),
-                MapUi.RoyalMid.copy(alpha = 0.28f),
-                MapUi.SurfaceSolid
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            listOf(
-                Color(0xFF223354).copy(alpha = 0.94f),
-                MapUi.Surface
-            )
-        )
-    }
-    val rimBrush = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (active) 0.48f else 0.34f),
-            if (active) MapUi.Accent.copy(alpha = 0.36f) else Color(0xFF93C5FD).copy(alpha = 0.14f),
-            MapUi.RoyalShadow.copy(alpha = 0.45f)
-        )
-    )
+    val bg = if (active) Color(0xFF172542) else MapUi.SurfaceSolid
+    val borderCol = if (active) MapUi.Accent.copy(alpha = 0.55f) else MapUi.Border
     Box(
         modifier = modifier
             .size(size)
-            .shadow(3.dp, CircleShape, clip = false, ambientColor = MapUi.RoyalShadow, spotColor = Color.Black)
             .clip(CircleShape)
-            .background(orbBrush)
-            .drawBehind {
-                // لمعة زجاجية علوية (specular highlight)
-                drawOval(
-                    brush = Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.26f), Color.Transparent)
-                    ),
-                    topLeft = Offset(this.size.width * 0.16f, this.size.height * 0.06f),
-                    size = androidx.compose.ui.geometry.Size(this.size.width * 0.68f, this.size.height * 0.34f)
-                )
-            }
-            .border(1.1.dp, rimBrush, CircleShape)
+            .background(bg)
+            .border(1.dp, borderCol, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
@@ -171,7 +137,6 @@ fun GlassIconButton(
     }
 }
 
-/** جوهرة زرقاء ملكية ثلاثية الأبعاد للأزرار الأساسية والملاحة. */
 @Composable
 fun RoyalBlueGemButton(
     onClick: () -> Unit,
@@ -184,24 +149,9 @@ fun RoyalBlueGemButton(
     Box(
         modifier = modifier
             .size(size)
-            .shadow(4.dp, shape, clip = false, ambientColor = MapUi.RoyalMid, spotColor = MapUi.RoyalShadow)
             .clip(shape)
-            .background(MapUi.RoyalGemBrush)
-            .drawBehind {
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.38f), Color.Transparent)
-                    ),
-                    topLeft = Offset(this.size.width * 0.14f, this.size.height * 0.05f),
-                    size = androidx.compose.ui.geometry.Size(this.size.width * 0.72f, this.size.height * 0.38f),
-                    cornerRadius = CornerRadius(this.size.width * 0.35f, this.size.height * 0.25f)
-                )
-            }
-            .border(
-                1.2.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.12f))),
-                shape
-            )
+            .background(MapUi.RoyalMid)
+            .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -209,7 +159,6 @@ fun RoyalBlueGemButton(
     )
 }
 
-/** زر ثلاثي الأبعاد أحمر ياقوتي لإنهاء الملاحة والطوارئ. */
 @Composable
 fun RedGemButton(
     text: String,
@@ -221,18 +170,9 @@ fun RedGemButton(
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .shadow(4.dp, shape, clip = false, ambientColor = MapUi.RedDeep, spotColor = MapUi.RedDeep)
             .clip(shape)
-            .background(MapUi.RedGemBrush)
-            .drawBehind {
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.Transparent)),
-                    topLeft = Offset(this.size.width * 0.08f, 2f),
-                    size = androidx.compose.ui.geometry.Size(this.size.width * 0.84f, this.size.height * 0.42f),
-                    cornerRadius = CornerRadius(24f, 24f)
-                )
-            }
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.10f))), shape)
+            .background(MapUi.RedMid)
+            .border(1.dp, Color.White.copy(alpha = 0.25f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -254,19 +194,8 @@ fun StatusPill(
     Row(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MapUi.SurfaceTop,
-                        color.copy(alpha = 0.22f)
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                Brush.verticalGradient(listOf(color.copy(alpha = 0.65f), color.copy(alpha = 0.28f))),
-                RoundedCornerShape(50)
-            )
+            .background(MapUi.SurfaceSolid)
+            .border(1.dp, color.copy(alpha = 0.70f), RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)

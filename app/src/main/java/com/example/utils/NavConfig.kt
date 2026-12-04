@@ -13,6 +13,7 @@ object NavConfig {
     const val RAINVIEWER_FEED_URL = "https://api.rainviewer.com/public/weather-maps.json"
     const val ENABLE_RAINVIEWER = false // طبقة الرادار الجوي معطّلة افتراضياً (بدون مفاتيح API)
     const val ENABLE_REALEARTH = false // طبقة UW RealEarth معطّلة افتراضياً حتى مراجعة شروط الاستخدام التجاري
+    const val USE_HANDWRITTEN_GAZETTEER = false // عدم إغراق الخريطة بنقاط قاموس يدوية مقربة — الاعتماد على بلاطات OSM + المعالم الحقيقية
     
     // Valhalla Local Config
     const val VALHALLA_DIR = "valhalla"

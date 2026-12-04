@@ -93,21 +93,23 @@ internal fun rememberViewportOsmPoisJson(
             val seenNames = mutableSetOf<String>()
             val candidates = mutableListOf<PoiCandidate>()
 
-            OfflineYemenGazetteer.PLACES
-                .asSequence()
-                .filter { isCategoryAllowed(it.category) }
-                .map { p ->
-                    p to HaversinePrecisionNavigator.calculateDistance(poiLat, poiLng, p.latitude, p.longitude)
-                }
-                .filter { (_, dist) -> dist <= 4_000.0 }
-                .sortedBy { (_, dist) -> dist }
-                .forEach { (p, dist) ->
-                    val normKey = ArabicNormalizer.normalize(p.name)
-                    if (normKey.isNotBlank() && seenNames.add(normKey)) {
-                        val (ic, col) = styleForKind(p.category, p.icon)
-                        candidates.add(PoiCandidate(p.name, p.category, ic, col, p.latitude, p.longitude, dist))
+            if (NavConfig.USE_HANDWRITTEN_GAZETTEER) {
+                OfflineYemenGazetteer.PLACES
+                    .asSequence()
+                    .filter { isCategoryAllowed(it.category) }
+                    .map { p ->
+                        p to HaversinePrecisionNavigator.calculateDistance(poiLat, poiLng, p.latitude, p.longitude)
                     }
-                }
+                    .filter { (_, dist) -> dist <= 4_000.0 }
+                    .sortedBy { (_, dist) -> dist }
+                    .forEach { (p, dist) ->
+                        val normKey = ArabicNormalizer.normalize(p.name)
+                        if (normKey.isNotBlank() && seenNames.add(normKey)) {
+                            val (ic, col) = styleForKind(p.category, p.icon)
+                            candidates.add(PoiCandidate(p.name, p.category, ic, col, p.latitude, p.longitude, dist))
+                        }
+                    }
+            }
 
             val custom = CustomLandmarkStore.nearby(context, poiLat, poiLng, maxDistanceM = 4_000.0)
                 .filter { isCategoryAllowed(it.kind) }

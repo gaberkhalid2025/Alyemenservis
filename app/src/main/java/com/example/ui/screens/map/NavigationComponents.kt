@@ -64,18 +64,9 @@ fun NavTopCard(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .shadow(4.dp, maneuverShape, clip = false, ambientColor = MapUi.RoyalMid, spotColor = MapUi.RoyalShadow)
                         .clip(maneuverShape)
-                        .background(MapUi.RoyalGemBrush)
-                        .drawBehind {
-                            drawRoundRect(
-                                brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent)),
-                                topLeft = Offset(this.size.width * 0.10f, 3f),
-                                size = androidx.compose.ui.geometry.Size(this.size.width * 0.80f, this.size.height * 0.38f),
-                                cornerRadius = CornerRadius(18f, 18f)
-                            )
-                        }
-                        .border(1.2.dp, Color.White.copy(alpha = 0.42f), maneuverShape),
+                        .background(MapUi.RoyalMid)
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), maneuverShape),
                     contentAlignment = Alignment.Center
                 ) {
                     AnimatedContent(

@@ -393,14 +393,17 @@ internal fun MapScreenDialogsHost(
             }
             delay(250)
             pickerBusy = true
-            pickerResults = RealValhallaNavigator.searchAddressAndPlaces(
+            PlaceSearchV2.search(
                 query = q,
-                nearbyProviders = providers,
-                nearbyStores = stores,
-                userLat = if (hasRealLocation) safeUserLat else 0.0,
-                userLng = if (hasRealLocation) safeUserLng else 0.0,
+                userLat = if (hasRealLocation) safeUserLat else null,
+                userLng = if (hasRealLocation) safeUserLng else null,
+                providers = providers,
+                stores = stores,
+                properties = emptyList(),
                 context = context
-            )
+            ).collect { hits ->
+                pickerResults = hits.map { it.toSearchAddressResult() }
+            }
             pickerBusy = false
         }
 

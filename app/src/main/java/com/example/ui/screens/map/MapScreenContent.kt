@@ -273,20 +273,24 @@ fun MapScreenContent(
             searchPanelOpen = false
             return@LaunchedEffect
         }
-        delay(300)
+        delay(280)
         isSearching = true
         searchPanelOpen = true
-        searchResults = RealValhallaNavigator.searchAddressAndPlaces(
+        var latestResults: List<RealValhallaNavigator.SearchAddressResult> = emptyList()
+        PlaceSearchV2.search(
             query = q,
-            nearbyProviders = providers,
-            nearbyStores = stores,
-            userLat = if (hasRealLocation) safeUserLat else 0.0,
-            userLng = if (hasRealLocation) safeUserLng else 0.0,
-            context = context,
-            nearbyProperties = properties,
-            biasCenter = centerCoords
-        )
-        searchMessage = if (searchResults.isEmpty()) (RealValhallaNavigator.lastSearchError ?: "لا توجد نتائج لـ «$q»") else null
+            userLat = if (hasRealLocation) safeUserLat else null,
+            userLng = if (hasRealLocation) safeUserLng else null,
+            providers = providers,
+            stores = stores,
+            properties = properties,
+            context = context
+        ).collect { hits ->
+            latestResults = hits.map { it.toSearchAddressResult() }
+            searchResults = latestResults
+            if (latestResults.isNotEmpty()) searchMessage = null
+        }
+        searchMessage = if (latestResults.isEmpty()) "لا توجد نتائج لـ «$q» — تأكد من الاسم أو اختر من الخريطة" else null
         isSearching = false
     }
 
@@ -299,7 +303,26 @@ fun MapScreenContent(
         savedAddresses = withContext(Dispatchers.IO) { addressStore.getAll() }
     }
     val accuracyForBanner by viewModel.userLocationAccuracyM.collectAsStateWithLifecycle()
-    val gpsWeak = hasRealLocation && accuracyForBanner > 50f && accuracyForBanner < Float.MAX_VALUE
+    var lastFixAtMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(safeUserLat, safeUserLng, hasRealLocation) {
+        if (hasRealLocation) lastFixAtMs = System.currentTimeMillis()
+    }
+    val locationStatus = LocationHealth.evaluateFromState(
+        context = context,
+        hasRealLocation = hasRealLocation,
+        accuracyM = accuracyForBanner,
+        lastFixAtMs = lastFixAtMs
+    )
+    val gpsWeak = locationStatus is LocationStatus.Weak
+
+    LaunchedEffect(Unit) {
+        val mapHintPrefs = context.getSharedPreferences("map_prefs", android.content.Context.MODE_PRIVATE)
+        if (!mapHintPrefs.getBoolean("pin_hint_shown", false)) {
+            mapHintPrefs.edit().putBoolean("pin_hint_shown", true).apply()
+            delay(1500)
+            snackbarHostState.showSnackbar("اضغط مطولاً على الخريطة لتحديد نقطة")
+        }
+    }
 
     var hybridLabels by remember { mutableStateOf(true) }
     val is3DAvailable = remember { Map3D.isAvailable(context) }
@@ -540,6 +563,11 @@ fun MapScreenContent(
                     searchedPlace = res
                     state.selectedEntity = null
                 },
+                onMapTap = { _, _ ->
+                    pinnedPoint = null
+                    searchPanelOpen = false
+                    state.selectedEntity = null
+                },
                 onOpenLandmarkAddress = { showLandmarkAddress = true },
                 onOpenSavedAddresses = { showSavedAddresses = true }
             )
@@ -673,44 +701,44 @@ fun MapScreenContent(
                 }
             }
 
-            val isGpsHardwareEnabled = remember(context, hasRealLocation) {
-                val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
-                lm != null && (
-                    lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
-                    lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
-                )
-            }
-
             MapContextBanner(
                 text = when {
                     areTilesFailing -> "الخريطة تحتاج إنترنت أو حزمة عرض"
-                    !isGpsHardwareEnabled -> "الموقع متوقف — يرجى تفعيل GPS"
-                    !hasRealLocation -> "جارٍ البحث عن الأقمار الصناعية (GPS)…"
-                    accuracyForBanner in 61f..1500f -> "دقة الموقع تقريبية (±${accuracyForBanner.toInt()} م)"
+                    locationStatus is LocationStatus.NoPermission -> "اسمح بإذن الموقع لعرض مكانك"
+                    locationStatus is LocationStatus.ProviderOff -> "الموقع متوقف — يرجى تفعيل GPS"
+                    locationStatus is LocationStatus.Searching -> "جارٍ البحث عن الأقمار الصناعية (GPS)…"
+                    locationStatus is LocationStatus.Weak -> "إشارة ضعيفة (±${locationStatus.accuracyM} م) — اضغط «عنواني بالمعلم»"
                     else -> null
                 },
                 color = when {
                     areTilesFailing -> MapUi.Warn
-                    !isGpsHardwareEnabled -> MapUi.Danger
-                    !hasRealLocation -> MapUi.Warn
+                    locationStatus is LocationStatus.NoPermission || locationStatus is LocationStatus.ProviderOff -> MapUi.Danger
+                    locationStatus is LocationStatus.Searching -> MapUi.Warn
+                    locationStatus is LocationStatus.Weak -> MapUi.RoyalTop
                     else -> MapUi.RoyalTop
                 },
                 icon = when {
                     areTilesFailing -> Icons.Default.CloudOff
-                    !isGpsHardwareEnabled -> Icons.Default.LocationDisabled
-                    !hasRealLocation -> Icons.Default.GpsNotFixed
+                    locationStatus is LocationStatus.NoPermission || locationStatus is LocationStatus.ProviderOff -> Icons.Default.LocationDisabled
+                    locationStatus is LocationStatus.Searching -> Icons.Default.GpsNotFixed
                     else -> Icons.Default.LocationSearching
                 },
                 onClick = {
-                    if (areTilesFailing) showDownloadDialog = true
-                    else if (!isGpsHardwareEnabled) {
-                        try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) {}
+                    when {
+                        areTilesFailing -> showDownloadDialog = true
+                        locationStatus is LocationStatus.NoPermission -> locationPermissionLauncher.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                        )
+                        locationStatus is LocationStatus.ProviderOff -> {
+                            try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) {}
+                        }
+                        locationStatus is LocationStatus.Weak -> showLandmarkAddress = true
                     }
                 },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 78.dp, start = 72.dp, end = 72.dp)
+                    .padding(top = 74.dp, start = 64.dp, end = 64.dp)
             )
 
             MapWaypointsAndBottomCards(

@@ -192,18 +192,11 @@ internal fun NavigationTopOverlay(
                 Surface(
                     onClick = { onToggleTopCardCollapsed(false) },
                     shape = CircleShape,
-                    color = Color.Transparent,
-                    shadowElevation = 12.dp,
+                    color = Color(0xFF0284C7),
                     modifier = Modifier
                         .size(60.dp)
                         .align(Alignment.CenterHorizontally)
-                        .background(
-                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                                colors = listOf(Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0369A1))
-                            ),
-                            shape = CircleShape
-                        )
-                        .border(2.5.dp, Color.White.copy(alpha = 0.95f), CircleShape)
+                        .border(2.dp, Color.White.copy(alpha = 0.90f), CircleShape)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         androidx.compose.runtime.CompositionLocalProvider(
@@ -234,16 +227,10 @@ internal fun NavigationTopOverlay(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color.Transparent,
+                                color = Color(0xFF0284C7),
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .background(
-                                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                                            colors = listOf(Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF0369A1))
-                                        ),
-                                        shape = CircleShape
-                                    )
-                                    .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape)
+                                    .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (isLoadingRoute && !hasResult) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)

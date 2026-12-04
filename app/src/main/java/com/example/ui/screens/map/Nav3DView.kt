@@ -1,0 +1,270 @@
+package com.example.ui.screens.map
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.ui.screens.map.utils.OfflineTileInterceptor
+import com.example.utils.NavWaypoint
+import org.json.JSONArray
+import org.json.JSONObject
+
+object Nav3D {
+    fun isAvailable(context: Context): Boolean = try {
+        val names = context.assets.list("")?.toSet().orEmpty()
+        "nav3d.html" in names && "maplibre-gl.js" in names && "maplibre-gl.css" in names
+    } catch (_: Throwable) {
+        false
+    }
+}
+
+private fun encodeNavB64(text: String): String =
+    Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun Nav3DView(
+    userLat: Double,
+    userLng: Double,
+    bearing: Float,
+    followUser: Boolean,
+    mapMode: MapMode = MapMode.OSM,
+    offlineOnly: Boolean = false,
+    routeCoordinates: List<Pair<Double, Double>> = emptyList(),
+    traveledSplitIndex: Int = 0,
+    waypoints: List<NavWaypoint> = emptyList(),
+    tapPin: Triple<Double, Double, String>? = null,
+    recenterTick: Int = 0,
+    onUserPanned: () -> Unit = {},
+    onMapTap: (Double, Double) -> Unit = { _, _ -> },
+    onUnavailable: (String) -> Unit = {},
+    modifier: Modifier = Modifier.fillMaxSize()
+) {
+    val context = LocalContext.current
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val pannedCb by rememberUpdatedState(onUserPanned)
+    val tapCb by rememberUpdatedState(onMapTap)
+    val unavailableCb by rememberUpdatedState(onUnavailable)
+    val offlineOnlyState by rememberUpdatedState(offlineOnly)
+
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var ready by remember { mutableStateOf(false) }
+    var fallbackFired by remember { mutableStateOf(false) }
+
+    val modeKey = when (mapMode) {
+        MapMode.SATELLITE, MapMode.SATELLITE_CLARITY -> "SATELLITE"
+        MapMode.TOPO -> "TOPO"
+        else -> "OSM"
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, webView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    webView?.onPause()
+                    webView?.pauseTimers()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    webView?.onResume()
+                    webView?.resumeTimers()
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(ready) {
+        if (!ready) {
+            kotlinx.coroutines.delay(5_500L)
+            if (!ready && !fallbackFired) {
+                fallbackFired = true
+                unavailableCb("timeout")
+            }
+        }
+    }
+
+    Box(modifier = modifier.background(Color(0xFF0F1A2A))) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    setBackgroundColor(android.graphics.Color.parseColor("#0F1A2A"))
+                    setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                    settings.apply {
+                        javaScriptEnabled = true
+                        domStorageEnabled = true
+                        databaseEnabled = true
+                        cacheMode = WebSettings.LOAD_DEFAULT
+                        allowFileAccess = false
+                        allowContentAccess = false
+                        @Suppress("DEPRECATION")
+                        allowFileAccessFromFileURLs = false
+                        @Suppress("DEPRECATION")
+                        allowUniversalAccessFromFileURLs = false
+                        javaScriptCanOpenWindowsAutomatically = false
+                        userAgentString = "AlYemenServicesApp/1.0 (Android; OpenStreetMap)"
+                    }
+                    addJavascriptInterface(object {
+                        @JavascriptInterface
+                        fun onNavReady() {
+                            mainHandler.post { ready = true }
+                        }
+
+                        @JavascriptInterface
+                        fun onNavUnavailable(reason: String) {
+                            mainHandler.post {
+                                if (!fallbackFired) {
+                                    fallbackFired = true
+                                    unavailableCb(reason)
+                                }
+                            }
+                        }
+
+                        @JavascriptInterface
+                        fun onUserPanned() {
+                            mainHandler.post { pannedCb() }
+                        }
+
+                        @JavascriptInterface
+                        fun onMapTap(lat: Double, lng: Double) {
+                            mainHandler.post { tapCb(lat, lng) }
+                        }
+                    }, "AndroidBridge")
+
+                    webViewClient = object : WebViewClient() {
+                        private val allowedLocalAssets = mapOf(
+                            "/assets/nav3d.html" to ("text/html" to "nav3d.html"),
+                            "/assets/maplibre-gl.js" to ("application/javascript" to "maplibre-gl.js"),
+                            "/assets/maplibre-gl.css" to ("text/css" to "maplibre-gl.css")
+                        )
+
+                        override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                            val uri = request?.url ?: return null
+                            if (uri.scheme == "https" && uri.host == "appassets.local") {
+                                val assetSpec = allowedLocalAssets[uri.path] ?: return null
+                                return runCatching {
+                                    WebResourceResponse(
+                                        assetSpec.first,
+                                        "UTF-8",
+                                        200,
+                                        "OK",
+                                        mapOf("Access-Control-Allow-Origin" to "*"),
+                                        context.assets.open(assetSpec.second)
+                                    )
+                                }.getOrNull()
+                            }
+                            return runCatching {
+                                OfflineTileInterceptor.intercept(context, uri.toString(), offlineOnly = offlineOnlyState)
+                            }.getOrNull()
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            view?.evaluateJavascript(
+                                "if (window.initNav3D) { window.initNav3D($userLat, $userLng, $bearing, '$modeKey'); }",
+                                null
+                            )
+                        }
+                    }
+
+                    loadUrl("https://appassets.local/assets/nav3d.html")
+                    webView = this
+                }
+            },
+            onRelease = { w ->
+                w.stopLoading()
+                w.removeJavascriptInterface("AndroidBridge")
+                w.destroy()
+            }
+        )
+    }
+
+    LaunchedEffect(ready, modeKey) {
+        if (ready) webView?.evaluateJavascript("if (window.setNavBaseMode) { window.setNavBaseMode('$modeKey'); }", null)
+    }
+
+    LaunchedEffect(ready, userLat, userLng, bearing, followUser) {
+        if (ready) {
+            webView?.evaluateJavascript("if (window.updateNavUser) { window.updateNavUser($userLat, $userLng, $bearing, $followUser); }", null)
+        }
+    }
+
+    LaunchedEffect(ready, routeCoordinates, traveledSplitIndex) {
+        if (!ready) return@LaunchedEffect
+        val mainArr = JSONArray()
+        val step = maxOf(1, routeCoordinates.size / 1800)
+        var i = 0
+        while (i < routeCoordinates.size) {
+            val pt = routeCoordinates[i]
+            mainArr.put(JSONArray().put(pt.first).put(pt.second))
+            i += step
+        }
+        routeCoordinates.lastOrNull()?.let { mainArr.put(JSONArray().put(it.first).put(it.second)) }
+
+        val travArr = JSONArray()
+        val split = traveledSplitIndex.coerceIn(0, routeCoordinates.size)
+        for (j in 0 until split step maxOf(1, split / 600)) {
+            val pt = routeCoordinates[j]
+            travArr.put(JSONArray().put(pt.first).put(pt.second))
+        }
+        val mB64 = encodeNavB64(mainArr.toString())
+        val tB64 = encodeNavB64(travArr.toString())
+        webView?.evaluateJavascript("if (window.setNavRouteBase64) { window.setNavRouteBase64('$mB64', '$tB64'); }", null)
+    }
+
+    LaunchedEffect(ready, waypoints) {
+        if (!ready) return@LaunchedEffect
+        val arr = JSONArray()
+        waypoints.forEachIndexed { idx, wp ->
+            arr.put(JSONObject().put("name", "${idx + 1}. ${wp.name}").put("lat", wp.latitude).put("lng", wp.longitude))
+        }
+        val b64 = encodeNavB64(arr.toString())
+        webView?.evaluateJavascript("if (window.setNavWaypointsBase64) { window.setNavWaypointsBase64('$b64'); }", null)
+    }
+
+    LaunchedEffect(ready, tapPin) {
+        if (!ready) return@LaunchedEffect
+        if (tapPin == null) {
+            webView?.evaluateJavascript("if (window.clearTapPin) { window.clearTapPin(); }", null)
+        } else {
+            val safeLabel = tapPin.third.replace("'", "").replace("\"", "")
+            webView?.evaluateJavascript("if (window.setTapPin) { window.setTapPin(${tapPin.first}, ${tapPin.second}, '$safeLabel'); }", null)
+        }
+    }
+
+    var lastRecenter by remember { mutableIntStateOf(recenterTick) }
+    LaunchedEffect(recenterTick) {
+        if (recenterTick != lastRecenter) {
+            lastRecenter = recenterTick
+            if (ready) {
+                webView?.evaluateJavascript("if (window.recenterNav) { window.recenterNav($userLat, $userLng, $bearing); }", null)
+            }
+        }
+    }
+}

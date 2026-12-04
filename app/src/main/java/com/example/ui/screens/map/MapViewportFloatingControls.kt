@@ -198,90 +198,28 @@ internal fun BoxScope.MapViewportFloatingControls(
         }
     }
 
-    // ⚠️ حزمة تنبيهات الخريطة المكدسة بانتظام أسفل الشارات لمنع أي تداخل بصري
-    val showTilesBanner = areTilesFailing && !state.isRadarMode && state.mapLayer != MapLayer.VALHALLA_OFFLINE
-    if (showTilesBanner || gpsWeak || sosPending) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+    // لافتة فزعة معلّقة فقط — حالات GPS والبلاطات موحّدة في MapContextBanner منعاً للتداخل
+    if (sosPending) {
+        Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(top = 124.dp, start = 16.dp, end = 86.dp)
+                .padding(top = 122.dp, start = 24.dp, end = 76.dp)
         ) {
-            if (sosPending) {
-                Surface(
-                    color = Color(0xFF7F1D1D),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFFEF4444)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        "🚨 نداء الفزعة محفوظ وقيد الإرسال تلقائياً…",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
-            }
-            if (showTilesBanner) {
-                Surface(
-                    color = Color(0xDD7F1D1D),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.CloudOff,
-                            contentDescription = null,
-                            tint = Color(0xFFFCA5A5),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "تعذر جلب بلاطات الخريطة",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(
-                            onClick = {
-                                onTilesStatus(false)
-                                state.reloadTilesTrigger += 1
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text("إعادة المحاولة", color = Color(0xFF93C5FD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            if (gpsWeak) {
-                Surface(
-                    color = Color(0xCC7C2D12),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "إشارة GPS ضعيفة (±${accuracyForBanner.toInt()} م). لعنوان دقيق استخدم «عنواني بالمعلم».",
-                            color = Color.White,
-                            fontSize = 11.5.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = onOpenLandmarkAddress) {
-                            Text("فتح", color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+            Surface(
+                color = Color(0xFF7F1D1D),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFEF4444)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "🚨 نداء الفزعة محفوظ وقيد الإرسال تلقائياً…",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
             }
         }
     }

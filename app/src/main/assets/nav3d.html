@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="stylesheet" href="maplibre-gl.css" />
+<style>
+  html, body, #map {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0F1A2A;
+    touch-action: none;
+  }
+  .wp-tag {
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: #F59E0B;
+    color: #0F172A;
+    font-size: 11px;
+    font-weight: 800;
+    border: 2px solid #FFFFFF;
+    white-space: nowrap;
+  }
+  .tap-tag {
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: #0F172A;
+    color: #00E5FF;
+    border: 1.5px solid #00E5FF;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="maplibre-gl.js"></script>
+<script>
+(function() {
+  var map = null;
+  var styleReady = false;
+  var unavailableSent = false;
+  var tileLoaded = false;
+  var tileErrors = 0;
+  var wpMarkers = [];
+  var tapMarker = null;
+  var pendingRoute = null;
+  var pendingUser = null;
+
+  function bridge(fn) {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge[fn] === 'function') {
+        var args = Array.prototype.slice.call(arguments, 1);
+        return window.AndroidBridge[fn].apply(window.AndroidBridge, args);
+      }
+    } catch (e) {}
+  }
+
+  function fail(reason) {
+    if (unavailableSent) return;
+    unavailableSent = true;
+    bridge('onNavUnavailable', String(reason || 'unavailable'));
+  }
+
+  if (!window.maplibregl) {
+    fail('maplibre_missing');
+    return;
+  }
+  var probe = document.createElement('canvas');
+  var hasGl = !!(probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'));
+  if (!hasGl) {
+    fail('webgl_missing');
+    return;
+  }
+
+  function createArrowCanvas() {
+    var c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    var ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.beginPath();
+      ctx.arc(32, 32, 26, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(32, 8);
+      ctx.lineTo(50, 50);
+      ctx.lineTo(32, 41);
+      ctx.lineTo(14, 50);
+      ctx.closePath();
+      ctx.fillStyle = '#00E5FF';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+    }
+    return c;
+  }
+
+  function tileUrlForMode(mode) {
+    if (mode === 'SATELLITE') {
+      return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+    }
+    if (mode === 'TOPO') {
+      return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
+    }
+    return ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+  }
+
+  function emptyFc() {
+    return { type: 'FeatureCollection', features: [] };
+  }
+
+  window.initNav3D = function(lat, lng, bearing, mode) {
+    if (map) return;
+    try {
+      map = new maplibregl.Map({
+        container: 'map',
+        style: {
+          version: 8,
+          sources: {
+            base: {
+              type: 'raster',
+              tiles: tileUrlForMode(mode || 'OSM'),
+              tileSize: 256,
+              maxzoom: 19
+            }
+          },
+          layers: [
+            { id: 'bg', type: 'background', paint: { 'background-color': '#0F1A2A' } },
+            { id: 'base-layer', type: 'raster', source: 'base', paint: { 'raster-opacity': 1 } }
+          ]
+        },
+        center: [lng || 44.1910, lat || 15.3694],
+        zoom: 17,
+        pitch: 58,
+        bearing: bearing || 0,
+        maxPitch: 68,
+        attributionControl: false
+      });
+
+      map.on('sourcedata', function(e) {
+        if (e.sourceId === 'base' && e.isSourceLoaded) {
+          tileLoaded = true;
+        }
+      });
+
+      map.on('error', function(e) {
+        if (e && e.sourceId === 'base') {
+          tileErrors++;
+          if (tileErrors >= 4 && !tileLoaded) {
+            fail('tiles_failed');
+          }
+        }
+      });
+
+      map.on('load', function() {
+        styleReady = true;
+        if (!map.hasImage('user-arrow')) {
+          var arrow = createArrowCanvas();
+          map.addImage('user-arrow', arrow);
+        }
+        map.addSource('route-traveled', { type: 'geojson', data: emptyFc() });
+        map.addSource('route-main', { type: 'geojson', data: emptyFc() });
+        map.addSource('user-pos', { type: 'geojson', data: emptyFc() });
+
+        map.addLayer({
+          id: 'route-casing',
+          type: 'line',
+          source: 'route-main',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#0B1120', 'line-width': 12 }
+        });
+        map.addLayer({
+          id: 'route-line',
+          type: 'line',
+          source: 'route-main',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#00E5FF', 'line-width': 6 }
+        });
+        map.addLayer({
+          id: 'route-traveled-line',
+          type: 'line',
+          source: 'route-traveled',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#475569', 'line-width': 6 }
+        });
+        map.addLayer({
+          id: 'user-arrow-layer',
+          type: 'symbol',
+          source: 'user-pos',
+          layout: {
+            'icon-image': 'user-arrow',
+            'icon-size': 0.85,
+            'icon-rotate': ['get', 'bearing'],
+            'icon-rotation-alignment': 'map',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true
+          }
+        });
+
+        bridge('onNavReady');
+        if (pendingRoute) {
+          var r = pendingRoute;
+          pendingRoute = null;
+          window.setNavRouteBase64(r[0], r[1]);
+        }
+        if (pendingUser) {
+          var u = pendingUser;
+          pendingUser = null;
+          window.updateNavUser(u[0], u[1], u[2], u[3]);
+        }
+      });
+
+      var tapTimer = null;
+      function cancelTap() {
+        if (tapTimer) {
+          clearTimeout(tapTimer);
+          tapTimer = null;
+        }
+      }
+      map.on('dragstart', function() {
+        cancelTap();
+        bridge('onUserPanned');
+      });
+      map.on('dblclick', cancelTap);
+      map.on('click', function(ev) {
+        cancelTap();
+        var ll = ev.lngLat;
+        tapTimer = setTimeout(function() {
+          tapTimer = null;
+          bridge('onMapTap', ll.lat, ll.lng);
+        }, 260);
+      });
+    } catch (e) {
+      fail('init_exception');
+    }
+  };
+
+  window.setNavBaseMode = function(mode) {
+    if (!map || !styleReady) return;
+    try {
+      var src = map.getSource('base');
+      if (src && src.setTiles) src.setTiles(tileUrlForMode(mode || 'OSM'));
+    } catch (e) {}
+  };
+
+  window.updateNavUser = function(lat, lng, bearing, follow) {
+    if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return;
+    if (!map || !styleReady) {
+      pendingUser = [lat, lng, bearing, follow];
+      return;
+    }
+    var src = map.getSource('user-pos');
+    if (src) {
+      src.setData({
+        type: 'FeatureCollection',
+        features: [{
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [lng, lat] },
+          properties: { bearing: bearing || 0 }
+        }]
+      });
+    }
+    if (follow) {
+      map.easeTo({ center: [lng, lat], bearing: bearing || 0, pitch: 58, duration: 450 });
+    }
+  };
+
+  window.recenterNav = function(lat, lng, bearing) {
+    if (!map || !isFinite(lat) || !isFinite(lng)) return;
+    map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 17), bearing: bearing || 0, pitch: 58, duration: 500 });
+  };
+
+  window.zoomInNav = function() { if (map) map.zoomIn({ duration: 250 }); };
+  window.zoomOutNav = function() { if (map) map.zoomOut({ duration: 250 }); };
+
+  window.setNavRouteBase64 = function(mainB64, travB64) {
+    if (!map || !styleReady) {
+      pendingRoute = [mainB64, travB64];
+      return;
+    }
+    try {
+      var mainPts = mainB64 ? JSON.parse(atob(mainB64)) : [];
+      var travPts = travB64 ? JSON.parse(atob(travB64)) : [];
+      var mSrc = map.getSource('route-main');
+      var tSrc = map.getSource('route-traveled');
+      if (mSrc) {
+        mSrc.setData(mainPts.length >= 2
+          ? { type: 'Feature', geometry: { type: 'LineString', coordinates: mainPts.map(function(p) { return [p[1], p[0]]; }) } }
+          : emptyFc());
+      }
+      if (tSrc) {
+        tSrc.setData(travPts.length >= 2
+          ? { type: 'Feature', geometry: { type: 'LineString', coordinates: travPts.map(function(p) { return [p[1], p[0]]; }) } }
+          : emptyFc());
+      }
+    } catch (e) {}
+  };
+
+  window.setNavWaypointsBase64 = function(b64) {
+    if (!map || !styleReady) return;
+    wpMarkers.forEach(function(m) { m.remove(); });
+    wpMarkers = [];
+    try {
+      var str = decodeURIComponent(escape(atob(b64)));
+      var list = JSON.parse(str || '[]');
+      list.forEach(function(w) {
+        if (!isFinite(w.lat) || !isFinite(w.lng)) return;
+        var el = document.createElement('div');
+        el.className = 'wp-tag';
+        el.textContent = w.name || 'محطة';
+        wpMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([w.lng, w.lat]).addTo(map));
+      });
+    } catch (e) {}
+  };
+
+  window.setTapPin = function(lat, lng, label) {
+    if (!map || !styleReady) return;
+    if (tapMarker) { tapMarker.remove(); tapMarker = null; }
+    if (!isFinite(lat) || !isFinite(lng)) return;
+    var el = document.createElement('div');
+    el.className = 'tap-tag';
+    el.textContent = '📍 ' + (label || '');
+    tapMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+  };
+
+  window.clearTapPin = function() {
+    if (tapMarker) { tapMarker.remove(); tapMarker = null; }
+  };
+})();
+</script>
+</body>
+</html>

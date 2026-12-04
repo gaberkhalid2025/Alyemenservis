@@ -72,6 +72,7 @@ internal fun BoxScope.MapScreenViewport(
     sosPending: Boolean = false,
     roadReports: List<RoadReportEntity> = emptyList(),
     onSelectOsmPoi: (RealValhallaNavigator.SearchAddressResult) -> Unit = {},
+    onMapTap: (Double, Double) -> Unit = { _, _ -> },
     onOpenLandmarkAddress: () -> Unit,
     onOpenSavedAddresses: () -> Unit
 ) {
@@ -216,6 +217,7 @@ internal fun BoxScope.MapScreenViewport(
             ecoMode = isEcoMode,
             onMapPicked = onMapPicked,
             onMapLongPressed = onMapPicked,
+            onMapTap = onMapTap,
             onMapCenterChanged = onCenterChanged,
             onTilesStatus = onTilesStatus,
             osmPoisJson = osmPoisJson,

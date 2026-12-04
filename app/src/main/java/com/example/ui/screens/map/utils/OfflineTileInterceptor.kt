@@ -5,7 +5,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.util.Log
 import android.webkit.WebResourceResponse
+import com.example.utils.HostHealth
 import com.example.utils.TileHttp
+import com.example.utils.TileStreaming
 import okhttp3.Request
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -20,10 +22,11 @@ object OfflineTileInterceptor {
     private const val MAX_TILE_BYTES = 2 * 1024 * 1024
     private const val CACHE_TTL_MS = 30L * 24L * 3600L * 1000L // 30 يوماً لتوفير الباقة
     private const val MAX_DISK_CACHE_BYTES = 120L * 1024L * 1024L
-    private const val CACHE_VERSION = 5
+    private const val CACHE_VERSION = 6
 
     private val CACHEABLE_HOSTS = setOf(
         "tile.openstreetmap.org",
+        "tile.openstreetmap.de",
         "tile.openstreetmap.fr",
         "tile.opentopomap.org",
         "server.arcgisonline.com",
@@ -38,7 +41,7 @@ object OfflineTileInterceptor {
             try {
                 OfflineMapManager.getTileCacheDir(context).deleteRecursively()
             } catch (_: Exception) {}
-            prefs.edit().putInt("v", CACHE_VERSION).apply()
+            prefs.edit().putInt("v", CACHE_VERSION).putBoolean("clear_webview", true).apply()
         }
     }
 
@@ -333,48 +336,62 @@ object OfflineTileInterceptor {
                 memoryCache.put(tile.key, CachedTile(bytes, mime))
                 return tileResponse(bytes, mime)
             }
-            return WebResourceResponse("text/plain", "utf-8", 404, "Not Cached", CORS_HEADERS, ByteArrayInputStream(ByteArray(0)))
+            return TileStreaming.empty(404)
         }
 
-        val downloaded = download(url)?.takeUnless { isUniformPlaceholderTile(tile, it) }?.let { it to tile.mime } ?: run {
-            var mirrorResult: Pair<ByteArray, String>? = null
-            for ((mirrorUrl, mirrorMime) in mirrorUrls(tile)) {
-                val mBytes = download(mirrorUrl)?.takeUnless { isUniformPlaceholderTile(tile, it) }
-                if (mBytes != null) {
-                    mirrorResult = mBytes to mirrorMime
-                    break
+        // بث HTTP/2 مباشر عبر TileStreaming + HostHealth على المسار الأساسي
+        val primaryHost = try { Uri.parse(url).host.orEmpty() } catch (_: Throwable) { "" }
+        if (primaryHost.isNotBlank() && HostHealth.allow(primaryHost)) {
+            val streamed = TileStreaming.fetch(
+                url = url,
+                host = primaryHost,
+                target = cache,
+                userAgent = USER_AGENT,
+                cacheableCheck = { ct, bytes ->
+                    isValidImageBytes(bytes) &&
+                        !isUniformPlaceholderTile(tile, bytes) &&
+                        isCacheable(primaryHost, ct, bytes)
                 }
-            }
-            mirrorResult
-        }
-
-        if (downloaded == null) {
-            if (cache.exists() && cache.length() > 0) {
-                val old = cache.readBytes()
-                if (isValidImageBytes(old) && !isUniformPlaceholderTile(tile, old)) {
-                    memoryCache.put(tile.key, CachedTile(old, tile.mime))
-                    return tileResponse(old, tile.mime)
-                }
-            }
-            findSameFamilyCachedTile(context, tile)?.let { (fallbackBytes, mime) ->
-                memoryCache.put(tile.key, CachedTile(fallbackBytes, mime))
-                return tileResponse(fallbackBytes, mime)
-            }
-            return WebResourceResponse("text/plain", "utf-8", 504, "Offline", CORS_HEADERS, ByteArrayInputStream(ByteArray(0)))
-        }
-
-        val (bytes, mime) = downloaded
-        memoryCache.put(tile.key, CachedTile(bytes, mime))
-        val host = try { Uri.parse(url).host.orEmpty() } catch (_: Throwable) { "" }
-        if (mime == tile.mime && isCacheable(host, mime, bytes)) {
-            try {
-                writeAtomically(cache, bytes)
+            )
+            if (streamed != null) {
                 maybePruneDiskCacheAsync(context)
-            } catch (t: Throwable) {
-                Log.w(TAG, "cache write failed: ${t.message}")
+                return streamed
             }
         }
-        return tileResponse(bytes, mime)
+
+        // محاولة المرايا المتجانسة (مثلاً OSM DE أو Clarity) عند تعطل المضيف الأساسي
+        var mirrorResult: Pair<ByteArray, String>? = null
+        for ((mirrorUrl, mirrorMime) in mirrorUrls(tile)) {
+            val mHost = try { Uri.parse(mirrorUrl).host.orEmpty() } catch (_: Throwable) { "" }
+            if (mHost.isNotBlank() && !HostHealth.allow(mHost)) continue
+            val mBytes = download(mirrorUrl)?.takeUnless { isUniformPlaceholderTile(tile, it) }
+            if (mBytes != null) {
+                HostHealth.ok(mHost)
+                mirrorResult = mBytes to mirrorMime
+                break
+            } else if (mHost.isNotBlank()) {
+                HostHealth.fail(mHost)
+            }
+        }
+
+        if (mirrorResult != null) {
+            val (bytes, mime) = mirrorResult
+            memoryCache.put(tile.key, CachedTile(bytes, mime))
+            return tileResponse(bytes, mime)
+        }
+
+        if (cache.exists() && cache.length() > 0) {
+            val old = cache.readBytes()
+            if (isValidImageBytes(old) && !isUniformPlaceholderTile(tile, old)) {
+                memoryCache.put(tile.key, CachedTile(old, tile.mime))
+                return tileResponse(old, tile.mime)
+            }
+        }
+        findSameFamilyCachedTile(context, tile)?.let { (fallbackBytes, mime) ->
+            memoryCache.put(tile.key, CachedTile(fallbackBytes, mime))
+            return tileResponse(fallbackBytes, mime)
+        }
+        return TileStreaming.empty(504)
     }
 
     private fun tileResponse(bytes: ByteArray, mime: String) =

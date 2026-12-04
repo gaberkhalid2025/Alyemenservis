@@ -192,6 +192,14 @@ fun NavigationScreen(
     val voicePrefs = remember { context.getSharedPreferences("voice_prefs", Context.MODE_PRIVATE) }
     var dialectVoice by remember { mutableStateOf(voicePrefs.getBoolean("dialect", false)) }
 
+    val navPrefs = remember { context.getSharedPreferences("nav_prefs", Context.MODE_PRIVATE) }
+    var simpleMode by remember { mutableStateOf(navPrefs.getBoolean("simple_mode", true)) }
+    val canUse3D = remember { Nav3D.isAvailable(context) }
+    var use3DNav by remember { mutableStateOf(canUse3D && navPrefs.getBoolean("use_3d_nav", true)) }
+    val bearingTracker = remember { BearingTracker() }
+    var navBearing by remember { mutableFloatStateOf(0f) }
+    var tapPointInfo by remember { mutableStateOf<PointInfo?>(null) }
+
     var isTopCardCollapsed by remember { mutableStateOf(false) }
     var isBottomCardCollapsed by remember { mutableStateOf(false) }
     var showHud by remember { mutableStateOf(false) }
@@ -351,6 +359,7 @@ fun NavigationScreen(
         val now = System.currentTimeMillis()
         if (!hasRealLocation) return@LaunchedEffect
         currentSpeedKmh = speedEstimator.update(userLat, userLng, now)
+        navBearing = bearingTracker.update(userLat, userLng, speedMps = currentSpeedKmh / 3.6f)
         val t = tracker
         if (t != null) trackerState = t.update(userLat, userLng)
         val tgt = waypoints.getOrNull(currentWaypointIndex) ?: return@LaunchedEffect
@@ -379,6 +388,15 @@ fun NavigationScreen(
         if (navigationFinished) {
             delay(5_000L)
             onFinishNavigation()
+        }
+    }
+
+    // إعادة التمركز تلقائياً بعد 8 ثوانٍ من تحريك المستخدم للخريطة أثناء الملاحة
+    LaunchedEffect(followUser) {
+        if (!followUser) {
+            delay(8_000L)
+            followUser = true
+            navRecenterTick++
         }
     }
 
@@ -462,41 +480,84 @@ fun NavigationScreen(
         else -> NavConfig.SMART_ZOOM_CRUISE_LEVEL
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFFEAEFF5))) {
+    Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F1A2A))) {
 
-        // ───────── الخريطة ─────────
-        RealLeafletMapView(
-            userCoords = Pair(userLat, userLng),
-            nearbyProviders = nearbyProviders,
-            nearbyStores = nearbyStores,
-            nearbyProperties = emptyList(),
-            dynamicOffsets = emptyMap(),
-            currentMapMode = mapMode,
-            selectedCity = "الكل",
-            selectedEntity = null,
-            onProviderSelected = { p ->
-                if (isValidCoordinate(p.latitude, p.longitude)) pendingStop = NavWaypoint(name = p.name, latitude = p.latitude, longitude = p.longitude)
-            },
-            onStoreSelected = { s ->
-                if (isValidCoordinate(s.latitude, s.longitude)) pendingStop = NavWaypoint(name = s.name, latitude = s.latitude, longitude = s.longitude)
-            },
-            onPropertySelected = {},
-            onDeselect = {},
-            routeCoordinates = result?.coordinates ?: emptyList(),
-            routeKey = routeVersion,
-            waypointMarkers = waypoints.mapIndexed { i, w -> Triple("${i + 1}. ${w.name}", w.latitude, w.longitude) },
-            followUser = followUser,
-            onUserPanned = { followUser = false },
-            navZoom = smartZoom,
-            routeStreetsJson = routeStreetsJson,
-            focusRoutePoint = focusRoutePoint,
-            focusRouteTick = focusRouteTick,
-            showLabelsOnMap = showLabelsOnMap,
-            recenterTick = navRecenterTick,
-            tilt = 0f,
-            navRoute = result,
-            modifier = Modifier.fillMaxSize()
-        )
+        val handleRouteTap: (Double, Double) -> Unit = { tapLat, tapLng ->
+            val routeCoords = result?.coordinates.orEmpty()
+            val nearHits = buildList {
+                nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach {
+                    add(PlaceHit(it.id, it.name, it.area, it.profession, it.latitude, it.longitude, "provider", null))
+                }
+                nearbyStores.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach {
+                    add(PlaceHit(it.id, it.name, it.localNeighborhood, it.categoryId, it.latitude, it.longitude, "store", null))
+                }
+            }
+            val (rName, rCat) = ReverseName.of(tapLat, tapLng, nearHits)
+            tapPointInfo = PointInfoBuilder.build(
+                lat = tapLat,
+                lng = tapLng,
+                name = rName,
+                category = rCat,
+                route = routeCoords,
+                userLat = if (hasRealLocation) userLat else null,
+                userLng = if (hasRealLocation) userLng else null
+            )
+        }
+
+        // ───────── الخريطة (MapLibre 3D مع رجوع تلقائي لـ Leaflet 2D عند الحاجة) ─────────
+        if (use3DNav) {
+            Nav3DView(
+                userLat = userLat,
+                userLng = userLng,
+                bearing = navBearing,
+                followUser = followUser,
+                mapMode = mapMode,
+                offlineOnly = false,
+                routeCoordinates = result?.coordinates ?: emptyList(),
+                traveledSplitIndex = trackerState?.segmentIndex ?: 0,
+                waypoints = waypoints,
+                tapPin = tapPointInfo?.let { Triple(it.lat, it.lng, it.name) },
+                recenterTick = navRecenterTick,
+                onUserPanned = { followUser = false },
+                onMapTap = handleRouteTap,
+                onUnavailable = { use3DNav = false },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            RealLeafletMapView(
+                userCoords = Pair(userLat, userLng),
+                nearbyProviders = nearbyProviders,
+                nearbyStores = nearbyStores,
+                nearbyProperties = emptyList(),
+                dynamicOffsets = emptyMap(),
+                currentMapMode = mapMode,
+                selectedCity = "الكل",
+                selectedEntity = null,
+                onProviderSelected = { p ->
+                    if (isValidCoordinate(p.latitude, p.longitude)) pendingStop = NavWaypoint(name = p.name, latitude = p.latitude, longitude = p.longitude)
+                },
+                onStoreSelected = { s ->
+                    if (isValidCoordinate(s.latitude, s.longitude)) pendingStop = NavWaypoint(name = s.name, latitude = s.latitude, longitude = s.longitude)
+                },
+                onPropertySelected = {},
+                onDeselect = {},
+                onMapTap = handleRouteTap,
+                routeCoordinates = result?.coordinates ?: emptyList(),
+                routeKey = routeVersion,
+                waypointMarkers = waypoints.mapIndexed { i, w -> Triple("${i + 1}. ${w.name}", w.latitude, w.longitude) },
+                followUser = followUser,
+                onUserPanned = { followUser = false },
+                navZoom = smartZoom,
+                routeStreetsJson = routeStreetsJson,
+                focusRoutePoint = focusRoutePoint,
+                focusRouteTick = focusRouteTick,
+                showLabelsOnMap = showLabelsOnMap,
+                recenterTick = navRecenterTick,
+                tilt = 0f,
+                navRoute = result,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -505,21 +566,32 @@ fun NavigationScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // [نظام خرائط وملاحة عالمي - ملكنا]
-            NavTopCard(
-                maneuver = if (isApproximate) ManeuverType.STRAIGHT else (upcoming?.maneuverType ?: ManeuverType.STRAIGHT),
-                distanceMeters = distToManeuver,
-                instruction = instructionText,
-                thenText = steps.getOrNull(currentStepIndex + 2)?.instruction,
-                statusText = when {
-                    !hasRealLocation && !drActive -> "إشارة GPS ضعيفة — نتابع التوجيه"
-                    isApproximate -> "مسار تقريبي (خط مستقيم)"
-                    nativeError != null -> "تعذر تحميل خرائط الأوفلاين"
-                    else -> null
-                },
-                speedKmh = currentSpeedKmh,
-                onExpand = { showStreetsSheet = true }
-            )
+            val activeManeuver = if (isApproximate) ManeuverType.STRAIGHT else (upcoming?.maneuverType ?: ManeuverType.STRAIGHT)
+            val activeStatus = when {
+                !hasRealLocation && !drActive -> "إشارة GPS ضعيفة — نتابع التوجيه"
+                isApproximate -> "مسار تقريبي (خط مستقيم)"
+                nativeError != null -> "تعذر تحميل خرائط الأوفلاين"
+                else -> null
+            }
+            if (simpleMode) {
+                SimpleNavTopCard(
+                    maneuver = activeManeuver,
+                    distanceMeters = distToManeuver,
+                    instruction = instructionText,
+                    statusText = activeStatus,
+                    onExpandSteps = { showStreetsSheet = true }
+                )
+            } else {
+                NavTopCard(
+                    maneuver = activeManeuver,
+                    distanceMeters = distToManeuver,
+                    instruction = instructionText,
+                    thenText = steps.getOrNull(currentStepIndex + 2)?.instruction,
+                    statusText = activeStatus,
+                    speedKmh = currentSpeedKmh,
+                    onExpand = { showStreetsSheet = true }
+                )
+            }
         }
 
         if (!followUser) {
@@ -545,20 +617,83 @@ fun NavigationScreen(
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 200.dp)
         )
 
-        NavBottomPanel(
-            arrivalClock = etaClock,
-            durationText = MapDistanceCalculator.formatDuration(remainingSeconds),
-            distanceText = MapDistanceCalculator.formatDistance(remainingMeters),
-            destinationName = target?.name ?: "الوجهة",
-            progress = progress,
-            isApproximate = isApproximate,
-            onEnd = { showExitConfirm = true },
-            onMore = { showNavMenu = true },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        )
+        tapPointInfo?.let { info ->
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF0F172A),
+                border = BorderStroke(1.2.dp, Color(0xFF00E5FF)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 166.dp)
+                    .fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(info.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { tapPointInfo = null }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
+                        }
+                    }
+                    if (info.onRoute && info.fromStartM != null && info.toEndM != null) {
+                        Text(
+                            "من الانطلاق: ${MapDistanceCalculator.formatDistance(info.fromStartM)} • للوصول: ${MapDistanceCalculator.formatDistance(info.toEndM)}",
+                            color = Color(0xFF10B981),
+                            fontSize = 12.sp
+                        )
+                    }
+                    info.fromUserM?.let { d ->
+                        Text("يبعد عنك الآن: ${MapDistanceCalculator.formatDistance(d)}", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val ptName = info.name
+                                waypoints.add(NavWaypoint(name = ptName, latitude = info.lat, longitude = info.lng))
+                                tapPointInfo = null
+                                routeVersion++
+                                scope.launch { snackbarHostState.showSnackbar("تمت إضافة «$ptName» كمحطة") }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("أضف كمحطة", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (simpleMode) {
+            SimpleNavBottomBar(
+                durationSeconds = remainingSeconds,
+                remainingMeters = remainingMeters,
+                speedKmh = currentSpeedKmh,
+                voiceEnabled = voiceEnabled,
+                onToggleVoice = { voiceEnabled = !voiceEnabled },
+                onEnd = { showExitConfirm = true },
+                onMore = { showNavMenu = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        } else {
+            NavBottomPanel(
+                arrivalClock = etaClock,
+                durationText = MapDistanceCalculator.formatDuration(remainingSeconds),
+                distanceText = MapDistanceCalculator.formatDistance(remainingMeters),
+                destinationName = target?.name ?: "الوجهة",
+                progress = progress,
+                isApproximate = isApproximate,
+                onEnd = { showExitConfirm = true },
+                onMore = { showNavMenu = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        }
 
         if (showNavMenu) {
             Box(
@@ -572,6 +707,26 @@ fun NavigationScreen(
                     containerColor = MapUi.SurfaceSolid,
                     modifier = Modifier.border(1.dp, MapUi.Border, RoundedCornerShape(MapUi.RadiusS))
                 ) {
+                    DropdownMenuItem(
+                        text = { Text(if (simpleMode) "الوضع المتقدم" else "الوضع المبسّط", color = MapUi.TextPrimary) },
+                        leadingIcon = { Icon(Icons.Default.DirectionsCar, null, tint = MapUi.Accent) },
+                        onClick = {
+                            showNavMenu = false
+                            simpleMode = !simpleMode
+                            navPrefs.edit().putBoolean("simple_mode", simpleMode).apply()
+                        }
+                    )
+                    if (canUse3D) {
+                        DropdownMenuItem(
+                            text = { Text(if (use3DNav) "التبديل إلى خريطة 2D" else "الملاحة ثلاثية الأبعاد 3D", color = MapUi.TextPrimary) },
+                            leadingIcon = { Icon(Icons.Default.Map, null, tint = MapUi.RoyalTop) },
+                            onClick = {
+                                showNavMenu = false
+                                use3DNav = !use3DNav
+                                navPrefs.edit().putBoolean("use_3d_nav", use3DNav).apply()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(if (voiceEnabled) "كتم الصوت" else "تشغيل الصوت", color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(if (voiceEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, null, tint = MapUi.RoyalTop) },
