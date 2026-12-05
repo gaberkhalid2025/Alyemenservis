@@ -187,7 +187,7 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
                             _currentSupervisorPermissions.value = perms
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        android.util.Log.w("AuthSessionHelper", "Supervisor permissions read warning: ${e.message}")
                     }
                 }
             }
@@ -205,7 +205,7 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
             onFavoritesLoaded?.invoke(savedFavs)
         }
     } catch (e: Exception) {
-        e.printStackTrace()
+        android.util.Log.w("AuthSessionHelper", "Favorites read warning: ${e.message}")
     }
 
     autoSyncProviderCredentialsHelper(savedJoinPhone, sp)

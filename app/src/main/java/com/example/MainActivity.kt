@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
             try {
                 voiceRecognitionLauncher.launch(intent)
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("MainActivity", "Speech recognition launch fallback: ${e.message}")
                 try {
                     try {
                         fallbackSpeechRecognizer?.destroy()
@@ -213,7 +213,7 @@ class MainActivity : ComponentActivity() {
                     })
                     recognizer.startListening(intent)
                 } catch (ex: Exception) {
-                    ex.printStackTrace()
+                    android.util.Log.w("MainActivity", "SpeechRecognizer fallback error: ${ex.message}")
                     Toast.makeText(this@MainActivity, "عذراً، نظام هاتفك لا يدعم التعرف الصوتي المباشر.", Toast.LENGTH_LONG).show()
                 }
             }
@@ -228,7 +228,7 @@ class MainActivity : ComponentActivity() {
                     val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                     cm?.unregisterNetworkCallback(cb)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("MainActivity", "Network callback unregister warning: ${e.message}")
                 }
             }
             networkCallback = null
@@ -238,17 +238,17 @@ class MainActivity : ComponentActivity() {
                 fallbackSpeechRecognizer?.destroy()
                 fallbackSpeechRecognizer = null
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("MainActivity", "SpeechRecognizer destroy warning: ${e.message}")
             }
             
             // تحرير TextToSpeech الموحد
             try {
                 VoiceManager.shutdown()
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("MainActivity", "VoiceManager shutdown warning: ${e.message}")
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("MainActivity", "onDestroy cleanup warning: ${e.message}")
         }
         super.onDestroy()
     }
@@ -271,13 +271,13 @@ class MainActivity : ComponentActivity() {
                 android.util.Log.w("MainActivity", "Signature verification warning.")
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("MainActivity", "Security signature check warning: ${e.message}")
         }
         
         try {
             VoiceManager.init(this)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("MainActivity", "VoiceManager init warning: ${e.message}")
         }
 
         VoiceManager.onSpeak = { text ->
@@ -285,14 +285,14 @@ class MainActivity : ComponentActivity() {
                 VoiceManager.init(this@MainActivity)
                 VoiceManager.speak(text)
             } catch(e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("MainActivity", "VoiceManager speak warning: ${e.message}")
             }
         }
         VoiceManager.onHear = { callback ->
             try {
                 startVoiceInput(callback)
             } catch(e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("MainActivity", "startVoiceInput warning: ${e.message}")
             }
         }
 
@@ -325,7 +325,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("MainActivity", "Admin settings sync warning: ${e.message}")
         }
 
         try {
@@ -354,7 +354,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("MainActivity", "Notification permission check warning: ${e.message}")
         }
 
         // com.example.utils.FirestoreLocalBackupWorker.schedulePeriodicBackup(this)
@@ -399,7 +399,7 @@ class MainActivity : ComponentActivity() {
                         cm.registerNetworkCallback(request, newCb)
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("MainActivity", "Network register callback warning: ${e.message}")
                 }
             }
 
@@ -465,7 +465,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("MainActivity", "Location check warning: ${e.message}")
                 }
             }
 
@@ -524,7 +524,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        android.util.Log.w("MainActivity", "Navigation intent handling warning: ${e.message}")
                     } finally {
                         pendingNavigationIntent.value = null
                     }

@@ -334,7 +334,13 @@ service cloud.firestore {
     }
     match /instant_requests/{d} {
       allow read: if isRealUser() || isStaff() || matchesOwner(resource.data);
-      allow create: if isRealUser();
+      allow create: if isRealUser() && (
+        isStaff() ||
+        matchesOwner(request.resource.data) ||
+        (('clientId' in request.resource.data) && request.resource.data.clientId == request.auth.uid) ||
+        (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
+        (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
+      );
       allow update: if isSignedIn() && (
         isStaff() ||
         matchesOwner(resource.data) ||
@@ -365,7 +371,14 @@ service cloud.firestore {
       allow update, delete: if isStaff() || matchesOwner(resource.data);
     }
     match /request_offers/{d} {
-      allow read, create: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create: if isRealUser() && (
+        isStaff() ||
+        matchesOwner(request.resource.data) ||
+        (('providerId' in request.resource.data) && request.resource.data.providerId == request.auth.uid) ||
+        (('technicianId' in request.resource.data) && request.resource.data.technicianId == request.auth.uid) ||
+        (('providerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.providerPhone))
+      );
       allow update: if isSignedIn() && (
         isStaff() ||
         matchesOwner(resource.data) ||
@@ -479,12 +492,31 @@ service cloud.firestore {
         (('customerId' in resource.data) && resource.data.customerId == request.auth.uid) ||
         (('customerPhone' in resource.data) && emailMatchesPhoneOrId(resource.data.customerPhone))
       );
-      allow create: if isRealUser();
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && (
+        isStaff() || (
+          (matchesOwner(request.resource.data) ||
+           (('customerId' in request.resource.data) && request.resource.data.customerId == request.auth.uid) ||
+           (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
+           (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED', 'NEW'])
+        )
+      );
+      allow update: if isStaff() || (
+        isSignedIn() && matchesOwner(resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['transferId', 'transferPhoto', 'notes', 'updatedAt'])
+      );
+      allow delete: if isStaff();
     }
     match /payment_transactions/{d} {
       allow read: if isSignedIn() && (isStaff() || matchesOwner(resource.data));
-      allow create: if isRealUser();
+      allow create: if isRealUser() && (
+        isStaff() || (
+          (matchesOwner(request.resource.data) ||
+           (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
+           (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED'])
+        )
+      );
       allow update, delete: if isStaff();
     }
     match /wallets/{d} {
@@ -657,6 +689,7 @@ service cloud.firestore {
       allow create: if isSignedIn() && (
         isStaff() || (
           request.resource.data.serviceKey is string &&
+          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
           request.resource.data.keys().size() <= 12
         )
       );

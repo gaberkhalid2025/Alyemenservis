@@ -335,7 +335,7 @@ internal fun AuthViewModel.observePasswordRecoveryStatusHelper(
                 }
             }
     } catch (e: Exception) {
-        e.printStackTrace()
+        android.util.Log.w("AuthRecoveryHelper", "listenToPasswordRecoveryStatus error: ${e.message}")
         null
     }
 }

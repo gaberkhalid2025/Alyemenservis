@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
 /**
@@ -96,9 +97,7 @@ class RegistrationHelper(
             try {
                 // Background check in join_requests (allowing re-application after REJECTED/CANCELLED)
                 val hasActiveJoinReq = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val qs = com.google.android.gms.tasks.Tasks.await(
-                        db.collection("join_requests").whereEqualTo("phone", cleanPhone).get()
-                    )
+                    val qs = db.collection("join_requests").whereEqualTo("phone", cleanPhone).get().await()
                     qs.documents.any {
                         val st = (it.getString("status") ?: "PENDING").uppercase()
                         st !in listOf("REJECTED", "CANCELLED")
@@ -120,14 +119,10 @@ class RegistrationHelper(
                     val authEmail = "user_$cleanPhone@yemen-services.app"
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
-                            com.google.android.gms.tasks.Tasks.await(
-                                auth.createUserWithEmailAndPassword(authEmail, password.trim())
-                            )
+                            auth.createUserWithEmailAndPassword(authEmail, password.trim()).await()
                         }.onFailure {
                             runCatching {
-                                com.google.android.gms.tasks.Tasks.await(
-                                    auth.signInWithEmailAndPassword(authEmail, password.trim())
-                                )
+                                auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
                             }
                         }
                     }

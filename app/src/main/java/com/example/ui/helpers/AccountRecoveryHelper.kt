@@ -17,6 +17,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.tasks.await
 
 /**
  * Helper class for searching accounts and managing password recovery / reset operations.
@@ -62,9 +63,7 @@ class AccountRecoveryHelper(
                 val matches = supervisorScope {
                     val providerDef = async(Dispatchers.IO) {
                         runCatching {
-                            val snap = com.google.android.gms.tasks.Tasks.await(
-                                db.collection("providers").whereIn("phone", safeVariants).limit(5).get()
-                            )
+                            val snap = db.collection("providers").whereIn("phone", safeVariants).limit(5).get().await()
                             val candidates = snap.documents.mapNotNull { doc ->
                                 doc.toObject(ProviderEntity::class.java)?.let { entity ->
                                     if (entity.id.isBlank()) entity.copy(id = doc.id) else entity
@@ -82,9 +81,7 @@ class AccountRecoveryHelper(
                     }
                     val storeDef = async(Dispatchers.IO) {
                         runCatching {
-                            val snap = com.google.android.gms.tasks.Tasks.await(
-                                db.collection("stores").whereIn("phone", safeVariants).limit(5).get()
-                            )
+                            val snap = db.collection("stores").whereIn("phone", safeVariants).limit(5).get().await()
                             val candidates = snap.documents.mapNotNull { doc ->
                                 doc.toObject(StoreEntity::class.java)?.let { entity ->
                                     if (entity.id.isBlank()) entity.copy(id = doc.id) else entity
@@ -107,9 +104,7 @@ class AccountRecoveryHelper(
                     }
                     val propDef = async(Dispatchers.IO) {
                         runCatching {
-                            val snap = com.google.android.gms.tasks.Tasks.await(
-                                db.collection("properties").whereIn("phone", safeVariants).limit(5).get()
-                            )
+                            val snap = db.collection("properties").whereIn("phone", safeVariants).limit(5).get().await()
                             val candidates = snap.documents.mapNotNull { doc ->
                                 doc.toObject(PropertyEntity::class.java)?.let { entity ->
                                     if (entity.id.isBlank()) entity.copy(id = doc.id) else entity
@@ -127,9 +122,7 @@ class AccountRecoveryHelper(
                     }
                     val jobDef = async(Dispatchers.IO) {
                         runCatching {
-                            val snap = com.google.android.gms.tasks.Tasks.await(
-                                db.collection("jobs").whereIn("phone", safeVariants).limit(1).get()
-                            )
+                            val snap = db.collection("jobs").whereIn("phone", safeVariants).limit(1).get().await()
                             val doc = snap.documents.firstOrNull()
                             if (doc != null) {
                                 val jName = doc.getString("title")?.takeIf { it.isNotBlank() }
@@ -142,18 +135,14 @@ class AccountRecoveryHelper(
                     }
                     val userDef = async(Dispatchers.IO) {
                         runCatching {
-                            val userDoc = com.google.android.gms.tasks.Tasks.await(
-                                db.collection("users").whereIn("phone", safeVariants).limit(1).get()
-                            ).documents.firstOrNull()
+                            val userDoc = runCatching {
+                                db.collection("users").whereIn("phone", safeVariants).limit(1).get().await().documents.firstOrNull()
+                            }.getOrNull()
                                 ?: runCatching {
-                                    com.google.android.gms.tasks.Tasks.await(
-                                        db.collection("registered_users").whereIn("phone", safeVariants).limit(1).get()
-                                    ).documents.firstOrNull()
+                                    db.collection("registered_users").whereIn("phone", safeVariants).limit(1).get().await().documents.firstOrNull()
                                 }.getOrNull()
                                 ?: runCatching {
-                                    com.google.android.gms.tasks.Tasks.await(
-                                        db.collection("registered_users").document(normalizedPhone).get()
-                                    ).takeIf { it.exists() }
+                                    db.collection("registered_users").document(normalizedPhone).get().await().takeIf { it.exists() }
                                 }.getOrNull()
                             if (userDoc != null) {
                                 val uName = userDoc.getString("name")?.takeIf { it.isNotBlank() }
@@ -165,9 +154,7 @@ class AccountRecoveryHelper(
                     }
                     val joinReqDef = async(Dispatchers.IO) {
                         runCatching {
-                            val snap = com.google.android.gms.tasks.Tasks.await(
-                                db.collection("join_requests").whereIn("phone", safeVariants).limit(1).get()
-                            )
+                            val snap = db.collection("join_requests").whereIn("phone", safeVariants).limit(1).get().await()
                             val rDoc = snap.documents.firstOrNull()
                             if (rDoc != null) {
                                 val rName = rDoc.getString("fullName")?.takeIf { it.isNotBlank() }
@@ -244,17 +231,13 @@ class AccountRecoveryHelper(
                             continue
                         }
                         val snap = runCatching {
-                            com.google.android.gms.tasks.Tasks.await(
-                                db.collection(col).whereIn("phone", safeVariants).get()
-                            )
+                            db.collection(col).whereIn("phone", safeVariants).get().await()
                         }.getOrNull()
                         val docs = snap?.documents.orEmpty().toMutableList()
                         if (col in listOf("users", "registered_users")) {
                             for (docId in listOf(normalizedPhone, "usr_$normalizedPhone", "user_$normalizedPhone")) {
                                 runCatching {
-                                    val directDoc = com.google.android.gms.tasks.Tasks.await(
-                                        db.collection(col).document(docId).get()
-                                    )
+                                    val directDoc = db.collection(col).document(docId).get().await()
                                     if (directDoc.exists() && docs.none { it.id == directDoc.id }) {
                                         docs.add(directDoc)
                                     }
@@ -287,9 +270,7 @@ class AccountRecoveryHelper(
                     // التحقق الاحتياطي من طلبات استعادة كلمة المرور المعتمدة (RESOLVED / APPROVED / ACCEPTED) في حال تم التعيين من قبل الإدارة
                     for (resetCol in listOf("password_recovery_requests", "password_resets")) {
                         val resetDoc = runCatching {
-                            com.google.android.gms.tasks.Tasks.await(
-                                db.collection(resetCol).document(normalizedPhone).get()
-                            )
+                            db.collection(resetCol).document(normalizedPhone).get().await()
                         }.getOrNull()
                         val status = resetDoc?.getString("status")?.uppercase()?.trim().orEmpty()
                         if (resetDoc != null && resetDoc.exists() && status in listOf("RESOLVED", "APPROVED", "ACCEPTED")) {
@@ -317,13 +298,9 @@ class AccountRecoveryHelper(
                                 var updatedAny = false
                                 for (col in primaryCols) {
                                     runCatching {
-                                        val s = com.google.android.gms.tasks.Tasks.await(
-                                            db.collection(col).whereIn("phone", safeVariants).get()
-                                        )
+                                        val s = db.collection(col).whereIn("phone", safeVariants).get().await()
                                         for (d in s.documents) {
-                                            com.google.android.gms.tasks.Tasks.await(
-                                                d.reference.update(mapOf("password" to "", "passwordHash" to finalHash))
-                                            )
+                                            d.reference.update(mapOf("password" to "", "passwordHash" to finalHash)).await()
                                             updatedAny = true
                                         }
                                     }
@@ -456,26 +433,22 @@ class AccountRecoveryHelper(
                         "resolvedAt" to now,
                         "timestamp" to now
                     )
-                    com.google.android.gms.tasks.Tasks.await(
-                        db.collection("password_recovery_requests").document(cleanPhone)
-                            .set(updates, com.google.firebase.firestore.SetOptions.merge())
-                    )
+                    db.collection("password_recovery_requests").document(cleanPhone)
+                        .set(updates, com.google.firebase.firestore.SetOptions.merge()).await()
                     runCatching {
-                        com.google.android.gms.tasks.Tasks.await(
-                            db.collection("password_resets").document(cleanPhone).set(
-                                mapOf(
-                                    "id" to cleanPhone,
-                                    "phone" to cleanPhone,
-                                    "status" to "RESOLVED",
-                                    "newPassword" to encryptedDisplayPassword,
-                                    "tempPassword" to hashedPassword,
-                                    "passwordHash" to hashedPassword,
-                                    "resolvedAt" to now,
-                                    "timestamp" to now
-                                ),
-                                com.google.firebase.firestore.SetOptions.merge()
-                            )
-                        )
+                        db.collection("password_resets").document(cleanPhone).set(
+                            mapOf(
+                                "id" to cleanPhone,
+                                "phone" to cleanPhone,
+                                "status" to "RESOLVED",
+                                "newPassword" to encryptedDisplayPassword,
+                                "tempPassword" to hashedPassword,
+                                "passwordHash" to hashedPassword,
+                                "resolvedAt" to now,
+                                "timestamp" to now
+                            ),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).await()
                     }
 
                     val passUpdate = mapOf(
@@ -494,14 +467,12 @@ class AccountRecoveryHelper(
                     val safeQueries = phoneQueries.take(10)
                     for (col in collections) {
                         val snaps = runCatching {
-                            com.google.android.gms.tasks.Tasks.await(
-                                db.collection(col).whereIn("phone", safeQueries).get()
-                            )
+                            db.collection(col).whereIn("phone", safeQueries).get().await()
                         }.getOrNull()
                         if (snaps != null) {
                             for (doc in snaps.documents) {
                                 runCatching {
-                                    com.google.android.gms.tasks.Tasks.await(doc.reference.update(passUpdate))
+                                    doc.reference.update(passUpdate).await()
                                 }
                             }
                         }
@@ -509,9 +480,9 @@ class AccountRecoveryHelper(
                             for (docId in listOf(cleanPhone, "usr_$cleanPhone", "user_$cleanPhone")) {
                                 runCatching {
                                     val docRef = db.collection(col).document(docId)
-                                    val snap = com.google.android.gms.tasks.Tasks.await(docRef.get())
+                                    val snap = docRef.get().await()
                                     if (snap.exists()) {
-                                        com.google.android.gms.tasks.Tasks.await(docRef.update(passUpdate))
+                                        docRef.update(passUpdate).await()
                                     }
                                 }
                             }

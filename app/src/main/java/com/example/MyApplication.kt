@@ -29,7 +29,7 @@ class MyApplication : Application() {
             try {
                 firebaseAnalytics?.logEvent(name, params)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.w("MyApplication", "logFirebaseEvent warning: ${e.message}")
             }
         }
     }
@@ -70,8 +70,7 @@ class MyApplication : Application() {
                 Log.w("AnonymousAuth", "⚠️ Auth init skipped: ${authEx.message}")
             }
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Firebase initialization failed: ${e.message}")
-            e.printStackTrace()
+            Log.e("MyApplication", "❌ Firebase initialization failed: ${e.message}", e)
         }
 
         // ===================== تهيئة Firestore الموحدة =====================
@@ -87,9 +86,7 @@ class MyApplication : Application() {
             // تجاهل بأمان — قد تكون إعدادات Firestore مهيأة مسبقاً
             try {
                 Log.w("MyApplication", "⚠️ Firestore settings already initialized: ${e.message}")
-            } catch (e2: Throwable) {
-                e2.printStackTrace()
-            }
+            } catch (_: Throwable) {}
         }
 
         // ===================== الخطوة 2: تهيئة Analytics بأمان =====================
@@ -97,8 +94,7 @@ class MyApplication : Application() {
             firebaseAnalytics = FirebaseAnalytics.getInstance(this)
             Log.d("MyApplication", "✅ FirebaseAnalytics initialized successfully")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ FirebaseAnalytics initialization failed: ${e.message}")
-            e.printStackTrace()
+            Log.e("MyApplication", "❌ FirebaseAnalytics initialization failed: ${e.message}", e)
         }
 
         // ===================== الخطوة 3: تهيئة Crashlytics بأمان (مع تأخير) =====================

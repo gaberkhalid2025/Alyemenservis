@@ -399,6 +399,19 @@ fun MapLibreMapView(
                                 null
                             )
                         }
+
+                        override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                            android.util.Log.w("MapLibreMapView", "WebView render process exited (didCrash=${detail?.didCrash()})")
+                            view?.let {
+                                (it.parent as? android.view.ViewGroup)?.removeView(it)
+                                it.destroy()
+                            }
+                            mainHandler.post {
+                                webGlUnavailable = true
+                                unavailableCb?.invoke("render_process_gone")
+                            }
+                            return true
+                        }
                     }
 
                     val cachePrefs = ctx.getSharedPreferences("tile_cache_meta", android.content.Context.MODE_PRIVATE)

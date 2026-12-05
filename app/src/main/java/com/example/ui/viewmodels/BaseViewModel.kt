@@ -35,7 +35,7 @@ open class BaseViewModel : ViewModel() {
     open val firestoreListeners = java.util.concurrent.CopyOnWriteArrayList<ListenerRegistration>()
 
     val coroutineExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
-        throwable.printStackTrace()
+        android.util.Log.e("BaseViewModel", "Unhandled coroutine error: ${throwable.message}", throwable)
         com.example.utils.AppErrorLogManager.logFirestoreError(
             "CoroutineUncaught",
             throwable.localizedMessage ?: "Unhandled Coroutine Exception",
@@ -51,12 +51,12 @@ open class BaseViewModel : ViewModel() {
                 try {
                     iterator.next().remove()
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("BaseViewModel", "Listener removal error: ${e.message}")
                 }
             }
             firestoreListeners.clear()
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("BaseViewModel", "onCleared error: ${e.message}")
         }
     }
 
@@ -67,7 +67,7 @@ open class BaseViewModel : ViewModel() {
         try {
             block()
         } catch (e: Throwable) {
-            e.printStackTrace()
+            android.util.Log.e("BaseViewModel", "launchSafe caught: ${e.message}", e)
             com.example.utils.AppErrorLogManager.logFirestoreError(
                 "LaunchSafe",
                 e.localizedMessage ?: "Error in launchSafe",
@@ -129,7 +129,7 @@ open class BaseViewModel : ViewModel() {
             val result = operation()
             onSuccess(result)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("BaseViewModel", "safeFirestoreCall: ${e.message}", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCall", errorMessage, e)
             triggerNotification("❌ $errorMessage: ${e.localizedMessage}")
             onError(e)

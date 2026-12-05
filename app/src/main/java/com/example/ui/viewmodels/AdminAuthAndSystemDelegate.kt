@@ -387,7 +387,7 @@ internal class AdminAuthAndSystemDelegate(
                 vm._adminRole.value = "GUEST"
                 vm._supervisorPermissions.value = emptyList()
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("AdminAuthDelegate", "logoutAdmin warning: ${e.message}")
             }
         }
     }
@@ -446,7 +446,7 @@ internal class AdminAuthAndSystemDelegate(
         try {
             vm.db.collection("admin_audit_logs").document(entry.id).set(entry)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("AdminAuthDelegate", "recordAuditLog warning: ${e.message}")
         }
     }
 
@@ -510,7 +510,7 @@ internal class AdminAuthAndSystemDelegate(
                         }
                         vm._passwordRecoveryRequestsState.value = requests
                     } catch (e: Throwable) {
-                        e.printStackTrace()
+                        android.util.Log.w("AdminAuthDelegate", "Recovery requests parse warning: ${e.message}")
                     }
                 }
             }

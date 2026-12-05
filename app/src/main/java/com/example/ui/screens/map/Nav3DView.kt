@@ -191,6 +191,21 @@ fun Nav3DView(
                                 null
                             )
                         }
+
+                        override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                            android.util.Log.w("Nav3DView", "Nav 3D WebView render process exited (didCrash=${detail?.didCrash()})")
+                            view?.let {
+                                (it.parent as? android.view.ViewGroup)?.removeView(it)
+                                it.destroy()
+                            }
+                            mainHandler.post {
+                                if (!fallbackFired) {
+                                    fallbackFired = true
+                                    unavailableCb("crash_recovered")
+                                }
+                            }
+                            return true
+                        }
                     }
 
                     loadUrl("https://appassets.local/assets/nav3d.html")

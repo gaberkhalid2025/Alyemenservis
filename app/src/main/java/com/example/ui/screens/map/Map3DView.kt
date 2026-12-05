@@ -216,6 +216,21 @@ fun Map3DView(
                                 null
                             )
                         }
+
+                        override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                            android.util.Log.w("Map3DView", "3D WebView render process exited (didCrash=${detail?.didCrash()})")
+                            view?.let {
+                                (it.parent as? android.view.ViewGroup)?.removeView(it)
+                                it.destroy()
+                            }
+                            mainHandler.post {
+                                if (!fallbackFired) {
+                                    fallbackFired = true
+                                    fallbackCb?.invoke("crash_recovered") ?: unavailableCb("crash_recovered")
+                                }
+                            }
+                            return true
+                        }
                     }
                     // استخدام نطاق HTTPS محلي معزول لحل قيود WebGL2 والـ Workers على file://
                     loadUrl("https://appassets.local/assets/map3d.html")

@@ -7,6 +7,7 @@ import com.example.data.models.*
 import com.example.utils.*
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 fun MainViewModel.applyFilters() {
     homeViewModel.applyFilters()
@@ -243,7 +244,7 @@ fun MainViewModel.loadUserPoints() {
             var found = false
             for (docId in candidates) {
                 val doc = runCatching {
-                    com.google.android.gms.tasks.Tasks.await(db.collection(col).document(docId).get())
+                    db.collection(col).document(docId).get().await()
                 }.getOrNull()
                 if (doc != null && doc.exists()) {
                     val pts = (doc.get("loyaltyPoints") as? Number)?.toInt()
@@ -479,9 +480,7 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
             var restoredCity = "اليمن"
             for (col in listOf("users", "registered_users", "providers", "stores", "properties")) {
                 val snap = runCatching {
-                    com.google.android.gms.tasks.Tasks.await(
-                        db.collection(col).whereIn("phone", phoneVariants).limit(5).get()
-                    )
+                    db.collection(col).whereIn("phone", phoneVariants).limit(5).get().await()
                 }.getOrNull()
                 snap?.documents?.forEach { doc ->
                     if (restoredName.isBlank()) {
@@ -497,9 +496,7 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
                             ?: "اليمن"
                     }
                     runCatching {
-                        com.google.android.gms.tasks.Tasks.await(
-                            doc.reference.update(mapOf("isDeleted" to false, "deleted" to false))
-                        )
+                        doc.reference.update(mapOf("isDeleted" to false, "deleted" to false)).await()
                     }
                 }
             }
