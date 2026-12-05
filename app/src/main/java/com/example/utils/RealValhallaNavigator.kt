@@ -457,16 +457,17 @@ object RealValhallaNavigator {
         if (clean.length < 2) return@withContext emptyList()
         val nq = normalizeArabic(clean)
         val hasUser = !(userLat == 0.0 && userLng == 0.0)
-        val hasCenter = biasCenter != null && LandmarkAddress.isValid(biasCenter.first, biasCenter.second)
+        val validCenter = biasCenter?.takeIf { LandmarkAddress.isValid(it.first, it.second) }
+        val hasCenter = validCenter != null
         val hasRef = hasUser || hasCenter
         val refLat = when {
             hasUser -> userLat
-            hasCenter -> biasCenter!!.first
+            validCenter != null -> validCenter.first
             else -> 15.3694
         }
         val refLng = when {
             hasUser -> userLng
-            hasCenter -> biasCenter!!.second
+            validCenter != null -> validCenter.second
             else -> 44.1910
         }
 

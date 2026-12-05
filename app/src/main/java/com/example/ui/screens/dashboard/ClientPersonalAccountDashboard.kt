@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BookingEntity
 import com.example.ui.MainViewModel
+import com.example.ui.components.AccountDeletionConfirmDialog
 import com.example.utils.VisualThemePalette
 
 /**
@@ -194,5 +196,40 @@ fun ClientPersonalAccountDashboard(
                 Text("🚪 تسجيل الخروج", color = Color.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
+
+        var showDeleteAccountDialog by remember { mutableStateOf(false) }
+        var isDeletingAccount by remember { mutableStateOf(false) }
+
+        OutlinedButton(
+            onClick = { showDeleteAccountDialog = true },
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFEF4444)),
+            border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.65f)),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("client_delete_account_button")
+        ) {
+            Text(
+                "🗑️ طلب حذف الحساب والبيانات نهائياً",
+                color = Color(0xFFEF4444),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        AccountDeletionConfirmDialog(
+            visible = showDeleteAccountDialog,
+            accountLabel = currentUserPhone.ifBlank { currentUserName },
+            isProcessing = isDeletingAccount,
+            onDismiss = { showDeleteAccountDialog = false },
+            onConfirm = { reason ->
+                isDeletingAccount = true
+                viewModel.requestAccountDeletion(context, reason) { _, _ ->
+                    isDeletingAccount = false
+                    showDeleteAccountDialog = false
+                }
+            }
+        )
     }
 }

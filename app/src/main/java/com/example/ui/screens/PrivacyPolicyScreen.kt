@@ -124,6 +124,13 @@ fun PrivacyPolicyScreen(
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
+                    PrivacyItem(
+                        icon = Icons.Default.Info,
+                        title = "3. حذف الحساب والبيانات نهائياً",
+                        desc = "يحق لك حذف حسابك وبياناتك في أي وقت من داخل الحساب الشخصي أو إعدادات مزود الخدمة عبر خيار «حذف الحساب نهائياً».",
+                        textColor = textColor,
+                        primaryColor = primaryColor
+                    )
                 }
             }
 

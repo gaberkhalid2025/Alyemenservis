@@ -1,15 +1,15 @@
 package com.example.utils
 
 import android.content.Context
-import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import kotlin.math.floor
 
 /**
@@ -212,7 +212,7 @@ object CustomLandmarkStore {
         } catch (_: Throwable) {}
     }
 
-    fun searchOnlineCommunityPlaces(context: Context, query: String): List<RealValhallaNavigator.SearchAddressResult> {
+    suspend fun searchOnlineCommunityPlaces(context: Context, query: String): List<RealValhallaNavigator.SearchAddressResult> {
         val clean = query.trim()
         if (clean.length < 2) return emptyList()
         val nq = ArabicNormalizer.normalize(clean)
@@ -221,14 +221,13 @@ object CustomLandmarkStore {
             val now = System.currentTimeMillis()
             val cacheFile = File(context.applicationContext.filesDir, COMMUNITY_CACHE_FILE)
             if (now - lastCloudSyncAt > 3 * 60_000L) {
-                val snap = Tasks.await(
+                val snap = withTimeout(4_000L) {
                     FirebaseFirestore.getInstance()
                         .collection("community_places")
                         .limit(200)
-                        .get(),
-                    4,
-                    TimeUnit.SECONDS
-                )
+                        .get()
+                        .await()
+                }
                 val downloaded = snap.documents.mapNotNull { doc ->
                     val name = doc.getString("name")?.trim().orEmpty()
                     val lat = doc.getDouble("lat") ?: return@mapNotNull null

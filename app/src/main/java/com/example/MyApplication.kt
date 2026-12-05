@@ -51,23 +51,20 @@ class MyApplication : Application() {
 
             // App Check يتم تهيئته حصراً داخل MainActivity.onCreate() مع Intent التشغيل
 
-            // محاولة تسجيل الدخول كمجهول بأمان دون تعطيل مسار التطبيق
+            // القراءة العامة متاحة عبر قواعد الأمان، وتسجيل الدخول يتم عبر الحسابات الموثقة فقط (بدون جلسات مجهولة)
             try {
                 val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
-                if (auth.currentUser == null) {
-                    auth.signInAnonymously()
-                        .addOnCompleteListener { task ->
-                            if (task.isSuccessful) {
-                                Log.d("AnonymousAuth", "✅ UID: ${task.result?.user?.uid}")
-                            } else {
-                                Log.w("AnonymousAuth", "⚠️ Anonymous Auth note: ${task.exception?.message}")
-                            }
-                        }
-                } else {
-                    Log.d("AnonymousAuth", "✅ Existing UID: ${auth.currentUser?.uid}")
+                val existingUser = auth.currentUser
+                if (existingUser != null) {
+                    if (existingUser.isAnonymous) {
+                        auth.signOut()
+                        Log.d("MyApplication", "Cleared legacy anonymous session")
+                    } else {
+                        Log.d("MyApplication", "✅ Authenticated UID: ${existingUser.uid}")
+                    }
                 }
             } catch (authEx: Throwable) {
-                Log.w("AnonymousAuth", "⚠️ Auth init skipped: ${authEx.message}")
+                Log.w("MyApplication", "⚠️ Auth session check skipped: ${authEx.message}")
             }
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ Firebase initialization failed: ${e.message}", e)

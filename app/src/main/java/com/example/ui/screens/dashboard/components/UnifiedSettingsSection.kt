@@ -9,14 +9,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.AccountDeletionConfirmDialog
+import com.example.ui.components.AccountDeletionHelper
 import com.example.ui.components.InteractiveMapLocationPickerDialog
 import com.example.utils.LandmarkAddress
 import com.example.utils.OfflineYemenGazetteer
 import com.example.utils.VisualThemePalette
+import kotlinx.coroutines.launch
 
 @Composable
 fun UnifiedSettingsSection(
@@ -287,6 +292,69 @@ fun UnifiedSettingsSection(
                 }
             }
         }
+
+        // Account Deletion Card (Google Play Policy Compliance)
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var showDeleteAccountDialog by remember { mutableStateOf(false) }
+        var isDeletingAccount by remember { mutableStateOf(false) }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF7F1D1D).copy(alpha = 0.12f)),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.45f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "⚠️ إدارة البيانات وحذف الحساب",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFEF4444)
+                )
+                Text(
+                    text = "يمكنك تقديم طلب حذف حسابك نهائياً وإزالة بيانات جلستك من التطبيق في أي وقت.",
+                    fontSize = 12.sp,
+                    color = themeColors.textSecondary
+                )
+                OutlinedButton(
+                    onClick = { showDeleteAccountDialog = true },
+                    border = BorderStroke(1.dp, Color(0xFFEF4444)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("partner_delete_account_button")
+                ) {
+                    Text("🗑️ حذف الحساب نهائياً", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
+                }
+            }
+        }
+
+        AccountDeletionConfirmDialog(
+            visible = showDeleteAccountDialog,
+            accountLabel = phone.ifBlank { name },
+            isProcessing = isDeletingAccount,
+            onDismiss = { showDeleteAccountDialog = false },
+            onConfirm = { reason ->
+                isDeletingAccount = true
+                scope.launch {
+                    val (_, msg) = AccountDeletionHelper.requestAccountDeletion(
+                        context = context,
+                        userPhone = phone,
+                        userId = "",
+                        userName = name,
+                        reason = reason
+                    )
+                    isDeletingAccount = false
+                    showDeleteAccountDialog = false
+                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        )
     }
 
     if (showMapPicker) {

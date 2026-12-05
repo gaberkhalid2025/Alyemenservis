@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.tasks.await
 
 /**
  * 🔐 SecureAdminStorage - تخزين آمن لبيانات المالك والأدمن
@@ -307,9 +308,7 @@ object SecureAdminStorage {
                 var success = false
                 while (attempts < 3 && !success) {
                     try {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            com.google.android.gms.tasks.Tasks.await(docRef.update(updates))
-                        }
+                        docRef.update(updates).await()
                         success = true
                     } catch (e: Exception) {
                         attempts++

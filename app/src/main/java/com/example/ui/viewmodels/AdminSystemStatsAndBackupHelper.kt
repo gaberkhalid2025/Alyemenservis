@@ -140,7 +140,7 @@ internal fun clearCacheOp(vm: AdminViewModel, context: Context) {
         FullSyncManager(context).clearLocalCache()
         vm.mainViewModel.triggerNotification("🧹 تم مسح الذاكرة المؤقتة بنجاح")
     } catch (e: Exception) {
-        e.printStackTrace()
+        android.util.Log.w("AdminStatsBackup", "Failed to clear local cache: ${e.message}")
     }
 }
 

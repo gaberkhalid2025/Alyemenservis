@@ -107,7 +107,7 @@ internal class ChatAudioRecorderState(
             liveAmplitudes.clear()
             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("ChatAudioRecorder", "Failed to start audio recording: ${e.message}")
             Toast.makeText(context, "تعذر تشغيل مسجل الصوت", Toast.LENGTH_SHORT).show()
             audioFile?.delete()
             audioFile = null
@@ -138,7 +138,7 @@ internal class ChatAudioRecorderState(
                     file
                 )
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("ChatAudioRecorder", "FileProvider URI failed: ${e.message}")
                 null
             }
             if (uri == null) {

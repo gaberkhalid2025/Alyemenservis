@@ -254,7 +254,7 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("OwnerBackdoorState", "Banner media selection failed: ${e.message}")
             }
         }
     }
@@ -271,7 +271,7 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
                     Toast.makeText(context, "📸 تم تحميل صورة الغلاف من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("OwnerBackdoorState", "Cover media selection failed: ${e.message}")
             }
         }
     }

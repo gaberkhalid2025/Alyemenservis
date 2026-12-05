@@ -128,6 +128,30 @@ fun MainViewModel.logout(context: Context) {
     adminViewModel.logoutAdmin()
 }
 
+fun MainViewModel.requestAccountDeletion(
+    context: Context,
+    reason: String = "",
+    onResult: (Boolean, String) -> Unit = { _, _ -> }
+) {
+    val phone = currentUserPhone.value
+    val uid = currentUserId.value
+    val name = currentUserName.value
+    viewModelScope.launch {
+        val (ok, msg) = com.example.ui.components.AccountDeletionHelper.requestAccountDeletion(
+            context = context,
+            userPhone = phone,
+            userId = uid,
+            userName = name,
+            reason = reason
+        )
+        authViewModel.clearClientSessionAfterDeletion(context)
+        adminViewModel.logoutAdmin()
+        triggerNotification(msg)
+        navigateToScreen(AppScreens.USER_BROWSE)
+        onResult(ok, msg)
+    }
+}
+
 fun MainViewModel.navigateToScreen(screen: String) {
     if (screen == AppScreens.USER_BROWSE || screen == AppScreens.HOME || screen == "MAIN") {
         _screenBackStack.value = listOf(AppScreens.USER_BROWSE)

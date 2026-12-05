@@ -117,7 +117,7 @@ class RegistrationTestRunner(private val context: Context) {
             }
             onProgress("✅ تم تنظيف جميع كولكشن الحسابات التجريبية بنجاح!")
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("RegistrationTestRunner", "Cleanup failed: ${e.message}")
             onProgress("⚠️ خطأ أثناء تنظيف البيانات: ${e.localizedMessage}")
         }
     }
@@ -214,7 +214,7 @@ class RegistrationTestRunner(private val context: Context) {
                 step.adminCanSee = true
                 step.notes = "تم كتابة الطلب بنجاح بنظام PENDING"
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("RegistrationTestRunner", "Injection failed for $phone: ${e.message}")
                 step.registered = false
                 step.notes = "خطأ في الحقن: ${e.localizedMessage}"
             }
@@ -263,7 +263,7 @@ class RegistrationTestRunner(private val context: Context) {
                         step.notes = "الحالة بعد الرفض في قاعدة البيانات: $statusInDb"
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RegistrationTestRunner", "Reject failed for $phone: ${e.message}")
                     step.notes = "فشل في الرفض: ${e.localizedMessage}"
                 }
             } else {
@@ -310,7 +310,7 @@ class RegistrationTestRunner(private val context: Context) {
                         step.notes = "تمت الموافقة ولكن المستند لم يظهر في الكولكشن النهائي بعد."
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    android.util.Log.w("RegistrationTestRunner", "Approve failed for $phone: ${e.message}")
                     step.notes = "فشل في الموافقة: ${e.localizedMessage}"
                 }
             }
@@ -366,7 +366,7 @@ class RegistrationTestRunner(private val context: Context) {
 
             file.writeText(sb.toString())
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("RegistrationTestRunner", "Saving report failed: ${e.message}")
         }
     }
 }

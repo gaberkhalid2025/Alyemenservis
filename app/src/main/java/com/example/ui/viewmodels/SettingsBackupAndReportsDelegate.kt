@@ -323,7 +323,7 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                     onComplete(true, jsonStr)
                 }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("SettingsBackupDelegate", "Backup creation failed: ${e.message}")
             onComplete(false, e.message ?: "Unknown error")
         }
     }
@@ -431,7 +431,7 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
             vm.mainViewModel.triggerNotification("💚 تم استعادة قاعدة البيانات الشاملة بنجاح ومزامنتها سحابياً!")
             onComplete(true, "Success")
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("SettingsBackupDelegate", "Backup restore failed: ${e.message}")
             onComplete(false, e.message ?: "Unknown parsing error")
         }
     }

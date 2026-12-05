@@ -200,7 +200,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         colorSchemeListener = vm.db.collection("app_settings").document("color_scheme")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    error.printStackTrace()
+                    android.util.Log.w("ColorSyncDelegate", "Color scheme listener error: ${error.message}")
                     vm._colorSyncStatus.value = ColorSyncStatus.NOT_SYNCED
                     return@addSnapshotListener
                 }
@@ -264,7 +264,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                             }
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        android.util.Log.w("ColorSyncDelegate", "Color scheme parse failed: ${e.message}")
                         vm._colorSyncStatus.value = ColorSyncStatus.NOT_SYNCED
                     }
                 } else {
@@ -305,7 +305,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                                         }
                                     }
                                 } catch (e: Exception) {
-                                    e.printStackTrace()
+                                    android.util.Log.w("ColorSyncDelegate", "User colors parse failed: ${e.message}")
                                 }
                             }
                         }

@@ -173,6 +173,21 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         triggerToast("🔒 تم تسجيل الخروج بنجاح")
     }
 
+    fun clearClientSessionAfterDeletion(context: Context) {
+        _currentUserId.value = "guest"
+        _currentUserName.value = ""
+        _currentUserPhone.value = ""
+        _currentUserResidence.value = ""
+        _joinRequestPhone.value = ""
+        _passwordRecoveryWaitingPhone.value = ""
+        _adminRole.value = "GUEST"
+        _currentSupervisorPermissions.value = emptyList()
+        currentSupervisorId = ""
+        try {
+            SecureStorage(context).clearAdminSession()
+        } catch (_: Exception) {}
+    }
+
     fun verifyAdminOrOwnerPassword(password: String, adminPass: String = "", ownerPass: String = ""): Boolean {
         val now = System.currentTimeMillis()
         if (now < adminVerifyLockoutUntilMs) {
