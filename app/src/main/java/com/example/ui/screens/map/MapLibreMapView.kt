@@ -359,6 +359,13 @@ fun MapLibreMapView(
                         fun onTilesStatus(areFailing: Boolean) {
                             mainHandler.post { tilesStatusCb?.invoke(areFailing) }
                         }
+
+                        @JavascriptInterface
+                        fun onProviderFallback(newMode: String) {
+                            mainHandler.post {
+                                android.util.Log.d("MapLibreMapView", "Tile provider auto-fallback to: $newMode")
+                            }
+                        }
                     }, "AndroidBridge")
 
                     webViewClient = object : WebViewClient() {

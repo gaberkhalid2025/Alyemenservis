@@ -144,13 +144,15 @@ fun MapDiagnosticsDialog(
         items = MapDiagnostics.run(context, hasRealLocation, accuracyM)
     }
     val recentLogs = remember(refreshTrigger) { AppErrorLogManager.logs.value.take(5) }
+    var serverProbes by remember { mutableStateOf<List<HostProbe>?>(null) }
+    var isProbingServers by remember { mutableStateOf(false) }
     val valhallaFailed = items?.any { it.title.contains("Valhalla") && it.status == DiagStatus.FAIL } == true ||
         items?.any { it.title.contains("حزمة الملاحة") && it.status == DiagStatus.FAIL } == true
 
     AlertDialog(
-        onDismissRequest = { if (!isDownloading && !isRepairing) onDismiss() },
+        onDismissRequest = { if (!isDownloading && !isRepairing && !isProbingServers) onDismiss() },
         containerColor = Color(0xFF0F172A),
-        title = { Text("فحص نظام الخرائط", color = Color.White, fontWeight = FontWeight.Bold) },
+        title = { Text("فحص نظام الخرائط والملاحة", color = Color.White, fontWeight = FontWeight.Bold) },
         text = {
             val list = items
             if (list == null && !isDownloading) {
@@ -228,6 +230,43 @@ fun MapDiagnosticsDialog(
                         ) {
                             Text("إعادة تنزيل الحزمة (~26 MB ← 65 MB)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
+
+                        // زر فحص خوادم الخرائط (TileReachability)
+                        OutlinedButton(
+                            onClick = {
+                                isProbingServers = true
+                                actionStatus = "جاري فحص 12 خادماً للبلاطات والخرائط في اليمن..."
+                                scope.launch {
+                                    val probes = TileReachability.run()
+                                    serverProbes = probes
+                                    isProbingServers = false
+                                    val okCount = probes.count { it.ok }
+                                    actionStatus = "تم فحص السيرفرات: $okCount من 12 يعمل بنجاح"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("diag_probe_servers_button")
+                        ) {
+                            if (isProbingServers) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color(0xFF10B981), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("جاري فحص السيرفرات...", color = Color(0xFF10B981), fontSize = 12.sp)
+                            } else {
+                                Text("🛰️ فحص وصولية خوادم الخرائط (12 خادماً)", color = Color(0xFF10B981), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+
+                    serverProbes?.let { probes ->
+                        Spacer(Modifier.height(6.dp))
+                        Text("نتائج خوادم الخرائط في اليمن:", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        probes.forEach { probe ->
+                            val icon = if (probe.ok) "✅" else "❌"
+                            val info = if (probe.ok) "${probe.ms}ms" else if (probe.code > 0) "رمز ${probe.code}" else "محجوب أو منقطع"
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("$icon ${probe.name}", color = Color.White, fontSize = 11.sp)
+                                Text(info, color = if (probe.ok) Color(0xFF10B981) else Color(0xFFEF4444), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
 
                     if (recentLogs.isNotEmpty()) {
@@ -242,12 +281,17 @@ fun MapDiagnosticsDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !isDownloading && !isRepairing,
+                enabled = !isDownloading && !isRepairing && !isProbingServers,
                 onClick = {
                     val reportText = buildString {
-                        items?.let { append(MapDiagnostics.toText(it)) }
+                        append("=== تقرير فحص نظام الخرائط والملاحة ===\n")
+                        items?.let { append(MapDiagnostics.toText(it)).append("\n\n") }
+                        serverProbes?.let { probes ->
+                            append("=== فحص سيرفرات الخرائط (Tile Reachability) ===\n")
+                            append(TileReachability.report(probes)).append("\n\n")
+                        }
                         if (recentLogs.isNotEmpty()) {
-                            append("\n\n--- Recent Error Logs ---\n")
+                            append("--- Recent Error Logs ---\n")
                             recentLogs.forEach { log ->
                                 append("[${log.tag}] ${log.message}\n")
                             }
@@ -256,11 +300,11 @@ fun MapDiagnosticsDialog(
                     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                         .setPrimaryClip(ClipData.newPlainText("map-diagnostics", reportText))
                 }
-            ) { Text("نسخ التقرير", color = Color(0xFF10B981)) }
+            ) { Text("نسخ التقرير الكامل", color = Color(0xFF10B981)) }
         },
         dismissButton = {
             TextButton(
-                enabled = !isDownloading && !isRepairing,
+                enabled = !isDownloading && !isRepairing && !isProbingServers,
                 onClick = onDismiss
             ) { Text("إغلاق", color = Color(0xFF94A3B8)) }
         }

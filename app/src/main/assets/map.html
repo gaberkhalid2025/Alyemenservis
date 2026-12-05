@@ -327,19 +327,51 @@ window.MAP_BUILD = '2026-12-04-ML1';
         map.setLayoutProperty('hybrid-labels-layer', 'visibility', show ? 'visible' : 'none');
     }
 
+    var providerOrder = ['SATELLITE', 'HOT', 'OSM', 'VELA', 'TOPO'];
+    window.setProviderOrder = function (arr) {
+        if (Array.isArray(arr) && arr.length) providerOrder = arr;
+    };
+    var failoverTimer = null;
+    var failoverAttempts = 0;
+
     function reportTileHealth(ok) {
         if (ok) {
             state.tileLoadOk++;
             state.tileLoadErr = 0;
+            failoverAttempts = 0;
+            if (failoverTimer) {
+                clearTimeout(failoverTimer);
+                failoverTimer = null;
+            }
             if (state.tilesFailingReported) {
                 state.tilesFailingReported = false;
                 bridge('onTilesStatus', false);
             }
         } else {
             state.tileLoadErr++;
-            if (state.tileLoadErr >= 6 && state.tileLoadOk === 0 && !state.tilesFailingReported) {
-                state.tilesFailingReported = true;
-                bridge('onTilesStatus', true);
+            if (state.tileLoadErr >= 8 && state.tileLoadOk === 0) {
+                if (!failoverTimer) {
+                    failoverTimer = setTimeout(function() {
+                        failoverTimer = null;
+                        if (state.tileLoadOk === 0 && state.tileLoadErr >= 8) {
+                            var curIdx = providerOrder.indexOf(state.baseMode);
+                            if (curIdx >= 0 && curIdx < providerOrder.length - 1 && failoverAttempts < providerOrder.length) {
+                                var nextMode = providerOrder[curIdx + 1];
+                                if (baseConfigs[nextMode]) {
+                                    failoverAttempts++;
+                                    state.tileLoadErr = 0;
+                                    window.setBaseMode(nextMode);
+                                    bridge('onProviderFallback', nextMode);
+                                    return;
+                                }
+                            }
+                            if (!state.tilesFailingReported) {
+                                state.tilesFailingReported = true;
+                                bridge('onTilesStatus', true);
+                            }
+                        }
+                    }, 3200);
+                }
             }
         }
     }
@@ -715,8 +747,12 @@ window.MAP_BUILD = '2026-12-04-ML1';
         container.addEventListener('touchstart', function(ev) {
             markInteracting();
             clearLongPress();
+            cancelTap();
             lpFired = false;
-            if (!ev.touches || ev.touches.length !== 1) return;
+            if (!ev.touches || ev.touches.length !== 1) {
+                cancelTap();
+                return;
+            }
             var t = ev.touches[0];
             lpStart = { x: t.clientX, y: t.clientY };
             lpTimer = setTimeout(function() {
@@ -907,7 +943,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     tapTimer = null;
                     bridge('onMapClicked');
                     bridge('onMapTap', ll.lat, ll.lng);
-                }, 280);
+                }, 380);
             });
 
             map.on('contextmenu', function(ev) {
