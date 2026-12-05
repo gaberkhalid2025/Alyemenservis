@@ -34,7 +34,19 @@ fun JobsSectionView(
     onCreateJobClick: () -> Unit
 ) {
     val jobsList by viewModel.jobs.collectAsStateWithLifecycle()
-    val activeJobs = remember(jobsList) { jobsList.filter { !it.isDeleted && (it.isApproved || it.isActive) } }
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
+    val normalizedUserPhone = remember(currentUserPhone) { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
+    val activeJobs = remember(jobsList, currentUserId, normalizedUserPhone, isAdminUser) {
+        jobsList.filter { job ->
+            val jobPhoneNorm = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(job.phone)
+            val isOwner = (currentUserId.isNotBlank() && job.ownerId == currentUserId) ||
+                (normalizedUserPhone.isNotBlank() && jobPhoneNorm == normalizedUserPhone)
+            !job.isDeleted && !job.isBlocked && (job.isApproved || job.isActive || isOwner || isAdminUser)
+        }
+    }
     data class SubCategoryItem(val label: String, val key: String?, val icon: String = "")
 
     val subCategories = listOf(
@@ -76,12 +88,12 @@ fun JobsSectionView(
                 onClick = onCreateJobClick,
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 32.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("نشر وظيفة", fontSize = 10.5.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("نشر وظيفة", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -145,6 +157,18 @@ fun JobsSectionView(
                             if (job.salary.isNotEmpty()) {
                                 Text("💰 الراتب: ${job.salary}", fontSize = 10.sp, color = themeColors.accent)
                             }
+                        }
+                        Surface(
+                            color = themeColors.accent.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                "تقديم ←",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = themeColors.accent,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }

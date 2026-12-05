@@ -118,11 +118,19 @@ class RegistrationHelper(
                 if (valResult.first) {
                     val authEmail = "user_$cleanPhone@yemen-services.app"
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching {
-                            auth.createUserWithEmailAndPassword(authEmail, password.trim()).await()
-                        }.onFailure {
+                        val curEmail = auth.currentUser?.email.orEmpty()
+                        if (curEmail.isNotBlank() && !curEmail.equals(authEmail, ignoreCase = true)) {
+                            runCatching { auth.signOut() }
+                        }
+                        if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
+                            !auth.currentUser?.email.equals(authEmail, ignoreCase = true)
+                        ) {
                             runCatching {
-                                auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
+                                auth.createUserWithEmailAndPassword(authEmail, password.trim()).await()
+                            }.onFailure {
+                                runCatching {
+                                    auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
+                                }
                             }
                         }
                     }
@@ -157,6 +165,7 @@ class RegistrationHelper(
             val encIdCard = if (finalIdCard.isNotEmpty()) SecurityCryptoUtils.encrypt(finalIdCard) else ""
             val requestType = when (catId.uppercase()) {
                 "STORE" -> "STORE"
+                "MALL" -> "MALL"
                 "RESTAURANT" -> "RESTAURANT"
                 "MEDICAL" -> "MEDICAL"
                 "PROPERTY" -> "PROPERTY"
@@ -166,6 +175,7 @@ class RegistrationHelper(
                 else -> if (catId.contains("وظيف", ignoreCase = true) || customCategoryName.contains("باحث", ignoreCase = true) || customCategoryName.contains("متقدم", ignoreCase = true)) "JOB_SEEKER" else "PROVIDER"
             }
             val requestProfession = when (requestType) {
+                "MALL" -> "MALL_OWNER"
                 "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
                 "PROPERTY" -> "PROPERTY_OWNER"
                 "JOB" -> "JOB_POSTER"
@@ -180,21 +190,14 @@ class RegistrationHelper(
             val parsedLat = coordParts.getOrNull(0)?.trim()?.toDoubleOrNull() ?: 15.3694
             val parsedLng = coordParts.getOrNull(1)?.trim()?.toDoubleOrNull() ?: 44.1910
 
-            val parsedDesc = runCatching {
-                if (productAttachmentsJson.contains("\"description\":")) {
-                    Regex("\"description\":\"(.*?)\"").find(productAttachmentsJson)?.groupValues?.getOrNull(1) ?: ""
-                } else ""
-            }.getOrDefault("")
-            val parsedQual = runCatching {
-                if (productAttachmentsJson.contains("\"qualification\":")) {
-                    Regex("\"qualification\":\"(.*?)\"").find(productAttachmentsJson)?.groupValues?.getOrNull(1) ?: ""
-                } else ""
-            }.getOrDefault("")
-            val parsedExp = runCatching {
-                if (productAttachmentsJson.contains("\"experienceYears\":")) {
-                    Regex("\"experienceYears\":\"(.*?)\"").find(productAttachmentsJson)?.groupValues?.getOrNull(1) ?: ""
-                } else ""
-            }.getOrDefault("")
+            val parsedJson = runCatching {
+                if (productAttachmentsJson.trim().startsWith("{")) {
+                    org.json.JSONObject(productAttachmentsJson)
+                } else null
+            }.getOrNull()
+            val parsedDesc = parsedJson?.optString("description", "")?.trim().orEmpty()
+            val parsedQual = parsedJson?.optString("qualification", "")?.trim().orEmpty()
+            val parsedExp = parsedJson?.optString("experienceYears", "")?.trim().orEmpty()
 
             val newRequest = PendingProviderEntity(
                 id = requestDocId,
@@ -224,6 +227,7 @@ class RegistrationHelper(
             val pendingDataMap = mapOf(
                 "id" to requestDocId,
                 "uid" to currentAuthUid,
+                "ownerId" to currentAuthUid,
                 "name" to name,
                 "phone" to cleanPhone,
                 "categoryId" to catId,
@@ -246,7 +250,6 @@ class RegistrationHelper(
                 "qualification" to parsedQual,
                 "description" to parsedDesc
             )
-            db.collection("pending_providers").document(requestDocId).set(pendingDataMap)
             val joinRequestMap = mapOf(
                 "id" to requestDocId,
                 "uid" to currentAuthUid,
@@ -266,7 +269,7 @@ class RegistrationHelper(
                 "longitude" to parsedLng,
                 "categoryId" to catId,
                 "categoryName" to customCategoryName.ifBlank { catId },
-                "businessName" to (if (requestType == "STORE" || requestType == "RESTAURANT" || requestType == "MEDICAL") name else ""),
+                "businessName" to (if (requestType in listOf("STORE", "MALL", "RESTAURANT", "MEDICAL")) name else ""),
                 "ownerName" to name,
                 "propertyTitle" to (if (requestType == "PROPERTY") (if (customCategoryName.isNotBlank()) "$customCategoryName ($name)" else "مكتب/عقار ($name)") else ""),
                 "jobTitle" to (if (requestType == "JOB") customCategoryName.ifBlank { name } else ""),
@@ -281,72 +284,72 @@ class RegistrationHelper(
                 "createdAt" to System.currentTimeMillis(),
                 "updatedAt" to System.currentTimeMillis()
             )
-            db.collection("join_requests").document(requestDocId).set(joinRequestMap)
-                .addOnSuccessListener {
-                    val adminNotifTitle = when (requestType) {
-                        "STORE" -> "🏪 طلب انضمام متجر جديد"
-                        "RESTAURANT" -> "🍔 طلب انضمام مطعم / كافيه جديد"
-                        "MEDICAL" -> "🏥 طلب انضمام مركز طبي جديد"
-                        "PROPERTY" -> "🏠 طلب إضافة عقار جديد"
-                        "JOB" -> "💼 طلب إعلان وظيفة جديدة"
-                        "JOB_SEEKER" -> "💼 طلب انضمام متقدم للوظائف"
-                        "CLIENT" -> "👤 طلب تسجيل حساب عميل جديد"
-                        else -> "🔧 طلب انضمام فني جديد"
-                    }
-                    val entityLabel = when (requestType) {
-                        "STORE" -> "متجر / محل تجاري"
-                        "RESTAURANT" -> "مطعم / كافيه"
-                        "MEDICAL" -> "مركز طبي / عيادة"
-                        "PROPERTY" -> "عقار"
-                        "JOB" -> "إعلان وظيفي"
-                        "JOB_SEEKER" -> "متقدم للوظيفة"
-                        "CLIENT" -> "عميل / مستخدم عادي"
-                        else -> "مهني / فني"
-                    }
-                    val adminNotif = NotificationEntity(
-                        id = UUID.randomUUID().toString(),
-                        title = adminNotifTitle,
-                        message = "قدم $name طلب تسجيل جديد كـ ($entityLabel) في مدينة/منطقة $area.",
-                        targetType = "SUPERVISOR",
-                        targetValue = "ALL",
-                        notificationType = "JOIN_REQUEST",
-                        relatedRequestId = requestDocId,
-                        timestamp = System.currentTimeMillis()
-                    )
-                    try {
-                        if (adminNotif.isValid()) db.collection("notifications").document(adminNotif.id).set(adminNotif)
-                    } catch (e: Exception) {}
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                db.collection("pending_providers").document(requestDocId).set(pendingDataMap).await()
+                db.collection("join_requests").document(requestDocId).set(joinRequestMap).await()
+            }
 
-                    onPendingAdded(newRequest)
-                    preferenceHelper.setJoinRequestPhone(context, cleanPhone)
-                    onJoinRequestPhoneUpdated(cleanPhone)
+            val adminNotifTitle = when (requestType) {
+                "STORE" -> "🏪 طلب انضمام متجر جديد"
+                "MALL" -> "🏬 طلب انضمام مول / مركز تجاري جديد"
+                "RESTAURANT" -> "🍔 طلب انضمام مطعم / كافيه جديد"
+                "MEDICAL" -> "🏥 طلب انضمام مركز طبي جديد"
+                "PROPERTY" -> "🏠 طلب إضافة عقار جديد"
+                "JOB" -> "💼 طلب إعلان وظيفة جديدة"
+                "JOB_SEEKER" -> "💼 طلب انضمام متقدم للوظائف"
+                "CLIENT" -> "👤 طلب تسجيل حساب عميل جديد"
+                else -> "🔧 طلب انضمام فني جديد"
+            }
+            val entityLabel = when (requestType) {
+                "STORE" -> "متجر / محل تجاري"
+                "MALL" -> "مول / مركز تجاري"
+                "RESTAURANT" -> "مطعم / كافيه"
+                "MEDICAL" -> "مركز طبي / عيادة"
+                "PROPERTY" -> "عقار"
+                "JOB" -> "إعلان وظيفي"
+                "JOB_SEEKER" -> "متقدم للوظيفة"
+                "CLIENT" -> "عميل / مستخدم عادي"
+                else -> "مهني / فني"
+            }
+            val adminNotif = NotificationEntity(
+                id = UUID.randomUUID().toString(),
+                title = adminNotifTitle,
+                message = "قدم $name طلب تسجيل جديد كـ ($entityLabel) في مدينة/منطقة $area.",
+                targetType = "SUPERVISOR",
+                targetValue = "ALL",
+                notificationType = "JOIN_REQUEST",
+                relatedRequestId = requestDocId,
+                timestamp = System.currentTimeMillis()
+            )
+            try {
+                if (adminNotif.isValid()) db.collection("notifications").document(adminNotif.id).set(adminNotif)
+            } catch (_: Exception) {}
 
-                    val userEntityLabel = when (requestType) {
-                        "STORE" -> "متجر / محل تجاري"
-                        "RESTAURANT" -> "مطعم / كافيه"
-                        "MEDICAL" -> "مركز طبي / عيادة"
-                        "PROPERTY" -> "عقار"
-                        "JOB" -> "إعلان وظيفة"
-                        "JOB_SEEKER" -> "متقدم للوظيفة"
-                        "CLIENT" -> "حساب عميل"
-                        else -> "فني / مهني"
-                    }
-                    addApplicantNotification(
-                        "📨 تم استلام طلب انضمامك بنجاح",
-                        "مرحباً $name، تم استلام طلب تسجيلك كـ ($userEntityLabel) وجاري مراجعته والتحقق من البيانات من قِبل إدارة التطبيق. نسعد بانضمامك وسنبلغك بإشعار فور التفعيل والاعتماد!",
-                        "USER",
-                        cleanPhone
-                    )
+            onPendingAdded(newRequest)
+            preferenceHelper.setJoinRequestPhone(context, cleanPhone)
+            onJoinRequestPhoneUpdated(cleanPhone)
 
-                    triggerNotification("📨 تم إرسال طلب انضمامك بنجاح، وهو قيد المراجعة لدى الإدارة")
-                    onSubmissionResult?.invoke(true)
-                    onNavigateToScreen("JOIN_REQUEST_STATUS")
-                }
-                .addOnFailureListener { e ->
-                    val errorMsg = e.localizedMessage ?: "تأكد من صغر حجم الصور واتصالك بالإنترنت"
-                    triggerNotification("❌ فشل تقديم الطلب: $errorMsg")
-                    onSubmissionResult?.invoke(false)
-                }
+            val userEntityLabel = when (requestType) {
+                "STORE" -> "متجر / محل تجاري"
+                "MALL" -> "مول / مركز تجاري"
+                "RESTAURANT" -> "مطعم / كافيه"
+                "MEDICAL" -> "مركز طبي / عيادة"
+                "PROPERTY" -> "عقار"
+                "JOB" -> "إعلان وظيفة"
+                "JOB_SEEKER" -> "متقدم للوظيفة"
+                "CLIENT" -> "حساب عميل"
+                else -> "فني / مهني"
+            }
+            addApplicantNotification(
+                "📨 تم استلام طلب انضمامك بنجاح",
+                "مرحباً $name، تم استلام طلب تسجيلك كـ ($userEntityLabel) وجاري مراجعته والتحقق من البيانات من قِبل إدارة التطبيق. نسعد بانضمامك وسنبلغك بإشعار فور التفعيل والاعتماد!",
+                "USER",
+                cleanPhone
+            )
+
+            triggerNotification("📨 تم إرسال طلب انضمامك بنجاح، وهو قيد المراجعة لدى الإدارة")
+            onSubmissionResult?.invoke(true)
+            onNavigateToScreen("JOIN_REQUEST_STATUS")
             } catch (e: Exception) {
                 android.util.Log.e("RegistrationHelper", "submitJoinForm error: ${e.message}", e)
                 com.example.utils.AppErrorLogManager.logFirestoreError("RegistrationHelper", "Error in submitJoinForm", e)
@@ -409,7 +412,7 @@ class RegistrationHelper(
             try {
                 db.collection("pending_providers").document(cleanPhone).delete()
                 db.collection("join_requests").document(cleanPhone).delete()
-                listOf("PROVIDER", "STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_SEEKER", "CLIENT").forEach { rType ->
+                listOf("PROVIDER", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_SEEKER", "CLIENT").forEach { rType ->
                     val compId = "${cleanPhone}_${rType}"
                     db.collection("pending_providers").document(compId).delete()
                     db.collection("join_requests").document(compId).delete()

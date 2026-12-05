@@ -38,6 +38,7 @@ import com.example.ui.*
 import com.example.ui.categories.AppCategoryTaxonomy
 import com.example.utils.ChatTypeResolver
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
 import java.util.Locale
 
 /**
@@ -199,7 +200,7 @@ fun StoreListItemCard(
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = String.format(Locale.US, "%.1f", store.rating),
+                            text = if (store.rating <= 0f && store.numReviews == 0) "جديد ✨" else String.format(Locale.US, "%.1f", store.rating),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFFFFD700)
@@ -377,19 +378,17 @@ fun StoreListItemCard(
                     if (store.phone.isNotBlank()) {
                         Button(
                             onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
-                                }
+                                context.safeStartActivity(
+                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}")),
+                                    "تعذر فتح تطبيق الاتصال"
+                                )
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(36.dp)
+                                .heightIn(min = 44.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -436,7 +435,7 @@ fun StoreListItemCard(
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
+                            .heightIn(min = 44.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -466,7 +465,7 @@ fun StoreListItemCard(
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1.15f)
-                            .height(36.dp)
+                            .heightIn(min = 44.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

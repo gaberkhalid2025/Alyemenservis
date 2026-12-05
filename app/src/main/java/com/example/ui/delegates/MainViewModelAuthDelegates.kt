@@ -502,7 +502,7 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
         viewModelScope.launch {
             var restoredName = ""
             var restoredCity = "اليمن"
-            for (col in listOf("users", "registered_users", "providers", "stores", "properties")) {
+            for (col in listOf("users", "registered_users", "providers", "stores", "properties", "jobs")) {
                 val snap = runCatching {
                     db.collection(col).whereIn("phone", phoneVariants).limit(5).get().await()
                 }.getOrNull()
@@ -659,13 +659,67 @@ fun MainViewModel.updateEntityImages(collection: String, id: String, profileImg:
     }
     if (updates.isNotEmpty()) {
         viewModelScope.launch {
-            try {
-                adminViewModel.crud.updateFields(collection, id, updates)
-                triggerNotification("📸 تم تحديث الصور بنجاح")
-            } catch (e: Exception) {
-                android.util.Log.e("MainViewModel", "updateEntityImages failed: ", e)
-                triggerNotification("❌ تعذر تحديث الصور: ${e.localizedMessage ?: "خطأ في الاتصال"}")
-            }
+            adminViewModel.crud.updateFields(
+                collection = collection,
+                id = id,
+                fields = updates,
+                onSuccess = {
+                    when (collection) {
+                        "stores" -> {
+                            _stores.value = _stores.value.map { s ->
+                                if (s.id == id) {
+                                    val updated = s.copy(
+                                        logoImage = cleanProfile.ifBlank { s.logoImage },
+                                        coverImage = cleanCover.ifBlank { s.coverImage }
+                                    )
+                                    if (selectedStore?.id == id) selectedStore = updated
+                                    if (s.sectionId.contains("mall", ignoreCase = true) || s.name.contains("مول")) {
+                                        com.example.data.repositories.MallRepository.invalidateCache(id)
+                                        val mallUpdates = mutableMapOf<String, Any>("updatedAt" to System.currentTimeMillis())
+                                        if (cleanProfile.isNotBlank()) mallUpdates["logoImage"] = cleanProfile
+                                        if (cleanCover.isNotBlank()) mallUpdates["coverImage"] = cleanCover
+                                        db.collection("malls").document(id).set(mallUpdates, com.google.firebase.firestore.SetOptions.merge())
+                                    }
+                                    updated
+                                } else s
+                            }
+                        }
+                        "providers" -> {
+                            _providers.value = _providers.value.map { p ->
+                                if (p.id == id) {
+                                    val updated = p.copy(
+                                        profileImage = cleanProfile.ifBlank { p.profileImage },
+                                        coverImage = cleanCover.ifBlank { p.coverImage }
+                                    )
+                                    if (selectedProvider?.id == id) selectedProvider = updated
+                                    updated
+                                } else p
+                            }
+                        }
+                        "properties" -> {
+                            @Suppress("UNCHECKED_CAST")
+                            val mergedImages = (updates["images"] as? List<String>)
+                            _properties.value = _properties.value.map { prop ->
+                                if (prop.id == id) {
+                                    val updated = prop.copy(
+                                        images = mergedImages ?: prop.images,
+                                        coverImage = cleanCover.ifBlank { prop.coverImage },
+                                        logoImage = cleanProfile.ifBlank { prop.logoImage }
+                                    )
+                                    if (selectedProperty?.id == id) selectedProperty = updated
+                                    updated
+                                } else prop
+                            }
+                        }
+                    }
+                    applyFilters()
+                    triggerNotification("📸 تم تحديث الصور بنجاح")
+                },
+                onError = { e ->
+                    android.util.Log.e("MainViewModel", "updateEntityImages failed: ", e)
+                    triggerNotification("❌ تعذر تحديث الصور: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+                }
+            )
         }
     }
 }

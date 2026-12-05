@@ -193,6 +193,7 @@ internal fun ProfileEditDetailsDialog(
     provider: ProviderEntity?,
     store: StoreEntity?,
     property: PropertyEntity?,
+    job: JobEntity? = null,
     context: Context,
     viewModel: MainViewModel,
     themeColors: VisualThemePalette,
@@ -203,8 +204,8 @@ internal fun ProfileEditDetailsDialog(
     val isRealLoc by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasGps = isRealLoc && LandmarkAddress.isValid(userLat, userLng)
 
-    var editName by remember { mutableStateOf(provider?.name ?: store?.name ?: property?.title ?: "") }
-    var editPhone by remember { mutableStateOf(provider?.phone ?: store?.phone ?: property?.phone ?: "") }
+    var editName by remember { mutableStateOf(provider?.name ?: store?.name ?: property?.title ?: job?.title?.ifBlank { job.companyName } ?: "") }
+    var editPhone by remember { mutableStateOf(provider?.phone ?: store?.phone ?: property?.phone ?: job?.phone ?: "") }
     var editArea by remember {
         mutableStateOf(
             provider?.localNeighborhood?.ifBlank {
@@ -217,10 +218,13 @@ internal fun ProfileEditDetailsDialog(
                 ?: property?.localNeighborhood?.ifBlank {
                     if (property.cityId.isNotBlank()) com.example.domain.YemenCities.getCityNameById(property.cityId) else ""
                 }
+                ?: job?.address?.ifBlank {
+                    if (job.cityId.isNotBlank()) com.example.domain.YemenCities.getCityNameById(job.cityId) else ""
+                }
                 ?: ""
         )
     }
-    var editDesc by remember { mutableStateOf(provider?.profession ?: store?.description ?: property?.description ?: "") }
+    var editDesc by remember { mutableStateOf(provider?.profession ?: store?.description ?: property?.description ?: job?.description?.ifBlank { job.requirements } ?: "") }
     var editLat by remember { mutableDoubleStateOf(provider?.latitude ?: store?.latitude ?: property?.latitude ?: 15.3694) }
     var editLng by remember { mutableDoubleStateOf(provider?.longitude ?: store?.longitude ?: property?.longitude ?: 44.1910) }
     var showEntityMapPicker by remember { mutableStateOf(false) }
@@ -390,8 +394,16 @@ internal fun ProfileEditDetailsDialog(
                                     longitude = editLng
                                 )
                                 viewModel.updatePropertyEntity(updated)
+                            } else if (job != null) {
+                                val updated = job.copy(
+                                    title = trimmedName,
+                                    phone = trimmedPhone,
+                                    cityId = detectedCityId ?: job.cityId,
+                                    address = trimmedArea,
+                                    description = trimmedDesc
+                                )
+                                viewModel.updateJobEntity(updated)
                             }
-                            Toast.makeText(context, "✅ تم إرسال التعديلات والموقع للحفظ!", Toast.LENGTH_SHORT).show()
                             onDismiss()
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),

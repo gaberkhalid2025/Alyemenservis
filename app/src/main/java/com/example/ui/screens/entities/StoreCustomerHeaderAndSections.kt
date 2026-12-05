@@ -33,6 +33,7 @@ import com.example.ui.navigateToScreen
 import com.example.ui.toggleFavorite
 import com.example.utils.ChatTypeResolver
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
 import java.util.Locale
 
 @Composable
@@ -109,7 +110,7 @@ internal fun StoreHeroBanner(
                 onClick = onBackClick,
                 shape = CircleShape,
                 color = Color.Black.copy(alpha = 0.6f),
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text("←", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -121,7 +122,7 @@ internal fun StoreHeroBanner(
                     onClick = { viewModel.toggleFavorite(store.id) },
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.6f),
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -140,15 +141,11 @@ internal fun StoreHeroBanner(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, shareText)
                         }
-                        runCatching {
-                            context.startActivity(Intent.createChooser(intent, "مشاركة"))
-                        }.onFailure {
-                            Toast.makeText(context, "تعذر فتح قائمة المشاركة", Toast.LENGTH_SHORT).show()
-                        }
+                        context.safeStartActivity(Intent.createChooser(intent, "مشاركة"), "تعذر فتح قائمة المشاركة")
                     },
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.6f),
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -165,7 +162,7 @@ internal fun StoreHeroBanner(
                         onClick = onReportClick,
                         shape = CircleShape,
                         color = Color.Black.copy(alpha = 0.6f),
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -279,8 +276,16 @@ internal fun StoreInfoAndActionsCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(13.dp))
-                        Text(String.format(Locale.US, "%.1f", store.rating), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF92400E))
-                        Text("(${maxOf(store.numReviews, storeReviews.size)})", fontSize = 9.5.sp, color = Color(0xFFB45309))
+                        val reviewTotal = maxOf(store.numReviews, storeReviews.size)
+                        Text(
+                            text = if (store.rating <= 0f && reviewTotal == 0) "جديد ✨" else String.format(Locale.US, "%.1f", store.rating),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF92400E)
+                        )
+                        if (reviewTotal > 0) {
+                            Text("($reviewTotal)", fontSize = 9.5.sp, color = Color(0xFFB45309))
+                        }
                     }
                 }
             }
@@ -305,11 +310,15 @@ internal fun StoreInfoAndActionsCard(
                 Surface(
                     onClick = {
                         viewModel.selectedStore = store
+                        viewModel.selectedProvider = null
+                        viewModel.selectedProperty = null
+                        viewModel.selectedJob = null
                         viewModel.navigateToScreen(AppScreens.MAP_VIEW)
                     },
                     shape = RoundedCornerShape(8.dp),
                     color = Color(0xFF1D4ED8).copy(alpha = 0.15f),
-                    border = BorderStroke(0.6.dp, Color(0xFF3B82F6))
+                    border = BorderStroke(0.6.dp, Color(0xFF3B82F6)),
+                    modifier = Modifier.heightIn(min = 38.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
@@ -347,7 +356,7 @@ internal fun StoreInfoAndActionsCard(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f).height(40.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                 ) {
                     Text("محادثة 💬", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
@@ -355,15 +364,14 @@ internal fun StoreInfoAndActionsCard(
                 if (store.phone.isNotBlank()) {
                     Button(
                         onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}")))
-                            }.onFailure {
-                                Toast.makeText(context, "تعذر فتح تطبيق الاتصال", Toast.LENGTH_SHORT).show()
-                            }
+                            context.safeStartActivity(
+                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}")),
+                                "تعذر فتح تطبيق الاتصال"
+                            )
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(40.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                     ) {
                         Text("اتصال 📞", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
@@ -377,7 +385,7 @@ internal fun StoreInfoAndActionsCard(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1.2f).height(40.dp)
+                        modifier = Modifier.weight(1.2f).heightIn(min = 44.dp)
                     ) {
                         Text("حجز موعد 🩺", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
@@ -388,7 +396,11 @@ internal fun StoreInfoAndActionsCard(
 }
 
 @Composable
-internal fun StoreOffersSection(activeOffers: List<SpecialOfferEntity>) {
+internal fun StoreOffersSection(
+    activeOffers: List<SpecialOfferEntity>,
+    discountedProductsCount: Int = 0
+) {
+    if (activeOffers.isEmpty() && discountedProductsCount <= 0) return
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -408,7 +420,12 @@ internal fun StoreOffersSection(activeOffers: List<SpecialOfferEntity>) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(Icons.Default.LocalOffer, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
-                    Text("🔥 عروض وخصومات حصرية متوفرة الآن!", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF92400E))
+                    Text(
+                        "🔥 خصومات متوفرة على $discountedProductsCount ${if (discountedProductsCount == 1) "صنف" else "أصناف"} بالمتجر!",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF92400E)
+                    )
                 }
             }
         } else {

@@ -163,6 +163,25 @@ fun RegisterScreen(
                     onSubmissionResult = onSubmitComplete
                 )
             }
+            RegistrationType.MALL -> {
+                val mallName = (data["entityName"] as? String) ?: "مول تجاري جديد"
+                val category = (data["specialization"] as? String) ?: "مراكز تجارية ومولات"
+                viewModel.submitJoinForm(
+                    context = context,
+                    name = mallName,
+                    phone = phone,
+                    catId = "MALL",
+                    area = area,
+                    neighborhood = address,
+                    photoPath = photoPath,
+                    idCardPath = idCardPath,
+                    gpsCoords = gpsCoords,
+                    customCategoryName = category,
+                    password = password,
+                    productAttachmentsJson = metadataJson,
+                    onSubmissionResult = onSubmitComplete
+                )
+            }
             RegistrationType.RESTAURANT -> {
                 val restaurantName = (data["entityName"] as? String) ?: "مطعم جديد"
                 val cuisine = (data["specialization"] as? String) ?: "مطاعم وكافيهات"
@@ -555,6 +574,15 @@ fun RegisterScreen(
                                     themeColors = themeColors,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.STORE)
+                                    }
+                                )
+                            }
+                            RegistrationType.MALL -> {
+                                UnifiedRegistrationForm(
+                                    role = "MALL",
+                                    themeColors = themeColors,
+                                    onRegistrationSuccess = { map ->
+                                        handleFormSubmit(map, RegistrationType.MALL)
                                     }
                                 )
                             }

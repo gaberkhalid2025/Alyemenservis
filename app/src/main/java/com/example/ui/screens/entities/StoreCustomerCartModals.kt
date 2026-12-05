@@ -29,12 +29,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BookingEntity
 import com.example.data.ProductEntity
+import com.example.data.SpecialOfferEntity
 import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.helpers.AppPreferenceHelper
 import com.example.utils.BookingStatus
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
 
 @Composable
 internal fun StoreFloatingCartBar(
@@ -133,6 +135,22 @@ fun ProductItemCardTwoColumn(
                     }
                 }
 
+                if (!product.isAvailable) {
+                    Surface(
+                        color = Color(0xFF991B1B).copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(bottomEnd = 8.dp),
+                        modifier = Modifier.align(Alignment.TopStart)
+                    ) {
+                        Text(
+                            text = "غير متوفر 🔴",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
                 if (hasDiscount && discountPercent > 0) {
                     Surface(
                         color = Color(0xFFEF4444),
@@ -198,7 +216,20 @@ fun ProductItemCardTwoColumn(
                         )
                     }
 
-                    if (quantityInCart == 0) {
+                    if (!product.isAvailable) {
+                        Surface(
+                            color = Color(0xFFEF4444).copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = "نفذت الكمية",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFEF4444),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
+                        }
+                    } else if (quantityInCart == 0) {
                         IconButton(
                             onClick = onAddToCart,
                             modifier = Modifier.size(48.dp)
@@ -219,7 +250,7 @@ fun ProductItemCardTwoColumn(
                         ) {
                             IconButton(
                                 onClick = onDecrementCart,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -233,7 +264,7 @@ fun ProductItemCardTwoColumn(
                             Text("$quantityInCart", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = themeColors.textPrimary)
                             IconButton(
                                 onClick = onAddToCart,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(44.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -262,6 +293,7 @@ fun CartCheckoutModal(
     cartItems: List<Pair<ProductEntity, Int>>,
     store: StoreEntity,
     viewModel: MainViewModel,
+    activeOffers: List<SpecialOfferEntity> = emptyList(),
     onDismiss: () -> Unit,
     onOrderPlaced: () -> Unit
 ) {
@@ -271,9 +303,15 @@ fun CartCheckoutModal(
     var customerPhoneInput by remember(savedPhone) { mutableStateOf(savedPhone) }
     var customerNameInput by remember(savedName) { mutableStateOf(savedName) }
     var notesInput by remember { mutableStateOf("") }
+    var couponInput by remember { mutableStateOf("") }
+    var appliedOffer by remember { mutableStateOf<SpecialOfferEntity?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
 
-    val total = cartItems.sumOf { (p, q) -> p.price * q }
+    val subtotal = cartItems.sumOf { (p, q) -> p.price * q }
+    val discountAmount = appliedOffer?.let { offer ->
+        subtotal * (offer.discountPercent.coerceIn(0, 95) / 100.0)
+    } ?: 0.0
+    val total = (subtotal - discountAmount).coerceAtLeast(0.0)
     val summaryText = cartItems.joinToString(" + ") { (p, q) -> "${p.name} × $q" }
 
     AlertDialog(
@@ -284,7 +322,49 @@ fun CartCheckoutModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(summaryText, fontSize = 11.5.sp)
-                Text("الإجمالي: ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                if (appliedOffer != null && discountAmount > 0) {
+                    Text(
+                        "الإجمالي قبل الخصم: ${com.example.utils.formatCurrencyYer(subtotal, "ريال يمني")}",
+                        fontSize = 11.sp,
+                        textDecoration = TextDecoration.LineThrough,
+                        color = Color.Gray
+                    )
+                    Text(
+                        "بعد خصم (${appliedOffer?.discountPercent}% - ${appliedOffer?.couponCode}): ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF10B981)
+                    )
+                } else {
+                    Text("الإجمالي: ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                }
+                if (activeOffers.any { it.couponCode.isNotBlank() && it.isEnabled }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(
+                            value = couponInput,
+                            onValueChange = { couponInput = it },
+                            label = { Text("كود خصم (اختياري)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                val match = activeOffers.firstOrNull {
+                                    it.isEnabled && it.couponCode.isNotBlank() && it.couponCode.equals(couponInput.trim(), ignoreCase = true)
+                                }
+                                appliedOffer = match
+                                Toast.makeText(
+                                    context,
+                                    if (match != null) "تم تطبيق خصم ${match.discountPercent}% ✅" else "كود الخصم غير صحيح أو منتهي",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("تطبيق", fontSize = 11.sp)
+                        }
+                    }
+                }
                 OutlinedTextField(value = customerNameInput, onValueChange = { customerNameInput = it }, label = { Text("اسمك الكريم") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = customerPhoneInput,
@@ -303,12 +383,12 @@ fun CartCheckoutModal(
                         val waNum = formatYemenWhatsAppPhone(store.phone)
                         if (waNum.isNotBlank()) {
                             val itemsLines = cartItems.joinToString("\n") { (p, q) -> "• ${p.name} × $q (${com.example.utils.formatCurrencyYer(p.price * q)})" }
-                            val msg = "مرحباً ${store.name}، أرغب في طلب:\n$itemsLines\nالإجمالي: ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}\n${if (customerNameInput.isNotBlank()) "العميل: $customerNameInput\n" else ""}${if (notesInput.isNotBlank()) "العنوان/ملاحظات: $notesInput" else ""}"
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode(msg)}")))
-                            } catch (e: Exception) {
-                                Toast.makeText(context, "تعذر فتح واتساب", Toast.LENGTH_SHORT).show()
-                            }
+                            val couponNote = appliedOffer?.let { "\nكوبون: ${it.couponCode} (خصم ${it.discountPercent}%)" }.orEmpty()
+                            val msg = "مرحباً ${store.name}، أرغب في طلب:\n$itemsLines$couponNote\nالإجمالي النهائي: ${com.example.utils.formatCurrencyYer(total, "ريال يمني")}\n${if (customerNameInput.isNotBlank()) "العميل: $customerNameInput\n" else ""}${if (notesInput.isNotBlank()) "العنوان/ملاحظات: $notesInput" else ""}"
+                            context.safeStartActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode(msg)}")),
+                                "تعذر فتح واتساب"
+                            )
                         }
                         onOrderPlaced()
                     },
@@ -323,12 +403,15 @@ fun CartCheckoutModal(
                             Toast.makeText(context, "يرجى إدخال رقم هاتفك أولاً", Toast.LENGTH_SHORT).show()
                         } else if (!isSubmitting) {
                             isSubmitting = true
+                            val couponTag = appliedOffer?.let { " | كوبون: ${it.couponCode} (-${it.discountPercent}%)" }.orEmpty()
+                            val detailsCombined = (notesInput.trim() + couponTag).trim()
                             val booking = BookingEntity(
                                 customerName = customerNameInput.trim().ifBlank { "عميل المتجر" },
                                 customerPhone = customerPhoneInput.trim(),
                                 customerArea = notesInput.trim().ifBlank { store.localNeighborhood.ifBlank { store.cityId } },
                                 serviceType = summaryText,
-                                serviceDetails = notesInput.trim(),
+                                serviceDetails = detailsCombined,
+                                notes = detailsCombined,
                                 providerId = store.id,
                                 providerName = store.name,
                                 providerPhone = store.phone,
@@ -368,6 +451,7 @@ fun QuickProductOrderModal(
     product: ProductEntity,
     store: StoreEntity,
     viewModel: MainViewModel,
+    activeOffers: List<SpecialOfferEntity> = emptyList(),
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -376,8 +460,14 @@ fun QuickProductOrderModal(
     var customerPhoneInput by remember(savedPhone) { mutableStateOf(savedPhone) }
     var customerNameInput by remember(savedName) { mutableStateOf(savedName) }
     var notesInput by remember { mutableStateOf("") }
+    var couponInput by remember { mutableStateOf("") }
+    var appliedOffer by remember { mutableStateOf<SpecialOfferEntity?>(null) }
     var quantity by remember { mutableIntStateOf(1) }
     var isSubmitting by remember { mutableStateOf(false) }
+
+    val subtotal = product.price * quantity
+    val discountAmount = appliedOffer?.let { subtotal * (it.discountPercent.coerceIn(0, 95) / 100.0) } ?: 0.0
+    val finalTotal = (subtotal - discountAmount).coerceAtLeast(0.0)
 
     AlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
@@ -392,12 +482,30 @@ fun QuickProductOrderModal(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "السعر الإجمالي: ${com.example.utils.formatCurrencyYer(product.price * quantity, "ريال يمني")}",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF10B981)
-                )
+                if (!product.isAvailable) {
+                    Text("⚠️ هذا الصنف غير متوفر حالياً لدى المتجر", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
+                }
+                if (appliedOffer != null && discountAmount > 0) {
+                    Text(
+                        text = "السعر قبل الخصم: ${com.example.utils.formatCurrencyYer(subtotal, "ريال يمني")}",
+                        fontSize = 11.sp,
+                        textDecoration = TextDecoration.LineThrough,
+                        color = Color.Gray
+                    )
+                    Text(
+                        text = "بعد خصم ${appliedOffer?.discountPercent}%: ${com.example.utils.formatCurrencyYer(finalTotal, "ريال يمني")}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF10B981)
+                    )
+                } else {
+                    Text(
+                        text = "السعر الإجمالي: ${com.example.utils.formatCurrencyYer(finalTotal, "ريال يمني")}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF10B981)
+                    )
+                }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -410,6 +518,34 @@ fun QuickProductOrderModal(
                     Text("$quantity", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     IconButton(onClick = { quantity++ }, modifier = Modifier.size(48.dp)) {
                         Text("+", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                if (activeOffers.any { it.couponCode.isNotBlank() && it.isEnabled }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(
+                            value = couponInput,
+                            onValueChange = { couponInput = it },
+                            label = { Text("كود خصم", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                val match = activeOffers.firstOrNull {
+                                    it.isEnabled && it.couponCode.isNotBlank() && it.couponCode.equals(couponInput.trim(), ignoreCase = true)
+                                }
+                                appliedOffer = match
+                                Toast.makeText(
+                                    context,
+                                    if (match != null) "تم تطبيق خصم ${match.discountPercent}% ✅" else "كود الخصم غير صحيح",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("تطبيق", fontSize = 11.sp)
+                        }
                     }
                 }
 
@@ -441,22 +577,20 @@ fun QuickProductOrderModal(
                 Button(
                     onClick = {
                         val waNum = formatYemenWhatsAppPhone(store.phone)
+                        val couponNote = appliedOffer?.let { "• كوبون خصم: ${it.couponCode} (-${it.discountPercent}%)\n" }.orEmpty()
                         val message = "مرحباً ${store.name}، أرغب في طلب:\n" +
                             "• السلعة: ${product.name}\n" +
                             "• الكمية: $quantity\n" +
-                            "• الإجمالي: ${com.example.utils.formatCurrencyYer(product.price * quantity, "ريال يمني")}\n" +
+                            couponNote +
+                            "• الإجمالي: ${com.example.utils.formatCurrencyYer(finalTotal, "ريال يمني")}\n" +
                             (if (customerNameInput.isNotBlank()) "• العميل: $customerNameInput\n" else "") +
                             (if (notesInput.isNotBlank()) "• ملاحظات: $notesInput\n" else "") +
                             "\nتم الإرسال عبر دليل خدمات اليمن 🇾🇪"
                         val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode(message)}"))
-                        try {
-                            context.startActivity(waIntent)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "تعذر فتح تطبيق الواتساب", Toast.LENGTH_SHORT).show()
-                        }
+                        context.safeStartActivity(waIntent, "تعذر فتح تطبيق الواتساب")
                         onDismiss()
                     },
-                    enabled = !isSubmitting,
+                    enabled = product.isAvailable && !isSubmitting,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
                 ) {
                     Text("واتساب 💬", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -468,19 +602,21 @@ fun QuickProductOrderModal(
                             Toast.makeText(context, "يرجى إدخال رقم هاتفك أولاً", Toast.LENGTH_SHORT).show()
                         } else if (!isSubmitting) {
                             isSubmitting = true
-                            val orderTotal = product.price * quantity
+                            val couponTag = appliedOffer?.let { " | كوبون: ${it.couponCode} (-${it.discountPercent}%)" }.orEmpty()
+                            val detailsCombined = (notesInput.trim() + couponTag).trim()
                             val booking = BookingEntity(
                                 customerName = customerNameInput.trim().ifBlank { "عميل المتجر" },
                                 customerPhone = customerPhoneInput.trim(),
                                 customerArea = notesInput.trim().ifBlank { store.localNeighborhood.ifBlank { store.cityId } },
                                 serviceType = "${product.name} × $quantity",
-                                serviceDetails = notesInput.trim(),
+                                serviceDetails = detailsCombined,
+                                notes = detailsCombined,
                                 providerId = store.id,
                                 providerName = store.name,
                                 providerPhone = store.phone,
                                 category = store.categoryId.ifBlank { "STORE" },
-                                totalAmount = orderTotal,
-                                price = orderTotal,
+                                totalAmount = finalTotal,
+                                price = finalTotal,
                                 status = BookingStatus.PENDING.code
                             )
                             viewModel.bookingViewModel.createBooking(booking) { success ->
@@ -494,7 +630,7 @@ fun QuickProductOrderModal(
                             }
                         }
                     },
-                    enabled = !isSubmitting,
+                    enabled = product.isAvailable && !isSubmitting,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F2B48))
                 ) {
                     Text(if (isSubmitting) "جاري الإرسال..." else "تأكيد الطلب 🛒", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)

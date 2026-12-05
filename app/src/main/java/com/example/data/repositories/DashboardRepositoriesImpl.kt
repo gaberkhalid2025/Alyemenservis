@@ -36,7 +36,7 @@ class DashboardRepositoryImpl(
 
         val collectionName = when (role.trim().uppercase()) {
             "PROVIDER", "TECHNICIAN" -> AppConstants.COL_PROVIDERS
-            "STORE", "STORE_OWNER", "RESTAURANT", "RESTAURANT_OWNER", "MEDICAL", "MEDICAL_CENTER" -> AppConstants.COL_STORES
+            "STORE", "STORE_OWNER", "MALL", "MALL_OWNER", "RESTAURANT", "RESTAURANT_OWNER", "MEDICAL", "MEDICAL_CENTER" -> AppConstants.COL_STORES
             "PROPERTY", "REAL_ESTATE", "PROPERTY_OWNER" -> AppConstants.COL_PROPERTIES
             "JOB", "JOB_POSTER" -> AppConstants.COL_JOBS
             else -> AppConstants.COL_USER_PROFILES
@@ -71,7 +71,7 @@ class DashboardRepositoryImpl(
         return try {
             val collectionName = when (role.trim().uppercase()) {
                 "PROVIDER", "TECHNICIAN" -> AppConstants.COL_PROVIDERS
-                "STORE", "STORE_OWNER", "RESTAURANT", "RESTAURANT_OWNER", "MEDICAL", "MEDICAL_CENTER" -> AppConstants.COL_STORES
+                "STORE", "STORE_OWNER", "MALL", "MALL_OWNER", "RESTAURANT", "RESTAURANT_OWNER", "MEDICAL", "MEDICAL_CENTER" -> AppConstants.COL_STORES
                 "PROPERTY", "REAL_ESTATE", "PROPERTY_OWNER" -> AppConstants.COL_PROPERTIES
                 "JOB", "JOB_POSTER" -> AppConstants.COL_JOBS
                 else -> AppConstants.COL_USER_PROFILES
@@ -222,6 +222,8 @@ class DashboardRepositoryImpl(
                     if (cleanCityArea.isNotBlank() && !cleanCityArea.startsWith("ye_")) {
                         updates["localNeighborhood"] = cleanCityArea
                     }
+                    if (!photoUrl.isNullOrBlank()) updates["logoImage"] = photoUrl.trim()
+                    if (!coverUrl.isNullOrBlank()) updates["coverImage"] = coverUrl.trim()
                     val newImgs = listOfNotNull(
                         coverUrl?.trim()?.takeIf { it.isNotBlank() },
                         photoUrl?.trim()?.takeIf { it.isNotBlank() }
@@ -249,6 +251,32 @@ class DashboardRepositoryImpl(
                 }
             }
             docRef.update(updates).await()
+            if (collectionName == AppConstants.COL_STORES) {
+                com.example.data.repositories.MallRepository.invalidateCache(docRef.id)
+                val secId = resolvedSnap?.getString("sectionId")?.lowercase().orEmpty()
+                if (secId.contains("mall") || role.contains("MALL", ignoreCase = true) || name.contains("مول")) {
+                    val mallSync = mutableMapOf<String, Any>(
+                        "name" to name.trim(),
+                        "description" to description.trim(),
+                        "workingHours" to workingHours.trim(),
+                        "isActive" to isAvailable,
+                        "updatedAt" to System.currentTimeMillis()
+                    )
+                    if (cleanCityArea.isNotBlank() && !cleanCityArea.startsWith("ye_")) {
+                        mallSync["localNeighborhood"] = cleanCityArea
+                    }
+                    if (!photoUrl.isNullOrBlank()) mallSync["logoImage"] = photoUrl.trim()
+                    if (!coverUrl.isNullOrBlank()) mallSync["coverImage"] = coverUrl.trim()
+                    (updates["phone"] as? String)?.let { mallSync["phone"] = it }
+                    (updates["latitude"] as? Double)?.let { mallSync["latitude"] = it }
+                    (updates["longitude"] as? Double)?.let { mallSync["longitude"] = it }
+                    runCatching {
+                        firestore.collection("malls").document(docRef.id)
+                            .set(mallSync, com.google.firebase.firestore.SetOptions.merge())
+                            .await()
+                    }
+                }
+            }
             val updatedPhone = updates["phone"] as? String
             if (!updatedPhone.isNullOrBlank()) {
                 runCatching {
@@ -462,38 +490,65 @@ class ProductsRepositoryImpl(
             return@callbackFlow
         }
 
-        val listener: ListenerRegistration = firestore.collection(AppConstants.COL_PRODUCTS)
+        val byOwnerMap = linkedMapOf<String, ProductItemEntity>()
+        val byStoreMap = linkedMapOf<String, ProductItemEntity>()
+
+        fun emitMerged() {
+            val merged = LinkedHashMap<String, ProductItemEntity>(byOwnerMap.size + byStoreMap.size)
+            byOwnerMap.forEach { (k, v) -> merged[k] = v }
+            byStoreMap.forEach { (k, v) -> merged.putIfAbsent(k, v) }
+            trySend(merged.values.sortedByDescending { it.createdAt })
+        }
+
+        fun mapDoc(doc: com.google.firebase.firestore.DocumentSnapshot): ProductItemEntity? {
+            val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+            if (isDel) return null
+            return ProductItemEntity(
+                id = doc.id,
+                ownerId = doc.getString("ownerId")?.ifBlank { doc.getString("storeId") ?: cleanOwnerId } ?: cleanOwnerId,
+                title = doc.getString("title") ?: doc.getString("name") ?: "",
+                description = doc.getString("description") ?: "",
+                category = doc.getString("category")?.takeIf { it.isNotBlank() }
+                    ?: doc.getString("subCategory") ?: "",
+                priceYer = doc.getDouble("priceYer") ?: doc.getDouble("price") ?: 0.0,
+                imageUrl = doc.getString("imageUrl") ?: "",
+                isAvailable = doc.getBoolean("isAvailable") ?: true,
+                createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                isOffer = doc.getBoolean("isOffer") == true,
+                discountPercent = (doc.getLong("discountPercent") ?: 0L).toInt(),
+                oldPriceYer = doc.getDouble("oldPriceYer") ?: doc.getDouble("oldPrice") ?: 0.0,
+                unit = doc.getString("unit") ?: ""
+            )
+        }
+
+        val ownerListener: ListenerRegistration = firestore.collection(AppConstants.COL_PRODUCTS)
             .whereEqualTo("ownerId", cleanOwnerId)
             .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null) {
-                    trySend(emptyList())
-                    return@addSnapshotListener
+                if (error == null && snapshot != null) {
+                    byOwnerMap.clear()
+                    snapshot.documents.forEach { doc ->
+                        mapDoc(doc)?.let { byOwnerMap[it.id] = it }
+                    }
+                    emitMerged()
                 }
-
-                val items = snapshot.documents.mapNotNull { doc ->
-                    val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
-                    if (isDel) return@mapNotNull null
-                    ProductItemEntity(
-                        id = doc.id,
-                        ownerId = doc.getString("ownerId") ?: cleanOwnerId,
-                        title = doc.getString("title") ?: doc.getString("name") ?: "",
-                        description = doc.getString("description") ?: "",
-                        category = doc.getString("category")?.takeIf { it.isNotBlank() }
-                            ?: doc.getString("subCategory") ?: "",
-                        priceYer = doc.getDouble("priceYer") ?: doc.getDouble("price") ?: 0.0,
-                        imageUrl = doc.getString("imageUrl") ?: "",
-                        isAvailable = doc.getBoolean("isAvailable") ?: true,
-                        createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
-                        isOffer = doc.getBoolean("isOffer") == true,
-                        discountPercent = (doc.getLong("discountPercent") ?: 0L).toInt(),
-                        oldPriceYer = doc.getDouble("oldPriceYer") ?: doc.getDouble("oldPrice") ?: 0.0,
-                        unit = doc.getString("unit") ?: ""
-                    )
-                }
-                trySend(items)
             }
 
-        awaitClose { listener.remove() }
+        val storeListener: ListenerRegistration = firestore.collection(AppConstants.COL_PRODUCTS)
+            .whereEqualTo("storeId", cleanOwnerId)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null && snapshot != null) {
+                    byStoreMap.clear()
+                    snapshot.documents.forEach { doc ->
+                        mapDoc(doc)?.let { byStoreMap[it.id] = it }
+                    }
+                    emitMerged()
+                }
+            }
+
+        awaitClose {
+            ownerListener.remove()
+            storeListener.remove()
+        }
     }
 
     override fun getAllAvailableProducts(): Flow<List<ProductItemEntity>> = callbackFlow {

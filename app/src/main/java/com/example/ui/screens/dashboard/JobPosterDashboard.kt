@@ -45,8 +45,8 @@ fun JobPosterDashboard(
     val context = LocalContext.current
     var activeTab by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(account.id) {
-        jobViewModel.initialize(account.id)
+    LaunchedEffect(account.id, account.phone) {
+        jobViewModel.initialize(account.id, account.phone, account.cityId, account.neighborhood)
     }
 
     val uiState by jobViewModel.uiState.collectAsStateWithLifecycle()
@@ -62,6 +62,7 @@ fun JobPosterDashboard(
     }
 
     var showPostJobDialog by remember { mutableStateOf(false) }
+    var editingJobId by remember { mutableStateOf<String?>(null) }
     var titleInput by remember { mutableStateOf("") }
     var companyInput by remember { mutableStateOf(account.name) }
     var salaryInput by remember { mutableStateOf("") }
@@ -149,9 +150,17 @@ fun JobPosterDashboard(
                             ) {
                                 Text(text = "💼 الشواغر المنشورة (${jobs.size})", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                                 Button(
-                                    onClick = { showPostJobDialog = true },
+                                    onClick = {
+                                        editingJobId = null
+                                        titleInput = ""
+                                        companyInput = account.name
+                                        salaryInput = ""
+                                        reqsInput = ""
+                                        showPostJobDialog = true
+                                    },
                                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.heightIn(min = 44.dp)
                                 ) {
                                     Text("نشر وظيفة 💼", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                                 }
@@ -185,11 +194,29 @@ fun JobPosterDashboard(
                                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                     Text(text = job.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                                                     Text(text = "الشركة: ${job.companyName}", fontSize = 11.sp, color = themeColors.textSecondary)
-                                                    Text(text = "الراتب: ${job.salary}", fontSize = 11.sp, color = themeColors.accent)
+                                                    Text(text = "الراتب: ${job.salary.ifBlank { "يحدد عند المقابلة" }}", fontSize = 11.sp, color = themeColors.accent)
                                                     Text(text = "المتقدمين: ${job.applicantsCount} متقدم 📄", fontSize = 11.sp, color = Color(0xFF10B981))
                                                 }
-                                                IconButton(onClick = { jobViewModel.deleteJob(job.id) }) {
-                                                    Text("🗑️", fontSize = 16.sp)
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            editingJobId = job.id
+                                                            titleInput = job.title
+                                                            companyInput = job.companyName.ifBlank { account.name }
+                                                            salaryInput = job.salary
+                                                            reqsInput = job.requirements
+                                                            showPostJobDialog = true
+                                                        },
+                                                        modifier = Modifier.size(48.dp)
+                                                    ) {
+                                                        Text("✏️", fontSize = 15.sp)
+                                                    }
+                                                    IconButton(
+                                                        onClick = { jobViewModel.deleteJob(job.id) },
+                                                        modifier = Modifier.size(48.dp)
+                                                    ) {
+                                                        Text("🗑️", fontSize = 16.sp)
+                                                    }
                                                 }
                                             }
                                         }
@@ -266,7 +293,7 @@ fun JobPosterDashboard(
                                                         onClick = { viewModel.adminViewModel.acceptJobApplication(app.id) },
                                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                                         shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier.weight(1f).height(36.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                                                         contentPadding = PaddingValues(horizontal = 6.dp)
                                                     ) {
                                                         Text("قبول ✅", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
@@ -275,7 +302,7 @@ fun JobPosterDashboard(
                                                         onClick = { viewModel.adminViewModel.rejectJobApplication(app.id, "تم الاعتذار عن الطلب") },
                                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                                                         shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier.weight(1f).height(36.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                                                         contentPadding = PaddingValues(horizontal = 6.dp)
                                                     ) {
                                                         Text("رفض ❌", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
@@ -284,14 +311,13 @@ fun JobPosterDashboard(
                                                 if (app.applicantPhone.isNotBlank()) {
                                                     OutlinedButton(
                                                         onClick = {
-                                                            runCatching {
-                                                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${app.applicantPhone.trim()}")))
-                                                            }.onFailure {
-                                                                Toast.makeText(context, "تعذر فتح تطبيق الاتصال على هذا الجهاز", Toast.LENGTH_SHORT).show()
-                                                            }
+                                                            com.example.utils.SosDispatcher.safeStart(
+                                                                context,
+                                                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:${app.applicantPhone.trim()}"))
+                                                            )
                                                         },
                                                         shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier.weight(1f).height(36.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                                                         contentPadding = PaddingValues(horizontal = 6.dp)
                                                     ) {
                                                         Text("اتصال 📞", fontSize = 11.sp, color = themeColors.accent)
@@ -382,9 +408,13 @@ fun JobPosterDashboard(
     }
 
     if (showPostJobDialog) {
+        val isEditing = editingJobId != null
         AlertDialog(
-            onDismissRequest = { showPostJobDialog = false },
-            title = { Text("نشر شاغر وظيفي جديد", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+            onDismissRequest = {
+                showPostJobDialog = false
+                editingJobId = null
+            },
+            title = { Text(if (isEditing) "تعديل بيانات الوظيفة ✏️" else "نشر شاغر وظيفي جديد", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -417,20 +447,31 @@ fun JobPosterDashboard(
                 Button(
                     onClick = {
                         if (titleInput.isNotBlank()) {
-                            jobViewModel.postJob(titleInput, companyInput, salaryInput, reqsInput)
+                            val targetEditId = editingJobId
+                            if (targetEditId != null) {
+                                jobViewModel.editJob(targetEditId, titleInput, companyInput, salaryInput, reqsInput)
+                            } else {
+                                jobViewModel.postJob(titleInput, companyInput, salaryInput, reqsInput)
+                            }
+                            editingJobId = null
                             titleInput = ""
                             salaryInput = ""
                             reqsInput = ""
                             showPostJobDialog = false
+                        } else {
+                            Toast.makeText(context, "يرجى كتابة المسمى الوظيفي", Toast.LENGTH_SHORT).show()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text("نشر الوظيفة", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(if (isEditing) "حفظ التعديل" else "نشر الوظيفة", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPostJobDialog = false }) {
+                TextButton(onClick = {
+                    showPostJobDialog = false
+                    editingJobId = null
+                }) {
                     Text("إلغاء")
                 }
             }

@@ -50,13 +50,20 @@ fun MedicalCentersSectionView(
 ) {
     val context = LocalContext.current
     val allStores by viewModel.stores.collectAsStateWithLifecycle()
+    val allProducts by viewModel.products.collectAsStateWithLifecycle()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
 
-    val medicalList = remember(allStores, currentUserId, adminRole) {
-        allStores.filter { 
-            it.isMedicalCenter() && !it.isDeleted && (it.isApproved || it.ownerId == currentUserId || isAdminUser)
+    val medicalList = remember(allStores, currentUserId, currentUserPhone, adminRole) {
+        val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
+        allStores.filter { store ->
+            val ownerPhoneMatch = cleanPhone.isNotEmpty() && (
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.ownerId) == cleanPhone ||
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.phone) == cleanPhone
+            )
+            store.isMedicalCenter() && !store.isDeleted && (store.isApproved || store.ownerId == currentUserId || ownerPhoneMatch || isAdminUser)
         }
     }
     var selectedSubCategory by remember { mutableStateOf("الكل") }
@@ -305,28 +312,40 @@ fun MedicalCentersSectionView(
                             HorizontalDivider(color = Color.White.copy(alpha = 0.07f), thickness = 0.8.dp)
 
                             // رسوم الكشفية وأزرار الحجز والتواصل
+                            val minConsultFee = remember(allProducts, store.id) {
+                                allProducts.filter { it.storeId == store.id && !it.isDeleted && it.isAvailable && it.price > 0.0 }
+                                    .minOfOrNull { it.price }
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                                     Text("رسوم الكشفية", fontSize = 9.sp, color = Color(0xFF64748B))
                                     Text(
-                                        text = "3,000 ر.ي",
-                                        fontSize = 13.sp,
+                                        text = if (minConsultFee != null) "من ${com.example.utils.formatCurrencyYer(minConsultFee)}" else "حسب العيادة والتخصص",
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color(0xFF10B981)
+                                        color = Color(0xFF10B981),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
-                                        onClick = { onStoreClick(store) },
+                                        onClick = {
+                                            viewModel.selectedStore = store
+                                            viewModel.selectedProvider = null
+                                            viewModel.selectedProperty = null
+                                            viewModel.selectedJob = null
+                                            viewModel.navigateToScreen(com.example.ui.AppScreens.CREATE_BOOKING)
+                                        },
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                        modifier = Modifier.height(36.dp)
+                                        modifier = Modifier.heightIn(min = 44.dp)
                                     ) {
                                         Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -348,7 +367,14 @@ fun MedicalCentersSectionView(
                                     }
 
                                     IconButton(
-                                        onClick = { onStoreClick(store) },
+                                        onClick = {
+                                            viewModel.openOrCreateChatChannel(
+                                                targetId = store.id,
+                                                targetType = "MEDICAL",
+                                                targetName = store.name,
+                                                targetPhone = store.phone
+                                            )
+                                        },
                                         modifier = Modifier
                                             .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))

@@ -461,7 +461,8 @@ class MainViewModel @Inject constructor(
         val name: String,
         val provider: ProviderEntity? = null,
         val store: StoreEntity? = null,
-        val property: PropertyEntity? = null
+        val property: PropertyEntity? = null,
+        val job: JobEntity? = null
     )
 
     fun observePasswordRecoveryStatus(

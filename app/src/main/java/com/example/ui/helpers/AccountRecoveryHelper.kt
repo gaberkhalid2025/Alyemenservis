@@ -3,6 +3,7 @@ import com.example.data.isValid
 
 import android.content.Context
 import com.example.ui.*
+import com.example.data.JobEntity
 import com.example.data.NotificationEntity
 import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
@@ -89,9 +90,11 @@ class AccountRecoveryHelper(
                             }
                             val chosen = candidates.firstOrNull { !it.isDeleted } ?: candidates.firstOrNull()
                             if (chosen != null) {
-                                val resolvedType = when (chosen.sectionId.lowercase().trim()) {
-                                    "restaurants", "restaurant" -> "RESTAURANT"
-                                    "medical" -> "MEDICAL"
+                                val sec = chosen.sectionId.lowercase().trim()
+                                val resolvedType = when {
+                                    sec == "malls" || sec.startsWith("mall") || chosen.categoryId.contains("مول") -> "MALL"
+                                    sec == "restaurants" || sec.startsWith("restaurant") -> "RESTAURANT"
+                                    sec == "medical" || sec.startsWith("medical") -> "MEDICAL"
                                     else -> "STORE"
                                 }
                                 RestoreAccountMatch(
@@ -122,14 +125,16 @@ class AccountRecoveryHelper(
                     }
                     val jobDef = async(Dispatchers.IO) {
                         runCatching {
-                            val snap = db.collection("jobs").whereIn("phone", safeVariants).limit(1).get().await()
-                            val doc = snap.documents.firstOrNull()
-                            if (doc != null) {
-                                val jName = doc.getString("title")?.takeIf { it.isNotBlank() }
-                                    ?: doc.getString("jobTitle")?.takeIf { it.isNotBlank() }
-                                    ?: doc.getString("companyName")?.takeIf { it.isNotBlank() }
-                                    ?: "معلن وظائف"
-                                RestoreAccountMatch("JOB", maskDisplayName(jName))
+                            val snap = db.collection("jobs").whereIn("phone", safeVariants).limit(5).get().await()
+                            val candidates = snap.documents.mapNotNull { doc ->
+                                doc.toObject(JobEntity::class.java)?.let { entity ->
+                                    if (entity.id.isBlank()) entity.copy(id = doc.id) else entity
+                                }
+                            }
+                            val chosen = candidates.firstOrNull { !it.isDeleted } ?: candidates.firstOrNull()
+                            if (chosen != null) {
+                                val jName = chosen.title.ifBlank { chosen.companyName }.ifBlank { "معلن وظائف" }
+                                RestoreAccountMatch("JOB", maskDisplayName(jName), job = chosen)
                             } else null
                         }.getOrNull()
                     }
@@ -194,7 +199,7 @@ class AccountRecoveryHelper(
         }
         val primaryCols = when (accountType.uppercase().trim()) {
             "PROVIDER" -> listOf("providers")
-            "STORE", "RESTAURANT", "MEDICAL" -> listOf("stores")
+            "STORE", "MALL", "RESTAURANT", "MEDICAL" -> listOf("stores")
             "PROPERTY" -> listOf("properties")
             "JOB" -> listOf("jobs")
             "CLIENT", "USER" -> listOf("users", "registered_users")

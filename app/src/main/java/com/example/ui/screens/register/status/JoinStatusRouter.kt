@@ -127,7 +127,10 @@ object JoinStatusRouter {
                     currentUserResidence = clientResidence,
                     currentUserId = clientId,
                     bookings = bookings,
-                    onShowRegistrationFormsAnyway = { viewModel.cancelOrResetJoinRequest(context) }
+                    onShowRegistrationFormsAnyway = {
+                        viewModel.setTargetRegistrationType("choose_partner")
+                        viewModel.navigateToScreen(AppScreens.REGISTER_FORM)
+                    }
                 )
             }
             else -> {

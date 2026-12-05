@@ -27,6 +27,12 @@ enum class RegistrationType(
         icon = "🏪",
         description = "تسجيل محل تجاري أو معرض لعرض منتجاتك وخدماتك"
     ),
+    MALL(
+        id = "mall",
+        title = "مول / مركز تجاري",
+        icon = "🏬",
+        description = "تسجيل مول أو مجمع تجاري مع إدارة الطوابق ودليل المحلات"
+    ),
     RESTAURANT(
         id = "restaurant",
         title = "مطعم / كافيه",

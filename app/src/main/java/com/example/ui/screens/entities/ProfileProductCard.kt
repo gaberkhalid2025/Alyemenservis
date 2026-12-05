@@ -41,7 +41,7 @@ fun ProfileProductCard(
         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .then(if (product.isAvailable) Modifier.clickable { onClick() } else Modifier)
     ) {
         Row(
             modifier = Modifier
@@ -126,15 +126,34 @@ fun ProfileProductCard(
                 }
             }
 
-            // زر الإضافة السريع
-            Surface(
-                onClick = onClick,
-                shape = CircleShape,
-                color = Color(0xFF10B981),
-                modifier = Modifier.size(34.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("+", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            if (product.isAvailable) {
+                // زر الإضافة السريع بحجم لمس آمن
+                IconButton(
+                    onClick = onClick,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF10B981),
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("+", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color(0xFFEF4444).copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = "غير متوفر",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFEF4444),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    )
                 }
             }
         }

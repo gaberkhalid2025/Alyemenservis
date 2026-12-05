@@ -46,12 +46,18 @@ fun PropertiesSectionView(
 ) {
     val properties by viewModel.properties.collectAsStateWithLifecycle()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
 
-    val activeProperties = remember(properties, currentUserId, adminRole) {
-        properties.filter { 
-            !it.isDeleted && (it.isApproved || it.ownerId == currentUserId || isAdminUser)
+    val activeProperties = remember(properties, currentUserId, currentUserPhone, adminRole) {
+        val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
+        properties.filter { prop ->
+            val ownerPhoneMatch = cleanPhone.isNotEmpty() && (
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(prop.ownerId) == cleanPhone ||
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(prop.phone) == cleanPhone
+            )
+            !prop.isDeleted && (prop.isApproved || prop.ownerId == currentUserId || ownerPhoneMatch || isAdminUser)
         }
     }
     var selectedSubCategory by remember { mutableStateOf("الكل") }
@@ -210,7 +216,7 @@ fun PropertiesSectionView(
                                 )
 
                                 // شارة الإيجار أو البيع
-                                val isSale = property.type.contains("بيع")
+                                val isSale = property.type.equals("sale", ignoreCase = true) || property.type.contains("بيع")
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
                                     color = if (isSale) Color(0xFF2563EB) else Color(0xFF059669),
@@ -337,7 +343,14 @@ fun PropertiesSectionView(
                                         }
 
                                         IconButton(
-                                            onClick = { onPropertyClick(property) },
+                                            onClick = {
+                                                viewModel.openOrCreateChatChannel(
+                                                    targetId = property.id,
+                                                    targetType = "REAL_ESTATE",
+                                                    targetName = property.title,
+                                                    targetPhone = property.phone
+                                                )
+                                            },
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))

@@ -12,6 +12,7 @@ class AdminCrudOperations(private val db: FirebaseFirestore) {
             "pending_providers",
             "join_requests",
             "stores",
+            "malls",
             "properties",
             "products",
             "jobs",

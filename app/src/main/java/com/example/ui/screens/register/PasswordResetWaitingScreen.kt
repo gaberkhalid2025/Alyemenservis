@@ -352,16 +352,19 @@ fun PasswordResetWaitingScreen(
                                         val resolvedName = match?.provider?.name?.takeIf { it.isNotBlank() }
                                             ?: match?.store?.name?.takeIf { it.isNotBlank() }
                                             ?: match?.property?.title?.takeIf { it.isNotBlank() }
+                                            ?: match?.job?.companyName?.takeIf { it.isNotBlank() }
+                                            ?: match?.job?.title?.takeIf { it.isNotBlank() }
                                             ?: accountName.takeIf { it.isNotBlank() }
                                             ?: match?.name?.takeIf { it.isNotBlank() }
                                             ?: "مستخدم"
                                         val provArea = match?.provider?.area?.takeIf { it.isNotBlank() }
                                             ?: match?.store?.cityId?.takeIf { it.isNotBlank() }
                                             ?: match?.property?.cityId?.takeIf { it.isNotBlank() }
+                                            ?: match?.job?.cityId?.takeIf { it.isNotBlank() }
                                             ?: "اليمن"
                                         viewModel.setUserSessionDetails(context, resolvedName, cleanPhone, provArea)
                                         viewModel.setJoinRequestPhone(context, cleanPhone)
-                                        val resolvedAccountId = match?.provider?.id ?: match?.store?.id ?: match?.property?.id ?: ""
+                                        val resolvedAccountId = match?.provider?.id ?: match?.store?.id ?: match?.property?.id ?: match?.job?.id ?: ""
 
                                         sp.edit()
                                             .putBoolean("is_account_logged_in", true)
@@ -381,6 +384,7 @@ fun PasswordResetWaitingScreen(
                                         if (viewModel.adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
                                             viewModel.authViewModel.setAdminRole(when (resolvedType.uppercase()) {
                                                 "PROVIDER", "TECHNICIAN" -> "PROVIDER"
+                                                "MALL" -> "MALL_OWNER"
                                                 "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
                                                 "PROPERTY" -> "PROPERTY_OWNER"
                                                 "JOB", "JOB_POSTER" -> "JOB_POSTER"
@@ -409,6 +413,13 @@ fun PasswordResetWaitingScreen(
                                             viewModel.selectedProvider = null
                                             viewModel.selectedStore = null
                                             viewModel.selectedJob = null
+                                            AppScreens.DYNAMIC_PROFILE
+                                        } else if (match?.job != null) {
+                                            if (match.job.isDeleted) viewModel.restoreJob(match.job.id)
+                                            viewModel.selectedJob = match.job
+                                            viewModel.selectedProvider = null
+                                            viewModel.selectedStore = null
+                                            viewModel.selectedProperty = null
                                             AppScreens.DYNAMIC_PROFILE
                                         } else {
                                             viewModel.selectedProvider = null
@@ -510,25 +521,18 @@ fun PasswordResetWaitingScreen(
                         // WhatsApp
                         Button(
                             onClick = {
-                                val rawSupport = settingsState.supportWhatsapp.trim().ifBlank { "967777000000" }
-                                val adminPhone = if (rawSupport.startsWith("967") || rawSupport.startsWith("+967")) {
-                                    rawSupport.removePrefix("+")
-                                } else if (rawSupport.length == 9) {
-                                    "967$rawSupport"
-                                } else {
-                                    "967777000000"
-                                }
+                                val normalizedSupport = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(settingsState.supportWhatsapp)
+                                val adminPhone = if (normalizedSupport.length >= 9) "967$normalizedSupport" else "967777000000"
                                 val msg = "مرحباً إدارة دليل خدمات اليمن، أطلب تسريع إعادة تعيين كلمة المرور لحسابي المسجل: $cleanPhone"
-                                runCatching {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$adminPhone?text=${Uri.encode(msg)}"))
-                                    context.startActivity(intent)
-                                }.onFailure {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$adminPhone?text=${Uri.encode(msg)}"))
+                                val launched = com.example.utils.SosDispatcher.safeStart(context, intent)
+                                if (!launched) {
                                     Toast.makeText(context, "❌ تعذر فتح تطبيق واتساب على جهازك", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -538,16 +542,15 @@ fun PasswordResetWaitingScreen(
                         // Telegram
                         Button(
                             onClick = {
-                                runCatching {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/yemenservices_support"))
-                                    context.startActivity(intent)
-                                }.onFailure {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/yemenservices_support"))
+                                val launched = com.example.utils.SosDispatcher.safeStart(context, intent)
+                                if (!launched) {
                                     Toast.makeText(context, "❌ تعذر فتح تطبيق تيليجرام على جهازك", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0EA5E9)),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -561,7 +564,7 @@ fun PasswordResetWaitingScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(42.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -575,7 +578,7 @@ fun PasswordResetWaitingScreen(
             OutlinedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(46.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 border = BorderStroke(1.dp, Color.Gray)
             ) {
                 Text("العودة إلى الصفحة الرئيسية 🏠", fontSize = 12.sp, color = Color.White)

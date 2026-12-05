@@ -52,9 +52,11 @@ fun PropertiesScreen(
     val cities by viewModel.cities.collectAsStateWithLifecycle()
 
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
     val isLoggedIn = currentUserId.isNotBlank() && currentUserId != "guest"
+    val normalizedUserPhone = remember(currentUserPhone) { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("الكل") }
@@ -72,9 +74,12 @@ fun PropertiesScreen(
     }
     val isLoading = remember(properties, initialLoadWaitDone) { properties.isEmpty() && !initialLoadWaitDone }
 
-    val filteredProperties = remember(properties, searchQuery, selectedCategory, selectedCityId, selectedTypeFilter, selectedMinRating, currentUserId, adminRole) {
+    val filteredProperties = remember(properties, searchQuery, selectedCategory, selectedCityId, selectedTypeFilter, selectedMinRating, currentUserId, normalizedUserPhone, adminRole) {
         properties.filter { prop ->
-            val isApprovedOrOwner = prop.isApproved || prop.ownerId == currentUserId || isAdminUser
+            val propPhoneNorm = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(prop.phone)
+            val isPropOwner = (currentUserId.isNotBlank() && prop.ownerId == currentUserId) ||
+                (normalizedUserPhone.isNotBlank() && propPhoneNorm == normalizedUserPhone)
+            val isApprovedOrOwner = prop.isApproved || isPropOwner || isAdminUser
             val matchesSearch = searchQuery.isBlank() ||
                     prop.title.contains(searchQuery, ignoreCase = true) ||
                     prop.description.contains(searchQuery, ignoreCase = true) ||
@@ -82,7 +87,12 @@ fun PropertiesScreen(
 
             val matchesCat = com.example.ui.categories.AppCategoryTaxonomy.matchesPropertySubCategory(prop, selectedCategory)
 
-            val matchesType = selectedTypeFilter == "الكل" || prop.type == selectedTypeFilter
+            val matchesType = when (selectedTypeFilter) {
+                "الكل" -> true
+                "rent" -> prop.type.equals("rent", ignoreCase = true) || prop.type.contains("إيجار")
+                "sale" -> prop.type.equals("sale", ignoreCase = true) || prop.type.contains("بيع")
+                else -> prop.type.equals(selectedTypeFilter, ignoreCase = true)
+            }
 
             val matchesCity = selectedCityId == "الكل" || prop.cityId == selectedCityId
 
@@ -135,7 +145,7 @@ fun PropertiesScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().height(38.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
                 ) {
                     Text("➕ تسجيل وإضافة إعلان عقاري جديد", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                 }
@@ -197,7 +207,7 @@ fun PropertyCard(
     var showReviewsDialog by remember { mutableStateOf(false) }
 
     val imageSource = property.images.firstOrNull() ?: ""
-    val isRent = property.type == "rent"
+    val isRent = property.type.equals("rent", ignoreCase = true) || property.type.contains("إيجار")
     val isVerified = property.isVerified || property.isApproved || property.isVip
     val isVip = property.isVip
 
@@ -327,7 +337,7 @@ fun PropertyCard(
                             Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(11.dp))
                             Spacer(modifier = Modifier.width(2.5.dp))
                             Text(
-                                text = String.format(java.util.Locale.US, "%.1f", property.rating),
+                                text = if (property.rating <= 0f && property.numReviews == 0) "جديد ✨" else String.format(java.util.Locale.US, "%.1f", property.rating),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -417,11 +427,11 @@ fun PropertyCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -432,11 +442,11 @@ fun PropertyCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onChatClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -447,11 +457,11 @@ fun PropertyCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onRequestInspectionClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("معاينة 👁️", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("معاينة 👁️", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

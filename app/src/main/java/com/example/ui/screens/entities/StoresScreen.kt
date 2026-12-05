@@ -52,9 +52,11 @@ fun StoresScreen(
     val cities by viewModel.cities.collectAsStateWithLifecycle()
 
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
     val isLoggedIn = currentUserId.isNotBlank() && currentUserId != "guest"
+    val normalizedUserPhone = remember(currentUserPhone) { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("الكل") }
@@ -71,9 +73,12 @@ fun StoresScreen(
     }
     val isLoading = remember(stores, initialLoadWaitDone) { stores.isEmpty() && !initialLoadWaitDone }
 
-    val filteredStores = remember(stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, adminRole) {
+    val filteredStores = remember(stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, normalizedUserPhone, adminRole) {
         stores.filter { store ->
-            val isApprovedOrOwner = store.isApproved || store.ownerId == currentUserId || isAdminUser
+            val storePhoneNorm = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.phone)
+            val isStoreOwner = (currentUserId.isNotBlank() && store.ownerId == currentUserId) ||
+                (normalizedUserPhone.isNotBlank() && storePhoneNorm == normalizedUserPhone)
+            val isApprovedOrOwner = store.isApproved || isStoreOwner || isAdminUser
             val sec = store.sectionId.lowercase()
             val cat = store.categoryId.lowercase()
             val isPureStore = sec != "restaurants" && !sec.startsWith("restaurant") &&
@@ -146,7 +151,7 @@ fun StoresScreen(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().height(38.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
             ) {
                 Text("➕ تسجيل وإضافة متجر تجاري جديد", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             }
@@ -316,7 +321,7 @@ fun StoreItemCard(
                             Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(11.dp))
                             Spacer(modifier = Modifier.width(2.5.dp))
                             Text(
-                                text = String.format(java.util.Locale.US, "%.1f", store.rating),
+                                text = if (store.rating <= 0f && store.numReviews == 0) "جديد ✨" else String.format(java.util.Locale.US, "%.1f", store.rating),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -434,11 +439,11 @@ fun StoreItemCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -449,11 +454,11 @@ fun StoreItemCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onChatClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -466,14 +471,17 @@ fun StoreItemCard(
                             shadowElevation = 2.dp,
                             modifier = Modifier
                                 .weight(0.9f)
-                                .height(29.dp)
+                                .heightIn(min = 38.dp)
                                 .clickable {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                    context.startActivity(intent)
+                                    com.example.utils.SosDispatcher.safeStart(
+                                        context,
+                                        com.example.utils.SosDispatcher.dialIntent(store.phone),
+                                        "تعذر فتح تطبيق الاتصال"
+                                    )
                                 }
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                Text("اتصال 📞", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("اتصال 📞", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

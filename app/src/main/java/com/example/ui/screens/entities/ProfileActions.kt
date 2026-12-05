@@ -4,6 +4,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.content.Context
 import com.example.ui.*
+import com.example.utils.safeStartActivity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -167,7 +168,7 @@ fun ProfileActions(
                                 Button(
                                     onClick = {
                                         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$entityPhone"))
-                                        context.startActivity(intent)
+                                        context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                                     shape = RoundedCornerShape(24.dp),
@@ -186,7 +187,7 @@ fun ProfileActions(
                             onClick = onRequestBooking,
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1.2f).height(46.dp)
+                            modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -198,12 +199,12 @@ fun ProfileActions(
                             onClick = {
                                 if (entityPhone.isNotBlank()) {
                                     val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$entityPhone"))
-                                    context.startActivity(intent)
+                                    context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A3FCC)),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f).height(46.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -215,7 +216,7 @@ fun ProfileActions(
                             onClick = handleOpenChat,
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1.1f).height(46.dp)
+                            modifier = Modifier.weight(1.1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.MailOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -227,7 +228,7 @@ fun ProfileActions(
                             onClick = handleOpenChat,
                             colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(44.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -237,7 +238,7 @@ fun ProfileActions(
                             onClick = onRequestBooking,
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1.3f).height(44.dp)
+                            modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -249,7 +250,7 @@ fun ProfileActions(
                             onClick = handleOpenChat,
                             colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(44.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -259,7 +260,7 @@ fun ProfileActions(
                             onClick = onRequestBooking,
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1.3f).height(44.dp)
+                            modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -273,12 +274,12 @@ fun ProfileActions(
                                 if (cleanPhone.isNotBlank()) {
                                     val waNum = if (cleanPhone.startsWith("967")) cleanPhone else "967$cleanPhone"
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode("مرحباً، أود التقديم على فرصة العمل: $entityName")}"))
-                                    context.startActivity(intent)
+                                    context.safeStartActivity(intent, "تعذر فتح تطبيق الواتساب")
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF06B6D4)),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1.3f).height(44.dp)
+                            modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.AccountBox, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))

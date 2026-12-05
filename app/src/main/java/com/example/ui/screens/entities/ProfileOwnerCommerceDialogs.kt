@@ -29,6 +29,7 @@ internal fun ProfilePriceOfferDialog(
     provider: ProviderEntity?,
     store: StoreEntity?,
     property: PropertyEntity?,
+    job: JobEntity? = null,
     context: Context,
     viewModel: MainViewModel,
     themeColors: VisualThemePalette,
@@ -42,21 +43,43 @@ internal fun ProfilePriceOfferDialog(
         ) {
             var editPrice by remember {
                 mutableStateOf(
-                    (provider?.previewPrice ?: property?.price ?: 0.0).toString()
+                    job?.salary?.takeIf { it.isNotBlank() }
+                        ?: (provider?.previewPrice ?: property?.price ?: 0.0).toString()
                 )
             }
             var editOffer by remember {
                 mutableStateOf(
                     provider?.specialOffersJson?.takeIf { it.isNotBlank() }
                         ?: store?.specialOffersJson?.takeIf { it.isNotBlank() }
-                        ?: "خصم 15% للمعاينة الأولى والخدمات"
+                        ?: ""
                 )
             }
+            var editDiscount by remember { mutableStateOf("15") }
+            var editCouponCode by remember { mutableStateOf("") }
 
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("🏷️ إدارة الأسعار والعروض الترويجية", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+            Column(modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = if (job != null) "💰 تحديث الراتب وعرض التوظيف" else "🏷️ إدارة الأسعار والعروض الترويجية",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = themeColors.accent
+                )
 
-                if (store == null) {
+                if (job != null) {
+                    OutlinedTextField(
+                        value = editPrice,
+                        onValueChange = { editPrice = it },
+                        label = { Text("الراتب أو النطاق المالي (مثال: 150,000 ر.ي)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedLabelColor = themeColors.accent,
+                            unfocusedLabelColor = themeColors.textSecondary
+                        )
+                    )
+                } else if (store == null) {
                     OutlinedTextField(
                         value = editPrice,
                         onValueChange = { editPrice = it },
@@ -72,29 +95,70 @@ internal fun ProfilePriceOfferDialog(
                     )
                 } else {
                     Text(
-                        text = "💡 لتعديل أسعار المنتجات الفردية افتح لوحة إدارة المتجر؛ وهنا يمكنك تحديث العرض العام للنشاط.",
+                        text = "💡 لتعديل أسعار المنتجات الفردية افتح لوحة إدارة المتجر؛ وهنا يمكنك نشر عرض ترويجي أو كوبون خصم فوري.",
                         fontSize = 11.sp,
                         color = themeColors.textSecondary
                     )
                 }
 
-                OutlinedTextField(
-                    value = editOffer,
-                    onValueChange = { editOffer = it },
-                    label = { Text("تفاصيل العرض الترويجي والخصومات") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = themeColors.textPrimary,
-                        unfocusedTextColor = themeColors.textPrimary,
-                        focusedLabelColor = themeColors.accent,
-                        unfocusedLabelColor = themeColors.textSecondary
+                if (job == null) {
+                    OutlinedTextField(
+                        value = editOffer,
+                        onValueChange = { editOffer = it },
+                        label = { Text("تفاصيل العرض الترويجي والخصومات (اتركه فارغاً لحفظ السعر فقط)") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedLabelColor = themeColors.accent,
+                            unfocusedLabelColor = themeColors.textSecondary
+                        )
                     )
-                )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = editDiscount,
+                            onValueChange = { editDiscount = it.filter { ch -> ch.isDigit() }.take(2) },
+                            label = { Text("نسبة الخصم %") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = themeColors.textPrimary,
+                                unfocusedTextColor = themeColors.textPrimary,
+                                focusedLabelColor = themeColors.accent,
+                                unfocusedLabelColor = themeColors.textSecondary
+                            )
+                        )
+                        OutlinedTextField(
+                            value = editCouponCode,
+                            onValueChange = { editCouponCode = it.uppercase().take(16) },
+                            label = { Text("كود الكوبون (اختياري)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1.3f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = themeColors.textPrimary,
+                                unfocusedTextColor = themeColors.textPrimary,
+                                focusedLabelColor = themeColors.accent,
+                                unfocusedLabelColor = themeColors.textSecondary
+                            )
+                        )
+                    }
+                }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
+                            if (job != null) {
+                                val salaryStr = editPrice.trim()
+                                if (salaryStr.isBlank()) {
+                                    Toast.makeText(context, "يرجى كتابة الراتب المتوقع", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                viewModel.updateJobEntity(job.copy(salary = salaryStr))
+                                onDismiss()
+                                return@Button
+                            }
                             val parsedPrice = editPrice.trim().toDoubleOrNull()
                             if (store == null && editPrice.isNotBlank() && (parsedPrice == null || parsedPrice < 0.0)) {
                                 Toast.makeText(context, "يرجى إدخال سعر صحيح", Toast.LENGTH_SHORT).show()
@@ -102,11 +166,18 @@ internal fun ProfilePriceOfferDialog(
                             }
                             val pVal = parsedPrice ?: 0.0
                             val trimmedOffer = editOffer.trim()
+                            val discPct = (editDiscount.trim().toIntOrNull() ?: 15).coerceIn(1, 99)
+                            val coupon = editCouponCode.trim().uppercase()
                             if (provider != null) {
-                                val updated = provider.copy(previewPrice = pVal, specialOffersJson = trimmedOffer)
+                                val updated = provider.copy(
+                                    previewPrice = pVal,
+                                    specialOffersJson = trimmedOffer.ifBlank { provider.specialOffersJson }
+                                )
                                 viewModel.updateProviderEntity(updated)
                             } else if (store != null) {
-                                val updated = store.copy(specialOffersJson = trimmedOffer)
+                                val updated = store.copy(
+                                    specialOffersJson = trimmedOffer.ifBlank { store.specialOffersJson }
+                                )
                                 viewModel.updateStoreEntity(updated)
                             } else if (property != null) {
                                 val updated = property.copy(price = pVal)
@@ -117,10 +188,12 @@ internal fun ProfilePriceOfferDialog(
                                 val offerPayload = hashMapOf(
                                     "id" to offerId,
                                     "ownerId" to entityId,
+                                    "storeId" to entityId,
                                     "providerId" to entityId,
                                     "title" to "عرض خاص - ${provider?.name ?: store?.name ?: property?.title ?: ""}".trim(),
                                     "description" to trimmedOffer,
-                                    "discountPercent" to 15,
+                                    "discountPercent" to discPct,
+                                    "couponCode" to coupon,
                                     "isActive" to true,
                                     "isEnabled" to true,
                                     "updatedAt" to System.currentTimeMillis()
@@ -128,20 +201,18 @@ internal fun ProfilePriceOfferDialog(
                                 viewModel.db.collection("special_offers").document(offerId)
                                     .set(offerPayload)
                                     .addOnSuccessListener {
-                                        Toast.makeText(context, "🏷️ تم تحديث الأسعار والعروض بنجاح!", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "🏷️ تم تحديث السعر والعرض الترويجي بنجاح!", Toast.LENGTH_SHORT).show()
                                     }
                                     .addOnFailureListener { e ->
                                         Toast.makeText(context, "فشل حفظ العرض: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                                     }
-                            } else {
-                                Toast.makeText(context, "🏷️ تم تحديث الأسعار!", Toast.LENGTH_SHORT).show()
                             }
                             onDismiss()
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("تحديث الأسعار 🏷️", fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("حفظ وتحديث 🏷️", fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     OutlinedButton(
                         onClick = onDismiss,
@@ -171,6 +242,8 @@ internal fun ProfileAddProductDialog(
         ) {
             var prodTitle by remember { mutableStateOf("") }
             var prodPrice by remember { mutableStateOf("") }
+            var prodCategory by remember { mutableStateOf("") }
+            var prodDiscount by remember { mutableStateOf("") }
             var prodDesc by remember { mutableStateOf("") }
             var prodImageUrl by remember { mutableStateOf("") }
             var isUploadingProdImg by remember { mutableStateOf(false) }
@@ -215,10 +288,39 @@ internal fun ProfileAddProductDialog(
                     )
                 )
 
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = prodPrice,
+                        onValueChange = { prodPrice = it },
+                        label = { Text("السعر (ر.ي)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1.2f),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedLabelColor = themeColors.accent,
+                            unfocusedLabelColor = themeColors.textSecondary
+                        )
+                    )
+                    OutlinedTextField(
+                        value = prodDiscount,
+                        onValueChange = { prodDiscount = it.filter { ch -> ch.isDigit() }.take(2) },
+                        label = { Text("خصم % (اختياري)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedLabelColor = themeColors.accent,
+                            unfocusedLabelColor = themeColors.textSecondary
+                        )
+                    )
+                }
+
                 OutlinedTextField(
-                    value = prodPrice,
-                    onValueChange = { prodPrice = it },
-                    label = { Text("السعر بالريال اليمني") },
+                    value = prodCategory,
+                    onValueChange = { prodCategory = it },
+                    label = { Text("القسم / التصنيف (مثال: مشروبات، وجبات، أجهزة)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -293,6 +395,11 @@ internal fun ProfileAddProductDialog(
                                 Toast.makeText(context, "يرجى إدخال سعر صحيح بالريال", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
+                            val discountPct = (prodDiscount.trim().toIntOrNull() ?: 0).coerceIn(0, 99)
+                            val oldPriceVal = if (discountPct in 1..99 && parsedPrice > 0.0) {
+                                kotlin.math.round(parsedPrice / (1.0 - discountPct / 100.0))
+                            } else 0.0
+                            val cleanCat = prodCategory.trim().ifBlank { "عام" }
                             val docId = "prod_${java.util.UUID.randomUUID().toString().take(8)}_${System.currentTimeMillis()}"
                             val productPayload = hashMapOf(
                                 "id" to docId,
@@ -300,8 +407,14 @@ internal fun ProfileAddProductDialog(
                                 "storeId" to entityId,
                                 "name" to cleanTitle,
                                 "title" to cleanTitle,
+                                "category" to cleanCat,
+                                "subCategory" to cleanCat,
                                 "price" to parsedPrice,
                                 "priceYer" to parsedPrice.toInt(),
+                                "oldPrice" to oldPriceVal,
+                                "oldPriceYer" to oldPriceVal,
+                                "discountPercent" to discountPct,
+                                "isOffer" to (discountPct > 0),
                                 "description" to prodDesc.trim(),
                                 "imageUrl" to prodImageUrl.trim(),
                                 "isAvailable" to true,
@@ -311,6 +424,20 @@ internal fun ProfileAddProductDialog(
                             try {
                                 viewModel.db.collection("products").document(docId).set(productPayload)
                                     .addOnSuccessListener {
+                                        val localEntity = ProductEntity(
+                                            id = docId,
+                                            storeId = entityId,
+                                            name = cleanTitle,
+                                            description = prodDesc.trim(),
+                                            category = cleanCat,
+                                            price = parsedPrice,
+                                            oldPrice = oldPriceVal,
+                                            discountPercent = discountPct,
+                                            isOffer = discountPct > 0,
+                                            imageUrl = prodImageUrl.trim(),
+                                            isAvailable = true
+                                        )
+                                        viewModel._products.value = (listOf(localEntity) + viewModel._products.value).distinctBy { it.id }
                                         Toast.makeText(context, "📦 تم إضافة الصنف بنجاح!", Toast.LENGTH_SHORT).show()
                                     }
                                     .addOnFailureListener { e ->

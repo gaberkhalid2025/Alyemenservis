@@ -76,15 +76,20 @@ fun MedicalCentersScreen(
     val categories = remember { com.example.ui.categories.AppCategoryTaxonomy.medicalSubCategories.map { it.name } }
 
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
     val isLoggedIn = currentUserId.isNotBlank() && currentUserId != "guest"
+    val normalizedUserPhone = remember(currentUserPhone) { AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
 
     var showCreateMedicalDialog by remember { mutableStateOf(false) }
 
-    val unifiedMedicalItems = remember(providers, stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, adminRole) {
+    val unifiedMedicalItems = remember(providers, stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, normalizedUserPhone, adminRole) {
         val provItems = providers.filter { provider ->
-            val isApprovedOrOwner = provider.subscriptionStatus == "APPROVED" || provider.isVerified || provider.phone == currentUserId || isAdminUser
+            val provPhoneNorm = AppPreferenceHelper.normalizePhoneNumber(provider.phone)
+            val isOwner = (currentUserId.isNotBlank() && (provider.ownerId == currentUserId || provider.phone == currentUserId)) ||
+                (normalizedUserPhone.isNotBlank() && provPhoneNorm == normalizedUserPhone)
+            val isApprovedOrOwner = provider.subscriptionStatus == "APPROVED" || provider.isVerified || isOwner || isAdminUser
             val isMedical = provider.providerType.contains("medical", ignoreCase = true) ||
                     provider.categoryId == "medical" ||
                     provider.categoryId == "health" ||
@@ -130,8 +135,10 @@ fun MedicalCentersScreen(
                     cat.contains("طبي") || cat.contains("عياد") || cat.contains("صيدل") || cat.contains("مستشفى") ||
                     store.name.contains("طبي", ignoreCase = true) || store.name.contains("عيادة", ignoreCase = true) ||
                     store.name.contains("مستشفى", ignoreCase = true) || store.name.contains("صيدل", ignoreCase = true)) && !store.isDeleted
-            val isApprovedOrOwner = store.isApproved || store.ownerId == currentUserId || isAdminUser
             val cleanPhone = AppPreferenceHelper.normalizePhoneNumber(store.phone)
+            val isStoreOwner = (currentUserId.isNotBlank() && store.ownerId == currentUserId) ||
+                (normalizedUserPhone.isNotBlank() && cleanPhone == normalizedUserPhone)
+            val isApprovedOrOwner = store.isApproved || isStoreOwner || isAdminUser
             val notDup = store.id !in existingIds && (cleanPhone.isBlank() || cleanPhone !in existingPhones)
             val matchesSearch = searchQuery.isBlank() ||
                     store.name.contains(searchQuery, ignoreCase = true) ||
@@ -218,7 +225,7 @@ fun MedicalCentersScreen(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().height(38.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
             ) {
                 Text("➕ تسجيل وإضافة مركز طبي / صيدلية", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             }
@@ -416,7 +423,7 @@ fun MedicalCenterCard(
                             Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(11.dp))
                             Spacer(modifier = Modifier.width(2.5.dp))
                             Text(
-                                text = String.format(java.util.Locale.US, "%.1f", provider.rating),
+                                text = if (provider.rating <= 0f && provider.numReviews == 0) "جديد ✨" else String.format(java.util.Locale.US, "%.1f", provider.rating),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -533,11 +540,11 @@ fun MedicalCenterCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -548,11 +555,11 @@ fun MedicalCenterCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onChatClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -563,11 +570,11 @@ fun MedicalCenterCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onBookAppointmentClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("حجز موعد 🩺", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("حجز موعد 🩺", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

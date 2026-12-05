@@ -42,6 +42,7 @@ import com.example.data.RatingEntity
 import com.example.ui.MainViewModel
 import com.example.utils.VisualThemePalette
 import com.example.utils.getStarsString
+import com.example.utils.safeStartActivity
 
 @Composable
 fun ProviderDetailsDialog(
@@ -111,7 +112,10 @@ fun ProviderDetailsDialog(
                                     putExtra(Intent.EXTRA_TEXT, "تعرّف على مقدم الخدمة ${provider.name} (${provider.profession}) عبر تطبيق دليل اليمن!\nهاتف: ${provider.phone}")
                                     type = "text/plain"
                                 }
-                                context.startActivity(Intent.createChooser(sendIntent, "مشاركة بيانات مقدم الخدمة"))
+                                context.safeStartActivity(
+                                    Intent.createChooser(sendIntent, "مشاركة بيانات مقدم الخدمة"),
+                                    "تعذر فتح قائمة المشاركة"
+                                )
                             }
                         ) {
                             Icon(Icons.Default.Share, contentDescription = "Share", tint = themeColors.accent)
@@ -220,7 +224,11 @@ fun ProviderDetailsDialog(
                                     Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFD700), modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "${String.format("%.1f", provider.rating)} (${providerRatings.size} تقييم)",
+                                        text = if (provider.rating <= 0f && providerRatings.isEmpty() && provider.numReviews == 0) {
+                                            "جديد ✨"
+                                        } else {
+                                            "${String.format(java.util.Locale.US, "%.1f", provider.rating)} (${maxOf(providerRatings.size, provider.numReviews)} تقييم)"
+                                        },
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
@@ -338,12 +346,10 @@ fun ProviderDetailsDialog(
                             // Direct Phone Call Button
                             Button(
                                 onClick = {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${provider.phone}"))
-                                        context.startActivity(intent)
-                                    } catch (e: Exception) {
-                                        Toast.makeText(context, "تعذر فتح الهاتف", Toast.LENGTH_SHORT).show()
-                                    }
+                                    context.safeStartActivity(
+                                        Intent(Intent.ACTION_DIAL, Uri.parse("tel:${provider.phone}")),
+                                        "تعذر فتح الهاتف"
+                                    )
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                 shape = RoundedCornerShape(10.dp),
@@ -618,6 +624,8 @@ private fun AddReviewForm(
     onSubmitted: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     var ratingStars by remember { mutableStateOf(5) }
     var commentText by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
@@ -630,13 +638,13 @@ private fun AddReviewForm(
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تقييمك لمقدم الخدمة:", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 (1..5).forEach { star ->
                     IconButton(
                         onClick = { ratingStars = star },
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
-                        Text(if (star <= ratingStars) "⭐" else "☆", fontSize = 16.sp)
+                        Text(if (star <= ratingStars) "⭐" else "☆", fontSize = 18.sp)
                     }
                 }
             }
@@ -666,9 +674,10 @@ private fun AddReviewForm(
                         id = com.example.utils.EntityIdGenerator.generateReviewId(),
                         targetId = providerId,
                         targetType = "PROVIDER",
+                        userId = currentUserId.ifBlank { "guest" },
                         rating = ratingStars.toFloat(),
                         comment = commentText.trim(),
-                        userName = "عميل تطبيق دليل اليمن",
+                        userName = currentUserName.ifBlank { "عميل تطبيق دليل اليمن" },
                         timestamp = System.currentTimeMillis()
                     )
                     viewModel.addRating(r)
@@ -695,6 +704,8 @@ fun ProviderReviewsListDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val allRatingsState = viewModel.ratings.collectAsStateWithLifecycle()
     val providerRatings = remember(allRatingsState.value, provider.id) {
         allRatingsState.value.filter { it.targetId == provider.id }
@@ -717,7 +728,12 @@ fun ProviderReviewsListDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("💬 الآراء والتجارب لـ ${provider.name}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                Text("التقييم العام: ${String.format("%.1f", provider.rating)} / 5.0 (إجمالي ${providerRatings.size} رأي وتجربة حقيقية)", fontSize = 11.sp, color = Color.LightGray)
+                val ratingDisplay = if (provider.rating <= 0f && providerRatings.isEmpty() && provider.numReviews == 0) {
+                    "جديد ✨ (بانتظار أول تقييم)"
+                } else {
+                    "${String.format(java.util.Locale.US, "%.1f", provider.rating)} / 5.0 (إجمالي ${maxOf(providerRatings.size, provider.numReviews)} رأي وتجربة)"
+                }
+                Text("التقييم العام: $ratingDisplay", fontSize = 11.sp, color = Color.LightGray)
 
                 if (providerRatings.isEmpty()) {
                     Card(
@@ -766,13 +782,13 @@ fun ProviderReviewsListDialog(
                 Text("✍️ إضافة رأيك وتجربتك:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     (1..5).forEach { star ->
                         IconButton(
                             onClick = { selectedRating = star },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(44.dp)
                         ) {
                             Text(
                                 text = if (star <= selectedRating) "⭐" else "☆",
@@ -808,12 +824,13 @@ fun ProviderReviewsListDialog(
                             id = com.example.utils.EntityIdGenerator.generateReviewId(),
                             targetId = provider.id,
                             targetType = "PROVIDER",
+                            userId = currentUserId.ifBlank { "guest" },
                             rating = selectedRating.toFloat(),
                             comment = reviewComment.trim(),
-                            userName = "عميل تطبيق دليل اليمن",
+                            userName = currentUserName.ifBlank { "عميل تطبيق دليل اليمن" },
                             timestamp = System.currentTimeMillis()
                         )
-                        viewModel?.addRating(newRating)
+                        viewModel.addRating(newRating)
                         Toast.makeText(context, "شكرًا لك! تم إرسال رأيك وتجربتك بنجاح.", Toast.LENGTH_LONG).show()
                         reviewComment = ""
                         isSubmitting = false
@@ -858,7 +875,12 @@ fun GenericEntityReviewsDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("💬 الآراء والتجارب لـ $title", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                Text("التقييم العام: ${String.format("%.1f", rating)} / 5.0 (إجمالي $numReviews تقييم)", fontSize = 10.5.sp, color = Color.LightGray)
+                val genericRating = if (rating <= 0f && numReviews == 0) {
+                    "جديد ✨ (بانتظار أول تقييم)"
+                } else {
+                    "${String.format(java.util.Locale.US, "%.1f", rating)} / 5.0 (إجمالي $numReviews تقييم)"
+                }
+                Text("التقييم العام: $genericRating", fontSize = 10.5.sp, color = Color.LightGray)
 
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),

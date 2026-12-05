@@ -36,15 +36,13 @@ fun JobSeekerForm(
             val experience = (data["experienceYears"] as? String) ?: ""
             val notes = (data["description"] as? String) ?: ""
 
-            val cleanPhone = phone.trim().replace(" ", "").replace("+", "")
+            val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(phone)
 
-            val metadataJson = buildString {
-                append("{")
-                append("\"qualification\":\"").append(qualification.replace("\"", "\\\"")).append("\",")
-                append("\"experienceYears\":\"").append(experience.replace("\"", "\\\"")).append("\",")
-                append("\"description\":\"").append(notes.replace("\"", "\\\"")).append("\"")
-                append("}")
-            }
+            val metadataJson = org.json.JSONObject().apply {
+                put("qualification", qualification.trim())
+                put("experienceYears", experience.trim())
+                put("description", notes.trim())
+            }.toString()
 
             viewModel.submitJoinForm(
                 context = context,

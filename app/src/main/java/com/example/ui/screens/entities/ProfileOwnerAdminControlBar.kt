@@ -105,7 +105,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.BOOKINGS_VIEW) },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -116,7 +116,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.CHAT_LIST) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -127,7 +127,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { showPriceOfferDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -137,26 +137,34 @@ fun ProfileOwnerAdminControlBar(
                     }
                 }
                 ProfileEntityType.STORE -> {
+                    val isMallEntity = store != null && (
+                        store.sectionId.contains("mall", ignoreCase = true) ||
+                            store.name.contains("مول") ||
+                            store.categoryId.contains("مول")
+                        )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Button(
-                            onClick = { showAddProductDialog = true },
+                            onClick = {
+                                if (isMallEntity) viewModel.navigateTo("MALL_DASHBOARD")
+                                else showAddProductDialog = true
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Icon(if (isMallEntity) Icons.Default.Home else Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("إضافة سلعة 📦", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(if (isMallEntity) "طوابق المول 🏬" else "إضافة سلعة 📦", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = { showPriceOfferDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -167,7 +175,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.ORDERS_VIEW) },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -185,7 +193,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.BOOKINGS_VIEW) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -196,7 +204,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { showPriceOfferDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -207,7 +215,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.CHAT_LIST) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -225,7 +233,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { showAddProductDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -236,7 +244,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { showPriceOfferDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -247,7 +255,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.ORDERS_VIEW) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -265,7 +273,7 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { showPriceOfferDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -276,12 +284,41 @@ fun ProfileOwnerAdminControlBar(
                             onClick = { viewModel.navigateToScreen(AppScreens.CHAT_LIST) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("استفسارات العملاء 💬", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                ProfileEntityType.JOB -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Button(
+                            onClick = { viewModel.navigateTo("JOB_POSTER_DASHBOARD") },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Icon(Icons.Default.Work, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("إدارة الوظائف والمتقدمين 💼", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = { showPriceOfferDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("تعديل الراتب 💰", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -295,7 +332,7 @@ fun ProfileOwnerAdminControlBar(
                 OutlinedButton(
                     onClick = { showChangePhotosDialog = true },
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.weight(1f).height(36.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                     border = BorderStroke(1.dp, themeColors.accent)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp), tint = themeColors.accent)
@@ -306,7 +343,7 @@ fun ProfileOwnerAdminControlBar(
                 OutlinedButton(
                     onClick = { showEditDetailsDialog = true },
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.weight(1f).height(36.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                     border = BorderStroke(1.dp, Color(0xFF3B82F6))
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF3B82F6))
@@ -319,7 +356,7 @@ fun ProfileOwnerAdminControlBar(
                         onClick = { showDeleteConfirmDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(36.dp),
+                        modifier = Modifier.heightIn(min = 44.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color.White)
@@ -350,6 +387,7 @@ fun ProfileOwnerAdminControlBar(
             provider = provider,
             store = store,
             property = property,
+            job = job,
             context = context,
             viewModel = viewModel,
             themeColors = themeColors,
@@ -363,6 +401,7 @@ fun ProfileOwnerAdminControlBar(
             provider = provider,
             store = store,
             property = property,
+            job = job,
             context = context,
             viewModel = viewModel,
             themeColors = themeColors,

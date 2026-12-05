@@ -455,8 +455,17 @@ internal class AdminProvidersAndCatalogDelegate(
             vm.mainViewModel.homeViewModel._providers.value.map { item ->
                 if (item.id == provider.id) provider else item
             }
+        if (vm.mainViewModel.selectedProvider?.id == provider.id) {
+            vm.mainViewModel.selectedProvider = provider
+        }
+        vm.mainViewModel.applyFilters()
         vm.db.collection("providers").document(provider.id).set(provider)
-        vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات مقدم الخدمة ${provider.name} بنجاح")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات مقدم الخدمة ${provider.name} بنجاح")
+            }
+            .addOnFailureListener { e ->
+                vm.mainViewModel.triggerNotification("❌ تعذر حفظ بيانات مقدم الخدمة: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 
     fun editProviderPhoneAndCategory(providerId: String, newPhone: String, newCategoryId: String) {

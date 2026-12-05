@@ -6,8 +6,43 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 fun MainViewModel.updateStoreEntity(store: StoreEntity) {
-    viewModelScope.launch { adminViewModel.crud.saveEntity("stores", store.id, store) }
-    triggerNotification("✅ تم تحديث بيانات المتجر بنجاح")
+    viewModelScope.launch {
+        adminViewModel.crud.saveEntity(
+            collection = "stores",
+            id = store.id,
+            data = store,
+            onSuccess = {
+                _stores.value = _stores.value.map { if (it.id == store.id) store else it }
+                if (selectedStore?.id == store.id) selectedStore = store
+                val isMall = store.sectionId.contains("mall", ignoreCase = true) ||
+                    store.name.contains("مول") ||
+                    store.categoryId.contains("مول")
+                if (isMall) {
+                    com.example.data.repositories.MallRepository.invalidateCache(store.id)
+                    val mallSync = mapOf(
+                        "name" to store.name,
+                        "phone" to store.phone,
+                        "cityId" to store.cityId,
+                        "localNeighborhood" to store.localNeighborhood,
+                        "description" to store.description,
+                        "coverImage" to store.coverImage,
+                        "logoImage" to store.logoImage,
+                        "latitude" to store.latitude,
+                        "longitude" to store.longitude,
+                        "isActive" to store.isActive,
+                        "updatedAt" to System.currentTimeMillis()
+                    )
+                    db.collection("malls").document(store.id)
+                        .set(mallSync, com.google.firebase.firestore.SetOptions.merge())
+                }
+                applyFilters()
+                triggerNotification("✅ تم تحديث بيانات المتجر بنجاح")
+            },
+            onError = { e ->
+                triggerNotification("❌ تعذر تحديث بيانات المتجر: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+            }
+        )
+    }
 }
 
 fun MainViewModel.toggleBlockStore(storeId: String) {

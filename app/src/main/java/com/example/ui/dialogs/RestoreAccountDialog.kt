@@ -208,6 +208,7 @@ fun RestoreAccountDialog(
                         foundAccounts.forEach { acc ->
                             val (icon, typeLabel) = when (acc.type.uppercase()) {
                                 "PROVIDER", "TECHNICIAN" -> "🔧" to "حساب فني / مهني"
+                                "MALL" -> "🏬" to "حساب مول / مركز تجاري"
                                 "STORE" -> "🏪" to "حساب متجر / محل"
                                 "RESTAURANT" -> "🍔" to "حساب مطعم / كافيه"
                                 "MEDICAL" -> "🏥" to "حساب مركز طبي / عيادة"
@@ -293,10 +294,13 @@ fun RestoreAccountDialog(
                                         val provArea = currentMatch.provider?.area?.takeIf { it.isNotBlank() }
                                             ?: currentMatch.store?.cityId?.takeIf { it.isNotBlank() }
                                             ?: currentMatch.property?.cityId?.takeIf { it.isNotBlank() }
+                                            ?: currentMatch.job?.cityId?.takeIf { it.isNotBlank() }
                                             ?: "اليمن"
                                         val unmaskedName = currentMatch.provider?.name?.takeIf { it.isNotBlank() }
                                             ?: currentMatch.store?.name?.takeIf { it.isNotBlank() }
                                             ?: currentMatch.property?.title?.takeIf { it.isNotBlank() }
+                                            ?: currentMatch.job?.companyName?.takeIf { it.isNotBlank() }
+                                            ?: currentMatch.job?.title?.takeIf { it.isNotBlank() }
                                             ?: provName
                                         viewModel.setUserSessionDetails(context, unmaskedName, cleanPhone, provArea)
 
@@ -304,6 +308,7 @@ fun RestoreAccountDialog(
                                         val resolvedAccountId = currentMatch.provider?.id
                                             ?: currentMatch.store?.id
                                             ?: currentMatch.property?.id
+                                            ?: currentMatch.job?.id
                                             ?: ""
 
                                         sp.edit()
@@ -322,6 +327,7 @@ fun RestoreAccountDialog(
                                         if (viewModel.adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
                                             viewModel.authViewModel._adminRole.value = when (resolvedAccountType.uppercase()) {
                                                 "PROVIDER", "TECHNICIAN" -> "PROVIDER"
+                                                "MALL" -> "MALL_OWNER"
                                                 "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
                                                 "PROPERTY" -> "PROPERTY_OWNER"
                                                 "JOB", "JOB_POSTER" -> "JOB_POSTER"
@@ -351,6 +357,13 @@ fun RestoreAccountDialog(
                                             viewModel.selectedStore = null
                                             viewModel.selectedJob = null
                                             targetSuccessScreen = AppScreens.DYNAMIC_PROFILE
+                                        } else if (currentMatch.job != null) {
+                                            if (currentMatch.job.isDeleted) viewModel.restoreJob(currentMatch.job.id)
+                                            viewModel.selectedJob = currentMatch.job
+                                            viewModel.selectedProvider = null
+                                            viewModel.selectedStore = null
+                                            viewModel.selectedProperty = null
+                                            targetSuccessScreen = AppScreens.DYNAMIC_PROFILE
                                         } else {
                                             viewModel.selectedProvider = null
                                             viewModel.selectedStore = null
@@ -360,10 +373,7 @@ fun RestoreAccountDialog(
                                         }
 
                                         restorePasswordInput = ""
-                                        successUserName = currentMatch.provider?.name?.takeIf { it.isNotBlank() }
-                                            ?: currentMatch.store?.name?.takeIf { it.isNotBlank() }
-                                            ?: currentMatch.property?.title?.takeIf { it.isNotBlank() }
-                                            ?: provName
+                                        successUserName = unmaskedName
                                         showSuccessState = true
                                     }
                                 }
@@ -399,6 +409,8 @@ fun RestoreAccountDialog(
                             val reqRawName = match?.provider?.name?.takeIf { it.isNotBlank() }
                                 ?: match?.store?.name?.takeIf { it.isNotBlank() }
                                 ?: match?.property?.title?.takeIf { it.isNotBlank() }
+                                ?: match?.job?.companyName?.takeIf { it.isNotBlank() }
+                                ?: match?.job?.title?.takeIf { it.isNotBlank() }
                                 ?: provName
                             viewModel.requestPasswordReset(context, cleanPhone, reqRawName, match?.type ?: "USER") { success ->
                                 isRequestingReset = false

@@ -52,9 +52,11 @@ fun RestaurantsScreen(
     val cities by viewModel.cities.collectAsStateWithLifecycle()
 
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
     val isLoggedIn = currentUserId.isNotBlank() && currentUserId != "guest"
+    val normalizedUserPhone = remember(currentUserPhone) { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("الكل") }
@@ -71,9 +73,12 @@ fun RestaurantsScreen(
     }
     val isLoading = remember(stores, initialLoadWaitDone) { stores.isEmpty() && !initialLoadWaitDone }
 
-    val restaurantStores = remember(stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, adminRole) {
+    val restaurantStores = remember(stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, normalizedUserPhone, adminRole) {
         stores.filter { store ->
-            val isApprovedOrOwner = store.isApproved || store.ownerId == currentUserId || isAdminUser
+            val storePhoneNorm = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.phone)
+            val isStoreOwner = (currentUserId.isNotBlank() && store.ownerId == currentUserId) ||
+                (normalizedUserPhone.isNotBlank() && storePhoneNorm == normalizedUserPhone)
+            val isApprovedOrOwner = store.isApproved || isStoreOwner || isAdminUser
             val isRestaurant = (store.sectionId == "restaurants" ||
                     store.categoryId.contains("rest", ignoreCase = true) ||
                     store.categoryId.contains("food", ignoreCase = true) ||
@@ -141,7 +146,7 @@ fun RestaurantsScreen(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().height(38.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
             ) {
                 Text("➕ تسجيل وإضافة مطعم / كافيه جديد", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             }
@@ -311,7 +316,7 @@ fun RestaurantCard(
                             Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(11.dp))
                             Spacer(modifier = Modifier.width(2.5.dp))
                             Text(
-                                text = String.format(java.util.Locale.US, "%.1f", restaurant.rating),
+                                text = if (restaurant.rating <= 0f && restaurant.numReviews == 0) "جديد ✨" else String.format(java.util.Locale.US, "%.1f", restaurant.rating),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -429,11 +434,11 @@ fun RestaurantCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -444,11 +449,11 @@ fun RestaurantCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onChatClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -459,11 +464,11 @@ fun RestaurantCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(29.dp)
+                            .heightIn(min = 38.dp)
                             .clickable { onOrderMealClick() }
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("اطلب 🍕", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("اطلب 🍕", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

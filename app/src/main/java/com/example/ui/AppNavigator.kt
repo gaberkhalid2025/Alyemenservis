@@ -78,6 +78,7 @@ fun AppNavigator(
     val providers by viewModel.providers.collectAsStateWithLifecycle()
     val stores by viewModel.stores.collectAsStateWithLifecycle()
     val properties by viewModel.properties.collectAsStateWithLifecycle()
+    val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
     val requestOffers by viewModel.requestOffers.collectAsStateWithLifecycle()
@@ -272,9 +273,11 @@ fun AppNavigator(
                         viewModel.selectedStore,
                         viewModel.selectedProvider,
                         viewModel.selectedProperty,
+                        viewModel.selectedJob,
                         stores,
                         providers,
                         properties,
+                        jobs,
                         joinRequestPhone,
                         currentUserPhone,
                         currentUserId,
@@ -285,6 +288,7 @@ fun AppNavigator(
                             stores = stores,
                             providers = providers,
                             properties = properties,
+                            jobs = jobs,
                             joinPhone = joinRequestPhone,
                             currentUserPhone = currentUserPhone,
                             currentUserId = currentUserId,
@@ -732,7 +736,7 @@ fun AppNavigator(
                         }
                     )
                 }
-                AppScreens.REGISTER_FORM, AppScreens.JOIN_REQUEST_STATUS, "TECHNICIAN_DASHBOARD", "STORE_DASHBOARD", "RESTAURANT_DASHBOARD", "MEDICAL_DASHBOARD", "PROPERTY_DASHBOARD", "JOB_POSTER_DASHBOARD", "CLIENT_DASHBOARD", "DASHBOARD" -> {
+                AppScreens.REGISTER_FORM, AppScreens.JOIN_REQUEST_STATUS, "TECHNICIAN_DASHBOARD", "STORE_DASHBOARD", "MALL_DASHBOARD", "RESTAURANT_DASHBOARD", "MEDICAL_DASHBOARD", "PROPERTY_DASHBOARD", "JOB_POSTER_DASHBOARD", "CLIENT_DASHBOARD", "DASHBOARD" -> {
                     val roleFromRoute = if (activeScreen.endsWith("_DASHBOARD")) activeScreen else null
                     RegisterScreen(
                         viewModel = viewModel,
@@ -916,6 +920,7 @@ private fun resolveActiveOwnerAccount(
     stores: List<StoreEntity>,
     providers: List<ProviderEntity>,
     properties: List<PropertyEntity>,
+    jobs: List<JobEntity> = emptyList(),
     joinPhone: String,
     currentUserPhone: String,
     currentUserId: String,
@@ -931,27 +936,14 @@ private fun resolveActiveOwnerAccount(
     }
     if (selStore != null) {
         val sec = selStore.sectionId.lowercase()
-        val bType = when {
-            sec.contains("restaurant") || selStore.name.contains("مطعم") -> BusinessType.RESTAURANT
-            sec.contains("medical") || selStore.medicalLicenseNo.isNotBlank() || selStore.name.contains("طبي") || selStore.name.contains("عيادة") -> BusinessType.MEDICAL
-            else -> BusinessType.STORE
+        val resolvedSec = when {
+            sec.contains("restaurant") || selStore.name.contains("مطعم") -> "restaurants"
+            sec.contains("medical") || selStore.medicalLicenseNo.isNotBlank() || selStore.name.contains("طبي") || selStore.name.contains("عيادة") -> "medical"
+            else -> "stores"
         }
-        return UnifiedBusinessAccount(
-            id = selStore.id,
-            businessType = bType,
-            name = selStore.name,
-            description = selStore.description,
-            phone = selStore.phone,
-            ownerName = selStore.ownerName.ifBlank { currentUserName },
-            categoryId = selStore.categoryId,
-            cityId = selStore.cityId,
-            neighborhood = selStore.localNeighborhood,
-            coverImage = selStore.coverImage,
-            logoImage = selStore.logoImage,
-            rating = selStore.rating,
-            numReviews = selStore.numReviews,
-            isVerified = selStore.isApproved || selStore.isActive
-        )
+        return UnifiedBusinessAccount.fromStore(selStore, resolvedSec).let { acc ->
+            acc.copy(ownerName = acc.ownerName.ifBlank { currentUserName })
+        }
     }
 
     val selProvider = viewModel.selectedProvider ?: providers.find {
@@ -966,22 +958,8 @@ private fun resolveActiveOwnerAccount(
             selProvider.profession.contains("طبي", ignoreCase = true) ||
             selProvider.profession.contains("عياد", ignoreCase = true) ||
             selProvider.profession.contains("مستشفى", ignoreCase = true)
-        return UnifiedBusinessAccount(
-            id = selProvider.id,
-            businessType = if (isMed) BusinessType.MEDICAL else BusinessType.TECHNICIAN,
-            name = selProvider.name,
-            description = selProvider.profession,
-            phone = selProvider.phone,
-            ownerName = selProvider.name,
-            categoryId = selProvider.categoryId,
-            cityId = selProvider.cityId,
-            neighborhood = selProvider.localNeighborhood.ifBlank { selProvider.area },
-            coverImage = selProvider.coverImage,
-            logoImage = selProvider.profileImage,
-            rating = selProvider.rating,
-            numReviews = selProvider.numReviews,
-            isVerified = selProvider.isVerified,
-            isVip = selProvider.isVip
+        return UnifiedBusinessAccount.fromProvider(selProvider).copy(
+            businessType = if (isMed) BusinessType.MEDICAL else BusinessType.TECHNICIAN
         )
     }
 
@@ -992,21 +970,21 @@ private fun resolveActiveOwnerAccount(
             )
     }
     if (selProperty != null) {
-        return UnifiedBusinessAccount(
-            id = selProperty.id,
-            businessType = BusinessType.REAL_ESTATE,
-            name = selProperty.title,
-            description = selProperty.description,
-            phone = selProperty.phone,
-            ownerName = selProperty.ownerName.ifBlank { currentUserName },
-            cityId = selProperty.cityId,
-            neighborhood = selProperty.localNeighborhood,
-            coverImage = selProperty.images.firstOrNull() ?: "",
-            logoImage = selProperty.images.firstOrNull() ?: "",
-            rating = selProperty.rating,
-            numReviews = selProperty.numReviews,
-            isVerified = selProperty.isActive
-        )
+        return UnifiedBusinessAccount.fromProperty(selProperty).let { acc ->
+            acc.copy(ownerName = acc.ownerName.ifBlank { currentUserName })
+        }
+    }
+
+    val selJob = viewModel.selectedJob ?: jobs.find {
+        !it.isDeleted && (
+            (cleanPhone.isNotBlank() && (AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone || AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone)) ||
+                (currentUserId.isNotBlank() && (it.ownerId == currentUserId || it.id == currentUserId))
+            )
+    }
+    if (selJob != null) {
+        return UnifiedBusinessAccount.fromJob(selJob).let { acc ->
+            acc.copy(ownerName = acc.ownerName.ifBlank { currentUserName })
+        }
     }
 
     return UnifiedBusinessAccount(

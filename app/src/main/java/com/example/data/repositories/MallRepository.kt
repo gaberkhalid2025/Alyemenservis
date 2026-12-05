@@ -35,6 +35,10 @@ object MallRepository {
     private data class CachedMall(val fetchedAt: Long, val mall: MallEntity)
     private val cache = ConcurrentHashMap<String, CachedMall>()
 
+    fun invalidateCache(mallId: String) {
+        if (mallId.isNotBlank()) cache.remove(mallId)
+    }
+
     suspend fun getOrResolveMall(store: StoreEntity): MallEntity {
         val now = System.currentTimeMillis()
         cache[store.id]?.let {

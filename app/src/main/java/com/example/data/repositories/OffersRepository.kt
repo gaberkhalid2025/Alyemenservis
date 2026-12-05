@@ -65,15 +65,26 @@ class OffersRepository @Inject constructor(
     suspend fun getOffersForEntity(entityId: String): Result<List<SpecialOfferEntity>> {
         if (entityId.isBlank()) return getOffers()
         return try {
-            val snapshot = firestore.collection("special_offers")
+            val byProvider = firestore.collection("special_offers")
                 .whereEqualTo("providerId", entityId)
                 .limit(OFFERS_QUERY_LIMIT)
                 .get()
                 .await()
-            val offers = snapshot.documents.mapNotNull { doc ->
-                doc.toObject(SpecialOfferEntity::class.java)?.copy(id = doc.id)
+            val byOwner = runCatching {
+                firestore.collection("special_offers")
+                    .whereEqualTo("ownerId", entityId)
+                    .limit(OFFERS_QUERY_LIMIT)
+                    .get()
+                    .await()
+            }.getOrNull()
+            val merged = LinkedHashMap<String, SpecialOfferEntity>()
+            byProvider.documents.forEach { doc ->
+                doc.toObject(SpecialOfferEntity::class.java)?.copy(id = doc.id)?.let { merged[doc.id] = it }
             }
-            Result.success(offers)
+            byOwner?.documents?.forEach { doc ->
+                doc.toObject(SpecialOfferEntity::class.java)?.copy(id = doc.id)?.let { merged.putIfAbsent(doc.id, it) }
+            }
+            Result.success(merged.values.toList())
         } catch (e: Exception) {
             val cached = readLocalCache().filter { it.providerId == entityId }
             if (cached.isNotEmpty()) Result.success(cached) else Result.failure(e)
@@ -93,7 +104,15 @@ class OffersRepository @Inject constructor(
         return try {
             val docId = offer.id.ifBlank { java.util.UUID.randomUUID().toString() }
             val finalOffer = offer.copy(id = docId)
-            firestore.collection("special_offers").document(docId).set(finalOffer).await()
+            val syncMeta = mapOf(
+                "ownerId" to finalOffer.providerId,
+                "storeId" to finalOffer.providerId,
+                "isActive" to finalOffer.isEnabled,
+                "updatedAt" to System.currentTimeMillis()
+            )
+            val offerDoc = firestore.collection("special_offers").document(docId)
+            offerDoc.set(finalOffer).await()
+            runCatching { offerDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await() }
             try {
                 firestore.collection("offers").document(docId).set(finalOffer).await()
             } catch (_: Exception) {}
@@ -113,7 +132,15 @@ class OffersRepository @Inject constructor(
         return try {
             val docId = offer.id.ifBlank { java.util.UUID.randomUUID().toString() }
             val finalOffer = offer.copy(id = docId)
-            firestore.collection("special_offers").document(docId).set(finalOffer).await()
+            val syncMeta = mapOf(
+                "ownerId" to finalOffer.providerId,
+                "storeId" to finalOffer.providerId,
+                "isActive" to finalOffer.isEnabled,
+                "updatedAt" to System.currentTimeMillis()
+            )
+            val offerDoc = firestore.collection("special_offers").document(docId)
+            offerDoc.set(finalOffer).await()
+            runCatching { offerDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await() }
             try {
                 firestore.collection("offers").document(docId).set(finalOffer).await()
             } catch (_: Exception) {}

@@ -20,6 +20,7 @@ import com.example.data.StoreEntity
 import com.example.data.repositories.MallRepository
 import com.example.data.repositories.MallTenantItem
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
 
 /**
  * 🏬 MallCatalogDirectorySection
@@ -129,10 +130,13 @@ fun MallCatalogDirectorySection(
                             if (item.phone.isNotBlank()) {
                                 OutlinedButton(
                                     onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${item.phone}")))
+                                        context.safeStartActivity(
+                                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:${item.phone}")),
+                                            "تعذر فتح تطبيق الاتصال"
+                                        )
                                     },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(36.dp)
+                                    modifier = Modifier.heightIn(min = 44.dp)
                                 ) {
                                     Text("اتصال 📞", fontSize = 11.sp, color = Color(0xFF10B981))
                                 }

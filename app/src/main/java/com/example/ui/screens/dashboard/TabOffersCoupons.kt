@@ -25,6 +25,7 @@ import com.example.data.SpecialOfferEntity
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 
@@ -42,6 +43,7 @@ fun TabOffersCoupons(
     }
     val offersList by viewModel.offers.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingOffer by remember { mutableStateOf<SpecialOfferEntity?>(null) }
     var itemToDelete by remember { mutableStateOf<SpecialOfferEntity?>(null) }
 
     var titleInput by remember { mutableStateOf("") }
@@ -51,7 +53,7 @@ fun TabOffersCoupons(
 
     val displayedOffers = remember(offersList, storeId) {
         if (storeId.isNotBlank()) {
-            offersList.filter { it.providerId == storeId }
+            offersList.filter { it.providerId == storeId || it.providerId.isBlank() }
         } else {
             offersList
         }
@@ -70,9 +72,17 @@ fun TabOffersCoupons(
         ) {
             Text(text = "🏷️ العروض والتخفيضات والكوبونات (${displayedOffers.size})", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
             Button(
-                onClick = { showAddDialog = true },
+                onClick = {
+                    editingOffer = null
+                    titleInput = ""
+                    descInput = ""
+                    discountInput = ""
+                    codeInput = ""
+                    showAddDialog = true
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.heightIn(min = 44.dp)
             ) {
                 Text("إضافة عرض ➕", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
             }
@@ -99,45 +109,87 @@ fun TabOffersCoupons(
                         shape = RoundedCornerShape(12.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(text = offer.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
-                                if (offer.description.isNotBlank()) {
-                                    Text(text = offer.description, fontSize = 11.sp, color = themeColors.textSecondary)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(text = offer.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                    if (offer.description.isNotBlank()) {
+                                        Text(text = offer.description, fontSize = 11.sp, color = themeColors.textSecondary)
+                                    }
+                                    if (offer.couponCode.isNotBlank()) {
+                                        Text(text = "كود الخصم: ${offer.couponCode}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                                    }
                                 }
-                                if (offer.couponCode.isNotBlank()) {
-                                    Text(text = "كود الخصم: ${offer.couponCode}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Surface(
-                                    color = Color(0xFFEF4444),
+                                    color = if (offer.isEnabled) Color(0xFFEF4444) else Color.Gray,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
-                                        text = "خصم %${offer.discountPercent}",
+                                        text = if (offer.isEnabled) "خصم %${offer.discountPercent}" else "متوقف %${offer.discountPercent}",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
-                                IconButton(
-                                    onClick = { itemToDelete = offer },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "حذف العرض",
-                                        tint = Color(0xFFEF4444),
-                                        modifier = Modifier.size(18.dp)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Switch(
+                                        checked = offer.isEnabled,
+                                        onCheckedChange = { enabled ->
+                                            viewModel.updateOffer(offer.copy(isEnabled = enabled))
+                                        }
                                     )
+                                    Text(
+                                        text = if (offer.isEnabled) "نشط ✅" else "موقوف ⏸️",
+                                        fontSize = 11.sp,
+                                        color = if (offer.isEnabled) Color(0xFF10B981) else themeColors.textSecondary
+                                    )
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = {
+                                            editingOffer = offer
+                                            titleInput = offer.title
+                                            descInput = offer.description
+                                            discountInput = offer.discountPercent.toString()
+                                            codeInput = offer.couponCode
+                                            showAddDialog = true
+                                        },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "تعديل العرض",
+                                            tint = themeColors.accent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { itemToDelete = offer },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "حذف العرض",
+                                            tint = Color(0xFFEF4444),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -181,9 +233,19 @@ fun TabOffersCoupons(
     }
 
     if (showAddDialog) {
+        val currentEdit = editingOffer
         AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text("إضافة عرض أو كوبون خصم جديد", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+            onDismissRequest = {
+                showAddDialog = false
+                editingOffer = null
+            },
+            title = {
+                Text(
+                    if (currentEdit != null) "تعديل العرض أو الكوبون ✏️" else "إضافة عرض أو كوبون خصم جديد",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -200,14 +262,14 @@ fun TabOffersCoupons(
                     )
                     OutlinedTextField(
                         value = discountInput,
-                        onValueChange = { discountInput = it },
+                        onValueChange = { discountInput = it.filter { ch -> ch.isDigit() }.take(2) },
                         label = { Text("نسبة الخصم %") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = codeInput,
-                        onValueChange = { codeInput = it },
+                        onValueChange = { codeInput = it.uppercase().take(16) },
                         label = { Text("كود الكوبون (اختياري)") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -222,17 +284,28 @@ fun TabOffersCoupons(
                         } else if (disc == null || disc !in 1..99) {
                             Toast.makeText(context, "نسبة الخصم يجب أن تكون رقماً بين 1 و 99%", Toast.LENGTH_SHORT).show()
                         } else {
-                            val newOffer = SpecialOfferEntity(
-                                id = java.util.UUID.randomUUID().toString(),
-                                providerId = storeId,
-                                title = titleInput.trim(),
-                                description = descInput.trim(),
-                                discountPercent = disc,
-                                couponCode = codeInput.trim(),
-                                isEnabled = true
-                            )
-                            viewModel.addOffer(newOffer)
-                            Toast.makeText(context, "تمت إضافة العرض الترويجي بنجاح 🏷️", Toast.LENGTH_SHORT).show()
+                            if (currentEdit != null) {
+                                val updatedOffer = currentEdit.copy(
+                                    providerId = currentEdit.providerId.ifBlank { storeId },
+                                    title = titleInput.trim(),
+                                    description = descInput.trim(),
+                                    discountPercent = disc,
+                                    couponCode = codeInput.trim().uppercase()
+                                )
+                                viewModel.updateOffer(updatedOffer)
+                            } else {
+                                val newOffer = SpecialOfferEntity(
+                                    id = java.util.UUID.randomUUID().toString(),
+                                    providerId = storeId,
+                                    title = titleInput.trim(),
+                                    description = descInput.trim(),
+                                    discountPercent = disc,
+                                    couponCode = codeInput.trim().uppercase(),
+                                    isEnabled = true
+                                )
+                                viewModel.addOffer(newOffer)
+                            }
+                            editingOffer = null
                             titleInput = ""
                             descInput = ""
                             discountInput = ""
@@ -242,11 +315,14 @@ fun TabOffersCoupons(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text("إضافة العرض", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(if (currentEdit != null) "حفظ التعديلات" else "إضافة العرض", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
+                TextButton(onClick = {
+                    showAddDialog = false
+                    editingOffer = null
+                }) {
                     Text("إلغاء")
                 }
             }

@@ -214,6 +214,7 @@ fun UnifiedRegistrationForm(
                 "PROVIDER", "TECHNICIAN" -> "استمارة انضمام الفني / مقدم الخدمة"
                 "JOB_SEEKER" -> "استمارة المتقدم للوظائف (باحث عن عمل)"
                 "STORE" -> "استمارة انضمام المتجر / المحل"
+                "MALL" -> "استمارة انضمام مول / مركز تجاري"
                 "RESTAURANT" -> "استمارة انضمام المطعم / الكافيه"
                 "MEDICAL" -> "استمارة انضمام المركز الطبي / الصيدلية"
                 "PROPERTY" -> "استمارة انضمام المكتب العقاري / العقارات"
@@ -254,10 +255,11 @@ fun UnifiedRegistrationForm(
             }
 
             // 📸 مربع تحميل الشعار أو الصورة (إذا كانت مدعومة لهذه الفئة)
-            if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
+            if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val photoLabel = when (normalizedRole) {
                     "PROVIDER", "TECHNICIAN" -> "الصورة الشخصية (اختياري)"
                     "STORE" -> "شعار المتجر (اختياري)"
+                    "MALL" -> "شعار المول التجاري (اختياري)"
                     "RESTAURANT" -> "شعار المطعم (اختياري)"
                     "MEDICAL" -> "شعار المركز / الصيدلية (اختياري)"
                     "PROPERTY" -> "شعار المكتب العقاري (اختياري)"
@@ -318,7 +320,7 @@ fun UnifiedRegistrationForm(
 
             // 1️⃣ حقل الاسم الأساسي
             val nameFieldLabel = when (normalizedRole) {
-                "STORE", "RESTAURANT", "PROPERTY" -> "الاسم الثلاثي للمالك *"
+                "STORE", "MALL", "RESTAURANT", "PROPERTY" -> "الاسم الثلاثي للمالك *"
                 "MEDICAL" -> "الاسم الثلاثي للمدير *"
                 "JOB", "JOB_POSTER" -> "الاسم الثلاثي للمسؤول *"
                 else -> "الاسم الثلاثي *"
@@ -333,9 +335,10 @@ fun UnifiedRegistrationForm(
             )
 
             // 2️⃣ حقل اسم المنشأة / المتجر / المركز / الشركة (للفئات التجارية)
-            if (normalizedRole in listOf("STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
+            if (normalizedRole in listOf("STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val entityLabel = when (normalizedRole) {
                     "STORE" -> "اسم المتجر *"
+                    "MALL" -> "اسم المول / المركز التجاري *"
                     "RESTAURANT" -> "اسم المطعم / الكافيه *"
                     "MEDICAL" -> "اسم المركز / الصيدلية *"
                     "PROPERTY" -> "اسم المكتب العقاري *"
@@ -374,7 +377,7 @@ fun UnifiedRegistrationForm(
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
+                            contentDescription = if (passwordVisible) "إخفاء كلمة المرور" else "إظهار كلمة المرور",
                             tint = themeColors.accent
                         )
                     }
@@ -395,7 +398,7 @@ fun UnifiedRegistrationForm(
                     IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
                         Icon(
                             imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
+                            contentDescription = if (confirmPasswordVisible) "إخفاء تأكيد كلمة المرور" else "إظهار تأكيد كلمة المرور",
                             tint = themeColors.accent
                         )
                     }
@@ -405,11 +408,12 @@ fun UnifiedRegistrationForm(
             )
 
             // 6️⃣ حقل التخصص / النشاط / المجال
-            if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "JOB_SEEKER", "STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
+            if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "JOB_SEEKER", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val specLabel = when (normalizedRole) {
                     "PROVIDER", "TECHNICIAN" -> "المهنة والتخصص *"
                     "JOB_SEEKER" -> "المجال المطلوب *"
                     "STORE" -> "نوع النشاط *"
+                    "MALL" -> "تصنيف المركز التجاري *"
                     "RESTAURANT" -> "نوع المأكولات *"
                     "MEDICAL" -> "التخصصات الطبيّة *"
                     "PROPERTY" -> "أنواع العقارات *"
@@ -420,6 +424,7 @@ fun UnifiedRegistrationForm(
                     "PROVIDER", "TECHNICIAN" -> "مثال: كهربائي منازل، سباك"
                     "JOB_SEEKER" -> "مثال: محاسبة، تسويق، إدارة"
                     "STORE" -> "مثال: إلكترونيات، مواد غذائية"
+                    "MALL" -> "مثال: مول تسوق متكامل، أزياء وعطور ومطاعم"
                     "RESTAURANT" -> "مثال: مأكولات شعبية، وجبات سريعة"
                     "MEDICAL" -> "مثال: باطنية، أسنان، صيدلية"
                     "PROPERTY" -> "مثال: شقق تمليك، أراضي، إيجارات"
@@ -449,7 +454,7 @@ fun UnifiedRegistrationForm(
             }
 
             // 8️⃣ حقل ساعات العمل
-            if (normalizedRole in listOf("RESTAURANT", "STORE")) {
+            if (normalizedRole in listOf("RESTAURANT", "STORE", "MALL")) {
                 val hoursLabel = if (normalizedRole == "RESTAURANT") "ساعات العمل *" else "ساعات العمل (اختياري)"
                 OutlinedTextField(
                     value = workingHours,
@@ -671,11 +676,12 @@ fun UnifiedRegistrationForm(
                 )
             }
 
-            if (normalizedRole in listOf("JOB_SEEKER", "PROVIDER", "TECHNICIAN", "STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
+            if (normalizedRole in listOf("JOB_SEEKER", "PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val notesLabel = when (normalizedRole) {
                     "PROVIDER", "TECHNICIAN" -> "نبذة عن الخدمات (اختياري)"
                     "JOB_SEEKER" -> "رابط السيرة الذاتية أو نبذة عن مهاراتك (اختياري)"
                     "STORE" -> "وصف مختصر للمتجر (اختياري)"
+                    "MALL" -> "وصف المول والأقسام والطوابق المتاحة (اختياري)"
                     "RESTAURANT" -> "وصف مختصر للمطعم (اختياري)"
                     "MEDICAL" -> "وصف المركز الطبي والتجهيزات (اختياري)"
                     "PROPERTY" -> "نبذة عن المكتب العقاري (اختياري)"
@@ -694,7 +700,7 @@ fun UnifiedRegistrationForm(
             }
 
             // 1️⃣3️⃣ بطاقة الهوية أو السجل التجاري / الترخيص لجميع الفئات التجارية والمهنية
-            if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
+            if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val docTitle = when (normalizedRole) {
                     "PROVIDER", "TECHNICIAN" -> "صورة البطاقة الشخصية / رخصة المهنة (اختياري)"
                     "MEDICAL" -> "ترخيص المزاولة / السجل التجاري (اختياري)"
@@ -745,7 +751,7 @@ fun UnifiedRegistrationForm(
                         errorMessage = "يرجى تعبئة الاسم الثلاثي كاملاً"
                         return@Button
                     }
-                    if (normalizedRole in listOf("STORE", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER") && entityName.trim().isBlank()) {
+                    if (normalizedRole in listOf("STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER") && entityName.trim().isBlank()) {
                         errorMessage = "يرجى إدخال اسم المنشأة أو المحل"
                         return@Button
                     }
@@ -773,7 +779,7 @@ fun UnifiedRegistrationForm(
                         errorMessage = "يرجى إدخال المهنة أو التخصص المطلوب"
                         return@Button
                     }
-                    if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "RESTAURANT", "MEDICAL", "PROPERTY") && (!locationDetected || gpsCoords.isBlank())) {
+                    if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY") && (!locationDetected || gpsCoords.isBlank())) {
                         errorMessage = "يرجى تحديد الموقع الجغرافي (GPS) أو اختياره من الخريطة لضمان ظهورك للعملاء القريبين"
                         return@Button
                     }
@@ -801,6 +807,7 @@ fun UnifiedRegistrationForm(
                         "entityName" to entityName.ifBlank { fullName }.trim(),
                         "phone" to cleanPhone,
                         "password" to cleanPass,
+                        "confirmPassword" to confirmPassword.trim(),
                         "city" to city.trim(),
                         "address" to address.trim(),
                         "gpsCoords" to resolvedGps,

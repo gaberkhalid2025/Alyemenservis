@@ -347,13 +347,19 @@ fun DynamicPolymorphicProfileScreen(
                             ) {
                                 Button(
                                     onClick = {
-                                        val destination = when (entityType) {
-                                            ProfileEntityType.TECHNICIAN -> "TECHNICIAN_DASHBOARD"
-                                            ProfileEntityType.STORE -> "STORE_DASHBOARD"
-                                            ProfileEntityType.RESTAURANT -> "RESTAURANT_DASHBOARD"
-                                            ProfileEntityType.MEDICAL -> "MEDICAL_DASHBOARD"
-                                            ProfileEntityType.REAL_ESTATE -> "PROPERTY_DASHBOARD"
-                                            ProfileEntityType.JOB -> "JOB_POSTER_DASHBOARD"
+                                        val isMallStore = liveStore != null && (
+                                            liveStore.sectionId.contains("mall", ignoreCase = true) ||
+                                                liveStore.name.contains("مول") ||
+                                                liveStore.categoryId.contains("مول")
+                                            )
+                                        val destination = when {
+                                            isMallStore -> "MALL_DASHBOARD"
+                                            entityType == ProfileEntityType.TECHNICIAN -> "TECHNICIAN_DASHBOARD"
+                                            entityType == ProfileEntityType.STORE -> "STORE_DASHBOARD"
+                                            entityType == ProfileEntityType.RESTAURANT -> "RESTAURANT_DASHBOARD"
+                                            entityType == ProfileEntityType.MEDICAL -> "MEDICAL_DASHBOARD"
+                                            entityType == ProfileEntityType.REAL_ESTATE -> "PROPERTY_DASHBOARD"
+                                            entityType == ProfileEntityType.JOB -> "JOB_POSTER_DASHBOARD"
                                             else -> "TECHNICIAN_DASHBOARD"
                                         }
                                         viewModel.navigateTo(destination)

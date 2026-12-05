@@ -84,8 +84,17 @@ fun GuestRegistrationDialog(
     LaunchedEffect(currentUserId) {
         if (currentUserId.isNotEmpty() && uiState is GuestAuthUiState.Loading) {
             uiState = GuestAuthUiState.Success("تم إنشاء الحساب بنجاح!")
-            kotlinx.coroutines.delay(1000)
+            kotlinx.coroutines.delay(900)
             onDismiss()
+        }
+    }
+
+    LaunchedEffect(uiState) {
+        if (uiState is GuestAuthUiState.Loading) {
+            kotlinx.coroutines.delay(20_000L)
+            if (uiState is GuestAuthUiState.Loading) {
+                uiState = GuestAuthUiState.Error("استغرق الطلب وقتاً طويلاً — تحقق من رقم الهاتف أو الاتصال وأعد المحاولة")
+            }
         }
     }
 
@@ -204,16 +213,16 @@ fun GuestRegistrationDialog(
                                 return@RegistrationSubmitButton
                             }
 
-                            val fullPhone = if (cleanPhone.length == 9) cleanPhone else "77$cleanPhone"
+                            val fullPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(cleanPhone)
                             uiState = GuestAuthUiState.Loading("🔍 جاري البحث عن حسابك برقم الهاتف $fullPhone...")
 
                             viewModel.restoreGuestUser(context, fullPhone, cleanPassword) { success, msg ->
                                 if (success) {
                                     uiState = GuestAuthUiState.Success("تم العثور على حسابك واسترجاع البيانات!")
-                                    scope.launch { snackbarHostState.showSnackbar("🔓 تم استرجاع الحساب بنجاح!") }
+                                    viewModel.triggerNotification("🔓 تم استرجاع الحساب بنجاح!")
                                     onDismiss()
                                 } else {
-                                    uiState = GuestAuthUiState.Error("لم يتم العثور على حساب بهذا الرقم أو كلمة المرور غير صحيحة")
+                                    uiState = GuestAuthUiState.Error(msg.ifBlank { "لم يتم العثور على حساب بهذا الرقم أو كلمة المرور غير صحيحة" })
                                 }
                             }
                         },
@@ -242,13 +251,13 @@ fun GuestRegistrationDialog(
                         role = com.example.data.models.UserRole.CLIENT.code,
                         themeColors = themeColors,
                         onRegistrationSuccess = { data ->
-                            val cleanName = data["entityName"] ?: ""
+                            val cleanName = (data["fullName"] ?: data["entityName"] ?: "").trim()
                             val cleanPhone = data["phone"] ?: ""
                             val cleanResidence = data["city"] ?: ""
                             val cleanPassword = data["password"] ?: ""
                             val cleanConfirmPassword = data["confirmPassword"] ?: cleanPassword
 
-                            val fullPhone = if (cleanPhone.length == 9) cleanPhone else "77$cleanPhone"
+                            val fullPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(cleanPhone)
                             uiState = GuestAuthUiState.Loading("جاري إنشاء الحساب...")
                             viewModel.registerGuestUser(
                                 context = context,

@@ -51,13 +51,20 @@ fun RestaurantsSectionView(
 ) {
     val context = LocalContext.current
     val allStores by viewModel.stores.collectAsStateWithLifecycle()
+    val allProducts by viewModel.products.collectAsStateWithLifecycle()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
 
-    val restaurantsList = remember(allStores, currentUserId, adminRole) {
-        allStores.filter { 
-            it.isRestaurantOrCafe() && !it.isDeleted && (it.isApproved || it.ownerId == currentUserId || isAdminUser)
+    val restaurantsList = remember(allStores, currentUserId, currentUserPhone, adminRole) {
+        val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
+        allStores.filter { store ->
+            val ownerPhoneMatch = cleanPhone.isNotEmpty() && (
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.ownerId) == cleanPhone ||
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.phone) == cleanPhone
+            )
+            store.isRestaurantOrCafe() && !store.isDeleted && (store.isApproved || store.ownerId == currentUserId || ownerPhoneMatch || isAdminUser)
         }
     }
 
@@ -262,7 +269,7 @@ fun RestaurantsSectionView(
                                         color = Color(0xFFFEF3C7)
                                     ) {
                                         Text(
-                                            text = "⭐ ${if (store.rating > 0f) store.rating else 4.9}",
+                                            text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else "جديد ✨",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color(0xFFB45309),
@@ -279,6 +286,10 @@ fun RestaurantsSectionView(
                                     .padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val minMealPrice = remember(allProducts, store.id) {
+                                    allProducts.filter { it.storeId == store.id && !it.isDeleted && it.isAvailable && it.price > 0.0 }
+                                        .minOfOrNull { it.price }
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -295,8 +306,8 @@ fun RestaurantsSectionView(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = "متوسط 1,500 ر.ي",
-                                        fontSize = 11.5.sp,
+                                        text = if (minMealPrice != null) "تبدأ من ${com.example.utils.formatCurrencyYer(minMealPrice)}" else "أسعار تنافسية",
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF38BDF8)
                                     )
@@ -362,7 +373,7 @@ fun RestaurantsSectionView(
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                        modifier = Modifier.weight(1f).height(36.dp)
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                                     ) {
                                         Icon(Icons.Default.RestaurantMenu, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -384,7 +395,14 @@ fun RestaurantsSectionView(
                                     }
 
                                     IconButton(
-                                        onClick = { onStoreClick(store) },
+                                        onClick = {
+                                            viewModel.openOrCreateChatChannel(
+                                                targetId = store.id,
+                                                targetType = "RESTAURANT",
+                                                targetName = store.name,
+                                                targetPhone = store.phone
+                                            )
+                                        },
                                         modifier = Modifier
                                             .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))

@@ -188,7 +188,7 @@ fun ProfileTabContent(
                         )
                         if (customServices.isNotEmpty()) {
                             customServices.forEach { prod ->
-                                ProfileProductCard(product = prod, themeColors = themeColors)
+                                ProfileProductCard(product = prod, themeColors = themeColors, onClick = onRequestBooking)
                             }
                         }
                     }

@@ -157,7 +157,7 @@ fun ServicesBrowserLayout(
                         viewModel.updateSearchQuery(subCatName)
                     },
                     topRatedProviders = emptyList(),
-                    topRatedStores = stores.sortedByDescending { it.rating },
+                    topRatedStores = stores.filter { !it.isDeleted && it.isApproved }.sortedByDescending { it.rating },
                     onProviderClick = { prov ->
                         viewModel.selectedProvider = prov
                         viewModel.navigateTo("DYNAMIC_PROFILE")
@@ -370,7 +370,9 @@ fun ServicesBrowserLayout(
         JobApplicationDialog(
             viewModel = viewModel,
             themeColors = themeColors,
+            jobId = job.id,
             jobTitle = job.title,
+            companyName = job.companyName,
             onDismiss = { showJobApplicationForJob = null }
         )
     }

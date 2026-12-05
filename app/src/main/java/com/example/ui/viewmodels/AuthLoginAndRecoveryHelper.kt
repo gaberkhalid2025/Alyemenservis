@@ -109,22 +109,28 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
     viewModelScope.launch {
         try {
             var matchedDoc: DocumentSnapshot? = null
-            for (col in listOf("registered_users", "users")) {
+            var matchedCol = "users"
+            val candidateCols = listOf("registered_users", "users", "providers", "stores", "properties", "jobs")
+            for (col in candidateCols) {
                 for (ph in phoneVariants) {
                     val snap = runCatching {
-                        db.collection(col).whereEqualTo("phone", ph).limit(1).get().await()
+                        db.collection(col).whereEqualTo("phone", ph).limit(3).get().await()
                     }.getOrNull()
                     val docs = snap?.documents.orEmpty().toMutableList()
-                    runCatching {
-                        val direct = db.collection(col).document(ph).get().await()
-                        if (direct.exists() && docs.none { it.id == direct.id }) {
-                            docs.add(direct)
+                    if (col in listOf("registered_users", "users")) {
+                        runCatching {
+                            val direct = db.collection(col).document(ph).get().await()
+                            if (direct.exists() && docs.none { it.id == direct.id }) {
+                                docs.add(direct)
+                            }
                         }
                     }
                     for (doc in docs) {
+                        val isDeleted = doc.getBoolean("isDeleted") == true
                         val hasCredential = !doc.getString("passwordHash").isNullOrBlank() || !doc.getString("password").isNullOrBlank()
-                        if (hasCredential) {
+                        if (!isDeleted && hasCredential) {
                             matchedDoc = doc
+                            matchedCol = col
                             break
                         }
                     }
@@ -149,15 +155,34 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                 if (isVerified) {
                     val userName = targetDoc.getString("name")?.takeIf { it.isNotBlank() }
                         ?: targetDoc.getString("fullName")?.takeIf { it.isNotBlank() }
+                        ?: targetDoc.getString("title")?.takeIf { it.isNotBlank() }
+                        ?: targetDoc.getString("companyName")?.takeIf { it.isNotBlank() }
                         ?: "عميل"
                     val userCity = targetDoc.getString("city")?.takeIf { it.isNotBlank() }
+                        ?: targetDoc.getString("cityId")?.takeIf { it.isNotBlank() }
                         ?: targetDoc.getString("area")?.takeIf { it.isNotBlank() }
                         ?: "اليمن"
+                    val resolvedAccountType = when (matchedCol) {
+                        "providers" -> "PROVIDER"
+                        "stores" -> {
+                            val sec = targetDoc.getString("sectionId")?.lowercase().orEmpty()
+                            when {
+                                sec == "malls" || sec.startsWith("mall") -> "MALL"
+                                sec == "restaurants" || sec.startsWith("restaurant") -> "RESTAURANT"
+                                sec == "medical" || sec.startsWith("medical") -> "MEDICAL"
+                                else -> "STORE"
+                            }
+                        }
+                        "properties" -> "PROPERTY"
+                        "jobs" -> "JOB"
+                        else -> "CLIENT"
+                    }
                     setUserSessionDetails(context, userName, finalPhone, userCity)
+                    _joinRequestPhone.value = finalPhone
                     val sp = context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
                     sp.edit().apply {
                         putBoolean("is_account_logged_in", true)
-                        putString("user_account_type", "CLIENT")
+                        putString("user_account_type", resolvedAccountType)
                         putString("logged_account_id", targetDoc.id)
                         apply()
                     }
@@ -174,15 +199,21 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                         )
                         secureSp.edit()
                             .putBoolean("is_account_logged_in", true)
-                            .putString("user_account_type", "CLIENT")
+                            .putString("user_account_type", resolvedAccountType)
                             .putString("logged_account_id", targetDoc.id)
                             .apply()
                     }
                     runCatching {
                         val auth = FirebaseAuth.getInstance()
-                        if (auth.currentUser == null || auth.currentUser?.isAnonymous == true) {
-                            val primaryEmail = "user_${finalPhone}@yemen-services.app"
-                            val legacyEmail = "usr_${finalPhone}@yemen-services.app"
+                        val primaryEmail = "user_${finalPhone}@yemen-services.app"
+                        val legacyEmail = "usr_${finalPhone}@yemen-services.app"
+                        val altEmail = "${finalPhone}@yemen-services.app"
+                        val curEmail = auth.currentUser?.email.orEmpty()
+                        val expectedEmails = setOf(primaryEmail, legacyEmail, altEmail)
+                        if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
+                            expectedEmails.none { it.equals(curEmail, ignoreCase = true) }
+                        ) {
+                            if (curEmail.isNotBlank()) runCatching { auth.signOut() }
                             val signedInPrimary = runCatching {
                                 auth.signInWithEmailAndPassword(primaryEmail, cleanPassword).await()
                                 true
@@ -203,7 +234,14 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                         }
                     }
                     if (_adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
-                        _adminRole.value = "GUEST"
+                        _adminRole.value = when (resolvedAccountType) {
+                            "PROVIDER" -> "PROVIDER"
+                            "MALL" -> "MALL_OWNER"
+                            "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
+                            "PROPERTY" -> "PROPERTY_OWNER"
+                            "JOB" -> "JOB_POSTER"
+                            else -> "GUEST"
+                        }
                     }
                     triggerToast("✅ تم تسجيل الدخول بنجاح")
                 } else {

@@ -146,9 +146,8 @@ fun StoreCustomerCatalogView(
     }
 
     val activeOffers = remember(specialOffers) { specialOffers.filter { it.isEnabled } }
-    val hasOffers = remember(storeProducts, store.specialOffersJson, activeOffers) {
-        activeOffers.isNotEmpty() || store.specialOffersJson.isNotBlank() || storeProducts.any { it.isOffer || it.discountPercent > 0 }
-    }
+    val discountedProductsCount = remember(storeProducts) { storeProducts.count { it.isOffer || it.discountPercent > 0 } }
+    val hasOffers = activeOffers.isNotEmpty() || discountedProductsCount > 0
 
     val cartQuantities = remember { mutableStateMapOf<String, Int>() }
     val cartCount by remember { derivedStateOf { cartQuantities.values.sum() } }
@@ -281,7 +280,7 @@ fun StoreCustomerCatalogView(
 
             // 3. Promotions / Active Offers
             if (hasOffers) {
-                item { StoreOffersSection(activeOffers = activeOffers) }
+                item { StoreOffersSection(activeOffers = activeOffers, discountedProductsCount = discountedProductsCount) }
             }
 
             // 4. Doctors List for Medical Centers
@@ -377,7 +376,9 @@ fun StoreCustomerCatalogView(
                                     themeColors = themeColors,
                                     quantityInCart = qtyInCart,
                                     onCardClick = { selectedProductForOrder = prod },
-                                    onAddToCart = { cartQuantities[prod.id] = qtyInCart + 1 },
+                                    onAddToCart = {
+                                        if (prod.isAvailable) cartQuantities[prod.id] = qtyInCart + 1
+                                    },
                                     onDecrementCart = {
                                         if (qtyInCart <= 1) cartQuantities.remove(prod.id)
                                         else cartQuantities[prod.id] = qtyInCart - 1
@@ -410,6 +411,7 @@ fun StoreCustomerCatalogView(
             product = orderProduct,
             store = store,
             viewModel = viewModel,
+            activeOffers = activeOffers,
             onDismiss = { selectedProductForOrder = null }
         )
     }
@@ -422,6 +424,7 @@ fun StoreCustomerCatalogView(
             },
             store = store,
             viewModel = viewModel,
+            activeOffers = activeOffers,
             onDismiss = { showCartCheckoutDialog = false },
             onOrderPlaced = {
                 cartQuantities.clear()

@@ -54,12 +54,18 @@ fun StoresSectionView(
     val allStores by viewModel.stores.collectAsStateWithLifecycle()
     val allProducts by viewModel.products.collectAsStateWithLifecycle()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
 
-    val commercialStores = remember(allStores, currentUserId, adminRole) {
-        allStores.filter { 
-            it.isCommercialStore() && !it.isDeleted && (it.isApproved || it.ownerId == currentUserId || isAdminUser)
+    val commercialStores = remember(allStores, currentUserId, currentUserPhone, adminRole) {
+        val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
+        allStores.filter { store ->
+            val ownerPhoneMatch = cleanPhone.isNotEmpty() && (
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.ownerId) == cleanPhone ||
+                com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(store.phone) == cleanPhone
+            )
+            store.isCommercialStore() && !store.isDeleted && (store.isApproved || store.ownerId == currentUserId || ownerPhoneMatch || isAdminUser)
         }
     }
 
@@ -221,21 +227,25 @@ fun StoresSectionView(
                                         )
                                 )
 
-                                // شارة كود الخصم
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = Color(0xFFEF4444),
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(10.dp)
-                                ) {
-                                    Text(
-                                        text = "🏷️ كوبون YEMEN20",
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
+                                // شارة العروض الحقيقية فقط عند توفر عرض أو خصم
+                                val hasRealOffer = store.specialOffersJson.isNotBlank() ||
+                                    storeProducts.any { it.isOffer || it.discountPercent > 0 || it.oldPrice > it.price }
+                                if (hasRealOffer) {
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = Color(0xFFEF4444),
+                                        modifier = Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "🏷️ عروض وخصومات",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
 
                                 // شارة التقييم وVIP
@@ -266,7 +276,7 @@ fun StoresSectionView(
                                         color = Color(0xFFFEF3C7)
                                     ) {
                                         Text(
-                                            text = "⭐ ${if (store.rating > 0f) store.rating else 4.8}",
+                                            text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else "جديد ✨",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color(0xFFB45309),
@@ -367,7 +377,7 @@ fun StoresSectionView(
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                        modifier = Modifier.weight(1f).height(36.dp)
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                                     ) {
                                         Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -389,7 +399,14 @@ fun StoresSectionView(
                                     }
 
                                     IconButton(
-                                        onClick = { onStoreClick(store) },
+                                        onClick = {
+                                            viewModel.openOrCreateChatChannel(
+                                                targetId = store.id,
+                                                targetType = "STORE",
+                                                targetName = store.name,
+                                                targetPhone = store.phone
+                                            )
+                                        },
                                         modifier = Modifier
                                             .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))

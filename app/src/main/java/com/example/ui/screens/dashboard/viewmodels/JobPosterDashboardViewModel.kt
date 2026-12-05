@@ -23,6 +23,9 @@ class JobPosterDashboardViewModel @Inject constructor(
 ) : ViewModel() {
 
     private var ownerId: String = ""
+    private var ownerPhone: String = ""
+    private var ownerCityId: String = ""
+    private var ownerNeighborhood: String = ""
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
@@ -35,13 +38,16 @@ class JobPosterDashboardViewModel @Inject constructor(
 
     private var jobsJob: kotlinx.coroutines.Job? = null
 
-    fun initialize(id: String) {
-        if (ownerId == id) return
+    fun initialize(id: String, phone: String = "", cityId: String = "", neighborhood: String = "") {
+        if (ownerId == id && ownerPhone == phone) return
         ownerId = id
+        ownerPhone = phone
+        ownerCityId = cityId
+        ownerNeighborhood = neighborhood
         loadDashboardData()
         jobsJob?.cancel()
         jobsJob = viewModelScope.launch {
-            jobRepository.getJobs(ownerId)
+            jobRepository.getJobs(ownerId, ownerPhone)
                 .catch { /* silent */ }
                 .collect {
                     _jobs.value = it
@@ -101,10 +107,29 @@ class JobPosterDashboardViewModel @Inject constructor(
             applicantsCount = 0
         )
         viewModelScope.launch {
-            jobRepository.postJob(ownerId, item).onSuccess {
+            jobRepository.postJob(ownerId, item, ownerPhone, ownerCityId, ownerNeighborhood).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم نشر الشاغر الوظيفي بنجاح 💼"))
             }.onFailure {
                 _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء النشر"))
+            }
+        }
+    }
+
+    fun editJob(jobId: String, title: String, company: String, salary: String, requirements: String) {
+        if (jobId.isBlank() || title.isBlank()) return
+        val existing = _jobs.value.find { it.id == jobId } ?: JobPostItem(id = jobId)
+        val updated = existing.copy(
+            title = title.trim(),
+            companyName = company.trim(),
+            salary = salary.trim(),
+            requirements = requirements.trim()
+        )
+        viewModelScope.launch {
+            jobRepository.updateJob(updated).onSuccess {
+                _jobs.value = _jobs.value.map { if (it.id == jobId) updated else it }
+                _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث بيانات الوظيفة بنجاح ✅"))
+            }.onFailure {
+                _eventFlow.emit(DashboardEvent.ShowToast("تعذر تحديث الوظيفة"))
             }
         }
     }

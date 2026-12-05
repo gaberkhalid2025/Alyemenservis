@@ -284,25 +284,24 @@ fun PropertyQuickDetailsDialog(
                 }
 
                 Text("السعر: ${com.example.utils.formatCurrencyWithUnit(property.price, property.currency)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                Text("النوع: ${property.propertyType} (${property.type})", fontSize = 11.sp, color = Color.White)
+                val contractLabel = if (property.type.equals("sale", ignoreCase = true) || property.type.contains("بيع")) "بيع / تمليك" else "إيجار"
+                Text("النوع: ${property.propertyType} ($contractLabel)", fontSize = 11.sp, color = Color.White)
                 Text("الموقع: ${property.cityId} - ${property.localNeighborhood}", fontSize = 11.sp, color = Color.LightGray)
 
-                Button(
-                    onClick = {
-                        try {
+                if (property.phone.isNotBlank()) {
+                    Button(
+                        onClick = {
                             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${property.phone}"))
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                            android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().height(44.dp)
-                ) {
-                    Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("اتصال بصاحب العقار (${property.phone})", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                            context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp)
+                    ) {
+                        Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("اتصال بصاحب العقار (${property.phone})", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                    }
                 }
             }
         }

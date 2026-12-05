@@ -59,17 +59,22 @@ class JoinStatusUseCase {
 
         val matchingStore = stores.find {
             (AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone ||
-                    AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone) && !it.isDeleted
+                    AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone) &&
+                !it.isDeleted && !it.isBlocked
         }
         val matchingProperty = properties.find {
             (AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone ||
-                    AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone) && !it.isDeleted
+                    AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone) &&
+                !it.isDeleted && !it.isBlocked
         }
         val matchingApproved = providers.find {
-            AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone && !it.isDeleted
+            AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone &&
+                !it.isDeleted && !it.isBlocked
         }
         val matchingJob = jobs.find {
-            AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone && (it.isActive || it.isApproved) && !it.isDeleted
+            (AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone ||
+                    AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone) &&
+                (it.isActive || it.isApproved) && !it.isDeleted && !it.isBlocked
         }
         val matchingClient = registeredUsersList.find {
             val p = (it["phone"] as? String) ?: ""
@@ -80,15 +85,19 @@ class JoinStatusUseCase {
         }
 
         fun resolveActiveStoreBusinessType(store: StoreEntity): String {
-            val sec = store.sectionId.lowercase()
+            val sec = store.sectionId.lowercase().trim()
+            val cat = store.categoryId.lowercase().trim()
             val name = store.name
             val isRest = sec == "restaurants" || sec.startsWith("restaurant") || name.contains("مطعم") || name.contains("كافيه")
             val isMed = sec == "medical" || sec.startsWith("medical") ||
                     store.medicalLicenseNo.isNotBlank() ||
                     name.contains("طبي") || name.contains("عيادة") || name.contains("مستشفى") || name.contains("صيدل")
+            val isMall = sec == "malls" || sec.startsWith("mall") || cat.contains("مول")
             return when {
+                isMall -> "malls"
                 isRest -> "restaurants"
                 isMed -> "medical"
+                name.contains("مول") -> "malls"
                 else -> "stores"
             }
         }
@@ -127,6 +136,13 @@ class JoinStatusUseCase {
                         val catName = categories.find { it.id == matchingApproved.categoryId }?.name
                             ?: matchingApproved.customCategoryName.ifBlank { "الخدمات الطبية" }
                         return JoinStatus.ApprovedTechnician(matchingApproved, catName)
+                    }
+                }
+                "MALL", "MALL_OWNER", "MALL_DASHBOARD" -> {
+                    if (matchingStore != null && (matchingStore.isActive || matchingStore.isApproved) &&
+                        resolveActiveStoreBusinessType(matchingStore) == "malls"
+                    ) {
+                        return JoinStatus.ActiveStore(matchingStore, "malls")
                     }
                 }
                 "STORE", "STORE_OWNER", "STORE_DASHBOARD" -> {
@@ -190,12 +206,17 @@ class JoinStatusUseCase {
 
             val isRestaurant = cat == "RESTAURANT" || cat.startsWith("RESTAURANT_") || custom.contains("مطعم") || pName.contains("مطعم")
             val isMedical = cat == "MEDICAL" || cat.startsWith("MEDICAL_") || custom.contains("طبي") || pName.contains("عيادة") || pName.contains("مستشفى") || pName.contains("صيدل")
+            val isMall = cat == "MALL" || cat.startsWith("MALL_") || prof == "MALL_OWNER" || custom.contains("مول") || pName.contains("مول")
             val isProperty = cat == "PROPERTY" || cat.startsWith("PROPERTY_") || prof == "PROPERTY_OWNER"
             val isJob = (cat == "JOB" || cat.startsWith("JOB_")) && cat != "JOB_SEEKER" || prof == "JOB_POSTER"
             val isStore = cat == "STORE" || cat.startsWith("STORE_") || prof == "STORE_OWNER"
             val isClient = cat == "CLIENT" || cat.startsWith("CLIENT_") || prof == "CLIENT"
 
             return when {
+                isMall -> JoinStatus.ActiveStore(
+                    StoreEntity(id = "store_$cleanPhone", name = pName, phone = matchingPending.phone, sectionId = "malls", isActive = true, isApproved = true),
+                    "malls"
+                )
                 isRestaurant -> JoinStatus.ActiveStore(
                     StoreEntity(id = "store_$cleanPhone", name = pName, phone = matchingPending.phone, sectionId = "restaurants", isActive = true, isApproved = true),
                     "restaurants"
@@ -282,6 +303,9 @@ class JoinStatusUseCase {
                     custom.contains("وظيفة") || custom.contains("توظيف") || custom.contains("شاغر")) &&
                     cat != "JOB_SEEKER" && prof != "JOB_SEEKER"
 
+            val isMall = cat == "MALL" || cat.startsWith("MALL_") || prof == "MALL_OWNER" ||
+                    custom.contains("مول") || pName.contains("مول")
+
             val isStore = cat == "STORE" || cat.startsWith("STORE_") || prof == "STORE_OWNER" ||
                     custom.contains("متجر") || custom.contains("محل") || custom.contains("معرض") || custom.contains("سوق") ||
                     pName.contains("متجر") || pName.contains("محل")
@@ -350,6 +374,20 @@ class JoinStatusUseCase {
                         isActive = false
                     )
                     JoinStatus.PendingJob(tempJob)
+                }
+                isMall -> {
+                    val tempStore = StoreEntity(
+                        id = matchingPending.id,
+                        name = matchingPending.name,
+                        phone = matchingPending.phone,
+                        ownerName = matchingPending.name,
+                        cityId = matchingPending.area,
+                        localNeighborhood = matchingPending.localNeighborhood,
+                        sectionId = "malls",
+                        categoryId = "مراكز تجارية ومولات",
+                        isActive = false
+                    )
+                    JoinStatus.PendingStore(tempStore)
                 }
                 isStore -> {
                     val tempStore = StoreEntity(

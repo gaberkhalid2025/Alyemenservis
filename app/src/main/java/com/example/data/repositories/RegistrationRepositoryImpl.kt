@@ -50,11 +50,21 @@ class RegistrationRepositoryImpl(
 
         if (hasPendingJoin) return@coroutineScope true
 
-        // 2. فحص سريع للمستخدمين المسجلين عبر المعرف المباشر (Direct Document Get - يستهلك قراءة واحدة فقط)
+        // 2. فحص سريع للمستخدمين والكيانات المسجلة عبر المعرف المباشر
         val hasDirectUser = runCatching {
-            firestore.collection("registered_users").document(cleanPhone).get().await().exists() ||
-                firestore.collection("users").document(cleanPhone).get().await().exists() ||
-                firestore.collection("providers").document("p_$cleanPhone").get().await().exists()
+            val activeDocIds = listOf(
+                "registered_users" to cleanPhone,
+                "users" to cleanPhone,
+                "providers" to "p_$cleanPhone",
+                "providers" to "prov_$cleanPhone",
+                "stores" to "store_$cleanPhone",
+                "properties" to "prop_$cleanPhone",
+                "jobs" to "job_$cleanPhone"
+            )
+            activeDocIds.any { (col, docId) ->
+                val snap = firestore.collection(col).document(docId).get().await()
+                snap.exists() && snap.getBoolean("isDeleted") != true
+            }
         }.getOrDefault(false)
 
         if (hasDirectUser) return@coroutineScope true
@@ -147,16 +157,25 @@ class RegistrationRepositoryImpl(
 
     private suspend fun ensureRegisteredAuthUid(cleanPhone: String, cleanPassword: String): String {
         val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+        val authEmail = "user_${cleanPhone}@yemen-services.app"
+        val legacyEmail = "usr_${cleanPhone}@yemen-services.app"
         val existing = auth.currentUser
         if (existing != null && !existing.isAnonymous) {
-            return existing.uid
+            val curEmail = existing.email.orEmpty()
+            if (curEmail.equals(authEmail, ignoreCase = true) || curEmail.equals(legacyEmail, ignoreCase = true)) {
+                return existing.uid
+            }
+            runCatching { auth.signOut() }
         }
-        val authEmail = "user_${cleanPhone}@yemen-services.app"
         runCatching {
             auth.createUserWithEmailAndPassword(authEmail, cleanPassword).await()
         }.onFailure {
             runCatching {
                 auth.signInWithEmailAndPassword(authEmail, cleanPassword).await()
+            }.onFailure {
+                runCatching {
+                    auth.signInWithEmailAndPassword(legacyEmail, cleanPassword).await()
+                }
             }
         }
         return auth.currentUser?.uid ?: ""

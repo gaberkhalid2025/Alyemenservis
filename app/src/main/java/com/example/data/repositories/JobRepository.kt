@@ -38,60 +38,134 @@ class JobRepository @Inject constructor(
         } catch (_: Exception) {}
     }
 
-    fun getJobs(ownerId: String): Flow<List<JobPostItem>> = callbackFlow {
+    fun getJobs(ownerId: String, ownerPhone: String = ""): Flow<List<JobPostItem>> = callbackFlow {
         val cleanOwnerId = ownerId.trim()
-        if (cleanOwnerId.isBlank()) {
+        val normPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(ownerPhone)
+        if (cleanOwnerId.isBlank() && normPhone.isBlank()) {
             trySend(emptyList())
             close()
             return@callbackFlow
         }
-        val cached = getCachedJobs(cleanOwnerId)
+        val cacheKey = cleanOwnerId.ifBlank { normPhone }
+        val cached = getCachedJobs(cacheKey)
         if (cached.isNotEmpty()) {
             trySend(cached)
         }
 
-        val listener = firestore.collection(com.example.utils.AppConstants.COL_JOBS)
-            .whereEqualTo("ownerId", cleanOwnerId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null) {
-                    trySend(getCachedJobs(cleanOwnerId))
-                    return@addSnapshotListener
+        val ownerMap = linkedMapOf<String, JobPostItem>()
+        val phoneMap = linkedMapOf<String, JobPostItem>()
+
+        fun emitMerged() {
+            val merged = LinkedHashMap<String, JobPostItem>(ownerMap.size + phoneMap.size)
+            ownerMap.forEach { (k, v) -> merged[k] = v }
+            phoneMap.forEach { (k, v) -> merged.putIfAbsent(k, v) }
+            val result = merged.values.toList()
+            saveCachedJobs(cacheKey, result)
+            trySend(result)
+        }
+
+        fun mapDoc(doc: com.google.firebase.firestore.DocumentSnapshot): JobPostItem? {
+            val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+            if (isDel) return null
+            return JobPostItem(
+                id = doc.id,
+                title = doc.getString("title") ?: doc.getString("jobTitle") ?: "",
+                companyName = doc.getString("companyName") ?: "",
+                salary = doc.getString("salary") ?: doc.getString("salaryRange") ?: "",
+                requirements = doc.getString("requirements") ?: doc.getString("jobRequirements") ?: "",
+                applicantsCount = doc.getLong("applicantsCount")?.toInt() ?: 0
+            )
+        }
+
+        val ownerListener = if (cleanOwnerId.isNotBlank()) {
+            firestore.collection(com.example.utils.AppConstants.COL_JOBS)
+                .whereEqualTo("ownerId", cleanOwnerId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null) {
+                        if (ownerMap.isEmpty() && phoneMap.isEmpty()) trySend(getCachedJobs(cacheKey))
+                        return@addSnapshotListener
+                    }
+                    ownerMap.clear()
+                    snapshot.documents.forEach { doc -> mapDoc(doc)?.let { ownerMap[it.id] = it } }
+                    emitMerged()
                 }
-                val list = snapshot.documents.mapNotNull { doc ->
-                    val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
-                    if (isDel) return@mapNotNull null
-                    JobPostItem(
-                        id = doc.id,
-                        title = doc.getString("title") ?: doc.getString("jobTitle") ?: "",
-                        companyName = doc.getString("companyName") ?: "",
-                        salary = doc.getString("salary") ?: doc.getString("salaryRange") ?: "",
-                        requirements = doc.getString("requirements") ?: doc.getString("jobRequirements") ?: "",
-                        applicantsCount = doc.getLong("applicantsCount")?.toInt() ?: 0
-                    )
+        } else null
+
+        val phoneVariants = if (normPhone.length >= 7) {
+            listOf(normPhone, "0$normPhone", "+967$normPhone", "00967$normPhone").distinct()
+        } else emptyList()
+
+        val phoneListener = if (phoneVariants.isNotEmpty()) {
+            firestore.collection(com.example.utils.AppConstants.COL_JOBS)
+                .whereIn("phone", phoneVariants)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null) {
+                        phoneMap.clear()
+                        snapshot.documents.forEach { doc -> mapDoc(doc)?.let { phoneMap[it.id] = it } }
+                        emitMerged()
+                    }
                 }
-                saveCachedJobs(cleanOwnerId, list)
-                trySend(list)
-            }
-        awaitClose { listener.remove() }
+        } else null
+
+        awaitClose {
+            ownerListener?.remove()
+            phoneListener?.remove()
+        }
     }
 
-    suspend fun postJob(ownerId: String, job: JobPostItem): Result<String> {
+    suspend fun postJob(
+        ownerId: String,
+        job: JobPostItem,
+        phone: String = "",
+        cityId: String = "",
+        neighborhood: String = ""
+    ): Result<String> {
         return try {
             val docId = job.id.ifBlank { java.util.UUID.randomUUID().toString() }
             val data = mapOf(
                 "id" to docId,
+                "sectionId" to "jobs",
                 "ownerId" to ownerId,
-                "title" to job.title,
-                "jobTitle" to job.title,
-                "companyName" to job.companyName,
-                "salary" to job.salary,
-                "salaryRange" to job.salary,
-                "requirements" to job.requirements,
+                "title" to job.title.trim(),
+                "jobTitle" to job.title.trim(),
+                "companyName" to job.companyName.trim(),
+                "salary" to job.salary.trim(),
+                "salaryRange" to job.salary.trim(),
+                "requirements" to job.requirements.trim(),
+                "jobRequirements" to job.requirements.trim(),
+                "phone" to phone.trim(),
+                "cityId" to cityId.trim(),
+                "address" to neighborhood.trim(),
                 "applicantsCount" to job.applicantsCount,
+                "isActive" to true,
+                "isApproved" to true,
+                "isDeleted" to false,
+                "isBlocked" to false,
                 "createdAt" to System.currentTimeMillis()
             )
             firestore.collection(com.example.utils.AppConstants.COL_JOBS).document(docId).set(data).await()
             Result.success(docId)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateJob(job: JobPostItem): Result<Unit> {
+        val docId = job.id.trim()
+        if (docId.isBlank()) return Result.failure(IllegalArgumentException("Job ID is blank"))
+        return try {
+            val updates = mapOf(
+                "title" to job.title.trim(),
+                "jobTitle" to job.title.trim(),
+                "companyName" to job.companyName.trim(),
+                "salary" to job.salary.trim(),
+                "salaryRange" to job.salary.trim(),
+                "requirements" to job.requirements.trim(),
+                "jobRequirements" to job.requirements.trim(),
+                "updatedAt" to System.currentTimeMillis()
+            )
+            firestore.collection(com.example.utils.AppConstants.COL_JOBS).document(docId).update(updates).await()
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
