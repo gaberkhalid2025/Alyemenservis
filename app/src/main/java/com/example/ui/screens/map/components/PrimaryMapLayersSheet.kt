@@ -156,6 +156,21 @@ fun PrimaryLayersBottomSheet(
                 }
             }
 
+            if (is3DAvailable) {
+                SheetSwitchCard(
+                    icon = Icons.Default.ViewInAr,
+                    title = "المباني والمنظور ثلاثي الأبعاد 3D",
+                    subtitle = "عرض مجسمات المباني بزاوية القيادة المائلة والشريط المتوهج",
+                    checked = is3DTerrainEnabled,
+                    onCheckedChange = { checked ->
+                        onToggle3DTerrain(checked)
+                        onDismiss()
+                    },
+                    accentColor = Color(0xFF38BDF8),
+                    testTag = "sheet_3d_terrain_switch"
+                )
+            }
+
             HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
             SectionTitle("🗺️ خرائط الأساس والأقمار عالية الدقة", Color(0xFFFBBF24))

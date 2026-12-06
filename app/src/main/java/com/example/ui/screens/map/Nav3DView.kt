@@ -50,6 +50,9 @@ fun Nav3DView(
     followUser: Boolean,
     mapMode: MapMode = MapMode.OSM,
     offlineOnly: Boolean = false,
+    is3DTiltEnabled: Boolean = true,
+    showLabelsOnMap: Boolean = true,
+    nearbyPoisJson: String = "[]",
     routeCoordinates: List<Pair<Double, Double>> = emptyList(),
     traveledSplitIndex: Int = 0,
     waypoints: List<NavWaypoint> = emptyList(),
@@ -221,13 +224,29 @@ fun Nav3DView(
     }
 
     LaunchedEffect(ready, modeKey) {
-        if (ready) webView?.evaluateJavascript("if (window.setNavBaseMode) { window.setNavBaseMode('$modeKey'); }", null)
+        if (ready) {
+            val mB64 = encodeNavB64(modeKey)
+            webView?.evaluateJavascript("if (window.setNavBaseModeBase64) { window.setNavBaseModeBase64('$mB64'); }", null)
+        }
+    }
+
+    LaunchedEffect(ready, is3DTiltEnabled) {
+        if (ready) {
+            webView?.evaluateJavascript("if (window.setCamera3DMode) { window.setCamera3DMode($is3DTiltEnabled); }", null)
+        }
     }
 
     LaunchedEffect(ready, userLat, userLng, bearing, followUser) {
         if (ready) {
             webView?.evaluateJavascript("if (window.updateNavUser) { window.updateNavUser($userLat, $userLng, $bearing, $followUser); }", null)
         }
+    }
+
+    LaunchedEffect(ready, nearbyPoisJson, showLabelsOnMap) {
+        if (!ready) return@LaunchedEffect
+        val payload = if (showLabelsOnMap && nearbyPoisJson.isNotBlank()) nearbyPoisJson else "[]"
+        val b64 = encodeNavB64(payload)
+        webView?.evaluateJavascript("if (window.setNavPoisBase64) { window.setNavPoisBase64('$b64'); }", null)
     }
 
     LaunchedEffect(ready, routeCoordinates, traveledSplitIndex) {
@@ -257,7 +276,13 @@ fun Nav3DView(
         if (!ready) return@LaunchedEffect
         val arr = JSONArray()
         waypoints.forEachIndexed { idx, wp ->
-            arr.put(JSONObject().put("name", "${idx + 1}. ${wp.name}").put("lat", wp.latitude).put("lng", wp.longitude))
+            arr.put(
+                JSONObject()
+                    .put("index", idx + 1)
+                    .put("name", wp.name)
+                    .put("lat", wp.latitude)
+                    .put("lng", wp.longitude)
+            )
         }
         val b64 = encodeNavB64(arr.toString())
         webView?.evaluateJavascript("if (window.setNavWaypointsBase64) { window.setNavWaypointsBase64('$b64'); }", null)
@@ -268,8 +293,12 @@ fun Nav3DView(
         if (tapPin == null) {
             webView?.evaluateJavascript("if (window.clearTapPin) { window.clearTapPin(); }", null)
         } else {
-            val safeLabel = tapPin.third.replace("'", "").replace("\"", "")
-            webView?.evaluateJavascript("if (window.setTapPin) { window.setTapPin(${tapPin.first}, ${tapPin.second}, '$safeLabel'); }", null)
+            val obj = JSONObject()
+                .put("lat", tapPin.first)
+                .put("lng", tapPin.second)
+                .put("label", tapPin.third)
+            val b64 = encodeNavB64(obj.toString())
+            webView?.evaluateJavascript("if (window.setTapPinBase64) { window.setTapPinBase64('$b64'); }", null)
         }
     }
 

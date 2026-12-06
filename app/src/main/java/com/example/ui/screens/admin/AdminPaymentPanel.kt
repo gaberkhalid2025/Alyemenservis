@@ -376,9 +376,9 @@ fun AdminPaymentPanel(
                                             return@IconButton
                                         }
                                         editingGateway = gateway
-                                        editApiKey = if (gateway.apiKey.startsWith("gcm:") || gateway.apiKey.startsWith("gcm2:") || gateway.apiKey.startsWith("gcmx:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.apiKey) else gateway.apiKey
-                                        editMerchantId = if (gateway.merchantId.startsWith("gcm:") || gateway.merchantId.startsWith("gcm2:") || gateway.merchantId.startsWith("gcmx:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.merchantId) else gateway.merchantId
-                                        editSecret = if (gateway.secret.startsWith("gcm:") || gateway.secret.startsWith("gcm2:") || gateway.secret.startsWith("gcmx:")) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.secret) else gateway.secret
+                                        editApiKey = if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(gateway.apiKey)) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.apiKey) else gateway.apiKey
+                                        editMerchantId = if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(gateway.merchantId)) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.merchantId) else gateway.merchantId
+                                        editSecret = if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(gateway.secret)) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.secret) else gateway.secret
                                         editEndpoint = gateway.endpoint
                                         showEditGatewayDialog = true
                                     },

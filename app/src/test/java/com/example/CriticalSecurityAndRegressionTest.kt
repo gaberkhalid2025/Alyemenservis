@@ -58,6 +58,9 @@ class CriticalSecurityAndRegressionTest {
 
         val crossEnc = SecurityCryptoUtils.encryptCrossDevice(plain)
         assertNotEquals(plain, crossEnc)
+        assertTrue("Cross-device cipher must use gcm3:", crossEnc.startsWith("gcm3:"))
+        assertTrue(SecurityCryptoUtils.isEncryptedPayload(crossEnc))
+        assertTrue(SecurityCryptoUtils.isEncryptedPayload("gcm2:abc"))
         assertEquals(plain, SecurityCryptoUtils.decryptCrossDevice(crossEnc))
     }
 

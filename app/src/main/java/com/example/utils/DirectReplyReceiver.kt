@@ -45,7 +45,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     val rawId = prefs.getString("user_id", "").orEmpty()
                     fun decryptOrPlain(v: String): String = if (v.isBlank()) "" else {
                         SecurityCryptoUtils.decrypt(v).ifBlank {
-                            if (!v.startsWith("gcm:") && !v.startsWith("gcmx:") && !v.startsWith("gcm2:") && !v.startsWith("enc::")) v else ""
+                            if (!SecurityCryptoUtils.isEncryptedPayload(v)) v else ""
                         }
                     }
                     val senderPhone = decryptOrPlain(rawPhone)

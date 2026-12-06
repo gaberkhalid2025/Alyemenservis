@@ -70,9 +70,9 @@ class AppPreferenceHelper {
     // --- Join Request Phone ---
     fun getJoinRequestPhone(context: Context): String {
         val stored = getYemenServicePrefs(context).getString(KEY_JOIN_REQUEST_PHONE, "") ?: ""
-        if (stored.startsWith("enc::") || stored.startsWith("gcm2:") || stored.startsWith("gcm:") || stored.startsWith("gcmx:")) {
+        if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(stored)) {
             val decrypted = com.example.utils.SecurityCryptoUtils.decrypt(stored.removePrefix("enc::"))
-            return if (decrypted.isNotBlank() && !decrypted.startsWith("gcm2:") && !decrypted.startsWith("gcm:") && !decrypted.startsWith("gcmx:") && !decrypted.startsWith("enc::")) decrypted else ""
+            return if (decrypted.isNotBlank() && !com.example.utils.SecurityCryptoUtils.isEncryptedPayload(decrypted)) decrypted else ""
         }
         return stored
     }
@@ -93,9 +93,9 @@ class AppPreferenceHelper {
     // --- Password Recovery Waiting Phone ---
     fun getPasswordRecoveryWaitingPhone(context: Context): String {
         val stored = getYemenServicePrefs(context).getString(KEY_PASSWORD_RECOVERY_WAITING_PHONE, "") ?: ""
-        if (stored.startsWith("enc::") || stored.startsWith("gcm2:") || stored.startsWith("gcm:") || stored.startsWith("gcmx:")) {
+        if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(stored)) {
             val decrypted = com.example.utils.SecurityCryptoUtils.decrypt(stored.removePrefix("enc::"))
-            return if (decrypted.isNotBlank() && !decrypted.startsWith("gcm2:") && !decrypted.startsWith("gcm:") && !decrypted.startsWith("gcmx:") && !decrypted.startsWith("enc::")) decrypted else ""
+            return if (decrypted.isNotBlank() && !com.example.utils.SecurityCryptoUtils.isEncryptedPayload(decrypted)) decrypted else ""
         }
         return stored
     }

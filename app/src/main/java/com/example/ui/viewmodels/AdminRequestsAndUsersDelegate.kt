@@ -34,7 +34,7 @@ internal class AdminRequestsAndUsersDelegate(
         ) {
             return trimmed
         }
-        return if (trimmed.startsWith("gcm2:") || trimmed.startsWith("gcm:") || trimmed.startsWith("gcmx:") || trimmed.startsWith("enc::")) {
+        return if (SecurityCryptoUtils.isEncryptedPayload(trimmed)) {
             SecurityCryptoUtils.decryptCrossDevice(trimmed).ifBlank {
                 SecurityCryptoUtils.decrypt(trimmed)
             }

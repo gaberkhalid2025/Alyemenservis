@@ -26,7 +26,8 @@ object SecurityCryptoUtils {
     private const val KEYSTORE_ALIAS = "WAM_MasterVaultKey_GCM"
     private const val LEGACY_KEYSTORE_ALIAS = "WAM_MasterVaultKey"
     private const val PBKDF2_ALGORITHM = "PBKDF2WithHmacSHA256"
-    private const val PBKDF2_ITERATIONS = 10000
+    private const val LEGACY_PBKDF2_ITERATIONS = 10000
+    private const val PBKDF2_ITERATIONS_V3 = 100000
     private const val KEY_SIZE_BITS = 256
     private const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
     private const val LEGACY_CBC_TRANSFORMATION = "AES/CBC/PKCS5Padding"
@@ -80,9 +81,19 @@ object SecurityCryptoUtils {
         }
     }
 
+    fun isEncryptedPayload(value: String?): Boolean {
+        if (value.isNullOrBlank()) return false
+        val trimmed = value.trim()
+        return trimmed.startsWith("gcm3:") ||
+            trimmed.startsWith("gcm2:") ||
+            trimmed.startsWith("gcm:") ||
+            trimmed.startsWith("gcmx:") ||
+            trimmed.startsWith("enc::")
+    }
+
     fun getSecretKey(): SecretKey {
         if (!isAndroidKeyStoreAvailable()) {
-            // بيئة اختبار JVM/Robolectric لا تملك AndroidKeyStore — استخدام مفتاح عشوائي محلي
+            android.util.Log.w("SecurityCryptoUtils", "AndroidKeyStore unavailable; using install-scoped fallback vault key")
             return getOrCreateLocalFallbackKey()
         }
         return try {
@@ -144,10 +155,10 @@ object SecurityCryptoUtils {
     /**
      * اشتقاق مفتاح عابر للأجهزة بملح عشوائي 16 بايت لكل رسالة لاستعادة كلمة المرور عبر الأجهزة.
      */
-    private fun deriveSaltedKey(salt: ByteArray): SecretKeySpec {
+    private fun deriveSaltedKey(salt: ByteArray, iterations: Int = LEGACY_PBKDF2_ITERATIONS): SecretKeySpec {
         return try {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
-            val spec = PBEKeySpec(CROSS_DEVICE_DOMAIN.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+            val spec = PBEKeySpec(CROSS_DEVICE_DOMAIN.toCharArray(), salt, iterations, KEY_SIZE_BITS)
             try {
                 val secret = factory.generateSecret(spec)
                 SecretKeySpec(secret.encoded, "AES")
@@ -172,7 +183,7 @@ object SecurityCryptoUtils {
             val salt = LEGACY_KEYSTORE_ALIAS.toByteArray(Charsets.UTF_8)
             val derived = try {
                 val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
-                val spec = PBEKeySpec(legacyTag.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+                val spec = PBEKeySpec(legacyTag.toCharArray(), salt, LEGACY_PBKDF2_ITERATIONS, KEY_SIZE_BITS)
                 try {
                     SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
                 } finally {
@@ -262,21 +273,21 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * تشفير AES-GCM مشترك عبر الأجهزة مع ملح عشوائي مستقل 16 بايت لكل عملية (gcm2:)
+     * تشفير AES-GCM مشترك عبر الأجهزة مع ملح عشوائي مستقل 16 بايت و 100,000 دورة PBKDF2 (gcm3:)
      */
     fun encryptCrossDevice(plainText: String?): String {
         if (plainText.isNullOrEmpty()) return ""
         return try {
             val salt = ByteArray(SALT_LENGTH)
             secureRandom.nextBytes(salt)
-            val saltedKey = deriveSaltedKey(salt)
+            val saltedKey = deriveSaltedKey(salt, PBKDF2_ITERATIONS_V3)
             val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
             val iv = ByteArray(GCM_IV_LENGTH)
             secureRandom.nextBytes(iv)
             val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
             cipher.init(Cipher.ENCRYPT_MODE, saltedKey, gcmSpec)
             val encryptedBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-            "gcm2:" + base64Encode(salt + iv + encryptedBytes)
+            "gcm3:" + base64Encode(salt + iv + encryptedBytes)
         } catch (ex: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(ex)
@@ -285,27 +296,34 @@ object SecurityCryptoUtils {
         }
     }
 
-    private fun decryptGcm2Payload(rawBase64: String): String {
+    private fun decryptSaltedGcmPayload(rawBase64: String, iterations: Int): String {
         val decodedBytes = base64Decode(rawBase64)
         if (decodedBytes.size <= SALT_LENGTH + GCM_IV_LENGTH) return ""
         val salt = decodedBytes.copyOfRange(0, SALT_LENGTH)
         val iv = decodedBytes.copyOfRange(SALT_LENGTH, SALT_LENGTH + GCM_IV_LENGTH)
         val encrypted = decodedBytes.copyOfRange(SALT_LENGTH + GCM_IV_LENGTH, decodedBytes.size)
-        val key = deriveSaltedKey(salt)
+        val key = deriveSaltedKey(salt, iterations)
         val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
         return String(cipher.doFinal(encrypted), Charsets.UTF_8)
     }
 
     /**
-     * فك تشفير النصوص المشفرة عبر الأجهزة (أو محلياً) بأمان مع التوافق العكسي لـ gcm2:/gcm:/gcmx:/CBC.
+     * فك تشفير النصوص المشفرة عبر الأجهزة (أو محلياً) بأمان مع التوافق العكسي لـ gcm3:/gcm2:/gcm:/gcmx:/CBC.
      */
     fun decryptCrossDevice(encryptedText: String?): String {
         if (encryptedText.isNullOrEmpty()) return ""
         val normalizedInput = encryptedText.trim().removePrefix("enc::").trim()
+        if (normalizedInput.startsWith("gcm3:")) {
+            return try {
+                decryptSaltedGcmPayload(normalizedInput.removePrefix("gcm3:"), PBKDF2_ITERATIONS_V3)
+            } catch (_: Throwable) {
+                ""
+            }
+        }
         if (normalizedInput.startsWith("gcm2:")) {
             return try {
-                decryptGcm2Payload(normalizedInput.removePrefix("gcm2:"))
+                decryptSaltedGcmPayload(normalizedInput.removePrefix("gcm2:"), LEGACY_PBKDF2_ITERATIONS)
             } catch (_: Throwable) {
                 ""
             }
@@ -336,15 +354,18 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * Decrypts Base64 encoded AES-GCM cipher text (gcm2:, gcm:, gcmx:, or legacy AES-CBC payload) back to plain text.
+     * Decrypts Base64 encoded AES-GCM cipher text (gcm3:, gcm2:, gcm:, gcmx:, or legacy AES-CBC payload) back to plain text.
      */
     fun decrypt(encryptedText: String?): String {
         if (encryptedText.isNullOrEmpty()) return ""
         val normalizedInput = encryptedText.trim().removePrefix("enc::").trim()
         if (normalizedInput.isEmpty()) return ""
         return try {
+            if (normalizedInput.startsWith("gcm3:")) {
+                return decryptSaltedGcmPayload(normalizedInput.removePrefix("gcm3:"), PBKDF2_ITERATIONS_V3)
+            }
             if (normalizedInput.startsWith("gcm2:")) {
-                return decryptGcm2Payload(normalizedInput.removePrefix("gcm2:"))
+                return decryptSaltedGcmPayload(normalizedInput.removePrefix("gcm2:"), LEGACY_PBKDF2_ITERATIONS)
             }
             if (normalizedInput.startsWith("gcm:") || normalizedInput.startsWith("gcmx:")) {
                 val rawBase64 = normalizedInput.removePrefix("gcmx:").removePrefix("gcm:")
@@ -407,7 +428,7 @@ object SecurityCryptoUtils {
         private fun readDecrypted(key: String?): String? {
             if (key == null) return null
             val raw = delegate.getString(key, null) ?: return null
-            if (raw.startsWith("gcm2:") || raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("enc::")) {
+            if (isEncryptedPayload(raw)) {
                 val dec = decrypt(raw)
                 return dec.ifEmpty { null }
             }

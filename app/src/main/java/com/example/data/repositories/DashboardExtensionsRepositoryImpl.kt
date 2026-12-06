@@ -12,9 +12,9 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
     override fun getSpecialOffers(ownerId: String): Flow<List<SpecialOfferEntity>> = callbackFlow {
         val cleanId = ownerId.trim()
         val query = if (cleanId.isNotBlank()) {
-            firestore.collection("special_offers").whereEqualTo("providerId", cleanId)
+            firestore.collection("special_offers").whereEqualTo("providerId", cleanId).limit(60)
         } else {
-            firestore.collection("special_offers")
+            firestore.collection("special_offers").limit(60)
         }
         val listener = query.addSnapshotListener { snap, err ->
             if (err != null) {
@@ -76,9 +76,9 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
     override fun getCoupons(ownerId: String): Flow<List<SpecialOfferEntity>> = callbackFlow {
         val cleanId = ownerId.trim()
         val query = if (cleanId.isNotBlank()) {
-            firestore.collection("coupons").whereEqualTo("providerId", cleanId)
+            firestore.collection("coupons").whereEqualTo("providerId", cleanId).limit(60)
         } else {
-            firestore.collection("coupons")
+            firestore.collection("coupons").limit(60)
         }
         val listener = query.addSnapshotListener { snap, err ->
             if (err != null) {
@@ -160,6 +160,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
         }
         val listener = firestore.collection("inventory")
             .whereEqualTo("ownerId", cleanId)
+            .limit(60)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     android.util.Log.w("DashboardExtRepo", "getInventory error: ${err.message}")
@@ -226,6 +227,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
         }
         val listener = firestore.collection("loyalty_programs")
             .whereEqualTo("ownerId", cleanId)
+            .limit(60)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     android.util.Log.w("DashboardExtRepo", "getLoyaltyPrograms error: ${err.message}")
@@ -292,6 +294,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
         }
         val listener = firestore.collection("staff")
             .whereEqualTo("ownerId", cleanId)
+            .limit(60)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     android.util.Log.w("DashboardExtRepo", "getStaff error: ${err.message}")

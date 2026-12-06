@@ -32,7 +32,8 @@ object OfflineTileInterceptor {
         "server.arcgisonline.com",
         "clarity.maptiles.arcgis.com",
         "tiles.maps.eox.at",
-        "s3.amazonaws.com"
+        "s3.amazonaws.com",
+        "tiles.openfreemap.org"
     )
 
     fun migrateCacheIfNeeded(context: Context) {
@@ -45,9 +46,13 @@ object OfflineTileInterceptor {
         }
     }
 
-    private fun isCacheable(host: String, contentType: String?, bytes: ByteArray): Boolean =
-        (host in CACHEABLE_HOSTS || host.contains("openstreetmap") || host.contains("arcgisonline.com")) &&
+    private fun isCacheable(tile: Tile, host: String, contentType: String?, bytes: ByteArray): Boolean {
+        if (tile.isBinaryPayload) {
+            return (host in CACHEABLE_HOSTS) && bytes.size in 16..1_800_000
+        }
+        return (host in CACHEABLE_HOSTS || host.contains("openstreetmap") || host.contains("arcgisonline.com")) &&
             bytes.size in 300..600_000 && (contentType == null || contentType.startsWith("image/"))
+    }
 
     private data class CachedTile(val bytes: ByteArray, val mime: String)
     private val memoryCache = object : android.util.LruCache<String, CachedTile>(12 * 1024 * 1024) {
@@ -76,11 +81,22 @@ object OfflineTileInterceptor {
     private val ESRI_TRANS = Regex("^https://server\\.arcgisonline\\.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
     private val EOX = Regex("^https://tiles\\.maps\\.eox\\.at/wmts/1\\.0\\.0/s2cloudless_3857/default/GoogleMapsCompatible/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
     private val DEM_TERRARIUM = Regex("^https://s3\\.amazonaws\\.com/elevation-tiles-prod/terrarium/(\\d+)/(\\d+)/(\\d+)\\.png$")
+    private val OFM_VECTOR = Regex("^https://tiles\\.openfreemap\\.org/planet/(?:[A-Za-z0-9._-]+/)?(\\d+)/(\\d+)/(\\d+)\\.pbf$")
+    private val OFM_FONT = Regex("^https://tiles\\.openfreemap\\.org/fonts/([^/?#]+)/(\\d+-\\d+)\\.pbf$")
 
-    private data class Tile(val source: String, val z: Int, val x: Int, val y: Int, val ext: String, val mime: String) {
-        val key: String get() = "$source/$z/$x/$y"
+    private data class Tile(
+        val source: String,
+        val z: Int,
+        val x: Int,
+        val y: Int,
+        val ext: String,
+        val mime: String,
+        val customRelativePath: String? = null
+    ) {
+        val key: String get() = customRelativePath ?: "$source/$z/$x/$y"
         val isSatelliteFamily: Boolean get() = source == "sat" || source == "sat_clarity"
-        val isOverlay: Boolean get() = source in setOf("dem", "eox16", "esri_labels", "esri_trans")
+        val isBinaryPayload: Boolean get() = source == "ofm_vec" || source == "ofm_font"
+        val isOverlay: Boolean get() = source in setOf("dem", "eox16", "esri_labels", "esri_trans", "ofm_vec", "ofm_font")
     }
 
     private fun parse(url: String): Tile? {
@@ -89,6 +105,14 @@ object OfflineTileInterceptor {
         HOT.matchEntire(url)?.let { return Tile("hot", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
         TOPO.matchEntire(url)?.let { return Tile("topo", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
         DEM_TERRARIUM.matchEntire(url)?.let { return Tile("dem", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
+        OFM_VECTOR.matchEntire(url)?.let { return Tile("ofm_vec", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "pbf", "application/x-protobuf") }
+        OFM_FONT.matchEntire(url)?.let {
+            val safeFont = Uri.decode(it.groupValues[1]).replace(Regex("[^A-Za-z0-9._,-]+"), "_").take(80)
+            val range = it.groupValues[2]
+            if (safeFont.isNotBlank() && !safeFont.contains("..")) {
+                return Tile("ofm_font", 0, 0, 0, "pbf", "application/x-protobuf", "ofm_fonts/$safeFont/$range.pbf")
+            }
+        }
         // Esri & EOX: {z}/{y}/{x}
         ESRI_TOPO.matchEntire(url)?.let { return Tile("esri_topo", it.groupValues[1].toInt(), it.groupValues[3].toInt(), it.groupValues[2].toInt(), "jpg", "image/jpeg") }
         VELA.matchEntire(url)?.let { return Tile("vela_esri", it.groupValues[1].toInt(), it.groupValues[3].toInt(), it.groupValues[2].toInt(), "jpg", "image/jpeg") }
@@ -115,6 +139,16 @@ object OfflineTileInterceptor {
         )
         else -> emptyList()
     }
+
+    private fun isValidBinaryTileBytes(bytes: ByteArray): Boolean {
+        if (bytes.size < 12 || bytes.size > MAX_TILE_BYTES) return false
+        val first = bytes[0]
+        // Reject HTML/XML error payloads masquerading as protobuf
+        return first != '<'.code.toByte()
+    }
+
+    private fun isValidPayloadForTile(t: Tile, bytes: ByteArray): Boolean =
+        if (t.isBinaryPayload) isValidBinaryTileBytes(bytes) else isValidImageBytes(bytes)
 
     private fun isValidImageBytes(bytes: ByteArray): Boolean {
         if (bytes.size < 64) return false
@@ -322,7 +356,7 @@ object OfflineTileInterceptor {
             val age = System.currentTimeMillis() - cache.lastModified()
             if (offlineOnly || eco || age <= CACHE_TTL_MS) {
                 val bytes = cache.readBytes()
-                if (isValidImageBytes(bytes) && !isUniformPlaceholderTile(tile, bytes)) {
+                if (isValidPayloadForTile(tile, bytes) && !isUniformPlaceholderTile(tile, bytes)) {
                     memoryCache.put(tile.key, CachedTile(bytes, tile.mime))
                     return tileResponse(bytes, tile.mime)
                 } else {
@@ -347,10 +381,13 @@ object OfflineTileInterceptor {
                 host = primaryHost,
                 target = cache,
                 userAgent = USER_AGENT,
+                allowBinaryPayload = tile.isBinaryPayload,
+                defaultMime = tile.mime,
+                minCacheBytes = if (tile.isBinaryPayload) 16L else 300L,
                 cacheableCheck = { ct, bytes ->
-                    isValidImageBytes(bytes) &&
+                    isValidPayloadForTile(tile, bytes) &&
                         !isUniformPlaceholderTile(tile, bytes) &&
-                        isCacheable(primaryHost, ct, bytes)
+                        isCacheable(tile, primaryHost, ct, bytes)
                 }
             )
             if (streamed != null) {
@@ -382,7 +419,7 @@ object OfflineTileInterceptor {
 
         if (cache.exists() && cache.length() > 0) {
             val old = cache.readBytes()
-            if (isValidImageBytes(old) && !isUniformPlaceholderTile(tile, old)) {
+            if (isValidPayloadForTile(tile, old) && !isUniformPlaceholderTile(tile, old)) {
                 memoryCache.put(tile.key, CachedTile(old, tile.mime))
                 return tileResponse(old, tile.mime)
             }
@@ -398,7 +435,7 @@ object OfflineTileInterceptor {
         WebResourceResponse(mime, null, 200, "OK", CORS_HEADERS, ByteArrayInputStream(bytes))
 
     private fun cacheFile(context: Context, t: Tile) =
-        File(OfflineMapManager.getTileCacheDir(context), "${t.source}/${t.z}/${t.x}/${t.y}.${t.ext}")
+        File(OfflineMapManager.getTileCacheDir(context), t.customRelativePath ?: "${t.source}/${t.z}/${t.x}/${t.y}.${t.ext}")
 
     private fun maybePruneDiskCacheAsync(context: Context) {
         val now = System.currentTimeMillis()

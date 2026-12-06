@@ -46,6 +46,21 @@ service firebase.storage {
       );
     }
 
+    // التحقق من الملكية عبر البيانات الوصفية المرفقة بالملف (0 قراءات إضافية من Firestore)
+    function isMetadataOwner() {
+      return isRealUser() &&
+        resource != null &&
+        resource.metadata != null &&
+        resource.metadata.ownerUid == request.auth.uid;
+    }
+
+    function setsOwnerMetadata() {
+      return isRealUser() &&
+        request.resource != null &&
+        request.resource.metadata != null &&
+        request.resource.metadata.ownerUid == request.auth.uid;
+    }
+
     // التحقق من أحجام الملفات (حماية السيرفر ومساحة التخزين المجانية)
     function isValidImageSize() {
       return request.resource.size <= 2 * 1024 * 1024; // 2MB كحد أقصى للصور
@@ -90,6 +105,7 @@ service firebase.storage {
     match /users/{userId}/{fileName} {
       allow read: if true;
       allow create, update: if (isOwner(userId) || isAdmin()) &&
+                               isRealUser() &&
                                isValidImageSize() &&
                                isSafeFileName(fileName) &&
                                isAllowedImageType();
@@ -99,6 +115,7 @@ service firebase.storage {
     match /profiles/{userId}/{fileName} {
       allow read: if true;
       allow create, update: if (isOwner(userId) || isAdmin()) &&
+                               isRealUser() &&
                                isValidImageSize() &&
                                isSafeFileName(fileName) &&
                                isAllowedImageType();
@@ -107,79 +124,103 @@ service firebase.storage {
 
     // 2. وسائط المحادثات والشات (/chat/{channelId}/{allPaths=**} و /chats/{channelId}/{allPaths=**})
     match /chat/{channelId}/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() &&
-                               isValidChatMediaSize() &&
-                               !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
-                               (isAllowedImageType() ||
-                                request.resource.contentType.matches('audio/.*') ||
-                                isAllowedVideoType() ||
-                                isAllowedDocType() ||
-                                request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel|zip|x-zip-compressed)') ||
-                                request.resource.contentType.matches('text/plain'));
-      allow delete: if isAdmin();
+      allow read: if isRealUser();
+      allow create: if isRealUser() &&
+                       (isAdmin() || setsOwnerMetadata()) &&
+                       isValidChatMediaSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$') &&
+                       (isAllowedImageType() ||
+                        request.resource.contentType.matches('audio/.*') ||
+                        isAllowedVideoType() ||
+                        isAllowedDocType() ||
+                        request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel)') ||
+                        request.resource.contentType.matches('text/plain'));
+      allow update: if isAdmin() || isMetadataOwner();
+      allow delete: if isAdmin() || isMetadataOwner();
     }
 
     match /chats/{channelId}/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() &&
-                               isValidChatMediaSize() &&
-                               !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
-                               (isAllowedImageType() ||
-                                request.resource.contentType.matches('audio/.*') ||
-                                isAllowedVideoType() ||
-                                isAllowedDocType() ||
-                                request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel|zip|x-zip-compressed)') ||
-                                request.resource.contentType.matches('text/plain'));
-      allow delete: if isAdmin();
+      allow read: if isRealUser();
+      allow create: if isRealUser() &&
+                       (isAdmin() || setsOwnerMetadata()) &&
+                       isValidChatMediaSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$') &&
+                       (isAllowedImageType() ||
+                        request.resource.contentType.matches('audio/.*') ||
+                        isAllowedVideoType() ||
+                        isAllowedDocType() ||
+                        request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel)') ||
+                        request.resource.contentType.matches('text/plain'));
+      allow update: if isAdmin() || isMetadataOwner();
+      allow delete: if isAdmin() || isMetadataOwner();
     }
 
     // 3. وسائط مزودي الخدمات والفنيين (/providers/{providerId}/... بما فيها work_photos و portfolio)
     match /providers/{providerId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(providerId) || isRealUser()) &&
+      allow create: if (isAdmin() || isOwner(providerId) || setsOwnerMetadata()) &&
+                       isRealUser() &&
                        isValidMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        (isAllowedImageType() || isAllowedDocType());
-      allow update, delete: if isAdmin() || isOwner(providerId);
+      allow update: if (isAdmin() || isOwner(providerId) || isMetadataOwner()) &&
+                       isValidMediaSize() &&
+                       (isAllowedImageType() || isAllowedDocType());
+      allow delete: if isAdmin() || isOwner(providerId) || isMetadataOwner();
     }
 
     // 4. صور المتاجر ومنتجاتها (/stores/{storeId}/... بما فيها products و photos)
     match /stores/{storeId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(storeId) || isRealUser()) &&
+      allow create: if (isAdmin() || isOwner(storeId) || setsOwnerMetadata()) &&
+                       isRealUser() &&
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
-      allow update, delete: if isAdmin() || isOwner(storeId);
+      allow update: if (isAdmin() || isOwner(storeId) || isMetadataOwner()) &&
+                       isValidImageSize() &&
+                       isAllowedImageType();
+      allow delete: if isAdmin() || isOwner(storeId) || isMetadataOwner();
     }
 
     // 5. صور العقارات المعروضة (/properties/{propertyId}/... بما فيها photos)
     match /properties/{propertyId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(propertyId) || isRealUser()) &&
+      allow create: if (isAdmin() || isOwner(propertyId) || setsOwnerMetadata()) &&
+                       isRealUser() &&
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
-      allow update, delete: if isAdmin() || isOwner(propertyId);
+      allow update: if (isAdmin() || isOwner(propertyId) || isMetadataOwner()) &&
+                       isValidImageSize() &&
+                       isAllowedImageType();
+      allow delete: if isAdmin() || isOwner(propertyId) || isMetadataOwner();
     }
 
     // 6. مرفقات وبلاغات النظام العامة والطلبات العاجلة (/reports/{reportId}/{fileName} و /urgent_requests/{allPaths=**})
     match /urgent_requests/{allPaths=**} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() &&
-                               isValidImageSize() &&
-                               isAllowedImageType();
-      allow delete: if isAdmin();
+      allow read: if isRealUser();
+      allow create: if (isAdmin() || setsOwnerMetadata()) &&
+                       isRealUser() &&
+                       isValidImageSize() &&
+                       isAllowedImageType();
+      allow update: if (isAdmin() || isMetadataOwner()) &&
+                       isValidImageSize() &&
+                       isAllowedImageType();
+      allow delete: if isAdmin() || isMetadataOwner();
     }
 
     match /reports/{reportId}/{fileName} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() &&
-                               isValidMediaSize() &&
-                               isSafeFileName(fileName) &&
-                               (isAllowedImageType() || isAllowedDocType());
-      allow delete: if isAdmin();
+      allow read: if isAdmin() || isMetadataOwner();
+      allow create: if (isAdmin() || setsOwnerMetadata()) &&
+                       isRealUser() &&
+                       isValidMediaSize() &&
+                       isSafeFileName(fileName) &&
+                       (isAllowedImageType() || isAllowedDocType());
+      allow update: if (isAdmin() || isMetadataOwner()) &&
+                       isValidMediaSize() &&
+                       (isAllowedImageType() || isAllowedDocType());
+      allow delete: if isAdmin() || isMetadataOwner();
     }
 
     // 7. البانرات الإعلانية الترويجية وأقسام التطبيق العامة
@@ -196,11 +237,12 @@ service firebase.storage {
     // 8. صور الأماكن والمعالم المجتمعية (/community_places/{placeId}/...)
     match /community_places/{placeId}/{allPaths=**} {
       allow read: if true;
-      allow create, update: if isAuthenticated() &&
-                               isValidImageSize() &&
-                               !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
-                               isAllowedImageType();
-      allow delete: if isAdmin();
+      allow create: if (isAdmin() || setsOwnerMetadata()) &&
+                       isRealUser() &&
+                       isValidImageSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
+                       isAllowedImageType();
+      allow update, delete: if isAdmin() || isMetadataOwner();
     }
 
     // 9. الحظر الافتراضي لأي مسار آخر غير مصرح به (Deny by default)

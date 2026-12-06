@@ -15,7 +15,7 @@ class ChatCryptoManagerTest {
         val cipher = ChatCryptoManager.encrypt(plain, "channel_room_101")
 
         assertNotNull(cipher)
-        assertTrue("Cipher must start with enc::", cipher.startsWith("enc::"))
+        assertTrue("Cipher must start with enc::gcm3:", cipher.startsWith("enc::gcm3:"))
         assertNotEquals(plain, cipher)
     }
 

@@ -208,26 +208,32 @@ exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
     
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Rate limiting: 5 محاولات في 15 دقيقة
+    // Rate limiting ذري بالمعاملات: 5 محاولات في 15 دقيقة لمنع سباق التوازي
     const attemptRef = db.collection('security').doc(`login_${ip}`);
-    const attemptDoc = await attemptRef.get();
-    const attemptData = attemptDoc.data() || { 
-        count: 0, 
-        firstAttempt: Date.now() 
-    };
-    
-    // إعادة تعيين العداد بعد 15 دقيقة
-    if (Date.now() - attemptData.firstAttempt > 15 * 60 * 1000) {
-        attemptData.count = 0;
-        attemptData.firstAttempt = Date.now();
-    }
-    
-    if (attemptData.count >= 5) {
-        const remainingMs = 15 * 60 * 1000 - (Date.now() - attemptData.firstAttempt);
-        const remainingMin = Math.ceil(remainingMs / 60000);
+    const nowMs = Date.now();
+    const rateCheck = await db.runTransaction(async (tx) => {
+        const attemptDoc = await tx.get(attemptRef);
+        const existing = attemptDoc.data() || { count: 0, firstAttempt: nowMs };
+        const isExpired = (nowMs - (existing.firstAttempt || 0)) > 15 * 60 * 1000;
+        const currentCount = isExpired ? 0 : (existing.count || 0);
+        const firstAttempt = isExpired ? nowMs : (existing.firstAttempt || nowMs);
+
+        if (currentCount >= 5) {
+            const remainingMs = 15 * 60 * 1000 - (nowMs - firstAttempt);
+            return { blocked: true, remainingMin: Math.max(1, Math.ceil(remainingMs / 60000)) };
+        }
+        tx.set(attemptRef, {
+            count: currentCount + 1,
+            firstAttempt,
+            lastAttemptAt: nowMs
+        }, { merge: true });
+        return { blocked: false, remainingMin: 0 };
+    });
+
+    if (rateCheck.blocked) {
         throw new functions.https.HttpsError(
             'resource-exhausted',
-            `محاولات كثيرة. الرجاء المحاولة بعد ${remainingMin} دقيقة`
+            `محاولات كثيرة. الرجاء المحاولة بعد ${rateCheck.remainingMin} دقيقة`
         );
     }
     
@@ -251,10 +257,6 @@ exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
         );
         
         if (!response.ok) {
-            // زيادة عداد المحاولات الفاشلة
-            attemptData.count += 1;
-            await attemptRef.set(attemptData, { merge: true });
-            
             await db.collection('audit_logs').add({
                 action: 'ADMIN_LOGIN_FAILED',
                 email: normalizedEmail,
@@ -267,18 +269,7 @@ exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
         
         const authData = await response.json();
         const user = await admin.auth().getUser(authData.localId);
-        let claims = user.customClaims || {};
-
-        // التعيين التلقائي لـ Custom Claims إذا كان البريد هو بريد المالك أو الأدمن الرسمي ولم تُضبط بعد
-        if (!claims.isAdmin && !claims.admin) {
-            if (normalizedEmail === 'mah73646@gmail.com') {
-                claims = { admin: true, isAdmin: true, isOwner: true, isSuperAdmin: true, role: 'owner', registeredAt: Date.now() };
-                await admin.auth().setCustomUserClaims(user.uid, claims);
-            } else if (normalizedEmail === 'meh777644@gmail.com') {
-                claims = { admin: true, isAdmin: true, isOwner: false, isSuperAdmin: false, role: 'admin', registeredAt: Date.now() };
-                await admin.auth().setCustomUserClaims(user.uid, claims);
-            }
-        }
+        const claims = user.customClaims || {};
         
         const hasAdminAccess = claims.isAdmin === true ||
                                claims.admin === true ||
@@ -574,18 +565,18 @@ async function removeInvalidTokens(tokens) {
  */
 async function enforceApiKeyRateLimit(uid, actionKey, maxCalls = 30, windowMs = 15 * 60 * 1000) {
     const rateRef = db.collection('security').doc(`apikey_${actionKey}_${uid}`);
-    const doc = await rateRef.get();
     const now = Date.now();
-    const rate = doc.data() || { count: 0, firstAttempt: now };
-    if (now - rate.firstAttempt > windowMs) {
-        rate.count = 0;
-        rate.firstAttempt = now;
-    }
-    if (rate.count >= maxCalls) {
-        throw new functions.https.HttpsError('resource-exhausted', 'تم تجاوز حد الطلبات المسموح به، حاول لاحقاً');
-    }
-    rate.count += 1;
-    await rateRef.set(rate, { merge: true });
+    await db.runTransaction(async (tx) => {
+        const doc = await tx.get(rateRef);
+        const existing = doc.data() || { count: 0, firstAttempt: now };
+        const isExpired = (now - (existing.firstAttempt || 0)) > windowMs;
+        const count = isExpired ? 0 : (existing.count || 0);
+        const firstAttempt = isExpired ? now : (existing.firstAttempt || now);
+        if (count >= maxCalls) {
+            throw new functions.https.HttpsError('resource-exhausted', 'تم تجاوز حد الطلبات المسموح به، حاول لاحقاً');
+        }
+        tx.set(rateRef, { count: count + 1, firstAttempt }, { merge: true });
+    });
 }
 
 exports.getApiKey = functions.https.onCall(async (data, context) => {
@@ -711,28 +702,27 @@ exports.deleteChatChannel = functions.https.onCall(async (data, context) => {
         ['admin', 'owner', 'super_admin'].includes((context.auth.token.role || '').toLowerCase())
     );
 
-    // Rate Limiting: 10 عمليات حذف في الساعة لكل مستخدم غير الأدمن
+    // Rate Limiting ذري بالمعاملات: 10 عمليات حذف في الساعة لكل مستخدم غير الأدمن
     if (!isStaff) {
         const rateLimitRef = db.collection('security').doc('delete_chat_' + currentUid);
-        const rateDoc = await rateLimitRef.get();
-        const rateData = rateDoc.data() || { count: 0, firstAttempt: Date.now() };
         const ONE_HOUR = 60 * 60 * 1000;
+        const nowMs = Date.now();
+        await db.runTransaction(async (tx) => {
+            const rateDoc = await tx.get(rateLimitRef);
+            const existing = rateDoc.data() || { count: 0, firstAttempt: nowMs };
+            const isExpired = (nowMs - (existing.firstAttempt || 0)) > ONE_HOUR;
+            const count = isExpired ? 0 : (existing.count || 0);
+            const firstAttempt = isExpired ? nowMs : (existing.firstAttempt || nowMs);
 
-        if (Date.now() - rateData.firstAttempt > ONE_HOUR) {
-            rateData.count = 0;
-            rateData.firstAttempt = Date.now();
-        }
-
-        if (rateData.count >= 10) {
-            const remainingMin = Math.ceil((ONE_HOUR - (Date.now() - rateData.firstAttempt)) / 60000);
-            throw new functions.https.HttpsError(
-                'resource-exhausted',
-                'تم تجاوز الحد المسموح لحذف المحادثات (10 في الساعة). يرجى المحاولة بعد ' + remainingMin + ' دقيقة.'
-            );
-        }
-
-        rateData.count += 1;
-        await rateLimitRef.set(rateData, { merge: true });
+            if (count >= 10) {
+                const remainingMin = Math.max(1, Math.ceil((ONE_HOUR - (nowMs - firstAttempt)) / 60000));
+                throw new functions.https.HttpsError(
+                    'resource-exhausted',
+                    'تم تجاوز الحد المسموح لحذف المحادثات (10 في الساعة). يرجى المحاولة بعد ' + remainingMin + ' دقيقة.'
+                );
+            }
+            tx.set(rateLimitRef, { count: count + 1, firstAttempt }, { merge: true });
+        });
     }
 
     const channelId = (data && data.channelId ? String(data.channelId) : '').trim();
@@ -775,9 +765,7 @@ async function recalculateEntityRating(targetId, targetTypeRaw) {
 
     const ratingsSnap = await db.collection('ratings')
         .where('targetId', '==', cleanId)
-        .get();
-    const reviewsSnap = await db.collection('reviews')
-        .where('targetId', '==', cleanId)
+        .limit(500)
         .get();
 
     const approvedRatings = [];
@@ -788,6 +776,10 @@ async function recalculateEntityRating(targetId, targetTypeRaw) {
         }
     });
     if (approvedRatings.length === 0) {
+        const reviewsSnap = await db.collection('reviews')
+            .where('targetId', '==', cleanId)
+            .limit(500)
+            .get();
         reviewsSnap.forEach(doc => {
             const d = doc.data() || {};
             if (d.isApproved !== false && typeof d.rating === 'number' && Number.isFinite(d.rating)) {
@@ -874,7 +866,7 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     const fieldName = currency === 'USD' ? 'balanceUsd' : (currency === 'SAR' ? 'balanceSar' : 'balanceYer');
     const walletRef = db.collection('wallets').doc(walletId);
     const now = Date.now();
-    const txId = `TXN-${now}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const txId = `TXN-${now}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
     if (action === 'ENSURE') {
         if (!isStaff && !isWalletOwner) {
@@ -1256,14 +1248,17 @@ exports.cleanupExpiredNotifications = functions.pubsub
     .schedule('every 24 hours')
     .onRun(async () => {
         const cutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
-        const snap = await db.collection('notifications')
-            .where('timestamp', '<', cutoff)
-            .limit(450)
-            .get();
-        if (snap.empty) return null;
-        const batch = db.batch();
-        snap.docs.forEach(doc => batch.delete(doc.ref));
-        await batch.commit();
+        for (let round = 0; round < 5; round++) {
+            const snap = await db.collection('notifications')
+                .where('timestamp', '<', cutoff)
+                .limit(450)
+                .get();
+            if (snap.empty) break;
+            const batch = db.batch();
+            snap.docs.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+            if (snap.size < 450) break;
+        }
         return null;
     });
 

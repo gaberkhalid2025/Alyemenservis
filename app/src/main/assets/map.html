@@ -1005,6 +1005,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
         renderRouteStreets();
     };
 
+    window.setSelectedMarkerBase64 = function(b64) {
+        window.setSelectedMarker(decodeBase64Utf8(b64 || ''));
+    };
+
     window.setSelectedMarker = function(id) {
         var nextId = id ? String(id) : '';
         if (state.selectedId === nextId) return;
@@ -1159,6 +1163,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
     window.setQuakesBase64 = function(b64) {
         state.quakes = parseB64Json(b64, null);
         syncQuakesLayer();
+    };
+
+    window.setRainUrlBase64 = function(b64) {
+        window.setRainUrl(decodeBase64Utf8(b64 || ''));
     };
 
     window.setRainUrl = function(url) {

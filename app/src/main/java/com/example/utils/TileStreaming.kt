@@ -49,6 +49,7 @@ private class CachingStream(
     private val resp: Response,
     private val target: File,
     private val host: String,
+    private val minCacheBytes: Long = 300L,
     private val onCommit: ((ByteArray) -> Boolean)? = null
 ) : InputStream() {
     private val part = File(target.parentFile, "${target.name}.part")
@@ -66,7 +67,7 @@ private class CachingStream(
             completed = true
         } else {
             fout?.let { runCatching { it.write(b) }.onFailure { failed = true } }
-            capture?.let { if (it.size() <= 650_000) it.write(b) }
+            capture?.let { if (it.size() <= 1_800_000) it.write(b) }
         }
         return b
     }
@@ -77,7 +78,7 @@ private class CachingStream(
             completed = true
         } else {
             fout?.let { runCatching { it.write(b, off, n) }.onFailure { failed = true } }
-            capture?.let { if (it.size() + n <= 650_000) it.write(b, off, n) }
+            capture?.let { if (it.size() + n <= 1_800_000) it.write(b, off, n) }
         }
         return n
     }
@@ -85,7 +86,7 @@ private class CachingStream(
     override fun close() {
         try {
             fout?.close()
-            if (completed && !failed && part.exists() && part.length() in 300L..600_000L) {
+            if (completed && !failed && part.exists() && part.length() in minCacheBytes..1_800_000L) {
                 val valid = if (onCommit != null) {
                     val bytes = capture?.toByteArray() ?: runCatching { part.readBytes() }.getOrNull()
                     bytes != null && onCommit.invoke(bytes)
@@ -119,11 +120,25 @@ object TileStreaming {
         "Cache-Control" to "public, max-age=2592000"
     )
 
+    private fun isAllowedContentType(ct: String?, allowBinaryPayload: Boolean): Boolean {
+        if (ct == null) return true
+        val lower = ct.lowercase(java.util.Locale.ROOT)
+        if (lower.startsWith("image/")) return true
+        if (!allowBinaryPayload) return false
+        return lower.startsWith("application/x-protobuf") ||
+            lower.startsWith("application/protobuf") ||
+            lower.startsWith("application/vnd.mapbox-vector-tile") ||
+            lower.startsWith("application/octet-stream")
+    }
+
     fun fetch(
         url: String,
         host: String,
         target: File,
         userAgent: String = "AlYemenServicesApp/1.0 (Android)",
+        allowBinaryPayload: Boolean = false,
+        defaultMime: String = "image/png",
+        minCacheBytes: Long = 300L,
         cacheableCheck: ((contentType: String?, bytes: ByteArray) -> Boolean)? = null
     ): WebResourceResponse? {
         if (!HostHealth.allow(host)) return null
@@ -139,7 +154,7 @@ object TileStreaming {
         }
 
         val ct = resp.header("Content-Type")
-        if (!resp.isSuccessful || (ct != null && !ct.startsWith("image/", ignoreCase = true))) {
+        if (!resp.isSuccessful || !isAllowedContentType(ct, allowBinaryPayload)) {
             resp.close()
             HostHealth.fail(host)
             return null
@@ -150,12 +165,17 @@ object TileStreaming {
             HostHealth.fail(host)
             return null
         }
-        val mime = ct?.substringBefore(';')?.trim()?.ifBlank { "image/png" } ?: "image/png"
+        val mime = if (allowBinaryPayload) {
+            defaultMime
+        } else {
+            ct?.substringBefore(';')?.trim()?.ifBlank { defaultMime } ?: defaultMime
+        }
         val stream = CachingStream(
             src = body.byteStream(),
             resp = resp,
             target = target,
             host = host,
+            minCacheBytes = minCacheBytes,
             onCommit = cacheableCheck?.let { check -> { bytes -> check(mime, bytes) } }
         )
         return WebResourceResponse(mime, null, 200, "OK", HEADER_CORS, stream)

@@ -410,11 +410,14 @@ internal class AdminAuthAndSystemDelegate(
                     val tokenResult = runCatching { user.getIdToken(false).await() }.getOrNull()
                     val claims = tokenResult?.claims
                     val claimedRole = (claims?.get("role") as? String)?.trim()?.uppercase()
-                    if (claimedRole != null && claimedRole !in staffRoles &&
-                        claims["isAdmin"] != true && claims["admin"] != true &&
-                        claims["isOwner"] != true && claims["isSuperAdmin"] != true
-                    ) {
-                        // Ignore non-staff claims when staff session is stored locally on Spark plan
+                    val hasCloudStaffClaim = (claimedRole != null && claimedRole in staffRoles) ||
+                        claims?.get("isAdmin") == true || claims?.get("admin") == true ||
+                        claims?.get("isOwner") == true || claims?.get("isSuperAdmin") == true
+                    if (!hasCloudStaffClaim) {
+                        android.util.Log.w(
+                            "AdminAuthDelegate",
+                            "Local staff session ($cleanRole) active without Firebase Auth Custom Claims; cloud staff writes require verified custom claims."
+                        )
                     }
                 }
                 vm._adminRole.value = cleanRole

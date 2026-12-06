@@ -89,7 +89,7 @@ fun PasswordResetWaitingScreen(
             targetPhoneFromVm
         } else {
             val fromHelper = viewModel.preferenceHelper.getPasswordRecoveryWaitingPhone(context)
-            if (fromHelper.startsWith("gcm2:") || fromHelper.startsWith("gcm:") || fromHelper.startsWith("gcmx:") || fromHelper.startsWith("enc::")) {
+            if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(fromHelper)) {
                 com.example.utils.SecurityCryptoUtils.decrypt(fromHelper)
             } else {
                 fromHelper

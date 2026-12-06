@@ -23,10 +23,15 @@ class StatusRepositoryImpl(
 ) : IStatusRepository {
 
     private val firestore = FirebaseFirestore.getInstance()
+    @Volatile
+    private var lastCountersFetchMs: Long = 0L
+    @Volatile
+    private var cachedCountersMetrics: SystemStatusMetrics? = null
 
     override fun getSystemMetrics(): Flow<SystemStatusMetrics> = callbackFlow {
         val listener: ListenerRegistration = firestore.collection(AppConstants.COL_JOIN_REQUESTS)
             .whereEqualTo("status", "PENDING")
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(SystemStatusMetrics())
@@ -34,23 +39,31 @@ class StatusRepositoryImpl(
                 }
 
                 val pendingCount = snapshot?.size() ?: 0
-                
+                val nowMs = System.currentTimeMillis()
+                val cached = cachedCountersMetrics
+                if (cached != null && (nowMs - lastCountersFetchMs) < 15_000L) {
+                    trySend(cached.copy(pendingJoinRequestsCount = pendingCount, lastUpdatedTimestamp = nowMs))
+                    return@addSnapshotListener
+                }
+
                 firestore.collection("system_stats").document("system_counters").get()
                     .addOnSuccessListener { doc ->
+                        val updatedAt = System.currentTimeMillis()
                         if (doc.exists()) {
-                            trySend(
-                                SystemStatusMetrics(
-                                    providersCount = doc.getLong("providersCount")?.toInt() ?: 0,
-                                    storesCount = doc.getLong("storesCount")?.toInt() ?: 0,
-                                    propertiesCount = doc.getLong("propertiesCount")?.toInt() ?: 0,
-                                    instantRequestsCount = doc.getLong("instantRequestsCount")?.toInt() ?: 0,
-                                    bookingsCount = doc.getLong("bookingsCount")?.toInt() ?: 0,
-                                    pendingJoinRequestsCount = pendingCount,
-                                    lastUpdatedTimestamp = System.currentTimeMillis()
-                                )
+                            val metrics = SystemStatusMetrics(
+                                providersCount = doc.getLong("providersCount")?.toInt() ?: 0,
+                                storesCount = doc.getLong("storesCount")?.toInt() ?: 0,
+                                propertiesCount = doc.getLong("propertiesCount")?.toInt() ?: 0,
+                                instantRequestsCount = doc.getLong("instantRequestsCount")?.toInt() ?: 0,
+                                bookingsCount = doc.getLong("bookingsCount")?.toInt() ?: 0,
+                                pendingJoinRequestsCount = pendingCount,
+                                lastUpdatedTimestamp = updatedAt
                             )
+                            cachedCountersMetrics = metrics
+                            lastCountersFetchMs = updatedAt
+                            trySend(metrics)
                         } else {
-                            trySend(SystemStatusMetrics(pendingJoinRequestsCount = pendingCount, lastUpdatedTimestamp = System.currentTimeMillis()))
+                            trySend(SystemStatusMetrics(pendingJoinRequestsCount = pendingCount, lastUpdatedTimestamp = updatedAt))
                         }
                     }.addOnFailureListener {
                         trySend(SystemStatusMetrics(pendingJoinRequestsCount = pendingCount, lastUpdatedTimestamp = System.currentTimeMillis()))
@@ -536,9 +549,22 @@ class StatusRepositoryImpl(
 
     override suspend fun refreshSystemStatus(): Result<Unit> {
         return try {
-            firestore.collection("system_stats").document("system_counters")
+            val doc = firestore.collection("system_stats").document("system_counters")
                 .get(com.google.firebase.firestore.Source.SERVER)
                 .await()
+            val updatedAt = System.currentTimeMillis()
+            if (doc.exists()) {
+                cachedCountersMetrics = SystemStatusMetrics(
+                    providersCount = doc.getLong("providersCount")?.toInt() ?: 0,
+                    storesCount = doc.getLong("storesCount")?.toInt() ?: 0,
+                    propertiesCount = doc.getLong("propertiesCount")?.toInt() ?: 0,
+                    instantRequestsCount = doc.getLong("instantRequestsCount")?.toInt() ?: 0,
+                    bookingsCount = doc.getLong("bookingsCount")?.toInt() ?: 0,
+                    pendingJoinRequestsCount = cachedCountersMetrics?.pendingJoinRequestsCount ?: 0,
+                    lastUpdatedTimestamp = updatedAt
+                )
+                lastCountersFetchMs = updatedAt
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

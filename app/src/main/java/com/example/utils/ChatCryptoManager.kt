@@ -26,7 +26,8 @@ object ChatCryptoManager {
     private const val KEYSTORE_ALIAS_GCM = "WAM_Chat_LocalKey_GCM"
     private const val LEGACY_KEYSTORE_ALIAS = "WAM_Chat_LocalKey"
     private const val PBKDF2_ALGORITHM = "PBKDF2WithHmacSHA256"
-    private const val PBKDF2_ITERATIONS = 10000
+    private const val LEGACY_PBKDF2_ITERATIONS = 10000
+    private const val PBKDF2_ITERATIONS_V3 = 100000
     private const val KEY_SIZE_BITS = 256
     private const val GCM_IV_LENGTH = 12
     private const val GCM_SALT_LENGTH = 16
@@ -34,6 +35,7 @@ object ChatCryptoManager {
     private const val MAX_CACHED_KEYS = 64
 
     private val secureRandom = SecureRandom()
+    private val masterRoomKeyCacheV3 = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
     private val derivedKeyCache = java.util.concurrent.ConcurrentHashMap<String, SecretKeySpec>()
     private val legacyDerivedKeyCache = java.util.concurrent.ConcurrentHashMap<String, SecretKeySpec>()
 
@@ -78,12 +80,12 @@ object ChatCryptoManager {
     }
 
     /**
-     * اشتقاق مفتاح AES 256 بت بملح عشوائي لكل رسالة لحماية محادثات الغرف.
+     * اشتقاق مفتاح AES 256 بت بملح عشوائي لكل رسالة لحماية محادثات الغرف (التوافق العكسي gcm2:).
      */
     private fun deriveKeyFromPassphraseAndSalt(passphrase: String, salt: ByteArray): SecretKeySpec {
         return try {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
-            val spec = PBEKeySpec(passphrase.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+            val spec = PBEKeySpec(passphrase.toCharArray(), salt, LEGACY_PBKDF2_ITERATIONS, KEY_SIZE_BITS)
             try {
                 val tmp = factory.generateSecret(spec)
                 SecretKeySpec(tmp.encoded, "AES")
@@ -95,6 +97,50 @@ object ChatCryptoManager {
             digest.update(salt)
             val keyBytes = digest.digest(passphrase.toByteArray(Charsets.UTF_8))
             SecretKeySpec(keyBytes, "AES")
+        }
+    }
+
+    /**
+     * اشتقاق مفتاح رئيسي للغرفة بـ 100,000 دورة PBKDF2 (مرة واحدة لكل غرفة ومخزّن مؤقتاً)
+     * ثم اشتقاق مفتاح فريد لكل رسالة عبر HMAC-SHA256 بملح عشوائي 16 بايت (enc::gcm3:).
+     */
+    private fun getOrDeriveMasterRoomKeyV3(passphrase: String): ByteArray {
+        masterRoomKeyCacheV3[passphrase]?.let { return it }
+        val roomSalt = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(("WAM_E2EE_MasterSalt_v3_" + passphrase).toByteArray(Charsets.UTF_8))
+            .copyOfRange(0, 16)
+        val masterBytes = try {
+            val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
+            val spec = PBEKeySpec(passphrase.toCharArray(), roomSalt, PBKDF2_ITERATIONS_V3, KEY_SIZE_BITS)
+            try {
+                factory.generateSecret(spec).encoded
+            } finally {
+                spec.clearPassword()
+            }
+        } catch (_: Exception) {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            digest.update(roomSalt)
+            digest.digest(passphrase.toByteArray(Charsets.UTF_8))
+        }
+        if (masterRoomKeyCacheV3.size >= MAX_CACHED_KEYS) {
+            masterRoomKeyCacheV3.clear()
+        }
+        masterRoomKeyCacheV3[passphrase] = masterBytes
+        return masterBytes
+    }
+
+    private fun deriveMessageKeyV3(passphrase: String, messageSalt: ByteArray): SecretKeySpec {
+        val masterBytes = getOrDeriveMasterRoomKeyV3(passphrase)
+        return try {
+            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(masterBytes, "HmacSHA256"))
+            mac.update("WAM_MSG_KEY_V3".toByteArray(Charsets.UTF_8))
+            mac.update(messageSalt)
+            SecretKeySpec(mac.doFinal(), "AES")
+        } catch (_: Exception) {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            digest.update(masterBytes)
+            SecretKeySpec(digest.digest(messageSalt), "AES")
         }
     }
 
@@ -118,7 +164,7 @@ object ChatCryptoManager {
         val derived = try {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
             val salt = passphrase.toByteArray(Charsets.UTF_8)
-            val spec = PBEKeySpec(passphrase.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
+            val spec = PBEKeySpec(passphrase.toCharArray(), salt, LEGACY_PBKDF2_ITERATIONS, KEY_SIZE_BITS)
             try {
                 val tmp = factory.generateSecret(spec)
                 SecretKeySpec(tmp.encoded, "AES")
@@ -186,10 +232,10 @@ object ChatCryptoManager {
             if (!roomKey.isNullOrBlank()) {
                 val salt = ByteArray(GCM_SALT_LENGTH)
                 secureRandom.nextBytes(salt)
-                val key = deriveKeyFromPassphraseAndSalt(roomKey.trim(), salt)
+                val key = deriveMessageKeyV3(roomKey.trim(), salt)
                 cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec)
                 val encryptedBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-                return "enc::gcm2:" + base64Encode(salt + iv + encryptedBytes)
+                return "enc::gcm3:" + base64Encode(salt + iv + encryptedBytes)
             }
             val key = getOrCreateKeystoreKey()
             cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec)
@@ -205,12 +251,30 @@ object ChatCryptoManager {
     }
 
     /**
-     * فك تشفير النص المشفر Base64 مع دعم gcm2:/gcm: الحديث والتوافق العكسي لرسائل AES-CBC القديمة
+     * فك تشفير النص المشفر Base64 مع دعم gcm3:/gcm2:/gcm: الحديث والتوافق العكسي لرسائل AES-CBC القديمة
      */
     fun decrypt(cipherText: String, roomKey: String? = null): String {
         if (!cipherText.startsWith("enc::")) return cipherText
         return try {
             val cleanCipher = cipherText.removePrefix("enc::")
+            if (cleanCipher.startsWith("gcm3:")) {
+                val combined = base64Decode(cleanCipher.removePrefix("gcm3:"))
+                if (combined.size <= GCM_SALT_LENGTH + GCM_IV_LENGTH) {
+                    throw SecurityException("حمولة GCM3 قصيرة جداً")
+                }
+                val salt = combined.copyOfRange(0, GCM_SALT_LENGTH)
+                val iv = combined.copyOfRange(GCM_SALT_LENGTH, GCM_SALT_LENGTH + GCM_IV_LENGTH)
+                val encrypted = combined.copyOfRange(GCM_SALT_LENGTH + GCM_IV_LENGTH, combined.size)
+                val passphrase = roomKey?.trim()?.takeIf { it.isNotEmpty() }
+                val key: java.security.Key = if (passphrase != null) {
+                    deriveMessageKeyV3(passphrase, salt)
+                } else {
+                    getOrCreateKeystoreKey()
+                }
+                val cipher = Cipher.getInstance(ALGORITHM_GCM)
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                return String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            }
             if (cleanCipher.startsWith("gcm2:")) {
                 val combined = base64Decode(cleanCipher.removePrefix("gcm2:"))
                 if (combined.size <= GCM_SALT_LENGTH + GCM_IV_LENGTH) {

@@ -465,8 +465,8 @@ fun MapLibreMapView(
     }
     LaunchedEffect(ready, selectedId) {
         if (ready) {
-            val safeId = selectedId.replace("'", "").replace("\"", "")
-            webView?.evaluateJavascript("if (window.setSelectedMarker) { window.setSelectedMarker('$safeId'); }", null)
+            val idB64 = encodeB64(selectedId)
+            webView?.evaluateJavascript("if (window.setSelectedMarkerBase64) { window.setSelectedMarkerBase64('$idB64'); }", null)
         }
     }
 
@@ -580,8 +580,8 @@ fun MapLibreMapView(
             arr.put(JSONArray().put(last.first).put(last.second))
         }
         val b64 = encodeB64(arr.toString())
-        val rkSafe = routeKey.toString().replace("'", "").replace("\"", "")
-        webView?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', '$rkSafe'); }", null)
+        val rkB64 = encodeB64(routeKey.toString())
+        webView?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', '$rkB64'); }", null)
     }
 
     LaunchedEffect(ready, routeStreetsJson) {
@@ -633,8 +633,8 @@ fun MapLibreMapView(
 
     LaunchedEffect(ready, rainUrl) {
         if (!ready) return@LaunchedEffect
-        val safeUrl = rainUrl.orEmpty().replace("'", "").replace("\"", "")
-        webView?.evaluateJavascript("if (window.setRainUrl) { window.setRainUrl('$safeUrl'); }", null)
+        val urlB64 = encodeB64(rainUrl.orEmpty())
+        webView?.evaluateJavascript("if (window.setRainUrlBase64) { window.setRainUrlBase64('$urlB64'); }", null)
     }
 
     var lastZoomIn by remember { mutableStateOf(zoomInTick) }

@@ -348,10 +348,22 @@
     toggleRasterOverlay('eox-3d', 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', 0.90, on);
   };
 
+  window.setRealTimeSat3DBase64 = function (on, feedB64) {
+    var feed = '';
+    try { feed = feedB64 ? decodeURIComponent(escape(window.atob(feedB64))) : ''; } catch (e) {}
+    window.setRealTimeSat3D(on, feed);
+  };
+
   window.setRealTimeSat3D = function (on, feed) {
     if (!map || !styleReady) { pending.rtsat = [!!on, feed]; return; }
     var f = (feed === 'globalir') ? 'globalir' : 'globalvis';
     toggleRasterOverlay('rtsat-3d', 'https://realearth.ssec.wisc.edu/tiles/' + f + '/{z}/{x}/{y}.png', 0.78, on);
+  };
+
+  window.setGibs3DBase64 = function (on, prodB64) {
+    var prod = '';
+    try { prod = prodB64 ? decodeURIComponent(escape(window.atob(prodB64))) : ''; } catch (e) {}
+    window.setGibs3D(on, prod);
   };
 
   window.setGibs3D = function (on, prodKey) {

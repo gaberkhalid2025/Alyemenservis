@@ -259,7 +259,8 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
 private fun decryptRecoveryTempPassword(rawPass: String): String {
     return when {
         rawPass.isEmpty() -> ""
-        rawPass.startsWith("gcm2:") || rawPass.startsWith("gcmx:") -> SecurityCryptoUtils.decryptCrossDevice(rawPass)
+        rawPass.startsWith("gcm3:") || rawPass.startsWith("gcm2:") || rawPass.startsWith("gcmx:") ->
+            SecurityCryptoUtils.decryptCrossDevice(rawPass)
         rawPass.startsWith("gcm:") || rawPass.startsWith("enc::") ->
             SecurityCryptoUtils.decrypt(rawPass).ifBlank {
                 SecurityCryptoUtils.decryptCrossDevice(rawPass)

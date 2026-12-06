@@ -167,10 +167,14 @@ object FirebaseStorageUploader {
             }
 
             val storageRef = storage.reference.child(storagePath)
-            val metadata = StorageMetadata.Builder()
+            val currentUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
+            val metadataBuilder = StorageMetadata.Builder()
                 .setContentType(mimeType)
                 .setCustomMetadata("uploadedAt", System.currentTimeMillis().toString())
-                .build()
+            if (currentUid.isNotBlank()) {
+                metadataBuilder.setCustomMetadata("ownerUid", currentUid)
+            }
+            val metadata = metadataBuilder.build()
 
             storageRef.putBytes(bytes, metadata).await()
             val downloadUrl = storageRef.downloadUrl.await().toString()

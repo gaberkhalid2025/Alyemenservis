@@ -120,7 +120,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 when {
                                     raw.isBlank() -> ""
                                     com.example.utils.SecureHasher.isValidHash(raw) -> ""
-                                    raw.startsWith("gcm2:") || raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("enc::") ->
+                                    com.example.utils.SecurityCryptoUtils.isEncryptedPayload(raw) ->
                                         com.example.utils.SecurityCryptoUtils.decryptCrossDevice(raw)
                                     else -> raw
                                 }

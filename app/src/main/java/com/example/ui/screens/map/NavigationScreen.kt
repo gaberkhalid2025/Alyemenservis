@@ -196,6 +196,7 @@ fun NavigationScreen(
     var simpleMode by remember { mutableStateOf(navPrefs.getBoolean("simple_mode", true)) }
     val canUse3D = remember { Nav3D.isAvailable(context) }
     var use3DNav by remember { mutableStateOf(canUse3D && navPrefs.getBoolean("use_3d_nav", true)) }
+    var is3DTiltEnabled by remember { mutableStateOf(navPrefs.getBoolean("nav_3d_tilt", true)) }
     val bearingTracker = remember { BearingTracker() }
     var navBearing by remember { mutableFloatStateOf(0f) }
     var tapPointInfo by remember { mutableStateOf<PointInfo?>(null) }
@@ -505,6 +506,35 @@ fun NavigationScreen(
             )
         }
 
+        val navPoisJson = remember(nearbyProviders, nearbyStores, userLat, userLng) {
+            val arr = org.json.JSONArray()
+            val combined = buildList {
+                nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { p ->
+                    val dist = MapDistanceCalculator.calculateDistanceMeters(userLat, userLng, p.latitude, p.longitude)
+                    add(Triple(dist, p.name, Triple("🔧", p.latitude, p.longitude)))
+                }
+                nearbyStores.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { s ->
+                    val dist = MapDistanceCalculator.calculateDistanceMeters(userLat, userLng, s.latitude, s.longitude)
+                    val icon = when {
+                        s.sectionId.contains("medical", ignoreCase = true) || s.name.contains("مستشفى") || s.name.contains("عيادة") -> "🏥"
+                        s.sectionId.contains("restaurant", ignoreCase = true) || s.name.contains("مطعم") -> "🍽️"
+                        else -> "🏪"
+                    }
+                    add(Triple(dist, s.name, Triple(icon, s.latitude, s.longitude)))
+                }
+            }.sortedBy { it.first }.take(24)
+            combined.forEach { (_, name, meta) ->
+                arr.put(
+                    org.json.JSONObject()
+                        .put("name", name)
+                        .put("emoji", meta.first)
+                        .put("lat", meta.second)
+                        .put("lng", meta.third)
+                )
+            }
+            arr.toString()
+        }
+
         // ───────── الخريطة (MapLibre 3D مع رجوع تلقائي لـ MapLibre 2D عند الحاجة) ─────────
         if (use3DNav) {
             Nav3DView(
@@ -514,6 +544,9 @@ fun NavigationScreen(
                 followUser = followUser,
                 mapMode = mapMode,
                 offlineOnly = false,
+                is3DTiltEnabled = is3DTiltEnabled,
+                showLabelsOnMap = showLabelsOnMap,
+                nearbyPoisJson = navPoisJson,
                 routeCoordinates = result?.coordinates ?: emptyList(),
                 traveledSplitIndex = trackerState?.segmentIndex ?: 0,
                 waypoints = waypoints,
@@ -864,9 +897,16 @@ fun NavigationScreen(
                     mapMode = mode
                     showNavLayersSheet = false
                 },
-                is3DAvailable = false,
-                is3DTerrainEnabled = false,
-                onToggle3DTerrain = {},
+                is3DAvailable = canUse3D,
+                is3DTerrainEnabled = use3DNav && is3DTiltEnabled,
+                onToggle3DTerrain = { enabled ->
+                    is3DTiltEnabled = enabled
+                    if (enabled && canUse3D && !use3DNav) {
+                        use3DNav = true
+                        navPrefs.edit().putBoolean("use_3d_nav", true).apply()
+                    }
+                    navPrefs.edit().putBoolean("nav_3d_tilt", enabled).apply()
+                },
                 onDismiss = { showNavLayersSheet = false }
             )
         }

@@ -192,10 +192,10 @@ class FCMService : FirebaseMessagingService() {
                 val sp = getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
                 val rawUserId = sp.getString("user_id", "") ?: ""
                 val localUserId = if (rawUserId.isNotEmpty() && rawUserId != "guest") {
-                    if (rawUserId.startsWith("gcm:") || rawUserId.startsWith("gcm2:") || rawUserId.startsWith("gcmx:")) {
+                    if (SecurityCryptoUtils.isEncryptedPayload(rawUserId)) {
                         try {
                             val dec = SecurityCryptoUtils.decrypt(rawUserId)
-                            if (dec.isEmpty() || dec.startsWith("gcm:") || dec.startsWith("gcm2:") || dec.startsWith("gcmx:")) {
+                            if (dec.isEmpty() || SecurityCryptoUtils.isEncryptedPayload(dec)) {
                                 android.util.Log.e("FCMService", "Failed to decrypt user_id from SharedPreferences")
                                 ""
                             } else dec
@@ -215,16 +215,16 @@ class FCMService : FirebaseMessagingService() {
 
                 val userId = if (!firebaseUid.isNullOrBlank()) firebaseUid else localUserId
                 
-                if (userId.isEmpty() || userId == "guest" || userId.startsWith("gcm:") || userId.startsWith("gcm2:") || userId.startsWith("gcmx:")) {
+                if (userId.isEmpty() || userId == "guest" || SecurityCryptoUtils.isEncryptedPayload(userId)) {
                     return@launch
                 }
 
                 val rawPhone = sp.getString("user_phone", "") ?: ""
                 val phone = if (rawPhone.isNotEmpty()) {
-                    if (rawPhone.startsWith("gcm:") || rawPhone.startsWith("gcm2:") || rawPhone.startsWith("gcmx:")) {
+                    if (SecurityCryptoUtils.isEncryptedPayload(rawPhone)) {
                         try {
                             val dec = SecurityCryptoUtils.decrypt(rawPhone)
-                            if (dec.isEmpty() || dec.startsWith("gcm:") || dec.startsWith("gcm2:") || dec.startsWith("gcmx:")) {
+                            if (dec.isEmpty() || SecurityCryptoUtils.isEncryptedPayload(dec)) {
                                 android.util.Log.e("FCMService", "Failed to decrypt user_phone from SharedPreferences")
                                 ""
                             } else dec
@@ -245,10 +245,10 @@ class FCMService : FirebaseMessagingService() {
 
                 val rawRole = sp.getString("user_role", "") ?: ""
                 val resolvedRole = if (rawRole.isNotEmpty()) {
-                    if (rawRole.startsWith("gcm:") || rawRole.startsWith("gcm2:") || rawRole.startsWith("gcmx:")) {
+                    if (SecurityCryptoUtils.isEncryptedPayload(rawRole)) {
                         try {
                             val dec = SecurityCryptoUtils.decrypt(rawRole)
-                            if (dec.isBlank() || dec.startsWith("gcm:") || dec.startsWith("gcm2:") || dec.startsWith("gcmx:")) {
+                            if (dec.isBlank() || SecurityCryptoUtils.isEncryptedPayload(dec)) {
                                 android.util.Log.e("FCMService", "Failed to decrypt user_role from SharedPreferences")
                                 "CLIENT"
                             } else dec
@@ -324,7 +324,7 @@ class FCMService : FirebaseMessagingService() {
                     }
 
                 // 3. تحديث المجموعة المطابقة لدور الحساب فقط لتقليل الكتابة المهدرة على Spark
-                if (cleanPhone.isNotEmpty() && !cleanPhone.startsWith("gcm:") && !cleanPhone.startsWith("gcm2:") && !cleanPhone.startsWith("gcmx:") && cleanPhone.length >= 7) {
+                if (cleanPhone.isNotEmpty() && !SecurityCryptoUtils.isEncryptedPayload(cleanPhone) && cleanPhone.length >= 7) {
                     val upperRole = resolvedRole.trim().uppercase()
                     val isStaff = upperRole in setOf("OWNER", "SUPER_ADMIN", "ADMIN", "SUPERVISOR")
                     if (isStaff || upperRole in setOf("PROVIDER", "TECHNICIAN")) {

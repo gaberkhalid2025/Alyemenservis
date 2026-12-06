@@ -258,14 +258,14 @@ fun Map3DView(
     }
     LaunchedEffect(ready, gibsEnabled, gibsProduct) {
         if (ready) {
-            val safeProd = gibsProduct.replace("'", "").replace("\"", "")
-            webView?.evaluateJavascript("if (window.setGibs3D) { window.setGibs3D($gibsEnabled, '$safeProd'); }", null)
+            val b64 = Base64.encodeToString(gibsProduct.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            webView?.evaluateJavascript("if (window.setGibs3DBase64) { window.setGibs3DBase64($gibsEnabled, '$b64'); }", null)
         }
     }
     LaunchedEffect(ready, realTimeSatEnabled, realTimeSatFeed) {
         if (ready) {
-            val safeFeed = realTimeSatFeed.replace("'", "").replace("\"", "")
-            webView?.evaluateJavascript("if (window.setRealTimeSat3D) { window.setRealTimeSat3D($realTimeSatEnabled, '$safeFeed'); }", null)
+            val b64 = Base64.encodeToString(realTimeSatFeed.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            webView?.evaluateJavascript("if (window.setRealTimeSat3DBase64) { window.setRealTimeSat3DBase64($realTimeSatEnabled, '$b64'); }", null)
         }
     }
     LaunchedEffect(ready, pickMode) {
