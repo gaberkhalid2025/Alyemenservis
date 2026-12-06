@@ -86,8 +86,8 @@ internal class ChatMessageDelegate(
                         }
                     }
 
-                    // Bound memory & storage to at most 150 messages
-                    val mergedList = mergedMap.values.sortedBy { it.timestamp }.takeLast(150)
+                    // Bound memory & storage to at most 300 messages so paginated older history is retained
+                    val mergedList = mergedMap.values.sortedBy { it.timestamp }.takeLast(300)
                     local?.saveMessages(channelId, mergedList)
                     local?.setLastSyncTimestamp(channelId, System.currentTimeMillis())
 
@@ -586,6 +586,49 @@ internal class ChatMessageDelegate(
             }
 
             AppResult.Success(newMessages.size)
+        } catch (e: Exception) {
+            AppResult.Error(AppError.NetworkError(e))
+        }
+    }
+
+    suspend fun loadOlderMessages(
+        channelId: String,
+        currentUserId: String,
+        beforeTimestamp: Long,
+        limit: Int = 30
+    ): AppResult<List<ChatMessage>> = withContext(Dispatchers.IO) {
+        if (channelId.isBlank() || beforeTimestamp <= 0L) {
+            return@withContext AppResult.Success(emptyList())
+        }
+        val local = localProvider()
+        try {
+            val safeLimit = limit.coerceIn(1, 50).toLong()
+            val snapshot = channelsCollection.document(channelId)
+                .collection("messages")
+                .whereLessThan("timestamp", beforeTimestamp)
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(safeLimit)
+                .get()
+                .await()
+
+            val olderMessages = snapshot.documents.mapNotNull { doc ->
+                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
+            }
+
+            if (olderMessages.isEmpty()) {
+                return@withContext AppResult.Success(emptyList())
+            }
+
+            val visibleMerged = mergeMutex.withLock {
+                val current = local?.getMessages(channelId) ?: emptyList()
+                val mergedMap = LinkedHashMap<String, ChatMessage>()
+                olderMessages.sortedBy { it.timestamp }.forEach { mergedMap[it.id] = it }
+                current.forEach { mergedMap[it.id] = it }
+                val merged = mergedMap.values.sortedBy { it.timestamp }.takeLast(300)
+                local?.saveMessages(channelId, merged)
+                merged.filter { !it.isHiddenFor(currentUserId) }
+            }
+            AppResult.Success(visibleMerged)
         } catch (e: Exception) {
             AppResult.Error(AppError.NetworkError(e))
         }

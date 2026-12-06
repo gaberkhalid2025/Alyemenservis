@@ -1,9 +1,10 @@
 package com.example.data
 
-import com.example.utils.*
-
 import android.content.Context
 import android.content.SharedPreferences
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -12,18 +13,36 @@ import org.json.JSONObject
 
 /**
  * 📦 Local App Cache Manager & Offline Sync Storage Engine
- * Solves Problem 6: Offline caching, fast local rendering, queued sync operations,
- * and automatic cache pruning for stale records older than 30 days.
+ * Solves offline caching, fast local rendering, queued sync operations,
+ * version-tracked delta sync metadata, and automatic cache pruning.
  */
 @Singleton
 class LocalAppCacheManager @Inject constructor(
     @ApplicationContext context: Context
 ) {
 
-    private val prefs: SharedPreferences = context.getSharedPreferences("YS_Local_App_Cache_v2026", Context.MODE_PRIVATE)
+    val prefs: SharedPreferences = context.getSharedPreferences("YS_Local_App_Cache_v2026", Context.MODE_PRIVATE)
+    val moshi: Moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+
+    data class VersionMeta(
+        val version: Long = 0L,
+        val fullVersion: Long = 0L,
+        val lastSyncAt: Long = 0L
+    )
 
     companion object {
-        private const val CACHE_TTL_MS = 12L * 60L * 60L * 1000L // 12 hours TTL
+        private const val CACHE_TTL_MS = 12L * 60L * 60L * 1000L // 12 hours TTL for legacy time-based caches
+        private const val META_PREFIX = "DELTA_META_"
+        private const val DATA_PREFIX = "DELTA_DATA_"
+
+        @Volatile
+        private var sharedInstance: LocalAppCacheManager? = null
+
+        fun getShared(context: Context): LocalAppCacheManager {
+            return sharedInstance ?: synchronized(this) {
+                sharedInstance ?: LocalAppCacheManager(context.applicationContext).also { sharedInstance = it }
+            }
+        }
     }
 
     private fun saveWithTimestamp(dataKey: String, timeKey: String, rawJsonString: String) {
@@ -40,6 +59,107 @@ class LocalAppCacheManager @Inject constructor(
             return "[]"
         }
         return prefs.getString(dataKey, "[]") ?: "[]"
+    }
+
+    // =====================================================
+    // Versioned Delta-Sync Typed Cache (0 reads on cache hit)
+    // =====================================================
+
+    fun getVersionMeta(key: String): VersionMeta {
+        return VersionMeta(
+            version = prefs.getLong("${META_PREFIX}${key}_v", 0L),
+            fullVersion = prefs.getLong("${META_PREFIX}${key}_fv", 0L),
+            lastSyncAt = prefs.getLong("${META_PREFIX}${key}_ts", 0L)
+        )
+    }
+
+    fun <T> saveTypedCache(
+        key: String,
+        items: List<T>,
+        clazz: Class<T>,
+        version: Long,
+        fullVersion: Long,
+        syncedAt: Long = System.currentTimeMillis()
+    ) {
+        try {
+            val type = Types.newParameterizedType(List::class.java, clazz)
+            val adapter = moshi.adapter<List<T>>(type)
+            val json = adapter.toJson(items) ?: "[]"
+            prefs.edit()
+                .putString("${DATA_PREFIX}$key", json)
+                .putLong("${META_PREFIX}${key}_v", version)
+                .putLong("${META_PREFIX}${key}_fv", fullVersion)
+                .putLong("${META_PREFIX}${key}_ts", syncedAt)
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun <T> readTypedCache(key: String, clazz: Class<T>): List<T> {
+        return try {
+            val raw = prefs.getString("${DATA_PREFIX}$key", null)
+            if (raw.isNullOrBlank() || raw == "[]") return emptyList()
+            val type = Types.newParameterizedType(List::class.java, clazz)
+            val adapter = moshi.adapter<List<T>>(type)
+            adapter.fromJson(raw) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun <T> saveSingletonCache(
+        key: String,
+        value: T,
+        clazz: Class<T>,
+        version: Long,
+        fullVersion: Long,
+        syncedAt: Long = System.currentTimeMillis()
+    ) {
+        try {
+            val adapter = moshi.adapter(clazz)
+            val json = adapter.toJson(value) ?: return
+            prefs.edit()
+                .putString("${DATA_PREFIX}$key", json)
+                .putLong("${META_PREFIX}${key}_v", version)
+                .putLong("${META_PREFIX}${key}_fv", fullVersion)
+                .putLong("${META_PREFIX}${key}_ts", syncedAt)
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun <T> readSingletonCache(key: String, clazz: Class<T>): T? {
+        return try {
+            val raw = prefs.getString("${DATA_PREFIX}$key", null)
+            if (raw.isNullOrBlank()) return null
+            moshi.adapter(clazz).fromJson(raw)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun saveRawStringCache(
+        key: String,
+        value: String,
+        version: Long,
+        fullVersion: Long,
+        syncedAt: Long = System.currentTimeMillis()
+    ) {
+        prefs.edit()
+            .putString("${DATA_PREFIX}$key", value)
+            .putLong("${META_PREFIX}${key}_v", version)
+            .putLong("${META_PREFIX}${key}_fv", fullVersion)
+            .putLong("${META_PREFIX}${key}_ts", syncedAt)
+            .apply()
+    }
+
+    fun readRawStringCache(key: String): String? = prefs.getString("${DATA_PREFIX}$key", null)
+
+    fun invalidateVersionMeta(key: String) {
+        prefs.edit()
+            .putLong("${META_PREFIX}${key}_v", -1L)
+            .putLong("${META_PREFIX}${key}_ts", 0L)
+            .apply()
     }
 
     // 1. Save & Load Cached Providers (12h TTL)

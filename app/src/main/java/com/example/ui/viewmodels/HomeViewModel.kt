@@ -318,14 +318,19 @@ open class HomeViewModel @Inject constructor(
             type = type,
             size = size,
             duration = duration,
-            displayTime = displayTime
+            displayTime = displayTime,
+            updatedAt = System.currentTimeMillis()
         )
         db.collection("banners").document(banner.id).set(banner)
+        _banners.value = _banners.value + banner
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners")
         triggerToast("🖼️ تم إضافة إعلان جديد: $title")
     }
 
     fun deleteBanner(bannerId: String) {
         db.collection("banners").document(bannerId).delete()
+        _banners.value = _banners.value.filter { it.id != bannerId }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners", includeFullRefresh = true)
         triggerToast("🗑️ تم حذف الإعلان")
     }
 
@@ -339,14 +344,19 @@ open class HomeViewModel @Inject constructor(
             description = description,
             order = _categories.value.size + 1,
             parentId = parentId,
-            isMainCategory = isMainCategory
+            isMainCategory = isMainCategory,
+            updatedAt = System.currentTimeMillis()
         )
         db.collection("categories").document(nextId).set(extraCat)
+        _categories.value = _categories.value + extraCat
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories")
         triggerToast("📂 تم إضافة القسم الجديد $nameAr بنجاح!")
     }
 
     fun deleteCategory(categoryId: String) {
         db.collection("categories").document(categoryId).delete()
+        _categories.value = _categories.value.filter { it.id != categoryId }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories", includeFullRefresh = true)
         triggerToast("🗑️ تم حذف القسم بنجاح")
     }
 

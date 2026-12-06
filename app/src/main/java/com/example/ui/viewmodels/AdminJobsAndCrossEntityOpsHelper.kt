@@ -14,7 +14,7 @@ import java.util.UUID
 internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
     val cleanPhone = job.phone.trim().replace(" ", "").replace("+", "")
     val targetId = if (job.id.isEmpty()) vm.db.collection("jobs").document().id else job.id
-    val finalJob = job.copy(id = targetId, phone = cleanPhone)
+    val finalJob = job.copy(id = targetId, phone = cleanPhone, updatedAt = System.currentTimeMillis())
 
     val updatedJobs = vm._jobs.value.filter { it.id != targetId }.toMutableList()
     updatedJobs.add(finalJob)
@@ -22,6 +22,7 @@ internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
 
     vm.db.collection("jobs").document(targetId).set(finalJob)
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
                 if (finalJob.isApproved) "✅ تم حفظ ونشر الإعلان الوظيفي بنجاح!" else "📨 تم تقديم إعلان الوظيفة للمراجع من قبل الأدمن!"
             )
@@ -32,29 +33,35 @@ internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
 }
 
 internal fun deleteJobOp(vm: AdminViewModel, jobId: String) {
+    val now = System.currentTimeMillis()
     vm._jobs.value = vm._jobs.value.map {
-        if (it.id == jobId) it.copy(isDeleted = true) else it
+        if (it.id == jobId) it.copy(isDeleted = true, updatedAt = now) else it
     }
     val updates = hashMapOf<String, Any?>(
         "isDeleted" to true,
-        "deletedAt" to System.currentTimeMillis()
+        "deletedAt" to now,
+        "updatedAt" to now
     )
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification("🗑️ تم نقل الإعلان الوظيفي لسلة المحذوفات")
         }
 }
 
 internal fun restoreJobOp(vm: AdminViewModel, jobId: String) {
+    val now = System.currentTimeMillis()
     vm._jobs.value = vm._jobs.value.map {
-        if (it.id == jobId) it.copy(isDeleted = false) else it
+        if (it.id == jobId) it.copy(isDeleted = false, updatedAt = now) else it
     }
     val updates = hashMapOf<String, Any?>(
         "isDeleted" to false,
-        "deletedAt" to null
+        "deletedAt" to null,
+        "updatedAt" to now
     )
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification("♻️ تم استعادة الإعلان الوظيفي بنجاح")
         }
 }
@@ -62,15 +69,17 @@ internal fun restoreJobOp(vm: AdminViewModel, jobId: String) {
 internal fun deleteJobPermanentlyOp(vm: AdminViewModel, jobId: String) {
     vm.db.collection("jobs").document(jobId).delete()
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs", includeFullRefresh = true)
             vm.mainViewModel.triggerNotification("🗑️ تم حذف الإعلان الوظيفي نهائياً من النظام")
         }
 }
 
 internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boolean) {
+    val now = System.currentTimeMillis()
     vm._jobs.value = vm._jobs.value.map {
-        if (it.id == jobId) it.copy(isApproved = isApproved, isActive = isApproved) else it
+        if (it.id == jobId) it.copy(isApproved = isApproved, isActive = isApproved, updatedAt = now) else it
     }
-    val updates = mapOf("isApproved" to isApproved, "isActive" to isApproved)
+    val updates = mapOf("isApproved" to isApproved, "isActive" to isApproved, "updatedAt" to now)
     val targetJob = vm._jobs.value.find { it.id == jobId }
     if (targetJob != null && isApproved) {
         val notification = NotificationEntity(
@@ -79,7 +88,8 @@ internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boo
             message = "تهانينا! تم قبول ونشر إعلان الوظيفة (${targetJob.title}) للجميع!",
             targetType = "USER",
             targetValue = targetJob.phone,
-            timestamp = System.currentTimeMillis()
+            targetAudience = "SPECIFIC_USERS",
+            timestamp = now
         )
         vm.mainViewModel._notifications.value = listOf(notification) + vm.mainViewModel._notifications.value
         try {
@@ -91,6 +101,7 @@ internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boo
     }
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
                 if (isApproved) "✅ تم قبول ونشر إعلان الوظيفة بنجاح!" else "❌ تم رفض إعلان الوظيفة"
             )
@@ -106,9 +117,10 @@ internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boo
 }
 
 internal fun setJobBlockedOp(vm: AdminViewModel, jobId: String, isBlocked: Boolean, reason: String) {
-    val updates = mapOf("isBlocked" to isBlocked, "blockReason" to reason)
+    val updates = mapOf("isBlocked" to isBlocked, "blockReason" to reason, "updatedAt" to System.currentTimeMillis())
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
                 if (isBlocked) "🚫 تم حظر الإعلان الوظيفي ($reason)" else "✅ تم إلغاء حظر الإعلان الوظيفي"
             )
@@ -116,8 +128,9 @@ internal fun setJobBlockedOp(vm: AdminViewModel, jobId: String, isBlocked: Boole
 }
 
 internal fun setJobPinnedOp(vm: AdminViewModel, jobId: String, isPinned: Boolean) {
-    vm.db.collection("jobs").document(jobId).update("isPinned", isPinned)
+    vm.db.collection("jobs").document(jobId).update(mapOf("isPinned" to isPinned, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
                 if (isPinned) "📌 تم تثبيت الوظيفة في الصدارة" else "📌 تم إلغاء تثبيت الوظيفة"
             )
@@ -125,8 +138,9 @@ internal fun setJobPinnedOp(vm: AdminViewModel, jobId: String, isPinned: Boolean
 }
 
 internal fun setJobVipOp(vm: AdminViewModel, jobId: String, isVip: Boolean) {
-    vm.db.collection("jobs").document(jobId).update("isVip", isVip)
+    vm.db.collection("jobs").document(jobId).update(mapOf("isVip" to isVip, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
                 if (isVip) "🏆 تم تمييز الإعلان الوظيفي كـ VIP" else "🔒 تم إلغاء شارة VIP عن الوظيفة"
             )
@@ -134,8 +148,9 @@ internal fun setJobVipOp(vm: AdminViewModel, jobId: String, isVip: Boolean) {
 }
 
 internal fun setJobChatDisabledOp(vm: AdminViewModel, jobId: String, isDisabled: Boolean) {
-    vm.db.collection("jobs").document(jobId).update("isChatDisabled", isDisabled)
+    vm.db.collection("jobs").document(jobId).update(mapOf("isChatDisabled" to isDisabled, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
                 if (isDisabled) "🔇 تم إيقاف الدردشة للإعلان الوظيفي" else "💬 تم تفعيل الدردشة للإعلان الوظيفي"
             )
@@ -237,16 +252,24 @@ internal fun redirectBookingToEntityOp(
 }
 
 internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: String) {
+    val now = System.currentTimeMillis()
     when (entityType.uppercase()) {
-        "PROVIDER" -> vm.db.collection("providers").document(entityId).update("isBlocked", false)
+        "PROVIDER" -> {
+            vm.db.collection("providers").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+        }
         "STORE", "RESTAURANT", "MEDICAL" -> setStoreBlockedOp(vm, entityId, false, "")
         "PROPERTY" -> setPropertyBlockedOp(vm, entityId, false, "")
         "JOB" -> setJobBlockedOp(vm, entityId, false, "")
         else -> {
-            vm.db.collection("stores").document(entityId).update("isBlocked", false)
-            vm.db.collection("properties").document(entityId).update("isBlocked", false)
-            vm.db.collection("jobs").document(entityId).update("isBlocked", false)
-            vm.db.collection("providers").document(entityId).update("isBlocked", false)
+            vm.db.collection("stores").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
+            vm.db.collection("properties").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
+            vm.db.collection("jobs").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
+            vm.db.collection("providers").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
         }
     }
     vm.mainViewModel.triggerNotification("✅ تم إلغاء حظر الكيان بنجاح!")

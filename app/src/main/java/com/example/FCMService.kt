@@ -97,7 +97,13 @@ class FCMService : FirebaseMessagingService() {
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE) // 🚨 H-06: إخفاء البيانات الحساسة على شاشة القفل لضمان الخصوصية والأمان
                 .build()
 
-            notificationManager.notify(notificationId, notification)
+            try {
+                if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                    notificationManager.notify(notificationId, notification)
+                }
+            } catch (se: SecurityException) {
+                android.util.Log.w("FCMService", "Missing notification permission: ${se.message}")
+            }
             return
         }
 
@@ -255,6 +261,14 @@ class FCMService : FirebaseMessagingService() {
                     }
                 } else "CLIENT"
 
+                val secureStorageSync = com.example.utils.SecureStorage(this@FCMService)
+                val syncFingerprint = "${userId}|${cleanPhone}|${resolvedRole}|${token}"
+                val lastSynced = runCatching { secureStorageSync.getSecureStringPublic("last_synced_fcm_key") }.getOrNull()
+                if (lastSynced == syncFingerprint) {
+                    android.util.Log.d("FCMService", "Skipping redundant FCM token Firestore sync (already synced).")
+                    return@launch
+                }
+
                 val now = System.currentTimeMillis()
 
                 // 1. تحديث fcm_tokens بشكل مستقل وآمن باستخدام merge لضمان عدم فشل العملية
@@ -274,6 +288,7 @@ class FCMService : FirebaseMessagingService() {
                         android.util.Log.w("FCMService", "Failed to sync main fcm_tokens document: ${e.message}")
                     }
                     .addOnSuccessListener {
+                        runCatching { secureStorageSync.saveSecureString("last_synced_fcm_key", syncFingerprint) }
                         android.util.Log.d("FCMService", "Main FCM token synced successfully.")
                     }
 
@@ -308,30 +323,36 @@ class FCMService : FirebaseMessagingService() {
                         android.util.Log.d("FCMService", "registered_users token updated successfully ($targetUserDocId).")
                     }
 
-                // 3. تحديث providers, stores, properties بشكل مستقل لكل مجموعة (مع دعم المعرفات القياسية المسبوقة بـ prov_ / store_ / prop_)
+                // 3. تحديث المجموعة المطابقة لدور الحساب فقط لتقليل الكتابة المهدرة على Spark
                 if (cleanPhone.isNotEmpty() && !cleanPhone.startsWith("gcm:") && !cleanPhone.startsWith("gcm2:") && !cleanPhone.startsWith("gcmx:") && cleanPhone.length >= 7) {
-                    listOf("prov_$cleanPhone", cleanPhone).distinct().forEach { docId ->
-                        db.collection("providers").document(docId)
-                            .update("fcmToken", token)
-                            .addOnFailureListener { e ->
-                                android.util.Log.w("FCMService", "Provider token update skipped ($docId): ${e.message}")
-                            }
+                    val upperRole = resolvedRole.trim().uppercase()
+                    val isStaff = upperRole in setOf("OWNER", "SUPER_ADMIN", "ADMIN", "SUPERVISOR")
+                    if (isStaff || upperRole in setOf("PROVIDER", "TECHNICIAN")) {
+                        listOf("prov_$cleanPhone", cleanPhone).distinct().forEach { docId ->
+                            db.collection("providers").document(docId)
+                                .update("fcmToken", token)
+                                .addOnFailureListener { e ->
+                                    android.util.Log.w("FCMService", "Provider token update skipped ($docId): ${e.message}")
+                                }
+                        }
                     }
-                    
-                    listOf("store_$cleanPhone", cleanPhone).distinct().forEach { docId ->
-                        db.collection("stores").document(docId)
-                            .update("fcmToken", token)
-                            .addOnFailureListener { e ->
-                                android.util.Log.w("FCMService", "Store token update skipped ($docId): ${e.message}")
-                            }
+                    if (isStaff || upperRole in setOf("STORE", "RESTAURANT", "MEDICAL", "MALL")) {
+                        listOf("store_$cleanPhone", cleanPhone).distinct().forEach { docId ->
+                            db.collection("stores").document(docId)
+                                .update("fcmToken", token)
+                                .addOnFailureListener { e ->
+                                    android.util.Log.w("FCMService", "Store token update skipped ($docId): ${e.message}")
+                                }
+                        }
                     }
-
-                    listOf("prop_$cleanPhone", cleanPhone).distinct().forEach { docId ->
-                        db.collection("properties").document(docId)
-                            .update("fcmToken", token)
-                            .addOnFailureListener { e ->
-                                android.util.Log.w("FCMService", "Property token update skipped ($docId): ${e.message}")
-                            }
+                    if (isStaff || upperRole in setOf("REAL_ESTATE", "PROPERTY")) {
+                        listOf("prop_$cleanPhone", cleanPhone).distinct().forEach { docId ->
+                            db.collection("properties").document(docId)
+                                .update("fcmToken", token)
+                                .addOnFailureListener { e ->
+                                    android.util.Log.w("FCMService", "Property token update skipped ($docId): ${e.message}")
+                                }
+                        }
                     }
                 }
 
@@ -380,6 +401,12 @@ class FCMService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
 
-        notificationManager.notify(notificationId, builder.build())
+        try {
+            if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                notificationManager.notify(notificationId, builder.build())
+            }
+        } catch (se: SecurityException) {
+            android.util.Log.w("FCMService", "Missing notification permission: ${se.message}")
+        }
     }
 }

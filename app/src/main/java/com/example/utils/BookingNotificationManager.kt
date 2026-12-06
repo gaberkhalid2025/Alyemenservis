@@ -39,6 +39,7 @@ class BookingNotificationManager(
         private const val CHANNEL_ID = "channel_bookings_alerts"
         private const val CHANNEL_NAME = "إشعارات الحجوزات والخدمات الشاملة"
         private const val DEDUPLICATION_WINDOW_MS = 10_000L // 10 ثواني منع تكرار
+        private val notificationIdSeq = java.util.concurrent.atomic.AtomicInteger(2000)
     }
 
     init {
@@ -77,11 +78,12 @@ class BookingNotificationManager(
     /**
      * إظهار إشعار محلي مع منع التكرار
      */
-    fun showLocalNotification(title: String, body: String, notificationId: Int = (1000..9999).random()) {
+    fun showLocalNotification(title: String, body: String, notificationId: Int = notificationIdSeq.incrementAndGet()) {
         val dedupKey = "$title:$body"
         if (!shouldDeliverNotification(dedupKey)) return
 
         try {
+            if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(com.example.R.drawable.ic_notification)
                 .setContentTitle(title)
@@ -91,6 +93,8 @@ class BookingNotificationManager(
                 .setAutoCancel(true)
 
             notificationManager?.notify(notificationId, builder.build())
+        } catch (se: SecurityException) {
+            Log.w(TAG, "Notification permission not granted: ${se.message}")
         } catch (e: Exception) {
             Log.e(TAG, "Failed showing local notification: ${e.message}")
         }
@@ -108,7 +112,8 @@ class BookingNotificationManager(
         type: String
     ) {
         val normalizedId = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(targetUserId)
-        val canonicalTarget: String = if (targetRole == "ADMIN") "ALL" else normalizedId.ifBlank { targetUserId.trim() }
+        val isAdminTarget = targetRole.equals("ADMIN", ignoreCase = true)
+        val canonicalTarget: String = if (isAdminTarget) "ADMIN" else normalizedId.ifBlank { targetUserId.trim() }
         if (canonicalTarget.isBlank()) return
         val unifiedDedupKey = if (bookingId.isNotBlank()) "${type}_${bookingId}_${targetRole}_$canonicalTarget" else "${type}_${canonicalTarget}_${title.hashCode()}"
         if (!shouldDeliverNotification(unifiedDedupKey)) return
@@ -120,18 +125,23 @@ class BookingNotificationManager(
                 } else {
                     UUID.randomUUID().toString()
                 }
+                val resolvedTargetType = if (isAdminTarget) "ADMIN_ONLY" else targetRole
+                val resolvedAudience = if (isAdminTarget) "ADMIN_ONLY" else "SPECIFIC_USERS"
                 val notificationData = hashMapOf(
                     "id" to safeDocId,
                     "dedupKey" to unifiedDedupKey,
                     "targetUserId" to canonicalTarget,
                     "targetValue" to canonicalTarget,
                     "targetRole" to targetRole,
-                    "targetType" to targetRole,
+                    "targetType" to resolvedTargetType,
+                    "targetAudience" to resolvedAudience,
                     "title" to title,
                     "body" to body,
                     "message" to body,
                     "bookingId" to bookingId,
                     "type" to type,
+                    "notificationType" to "BOOKING",
+                    "senderId" to "SYSTEM",
                     "isRead" to false,
                     "createdAt" to System.currentTimeMillis(),
                     "timestamp" to System.currentTimeMillis()

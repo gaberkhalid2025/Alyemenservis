@@ -135,8 +135,13 @@ object BookingReminderService {
             .setContentIntent(pendingIntent)
             .build()
 
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(notifId, notification)
+        try {
+            if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            manager?.notify(notifId, notification)
+        } catch (_: SecurityException) {
+        } catch (_: Exception) {
+        }
     }
 
     fun cancelBookingReminders(context: Context, bookingId: String) {

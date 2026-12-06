@@ -145,4 +145,14 @@ interface IChatRepository {
      * المزامنة التفاضلية (Delta Sync) للرسائل الجديدة فقط
      */
     suspend fun syncChannelDelta(channelId: String): AppResult<Int>
+
+    /**
+     * تحميل الرسائل الأقدم باستخدام مؤشر زمني (Cursor Pagination)
+     */
+    suspend fun loadOlderMessages(
+        channelId: String,
+        currentUserId: String,
+        beforeTimestamp: Long,
+        limit: Int = 30
+    ): AppResult<List<ChatMessage>> = AppResult.Success(emptyList())
 }

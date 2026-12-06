@@ -51,6 +51,9 @@ fun AboutContentRenderer(
     val supportPhone = settingsState.supportPhone.trim()
     val supportWhatsapp = settingsState.supportWhatsapp.trim()
     val supportEmail = settingsState.supportEmail.trim()
+    val isConnected = androidx.compose.runtime.remember(context) {
+        try { com.example.NetworkUtils.isNetworkAvailable(context) } catch (_: Exception) { false }
+    }
 
     val openUrl = { url: String ->
         if (url.isNotBlank()) {
@@ -61,42 +64,59 @@ fun AboutContentRenderer(
                     trimmedUrl.startsWith("https://", ignoreCase = true) -> trimmedUrl
                     else -> "https://$trimmedUrl"
                 }
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(finalUrl))
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(finalUrl)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
                 context.startActivity(intent)
             } catch (e: Exception) {
                 android.util.Log.w("AboutContentRenderer", "Failed to open URL: $url", e)
+                android.widget.Toast.makeText(context, "تعذر فتح الرابط على هذا الجهاز", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     val openWhatsapp = { phone: String ->
-        val cleanNumber = phone.replace("+", "").replace(" ", "").replace("-", "")
-        val url = "https://wa.me/$cleanNumber"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val cleanNorm = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(phone)
+        val waDigits = when {
+            cleanNorm.length == 9 && cleanNorm.startsWith("7") -> "967$cleanNorm"
+            cleanNorm.length == 10 && cleanNorm.startsWith("07") -> "967${cleanNorm.drop(1)}"
+            else -> phone.replace("+", "").replace(" ", "").replace("-", "").filter { it.isDigit() }
+        }
+        val url = "https://wa.me/$waDigits"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
             android.util.Log.w("AboutContentRenderer", "Failed to open WhatsApp", e)
+            android.widget.Toast.makeText(context, "تطبيق واتساب أو المتصفح غير متاح", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
     val openDialer = { phone: String ->
-        val uri = Uri.parse("tel:$phone")
-        val intent = Intent(Intent.ACTION_DIAL, uri)
+        val uri = Uri.parse("tel:${phone.trim()}")
+        val intent = Intent(Intent.ACTION_DIAL, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
             android.util.Log.w("AboutContentRenderer", "Failed to open Dialer", e)
+            android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
     val openEmail = { email: String ->
-        val uri = Uri.parse("mailto:$email")
-        val intent = Intent(Intent.ACTION_SENDTO, uri)
+        val uri = Uri.parse("mailto:${email.trim()}")
+        val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
             android.util.Log.w("AboutContentRenderer", "Failed to open Email", e)
+            android.widget.Toast.makeText(context, "لا يوجد تطبيق بريد إلكتروني مثبت", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -106,74 +126,174 @@ fun AboutContentRenderer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-        // 1. Hero Brand Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(6.dp, RoundedCornerShape(20.dp))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // App Logo Icon
-                Box(
-                    modifier = Modifier
-                        .size(76.dp)
-                        .shadow(8.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFFD97706), Color(0xFFB45309))
+        val layoutTokens = androidx.compose.runtime.remember(settingsState.aboutLayoutOrder) {
+            val raw = settingsState.aboutLayoutOrder
+                .split(",")
+                .map { it.trim().uppercase() }
+                .filter { it.isNotEmpty() }
+            if (raw.isEmpty()) listOf("COVER", "TITLE", "ABOUT_CARD", "CONTACTS", "SOCIALS", "DOWNLOAD_BTN")
+            else raw
+        }
+
+        val renderSection: @Composable (String) -> Unit = { token ->
+            when (token) {
+                "COVER" -> {
+                    val coverVal = settingsState.aboutCoverContent.trim()
+                    if (coverVal.isNotBlank()) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            when (settingsState.aboutCoverType.uppercase()) {
+                                "IMAGE" -> {
+                                    coil.compose.AsyncImage(
+                                        model = coverVal,
+                                        contentDescription = "غلاف صفحة عن التطبيق",
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(160.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                    )
+                                }
+                                "VIDEO" -> {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 56.dp)
+                                            .clickable { openUrl(coverVal) }
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("🎬 فيديو تعريفي عن المنصة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("مشاهدة ↗", color = themeColors.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                                else -> {
+                                    Text(
+                                        text = coverVal,
+                                        color = Color.White,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 19.sp,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                "LOGO", "TITLE" -> {
+                    // Rendered inside the Hero Brand Card once on TITLE (or LOGO if TITLE absent)
+                    val shouldRenderHere = token == "TITLE" || !layoutTokens.contains("TITLE")
+                    if (shouldRenderHere) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(6.dp, RoundedCornerShape(20.dp))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(76.dp)
+                                        .shadow(8.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(Color(0xFFD97706), Color(0xFFB45309))
+                                            )
+                                        )
+                                        .border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = "🇾🇪", fontSize = 38.sp)
+                                }
+                                Text(
+                                    text = appTitle,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = themeColors.accent.copy(alpha = 0.2f),
+                                    border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.6f))
+                                ) {
+                                    Text(
+                                        text = "الإصدار: $appVersion • مرخص وموثق ✅",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = themeColors.accent,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                "ANNOUNCEMENT" -> {
+                    val annText = settingsState.bannerContent.trim()
+                    if (annText.isNotBlank()) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = themeColors.accent.copy(alpha = 0.14f)),
+                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.45f)),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "📢 $annText",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(12.dp)
                             )
-                        )
-                        .border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "🇾🇪",
-                        fontSize = 38.sp
-                    )
+                        }
+                    }
                 }
-
-                Text(
-                    text = appTitle,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = themeColors.accent.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.6f))
-                ) {
-                    Text(
-                        text = "الإصدار: $appVersion • مرخص وموثق ✅",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = themeColors.accent,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
+                "ABOUT_CARD" -> {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "📖 نبذة عن المنصة",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = themeColors.accent
+                            )
+                            Text(
+                                text = settingsState.aboutCustomInfo.ifBlank {
+                                    settingsState.bannerContent.ifEmpty { "المنصة الذكية الأولى في اليمن لربط العملاء بالمهنيين، المحلات التجارية، المراكز الطبية، والمطاعم مباشرة." }
+                                },
+                                fontSize = 12.sp,
+                                color = Color.LightGray,
+                                lineHeight = 19.sp
+                            )
+                        }
+                    }
                 }
-
-                Text(
-                    text = settingsState.aboutCustomInfo.ifBlank {
-                        settingsState.bannerContent.ifEmpty { "المنصة الذكية الأولى في اليمن لربط العملاء بالمهنيين، المحلات التجارية، المراكز الطبية، والمطاعم مباشرة." }
-                    },
-                    fontSize = 12.sp,
-                    color = Color.LightGray,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 18.sp
-                )
             }
+        }
+
+        layoutTokens.filter { it in setOf("COVER", "LOGO", "TITLE", "ANNOUNCEMENT", "ABOUT_CARD") }.forEach { token ->
+            renderSection(token)
         }
 
         // 2. Features Grid Card
@@ -321,7 +441,7 @@ fun AboutContentRenderer(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFF0088CC).copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, Color(0xFF0088CC).copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth().clickable { openUrl(settingsState.telegramUrl) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { openUrl(settingsState.telegramUrl) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -343,7 +463,7 @@ fun AboutContentRenderer(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFF059669).copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, Color(0xFF059669).copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth().clickable { openUrl(settingsState.websiteUrl) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { openUrl(settingsState.websiteUrl) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -365,7 +485,7 @@ fun AboutContentRenderer(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFF1877F2).copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, Color(0xFF1877F2).copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth().clickable { openUrl(settingsState.facebookUrl) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { openUrl(settingsState.facebookUrl) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -387,7 +507,7 @@ fun AboutContentRenderer(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFF1DA1F2).copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, Color(0xFF1DA1F2).copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth().clickable { openUrl(settingsState.twitterUrl) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { openUrl(settingsState.twitterUrl) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -409,7 +529,7 @@ fun AboutContentRenderer(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFFE1306C).copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, Color(0xFFE1306C).copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth().clickable { openUrl(settingsState.instagramUrl) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { openUrl(settingsState.instagramUrl) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -431,7 +551,7 @@ fun AboutContentRenderer(
                             shape = RoundedCornerShape(10.dp),
                             color = Color(0xFFFF0000).copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, Color(0xFFFF0000).copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth().clickable { openUrl(settingsState.youtubeUrl) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { openUrl(settingsState.youtubeUrl) }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -488,7 +608,12 @@ fun AboutContentRenderer(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("حالة المزامنة والاتصال:", fontSize = 11.5.sp, color = Color.LightGray)
-                    Text("متصل ومحدث آنياً 🟢", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                    Text(
+                        text = if (isConnected) "متصل ومحدث آنياً 🟢" else "وضع العمل المحلي (أوفلاين) 🟡",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isConnected) Color(0xFF10B981) else Color(0xFFF59E0B)
+                    )
                 }
             }
         }

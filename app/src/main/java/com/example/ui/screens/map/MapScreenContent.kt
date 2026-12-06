@@ -735,7 +735,15 @@ fun MapScreenContent(
                             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
                         )
                         locationStatus is LocationStatus.ProviderOff -> {
-                            try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) {}
+                            try {
+                                val settingsIntent = android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(settingsIntent)
+                            } catch (_: Exception) {
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("تعذر فتح إعدادات الموقع — افتح إعدادات GPS يدوياً")
+                                }
+                            }
                         }
                         locationStatus is LocationStatus.Weak -> showLandmarkAddress = true
                     }

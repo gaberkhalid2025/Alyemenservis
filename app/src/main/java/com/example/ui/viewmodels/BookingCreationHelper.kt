@@ -26,10 +26,18 @@ internal fun BookingViewModel.createBookingHelper(
     val bNum = booking.bookingNumber.ifEmpty { "YEM-${10000 + secureRandom.nextInt(90000)}" }
     val bPass = "${1000 + secureRandom.nextInt(9000)}"
     val hasPreHashedPin = booking.pinCode.isNotBlank()
+    val effectiveDate = booking.date.ifBlank { booking.dateString }
+    val effectiveTime = booking.time.ifBlank { booking.timeString }
+    val computedScheduledAt = if (booking.scheduledAt > 0L) {
+        booking.scheduledAt
+    } else {
+        com.example.utils.BookingUtils.parseScheduledTimestamp(effectiveDate, effectiveTime)
+    }
     val finalized = booking.copy(
         id = bId,
         bookingNumber = bNum,
         pinCode = if (hasPreHashedPin) booking.pinCode else SecureHasher.hashPin(bPass),
+        scheduledAt = computedScheduledAt,
         createdAt = if (booking.createdAt == 0L) System.currentTimeMillis() else booking.createdAt,
         updatedAt = System.currentTimeMillis()
     )
@@ -37,7 +45,7 @@ internal fun BookingViewModel.createBookingHelper(
         operation = { onSuccess, onFailure ->
             db.collection("bookings").document(bId).set(finalized)
                 .addOnSuccessListener {
-                    _bookings.value = _bookings.value + finalized
+                    _bookings.value = _bookings.value.filterNot { it.id == finalized.id } + finalized
                     val custPhone = finalized.customerPhone.ifEmpty { finalized.clientPhone }
                     val custName = finalized.customerName.ifEmpty { finalized.clientName.ifEmpty { "العميل" } }
                     val provPhone = finalized.providerPhone.ifEmpty {
@@ -64,7 +72,7 @@ internal fun BookingViewModel.createBookingHelper(
                         "📢 حجز جديد مسجل في النظام",
                         "نوع العملية: (إنشاء حجز) | رقم الحجز: $bNum | العميل: $custName ($custPhone) لدى: ${finalized.providerName}",
                         "ADMIN_ONLY",
-                        ""
+                        "ADMIN"
                     )
                     onSuccess()
                     onResult(true)
@@ -106,11 +114,13 @@ internal fun BookingViewModel.createRecurringBookingsHelper(
             val bId = "${parentId}_${index}"
             val bNum = "YEM-${10000 + secureRandom.nextInt(90000)}"
             val bPass = "${1000 + secureRandom.nextInt(9000)}"
+            val scheduledTs = com.example.utils.BookingUtils.parseScheduledTimestamp(dateStr, baseBooking.effectiveTime)
             val b = baseBooking.copy(
                 id = bId,
                 parentId = parentId,
                 date = dateStr,
                 dateString = dateStr,
+                scheduledAt = scheduledTs,
                 bookingNumber = bNum,
                 pinCode = SecureHasher.hashPin(bPass),
                 isRecurring = true,
@@ -133,7 +143,8 @@ internal fun BookingViewModel.createRecurringBookingsHelper(
                         onResult(false)
                         return@addOnSuccessListener
                     }
-                    _bookings.value = _bookings.value + newBookings
+                    val newIds = newBookings.map { it.id }.toSet()
+                    _bookings.value = _bookings.value.filterNot { it.id in newIds } + newBookings
 
                     val custPhone = baseBooking.effectiveCustomerPhone
                     val custName = baseBooking.effectiveCustomerName
@@ -194,7 +205,7 @@ internal fun BookingViewModel.addBookingImplHelper(
             cleanPhone.startsWith("78")
         )
     if (!isValidYemeniPhone) {
-        triggerNotificationCallback?.invoke("❌ الهوية غير مسجلة: رقم الهاتف يجب أن يكون يمنياً صحيحاً مفعلاً ومكوناً من 9 أرقام يبدأ بـ 77 أو 73 أو 71 أو 70!")
+        triggerNotificationCallback?.invoke("❌ الهوية غير مسجلة: رقم الهاتف يجب أن يكون يمنياً صحيحاً ومكوناً من 9 أرقام يبدأ بـ 77 أو 78 أو 73 أو 71 أو 70!")
         return
     }
 
@@ -212,14 +223,16 @@ internal fun BookingViewModel.addBookingImplHelper(
     var discountPercent = 0.0
     if (couponCode.isNotBlank()) {
         val couponsList = getCoupons?.invoke() ?: emptyList()
-        val coupon = couponsList.find { it.code.trim().uppercase() == couponCode.trim().uppercase() && it.status == "ACTIVE" }
+        val coupon = couponsList.find { it.code.trim().uppercase() == couponCode.trim().uppercase() && it.status.equals("ACTIVE", ignoreCase = true) }
         if (coupon != null) {
             val now = System.currentTimeMillis()
-            if (now <= coupon.expiryTimestamp) {
+            if (coupon.isValidCoupon(now)) {
                 discountPercent = coupon.discountPercentage.toDouble()
                 val updatedCount = coupon.usedCount + 1
                 db.collection("coupons").document(coupon.id).update("usedCount", updatedCount)
                 triggerNotificationCallback?.invoke("🎫 تم تطبيق كوبون الخصم بنجاح! خصم بقيمة ${coupon.discountPercentage}%")
+            } else if (coupon.maxUsageCount > 0 && coupon.usedCount >= coupon.maxUsageCount) {
+                triggerNotificationCallback?.invoke("⚠️ تم استنفاد الحد الأقصى لاستخدام هذا الكوبون")
             } else {
                 triggerNotificationCallback?.invoke("⚠️ الكوبون المستخدم منتهي الصلاحية")
             }
@@ -246,6 +259,7 @@ internal fun BookingViewModel.addBookingImplHelper(
     val finalBookingNumber = "B-${100000 + secureRandom.nextInt(900000)}"
     val generatedPass = if (customPassword.isNotBlank()) customPassword else "${1000 + secureRandom.nextInt(9000)}"
 
+    val computedScheduledAt = com.example.utils.BookingUtils.parseScheduledTimestamp(dateString, timeString)
     val newBooking = BookingEntity(
         id = finalBookingId,
         customerName = cleanName,
@@ -259,6 +273,7 @@ internal fun BookingViewModel.addBookingImplHelper(
         time = timeString,
         dateString = dateString,
         timeString = timeString,
+        scheduledAt = computedScheduledAt,
         status = "PENDING",
         bookingNumber = finalBookingNumber,
         pinCode = if (pinCode.isNotBlank()) pinCode else SecureHasher.hashPin(generatedPass),
@@ -270,7 +285,7 @@ internal fun BookingViewModel.addBookingImplHelper(
     try {
         db.collection("bookings").document(finalBookingId).set(newBooking)
             .addOnSuccessListener {
-                _bookings.value = _bookings.value + newBooking
+                _bookings.value = _bookings.value.filterNot { it.id == newBooking.id } + newBooking
 
                 try {
                     val bundle = Bundle().apply {
@@ -320,7 +335,7 @@ internal fun BookingViewModel.addBookingImplHelper(
                         "📢 حجز جديد مسجل في النظام",
                         "العميل $cleanName حجز لدى $providerName في مدينة $area. رقم الحجز: $finalBookingNumber.",
                         "ADMIN_ONLY",
-                        ""
+                        "ADMIN"
                     )
                 }
 
@@ -401,7 +416,7 @@ internal fun BookingViewModel.createBookingDirectlyHelper(
                 "📢 حجز خريطة جديد",
                 "حجز خريطة جديد #${createdBooking.bookingNumber} للعميل $custName لدى ${createdBooking.providerName}.",
                 "ADMIN_ONLY",
-                "ALL"
+                "ADMIN"
             )
 
             triggerToast("🎉 تم الحجز #${createdBooking.bookingNumber} | رمز PIN: $rawPin")

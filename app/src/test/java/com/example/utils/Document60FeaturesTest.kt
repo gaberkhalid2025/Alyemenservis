@@ -31,8 +31,8 @@ class DialectSynonymsTest {
 
     @Test
     fun noExpansionForUnknown() = assertEquals(
-        listOf(ArabicNormalizer.normalize("سباك")),
-        DialectSynonyms.expand("سباك")
+        listOf(ArabicNormalizer.normalize("برمجة حاسوب")),
+        DialectSynonyms.expand("برمجة حاسوب")
     )
 }
 

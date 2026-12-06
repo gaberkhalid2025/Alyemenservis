@@ -248,12 +248,22 @@ fun UserNotificationsContent(
 
                                 when {
                                     isMessage -> {
-                                        val targetUserId = notif.targetValue.ifBlank { notif.senderId.ifBlank { "support" } }
+                                        val normSelf = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(userPhone)
+                                        val cleanSender = notif.senderId.trim()
+                                        val normSender = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(cleanSender)
+                                        val isSenderSelf = cleanSender == userId || (normSelf.isNotEmpty() && normSender == normSelf)
+                                        val targetUserId = when {
+                                            cleanSender.isNotBlank() && cleanSender != "SYSTEM" && !isSenderSelf -> cleanSender
+                                            notif.targetValue.isNotBlank() -> notif.targetValue
+                                            else -> "support"
+                                        }
+                                        val targetName = notif.senderName.takeIf { it.isNotBlank() && it != "النظام" }
+                                            ?: notif.title.ifBlank { "محادثة" }
                                         viewModel.openDirectChat(
                                             targetUserId = targetUserId,
-                                            targetUserName = notif.title.ifBlank { "محادثة" },
+                                            targetUserName = targetName,
                                             relatedEntityId = notif.relatedRequestId.ifBlank { null },
-                                            relatedEntityType = "REQUEST"
+                                            relatedEntityType = if (notif.relatedRequestId.isNotBlank()) "REQUEST" else "DIRECT"
                                         )
                                     }
                                     isBookingNotif -> {
@@ -274,7 +284,12 @@ fun UserNotificationsContent(
                                         }
                                     }
                                     isUrgentOrOffer -> {
-                                        viewModel.navigateToScreen(AppScreens.INSTANT_REQUESTS_VIEW)
+                                        if (notif.notificationType == "SPECIAL_OFFER" && notif.relatedRequestId.isBlank() && !notif.title.contains("عاجل")) {
+                                            viewModel.openBrowserTab("المحلات والمتاجر")
+                                            viewModel.navigateToScreen(AppScreens.USER_BROWSE)
+                                        } else {
+                                            viewModel.navigateToScreen(AppScreens.INSTANT_REQUESTS_VIEW)
+                                        }
                                     }
                                     else -> {
                                         selectedGenericNotifForDetails = notif

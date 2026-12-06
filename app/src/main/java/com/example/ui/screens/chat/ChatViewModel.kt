@@ -60,12 +60,16 @@ class ChatViewModel @Inject constructor(
     private var lastMarkAsReadChannelId: String = ""
     private var activeUserId: String = ""
     private var currentLimit = 25
+    private var hasMoreOlderMessages = true
+    private var isLoadingOlder = false
 
     fun openChannel(channel: ChatChannel, currentUserId: String) {
         resetState()
         _currentChannel.value = channel
         activeUserId = currentUserId
         currentLimit = 25
+        hasMoreOlderMessages = true
+        isLoadingOlder = false
 
         val otherUserId = channel.participants.firstOrNull { it != currentUserId } ?: ""
         listenToMessages(channel.id, currentUserId)
@@ -141,7 +145,12 @@ class ChatViewModel @Inject constructor(
         val channelType = if (isPasswordRecovery) ChannelType.SUPPORT else ChannelType.PRIVATE
         val finalOtherId = if (isPasswordRecovery) ChatRepository.SUPPORT_ADMIN_ID else otherUserId.trim()
         val finalOtherName = if (isPasswordRecovery) ChatRepository.SUPPORT_ADMIN_NAME else otherUserName.trim().ifBlank { "مقدم الخدمة" }
-        val provId = "channel_${minOf(currentUserId, finalOtherId)}_${maxOf(currentUserId, finalOtherId)}"
+        val cleanCurrentId = currentUserId.trim()
+        val provId = if (channelType == ChannelType.SUPPORT) {
+            "channel_support_${cleanCurrentId}"
+        } else {
+            "channel_${minOf(cleanCurrentId, finalOtherId)}_${maxOf(cleanCurrentId, finalOtherId)}"
+        }
 
         if (_currentChannel.value?.id != provId) {
             val provisional = ChatChannel(
@@ -180,8 +189,8 @@ class ChatViewModel @Inject constructor(
         messagesJob = viewModelScope.launch {
             // [تعديل] تفعيل الاستماع الفوري للرسائل عند فتح المحادثة لمزامنة فورية ودقيقة
             repository.getChannelMessages(channelId, currentUserId, limit = currentLimit).collect { msgs ->
-                // FIXED: Limit messages stored in memory to maximum 150 items
-                val cappedMsgs = if (msgs.size > 150) msgs.takeLast(150) else msgs
+                // Bound memory to 300 items so paginated older history stays visible
+                val cappedMsgs = if (msgs.size > 300) msgs.takeLast(300) else msgs
                 messagesManager.updateMessagesList(cappedMsgs)
                 markAsRead(channelId, currentUserId)
             }
@@ -190,9 +199,31 @@ class ChatViewModel @Inject constructor(
 
     fun loadMoreMessages() {
         val channel = _currentChannel.value ?: return
-        if (currentLimit >= 150) return
-        currentLimit = (currentLimit + 25).coerceAtMost(150)
-        listenToMessages(channel.id, activeUserId)
+        if (isLoadingOlder || !hasMoreOlderMessages) return
+        val currentMsgs = messages.value
+        val oldestTimestamp = currentMsgs.minOfOrNull { it.timestamp } ?: System.currentTimeMillis()
+        if (oldestTimestamp <= 0L) return
+
+        isLoadingOlder = true
+        viewModelScope.launch {
+            try {
+                when (val res = repository.loadOlderMessages(channel.id, activeUserId, oldestTimestamp, limit = 30)) {
+                    is AppResult.Success -> {
+                        val merged = res.data
+                        if (merged.isEmpty() || merged.size <= currentMsgs.size) {
+                            hasMoreOlderMessages = false
+                        } else {
+                            messagesManager.updateMessagesList(merged)
+                        }
+                    }
+                    is AppResult.Error -> {
+                        _eventFlow.emit(ChatEvent.ShowError(res.error.messageArabic))
+                    }
+                }
+            } finally {
+                isLoadingOlder = false
+            }
+        }
     }
 
     fun sendMessage(
@@ -440,6 +471,8 @@ class ChatViewModel @Inject constructor(
         typingManager.clear()
         editManager.clear()
         _currentChannel.value = null
+        hasMoreOlderMessages = true
+        isLoadingOlder = false
         messagesManager.updateMessagesList(emptyList())
         _searchQuery.value = ""
     }

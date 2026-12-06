@@ -45,7 +45,8 @@ data class PropertyEntity(
     override val isBlocked: Boolean = false,
     override val blockReason: String = "",
     val area: Int = 120,
-    val rooms: Int = 3
+    val rooms: Int = 3,
+    val updatedAt: Long = 0L
 ) : com.example.data.models.SupervisedEntity {
     @get:com.google.firebase.firestore.Exclude
     val password: String get() = passwordHash

@@ -293,6 +293,7 @@ class DashboardRepositoryImpl(
                     }
                 }
             }
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(firestore, collectionName)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -612,9 +613,11 @@ class ProductsRepositoryImpl(
                 "oldPriceYer" to safeOldPrice,
                 "oldPrice" to safeOldPrice,
                 "unit" to product.unit.trim(),
-                "createdAt" to createdAt
+                "createdAt" to createdAt,
+                "updatedAt" to System.currentTimeMillis()
             )
             firestore.collection(AppConstants.COL_PRODUCTS).document(id).set(map).await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "products")
             Result.success(id)
         } catch (e: Exception) {
             Result.failure(e)
@@ -644,9 +647,11 @@ class ProductsRepositoryImpl(
                 "discountPercent" to safeDiscount,
                 "oldPriceYer" to safeOldPrice,
                 "oldPrice" to safeOldPrice,
-                "unit" to product.unit.trim()
+                "unit" to product.unit.trim(),
+                "updatedAt" to System.currentTimeMillis()
             )
             firestore.collection(AppConstants.COL_PRODUCTS).document(cleanId).update(map).await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "products")
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -660,6 +665,7 @@ class ProductsRepositoryImpl(
                 return Result.failure(IllegalArgumentException("معرف المنتج غير صالح"))
             }
             firestore.collection(AppConstants.COL_PRODUCTS).document(cleanId).delete().await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "products", includeFullRefresh = true)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

@@ -430,11 +430,11 @@ class MainViewModel @Inject constructor(
     fun retryConnection(context: Context) = retryConnectionHelper(context)
     fun initializeUserIdentity(context: Context) = initializeUserIdentityHelper(context)
 
-    fun setupRealtimeFirestoreListeners() {
+    fun setupRealtimeFirestoreListeners(forceCatalogRefresh: Boolean = false) {
         realtimeSyncHelper.clearListeners()
         realtimeSyncHelper.setupRealtimeFirestoreListeners(appState)
         viewModelScope.launch {
-            realtimeSyncHelper.loadOnDemandInitialData(appState)
+            realtimeSyncHelper.loadOnDemandInitialData(appState, forceMetaRefresh = forceCatalogRefresh)
         }
     }
 

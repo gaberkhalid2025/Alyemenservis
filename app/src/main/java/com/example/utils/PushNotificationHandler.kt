@@ -192,14 +192,18 @@ class PushNotificationHandler(private val context: Context) {
     }
 
     fun navigateToScreen(ctx: Context, screen: String, data: Map<String, String>) {
-        val intent = Intent(ctx, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("target_screen", screen)
-            for ((k, v) in data) {
-                putExtra(k, v)
+        try {
+            val intent = Intent(ctx, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("target_screen", screen)
+                for ((k, v) in data) {
+                    putExtra(k, v)
+                }
             }
+            ctx.startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error navigating to screen $screen", e)
         }
-        ctx.startActivity(intent)
     }
 
     private fun saveAllNotifications(list: List<PushNotificationItem>) {

@@ -63,23 +63,25 @@ object NotificationAudienceFilter {
         }
 
         if (isAdmin) return true
-        val audience = notif.targetAudience.trim().uppercase()
+        val audience = notif.targetAudience.trim().uppercase().ifBlank {
+            notif.getEffectiveTargetType().trim().uppercase()
+        }
         if (!isRegistered && audience != "ALL") return false
 
         return when (audience) {
-            "ADMIN_ONLY" -> false
+            "ADMIN_ONLY", "ADMIN", "SUPERVISOR" -> false
             "ALL_REGISTERED_USERS" -> isRegistered
             "SPECIFIC_ROLES", "ROLE" -> {
                 notif.targetRoles.any { r ->
                     when (r.trim().uppercase()) {
-                        "TECHNICIAN", "PROVIDER" -> isProvider
-                        "STORE", "RESTAURANT", "MEDICAL", "REAL_ESTATE", "PROPERTY" -> isProvider
+                        "TECHNICIAN", "PROVIDER",
+                        "STORE", "RESTAURANT", "MEDICAL", "REAL_ESTATE", "PROPERTY", "MALL", "JOB_POSTER" -> isProvider
                         "USER" -> isRegistered
                         else -> false
                     }
                 }
             }
-            "SPECIFIC_USERS", "SPECIFIC_USER" -> {
+            "SPECIFIC_USERS", "SPECIFIC_USER", "USER", "PROVIDER" -> {
                 isTargetUserMatched(notif, cleanPhone, cleanUserId)
             }
             "REGION" -> {

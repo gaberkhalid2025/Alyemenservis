@@ -258,10 +258,14 @@ class InstantRequestRepository(private val context: Context? = null) {
                 throw FirebaseFirestoreException("عذراً، انتهت صلاحية هذا الطلب الفوري", FirebaseFirestoreException.Code.ABORTED)
             }
             val currentOffers = snapshot.getLong("offersCount") ?: 0L
+            val offerUpdateNow = System.currentTimeMillis()
             transaction.set(offerRef, finalOffer)
             transaction.set(topLevelOfferRef, finalOffer)
-            transaction.update(requestRef, "offersCount", currentOffers + 1)
+            transaction.update(requestRef, mapOf("offersCount" to (currentOffers + 1), "updatedAt" to offerUpdateNow))
         }.addOnSuccessListener {
+            _requests.value = _requests.value.map { req ->
+                if (req.id == offer.requestId) req.copy(offersCount = req.offersCount + 1) else req
+            }
             context?.let { ctx ->
                 repositoryScope.launch {
                     try {

@@ -190,7 +190,7 @@ internal fun InstantRequestViewModel.acceptRequestOfferHelper(
                 "📢 قبول عرض طلب عاجل",
                 "تم قبول عرض الفني ${offer.technicianName} للطلب ${req.requestCode} بقيمة ${offer.price} ر.ي للعميل ${req.userName}.",
                 "ADMIN_ONLY",
-                "ALL"
+                "ADMIN"
             )
         }
     }
@@ -316,18 +316,30 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
 
         try {
             val now = System.currentTimeMillis()
-            firestore.collection("bookings").document(booking.id).set(booking).await()
-            firestore.collection("instant_requests").document(curReq.id)
-                .collection("offers").document(curOffer.id).update("status", "ACCEPTED").await()
-            runCatching {
-                firestore.collection("request_offers").document(curOffer.id).update("status", "ACCEPTED").await()
-            }
-            firestore.collection("instant_requests").document(curReq.id).update(
+            val bookingToSave = booking.copy(
+                createdAt = if (booking.createdAt > 0L) booking.createdAt else now,
+                updatedAt = now
+            )
+            val batch = firestore.batch()
+            batch.set(firestore.collection("bookings").document(bookingToSave.id), bookingToSave)
+            batch.set(
+                firestore.collection("instant_requests").document(curReq.id)
+                    .collection("offers").document(curOffer.id),
+                mapOf("status" to "ACCEPTED", "updatedAt" to now),
+                com.google.firebase.firestore.SetOptions.merge()
+            )
+            batch.set(
+                firestore.collection("request_offers").document(curOffer.id),
+                mapOf("status" to "ACCEPTED", "requestId" to curReq.id, "updatedAt" to now),
+                com.google.firebase.firestore.SetOptions.merge()
+            )
+            batch.update(
+                firestore.collection("instant_requests").document(curReq.id),
                 mapOf(
                     "status" to "ACCEPTED",
                     "selectedOfferId" to curOffer.id,
                     "acceptedOfferId" to curOffer.id,
-                    "acceptedBookingId" to booking.id,
+                    "acceptedBookingId" to bookingToSave.id,
                     "acceptedTechnicianId" to curOffer.technicianId,
                     "acceptedTechnicianName" to curOffer.technicianName,
                     "acceptedTechnicianPhone" to curOffer.technicianPhone,
@@ -335,34 +347,34 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
                     "acceptedAt" to now,
                     "updatedAt" to now
                 )
-            ).await()
+            )
 
             val provNotifId = UUID.randomUUID().toString()
             val provNotif = NotificationEntity(
                 id = provNotifId,
                 title = "🎉 تم اختيار عرضك وتأكيد الحجز!",
-                message = "تم قبول عرضك لطلب ${curReq.requestCode} بمبلغ ${curOffer.price} ر.ي. رقم الحجز: ${booking.bookingNumber}",
+                message = "تم قبول عرضك لطلب ${curReq.requestCode} بمبلغ ${curOffer.price} ر.ي. رقم الحجز: ${bookingToSave.bookingNumber}",
                 customerPhone = curOffer.technicianPhone,
                 targetType = "PROVIDER",
                 targetValue = curOffer.technicianPhone,
                 notificationType = "OFFER_ACCEPTED",
-                timestamp = System.currentTimeMillis()
+                timestamp = now
             )
-            firestore.collection("notifications").document(provNotifId).set(provNotif).await()
+            batch.set(firestore.collection("notifications").document(provNotifId), provNotif)
 
             if (curReq.userPhone.isNotBlank()) {
                 val userNotifId = UUID.randomUUID().toString()
                 val userNotif = NotificationEntity(
                     id = userNotifId,
                     title = "🎉 تأكيد حجز العرض للطلب ${curReq.requestCode}",
-                    message = "تم تأكيد اختيار عرض الفني ${curOffer.technicianName} بنجاح. رقم الحجز: ${booking.bookingNumber}",
+                    message = "تم تأكيد اختيار عرض الفني ${curOffer.technicianName} بنجاح. رقم الحجز: ${bookingToSave.bookingNumber}",
                     customerPhone = curReq.userPhone,
                     targetType = "USER",
                     targetValue = curReq.userPhone,
                     notificationType = "BOOKING_CONFIRMED",
-                    timestamp = System.currentTimeMillis()
+                    timestamp = now
                 )
-                firestore.collection("notifications").document(userNotifId).set(userNotif).await()
+                batch.set(firestore.collection("notifications").document(userNotifId), userNotif)
             }
 
             val adminNotifId = UUID.randomUUID().toString()
@@ -371,10 +383,29 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
                 title = "📢 تأكيد حجز طلب عاجل",
                 message = "تم تأكيد حجز الطلب ${curReq.requestCode} للعميل ${curReq.userName} مع الفني ${curOffer.technicianName} بمبلغ ${curOffer.price} ر.ي",
                 targetType = "ADMIN_ONLY",
-                targetValue = "ALL",
-                timestamp = System.currentTimeMillis()
+                targetValue = "ADMIN",
+                timestamp = now
             )
-            firestore.collection("notifications").document(adminNotifId).set(adminNotif).await()
+            batch.set(firestore.collection("notifications").document(adminNotifId), adminNotif)
+            batch.commit().await()
+
+            _instantRequests.value = _instantRequests.value.map {
+                if (it.id == curReq.id) it.copy(
+                    status = "ACCEPTED",
+                    acceptedOfferId = curOffer.id,
+                    acceptedTechnicianId = curOffer.technicianId,
+                    acceptedTechnicianName = curOffer.technicianName,
+                    acceptedTechnicianPhone = curOffer.technicianPhone,
+                    acceptedPrice = curOffer.price
+                ) else it
+            }
+            _requestOffers.value = _requestOffers.value.map {
+                when {
+                    it.id == curOffer.id -> it.copy(status = "ACCEPTED")
+                    it.requestId == curReq.id && it.status.equals("PENDING", ignoreCase = true) -> it.copy(status = "REJECTED")
+                    else -> it
+                }
+            }
 
             withContext(Dispatchers.Main) {
                 onSuccess()

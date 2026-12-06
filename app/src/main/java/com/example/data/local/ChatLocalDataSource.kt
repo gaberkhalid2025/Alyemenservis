@@ -176,7 +176,10 @@ class ChatLocalDataSource(
                 }
                 val current = getCachedChannelsInternal().filter { it.id != channelId }
                 channelsMemoryCache.value = current
-                prefs.edit().remove(KEY_PREFIX_SYNC_TIME + channelId).apply()
+                prefs.edit()
+                    .remove(KEY_PREFIX_SYNC_TIME + channelId)
+                    .remove(KEY_PREFIX_MESSAGES + channelId)
+                    .apply()
                 messagesMemoryCache.remove(channelId)
             }
         }
@@ -278,9 +281,25 @@ class ChatLocalDataSource(
                 android.util.Log.e("ChatLocalDataSource", "Error in saveMessages: ${e.message}", e)
             }
 
+            // Persist full message metadata (replies, attachments, reactions, pins, edits)
+            persistMessagesPrefsSnapshot(channelId, sorted)
+
             // Update in-memory stream
             val flow = messagesMemoryCache.getOrPut(channelId) { MutableStateFlow(emptyList()) }
             flow.value = sorted
+        }
+    }
+
+    private fun persistMessagesPrefsSnapshot(channelId: String, sorted: List<ChatMessage>) {
+        try {
+            val bounded = if (sorted.size > 300) sorted.takeLast(300) else sorted
+            val rawJson = messagesListAdapter.toJson(bounded)
+            val encrypted = SecurityCryptoUtils.encrypt(rawJson)
+            prefs.edit()
+                .putString(KEY_PREFIX_MESSAGES + channelId, if (encrypted.isNotEmpty()) encrypted else rawJson)
+                .apply()
+        } catch (e: Exception) {
+            android.util.Log.e("ChatLocalDataSource", "Error persisting messages snapshot: ${e.message}")
         }
     }
 
@@ -319,6 +338,7 @@ class ChatLocalDataSource(
             current.add(message)
         }
         val sorted = current.sortedBy { it.timestamp }
+        persistMessagesPrefsSnapshot(message.channelId, sorted)
         val flow = messagesMemoryCache.getOrPut(message.channelId) { MutableStateFlow(emptyList()) }
         flow.value = sorted
     }
@@ -334,6 +354,7 @@ class ChatLocalDataSource(
             val index = current.indexOfFirst { it.id == messageId }
             if (index >= 0) {
                 current[index] = current[index].copy(status = status)
+                persistMessagesPrefsSnapshot(channelId, current)
                 val flow = messagesMemoryCache.getOrPut(channelId) { MutableStateFlow(emptyList()) }
                 flow.value = current
             }
@@ -367,6 +388,7 @@ class ChatLocalDataSource(
                 android.util.Log.e("ChatLocalDataSource", "Error in deleteMessage: ${e.message}", e)
             }
             val current = (messagesMemoryCache[channelId]?.value ?: getCachedMessagesInternal(channelId)).filter { it.id != messageId }
+            persistMessagesPrefsSnapshot(channelId, current)
             val flow = messagesMemoryCache.getOrPut(channelId) { MutableStateFlow(emptyList()) }
             flow.value = current
         }
@@ -387,6 +409,7 @@ class ChatLocalDataSource(
                 }
             }
             if (modified) {
+                persistMessagesPrefsSnapshot(channelId, current)
                 val flow = messagesMemoryCache.getOrPut(channelId) { MutableStateFlow(emptyList()) }
                 flow.value = current
             }
@@ -395,6 +418,26 @@ class ChatLocalDataSource(
 
     private suspend fun getCachedMessagesInternal(channelId: String): List<ChatMessage> {
         return try {
+            val rawSnapshot = prefs.getString(KEY_PREFIX_MESSAGES + channelId, null)
+            if (!rawSnapshot.isNullOrBlank()) {
+                val jsonPayload = if (rawSnapshot.trimStart().startsWith("[")) {
+                    rawSnapshot
+                } else {
+                    try {
+                        SecurityCryptoUtils.decrypt(rawSnapshot)
+                    } catch (_: Exception) {
+                        rawSnapshot
+                    }
+                }
+                val parsed = try {
+                    messagesListAdapter.fromJson(jsonPayload)
+                } catch (_: Exception) {
+                    null
+                }
+                if (!parsed.isNullOrEmpty()) {
+                    return parsed.sortedBy { it.timestamp }
+                }
+            }
             val roomList = chatDao.getMessagesList(channelId)
             if (roomList.isNotEmpty()) {
                 roomList.map { entity ->

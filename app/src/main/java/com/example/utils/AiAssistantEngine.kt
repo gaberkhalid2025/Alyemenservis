@@ -66,11 +66,21 @@ class AiAssistantEngine(private val context: Context) {
     init {
         loadOfflineData()
         loadBuiltInYemeniGuides()
+        val persistedRemote = try {
+            com.example.data.LocalAppCacheManager.getShared(context)
+                .readTypedCache("ai_guides", TroubleshootingGuide::class.java)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (persistedRemote.isNotEmpty() && sharedRemoteGuides.isEmpty()) {
+            sharedRemoteGuides = persistedRemote
+        }
         val cachedRemote = sharedRemoteGuides
         if (cachedRemote.isNotEmpty()) {
             synchronized(guidesList) {
+                val merged = (guidesList + cachedRemote).associateBy { it.id }.values.toList()
                 guidesList.clear()
-                guidesList.addAll(cachedRemote)
+                guidesList.addAll(merged)
             }
         }
     }
@@ -81,34 +91,46 @@ class AiAssistantEngine(private val context: Context) {
             val cachedRemote = sharedRemoteGuides
             if (cachedRemote.isNotEmpty()) {
                 synchronized(guidesList) {
+                    val merged = (guidesList + cachedRemote).associateBy { it.id }.values.toList()
                     guidesList.clear()
-                    guidesList.addAll(cachedRemote)
+                    guidesList.addAll(merged)
                 }
             }
             return
         }
         try {
-            val snapshot = FirebaseFirestore.getInstance()
-                .collection("ai_guides")
-                .limit(100)
-                .get()
-                .await()
+            val db = FirebaseFirestore.getInstance()
+            val cache = com.example.data.LocalAppCacheManager.getShared(context)
+            val meta = com.example.data.sync.FirestoreDeltaSyncManager.fetchMetaVersions(
+                db = db,
+                forceServer = forceRefresh
+            )
+            val newGuides = com.example.data.sync.FirestoreDeltaSyncManager.syncCollection(
+                db = db,
+                cache = cache,
+                cacheKey = "ai_guides",
+                collectionName = "ai_guides",
+                clazz = TroubleshootingGuide::class.java,
+                limit = 100L,
+                metaVersions = meta,
+                idSelector = { it.id },
+                parser = { doc -> doc.toObject(TroubleshootingGuide::class.java)?.copy(id = doc.id) },
+                forceFull = forceRefresh && meta.isEmpty()
+            )
             lastGuidesFetchMs = System.currentTimeMillis()
-            val newGuides = snapshot.documents.mapNotNull { doc ->
-                doc.toObject(TroubleshootingGuide::class.java)
-            }
             if (newGuides.isNotEmpty()) {
                 sharedRemoteGuides = newGuides
                 synchronized(guidesList) {
+                    val merged = (guidesList + newGuides).associateBy { it.id }.values.toList()
                     guidesList.clear()
-                    guidesList.addAll(newGuides)
+                    guidesList.addAll(merged)
                 }
                 synchronized(queryCache) {
                     queryCache.clear()
                 }
             }
-        } catch (_: Exception) {
-            // Keep existing offline & built-in guides
+        } catch (e: Exception) {
+            android.util.Log.w("AiAssistantEngine", "Failed syncing ai_guides: ${e.message}")
         }
     }
 

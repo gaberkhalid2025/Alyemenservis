@@ -339,6 +339,7 @@ fun NavigationScreen(
         val arrived = waypoints.getOrNull(currentWaypointIndex)
         val next = waypoints.getOrNull(currentWaypointIndex + 1)
         if (arrived != null) {
+            val arrivedIndex = currentWaypointIndex
             if (next == null) {
                 speak("لقد وصلت إلى ${arrived.name}. اكتملت الرحلة", ManeuverType.DESTINATION, false)
                 navigationFinished = true
@@ -350,7 +351,7 @@ fun NavigationScreen(
                 currentWaypointIndex += 1
                 routeVersion += 1
             }
-            onArrivedAtWaypoint?.invoke(currentWaypointIndex)
+            onArrivedAtWaypoint?.invoke(arrivedIndex)
         }
     }
 
@@ -604,10 +605,13 @@ fun NavigationScreen(
                     text = "إعادة التمركز",
                     color = MapUi.RoyalTop,
                     icon = Icons.Default.MyLocation,
-                    modifier = Modifier.clickable {
-                        followUser = true
-                        navRecenterTick++
-                    }.testTag("nav_recenter_pill")
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable {
+                            followUser = true
+                            navRecenterTick++
+                        }
+                        .testTag("nav_recenter_pill")
                 )
             }
         }

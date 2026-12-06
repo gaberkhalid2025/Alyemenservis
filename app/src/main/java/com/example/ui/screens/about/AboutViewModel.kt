@@ -44,8 +44,12 @@ class AboutViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            settingsViewModel.settings.collectLatest { settings ->
-                val adminRole = authViewModel.adminRole.value
+            kotlinx.coroutines.flow.combine(
+                settingsViewModel.settings,
+                authViewModel.adminRole
+            ) { settings, adminRole ->
+                settings to adminRole
+            }.collectLatest { (settings, adminRole) ->
                 val isAdmin = adminRole != "GUEST"
                 if (isEditingMode) {
                     _uiState.value = AboutUiState.Editing(settings)

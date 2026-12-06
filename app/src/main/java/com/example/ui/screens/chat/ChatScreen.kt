@@ -176,9 +176,10 @@ fun ChatScreen(
         }
     }
 
-    LaunchedEffect(messages) {
+    val latestMessages by rememberUpdatedState(messages)
+    LaunchedEffect(Unit) {
         AudioPlayerManager.onAudioFinished = { completedId ->
-            val audioMsgs = messages.filter { it.mediaType == MediaType.AUDIO && it.mediaUrl.isNotBlank() }
+            val audioMsgs = latestMessages.filter { it.mediaType == MediaType.AUDIO && it.mediaUrl.isNotBlank() }
             val idx = audioMsgs.indexOfFirst { it.id == completedId }
             if (idx in 0 until audioMsgs.size - 1) {
                 val nextMsg = audioMsgs[idx + 1]
@@ -318,7 +319,7 @@ fun ChatScreen(
                         }
                         IconButton(
                             onClick = { chatViewModel.togglePinMessage(pinnedMessage.id, false) },
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(Icons.Default.Close, contentDescription = "إلغاء التثبيت", tint = Color.Gray, modifier = Modifier.size(16.dp))
                         }

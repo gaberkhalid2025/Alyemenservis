@@ -752,6 +752,12 @@ service cloud.firestore {
       allow read, update, delete: if isStaff();
     }
 
+    // 10.5 عدادات النسخ التفاضلية لتوفير قراءات Firebase Spark (Delta Sync)
+    match /meta/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
     // 11. الحظر والرفض الافتراضي العام لجميع المجموعات الأخرى (Deny by default)
     match /{document=**} {
       allow read, write: if false;

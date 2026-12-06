@@ -69,8 +69,8 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
         registerCatalogAndOpsRealtimeListeners(db, appState)
     }
 
-    suspend fun loadOnDemandInitialData(appState: AppState) =
-        loadOnDemandInitialDataHelper(this, db, appState)
+    suspend fun loadOnDemandInitialData(appState: AppState, forceMetaRefresh: Boolean = false) =
+        loadOnDemandInitialDataHelper(this, db, appState, forceMetaRefresh)
 
     suspend fun loadRegisteredUsers(limit: Long = ON_DEMAND_FETCH_LIMIT): List<Map<String, Any>> =
         loadRegisteredUsersHelper(db, limit)

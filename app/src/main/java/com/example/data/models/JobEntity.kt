@@ -25,7 +25,8 @@ data class JobEntity(
     val isChatDisabled: Boolean = false,
     val isBlocked: Boolean = false,
     val blockReason: String = "",
-    val ownerId: String = ""
+    val ownerId: String = "",
+    val updatedAt: Long = 0L
 )
 
 @Keep

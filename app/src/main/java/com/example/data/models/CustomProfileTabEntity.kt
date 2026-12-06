@@ -10,7 +10,8 @@ data class CustomProfileTabEntity(
     val targetType: String = "ALL", // "ALL", "PROVIDERS", "STORES", "PROPERTIES"
     val contentHtmlOrText: String = "",
     val isEnabled: Boolean = true,
-    val displayOrder: Int = 0
+    val displayOrder: Int = 0,
+    val updatedAt: Long = 0L
 )
 
 @Keep
@@ -20,5 +21,6 @@ data class ColorPaletteEntity(
     val primaryHex: String = "#059669",
     val secondaryHex: String = "#115E59",
     val backgroundHex: String = "#0A0F0D",
-    val surfaceHex: String = "#121D18"
+    val surfaceHex: String = "#121D18",
+    val updatedAt: Long = 0L
 )

@@ -2,6 +2,7 @@ package com.example.utils
 
 import com.example.data.AdminSettingsEntity
 import com.example.data.CategoryEntity
+import com.example.data.JobEntity
 import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
@@ -14,7 +15,8 @@ data class AssistantDirectorySnapshot(
     val properties: List<PropertyEntity>,
     val categories: List<CategoryEntity>,
     val settings: AdminSettingsEntity,
-    val currentCityName: String
+    val currentCityName: String,
+    val jobs: List<JobEntity> = emptyList()
 )
 
 /**
@@ -72,6 +74,8 @@ class LocalGuideBrain(
         "بيت" to "منزل",
         "عمارة" to "عقار",
         "حوش" to "عقار",
+        "وظيفه" to "وظائف عمل",
+        "شغل" to "وظائف عمل",
         "حده" to "صنعاء حدة",
         "السبعين" to "صنعاء السبعين",
         "شميله" to "صنعاء شميلة",
@@ -214,6 +218,24 @@ class LocalGuideBrain(
                 )
             }.take(3))
         }
+
+        val jobKeys = listOf("وظيف", "وظايف", "وظائف", "توظيف", "شاغر", "شواغر", "عمل", "راتب", "فرصه عمل")
+        val wantsJobs = jobKeys.any { qNorm.contains(it) || translated.contains(it) }
+        if (wantsJobs) {
+            val activeJobs = snapshot.jobs.filter { j ->
+                !j.isDeleted && !j.isBlocked && j.isApproved && j.isActive
+            }
+            val specificJobs = activeJobs.filter { j ->
+                val jTitle = normalizeArabic(j.title)
+                val jComp = normalizeArabic(j.companyName)
+                val jDesc = normalizeArabic(j.description)
+                jTitle.contains(qNorm) || jComp.contains(qNorm) || jDesc.contains(qNorm) ||
+                    qNorm.split(" ").filter { it.length >= 3 }.any { tok ->
+                        !jobKeys.any { tok.contains(it) } && (jTitle.contains(tok) || jComp.contains(tok) || jDesc.contains(tok))
+                    }
+            }
+            matched.addAll((if (specificJobs.isNotEmpty()) specificJobs else activeJobs).take(3))
+        }
         return matched.distinct()
     }
 
@@ -249,6 +271,10 @@ class LocalGuideBrain(
                     is PropertyEntity -> {
                         sb.append("${index + 1}. *${ent.title}* (عقار)\n")
                         sb.append("   📍 ${ent.localNeighborhood.ifBlank { ent.cityId }} | 💰 ${ent.price} ${ent.currency}\n\n")
+                    }
+                    is JobEntity -> {
+                        sb.append("${index + 1}. *${ent.title}* (${ent.companyName.ifBlank { "فرصة عمل" }})\n")
+                        sb.append("   📍 ${ent.address.ifBlank { ent.cityId }} | 💼 ${ent.jobType} | 💰 ${ent.salary.ifBlank { "يحدد عند المقابلة" }}\n\n")
                     }
                 }
             }

@@ -117,7 +117,9 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
             val adapter = moshi.adapter<List<Payment>>(type)
             val list = adapter.fromJson(json) ?: return
             list.forEach { p -> activeTransactions[p.id] = p }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            android.util.Log.w("PaymentGateway", "loadCachedTransactions warning: ${e.message}")
+        }
     }
 
     private fun saveCachedTransactions() {
@@ -134,7 +136,9 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 .edit()
                 .putString("active_txs_v1", encrypted)
                 .apply()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            android.util.Log.w("PaymentGateway", "saveCachedTransactions warning: ${e.message}")
+        }
     }
 
     /**
@@ -379,11 +383,13 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                             "currency" to recordedPayment.currency,
                             "transferId" to recordedPayment.transferId,
                             "gatewayName" to decConfig.name,
-                            "status" to "PENDING_VERIFICATION",
+                            "status" to "PENDING",
                             "timestamp" to recordedPayment.timestamp
                         )
                     )
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    android.util.Log.w("PaymentGateway", "Failed saving payment transaction metadata: ${e.message}")
+                }
 
                 val result = PaymentResult(
                     success = true,

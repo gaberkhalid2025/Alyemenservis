@@ -32,19 +32,24 @@ class ChatListViewModel @Inject constructor(
 
     private var channelsJob: Job? = null
     private var lastLoadTime = 0L
+    private var activeUserId = ""
     private val CACHE_TTL_MS = 30_000L
 
     fun loadUserChannels(currentUserId: String, forceRefresh: Boolean = false) {
+        val cleanUserId = currentUserId.trim()
         val now = System.currentTimeMillis()
-        if (!forceRefresh && now - lastLoadTime < CACHE_TTL_MS && _channels.value.isNotEmpty()) {
+        if (!forceRefresh && cleanUserId == activeUserId && channelsJob?.isActive == true &&
+            (_channels.value.isNotEmpty() || (now - lastLoadTime < CACHE_TTL_MS))
+        ) {
             _isLoading.value = false
             return
         }
+        activeUserId = cleanUserId
         lastLoadTime = now
         channelsJob?.cancel()
         _isLoading.value = true
         channelsJob = viewModelScope.launch {
-            repository.getUserChannels(currentUserId).collect { list ->
+            repository.getUserChannels(cleanUserId).collect { list ->
                 _channels.value = list
                 _isLoading.value = false
             }

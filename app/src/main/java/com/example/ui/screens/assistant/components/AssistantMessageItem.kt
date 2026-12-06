@@ -8,9 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,16 @@ fun AssistantMessageItem(
 ) {
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     var reactionState by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    var isSpeakingThis by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    DisposableEffect(msg.id) {
+        onDispose {
+            if (isSpeakingThis) {
+                runCatching { VoiceManager.stop() }
+                isSpeakingThis = false
+            }
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -272,22 +284,33 @@ fun AssistantMessageItem(
                                 Text("👎", fontSize = 9.sp)
                             }
 
-                            // 7. TTS Voice Audio Play Button
+                            // 7. TTS Voice Audio Play/Stop Button
                             val msgContext = androidx.compose.ui.platform.LocalContext.current
                             IconButton(
                                 onClick = {
                                     try {
-                                        VoiceManager.init(msgContext)
-                                        VoiceManager.speak(msg.text)
-                                    } catch (_: Exception) {}
+                                        if (isSpeakingThis) {
+                                            VoiceManager.stop()
+                                            isSpeakingThis = false
+                                        } else {
+                                            VoiceManager.init(msgContext)
+                                            VoiceManager.isSpeakingCallback = { active ->
+                                                isSpeakingThis = active
+                                            }
+                                            isSpeakingThis = true
+                                            VoiceManager.speak(msg.text, utteranceId = "msg_${msg.id}")
+                                        }
+                                    } catch (_: Exception) {
+                                        isSpeakingThis = false
+                                    }
                                 },
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "استماع",
-                                    tint = themeColors.accent,
-                                    modifier = Modifier.size(13.dp)
+                                    imageVector = if (isSpeakingThis) Icons.Default.Close else Icons.Default.PlayArrow,
+                                    contentDescription = if (isSpeakingThis) "إيقاف القراءة الصوتية" else "استماع",
+                                    tint = if (isSpeakingThis) Color(0xFFEF4444) else themeColors.accent,
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -347,6 +370,54 @@ fun AssistantMessageItem(
                                     viewModel.navigateToScreen(AppScreens.QUICK_SERVICE_REQUEST)
                                 }
                             )
+                        }
+                        is JobEntity -> {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                                border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.45f)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        viewModel.openBrowserTab("الوظائف")
+                                        viewModel.navigateToScreen(AppScreens.USER_BROWSE)
+                                    }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "💼 ${entity.title}",
+                                        color = themeColors.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        text = "${entity.companyName.ifBlank { "فرصة وظيفية" }} • ${entity.jobType}",
+                                        color = themeColors.accent,
+                                        fontSize = 11.sp
+                                    )
+                                    Text(
+                                        text = "📍 ${entity.address.ifBlank { entity.cityId.ifBlank { "اليمن" } }} | 💰 ${entity.salary.ifBlank { "يحدد عند المقابلة" }}",
+                                        color = themeColors.textSecondary,
+                                        fontSize = 10.5.sp
+                                    )
+                                    if (entity.phone.isNotBlank()) {
+                                        Text(
+                                            text = "💬 تواصل الآن مع المعلن",
+                                            color = Color(0xFF38BDF8),
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .padding(top = 4.dp)
+                                                .heightIn(min = 48.dp)
+                                                .clickable { onChatOpen(entity.ownerId.ifBlank { entity.phone }) }
+                                                .padding(vertical = 10.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

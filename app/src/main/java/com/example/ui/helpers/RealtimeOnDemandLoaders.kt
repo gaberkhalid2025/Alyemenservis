@@ -4,6 +4,7 @@ import com.example.data.*
 import com.example.data.models.InstantRequestEntity
 import com.example.data.models.Offer
 import com.example.data.models.RequestOfferEntity
+import com.example.data.sync.FirestoreDeltaSyncManager
 import com.example.ui.viewmodels.BookingDistributionMode
 import com.example.ui.viewmodels.BookingFormFields
 import com.google.firebase.firestore.FirebaseFirestore
@@ -13,28 +14,226 @@ import kotlinx.coroutines.tasks.await
 internal suspend fun loadOnDemandInitialDataHelper(
     helper: RealtimeSyncHelper,
     db: FirebaseFirestore,
-    appState: AppState
+    appState: AppState,
+    forceMetaRefresh: Boolean = false
 ) {
     try {
-        val bfDoc = db.collection("settings").document("booking_fields").get().await()
-        if (bfDoc.exists()) {
-            bfDoc.toObject(BookingFormFields::class.java)?.let { appState._bookingFormFields.value = it }
-        }
-        val dmDoc = db.collection("settings").document("distribution_mode").get().await()
-        if (dmDoc.exists()) {
-            dmDoc.getString("mode")?.let { modeStr ->
-                try { appState._distributionMode.value = BookingDistributionMode.valueOf(modeStr) } catch (_: Exception) {}
+        val ctx = com.example.MyApplication.instance
+        val cache = ctx?.let { LocalAppCacheManager.getShared(it) }
+        val limit = RealtimeSyncHelper.ON_DEMAND_FETCH_LIMIT
+        val catalogLimit = RealtimeSyncHelper.REALTIME_QUERY_LIMIT
+
+        // 1. Single read on meta/versions to decide SKIP / DELTA / FULL for all catalogs & settings
+        val meta = FirestoreDeltaSyncManager.fetchMetaVersions(db, forceServer = forceMetaRefresh)
+
+        // 2. Cached singleton settings: booking_fields & distribution_mode
+        val cachedBf = cache?.readSingletonCache("booking_fields", BookingFormFields::class.java)
+        val bfLocalMeta = cache?.getVersionMeta("booking_fields")
+        val bfRemote = FirestoreDeltaSyncManager.extractRemoteVersion(meta, "booking_fields")
+        val needBfFetch = cachedBf == null ||
+            bfLocalMeta == null ||
+            bfLocalMeta.lastSyncAt <= 0L ||
+            bfRemote.version != bfLocalMeta.version
+        if (needBfFetch) {
+            val bfDoc = db.collection("settings").document("booking_fields").get().await()
+            if (bfDoc.exists()) {
+                bfDoc.toObject(BookingFormFields::class.java)?.let {
+                    appState._bookingFormFields.value = it
+                    cache?.saveSingletonCache(
+                        "booking_fields",
+                        it,
+                        BookingFormFields::class.java,
+                        bfRemote.version,
+                        bfRemote.fullVersion
+                    )
+                }
             }
+        } else {
+            cachedBf?.let { appState._bookingFormFields.value = it }
         }
 
-        val limit = RealtimeSyncHelper.ON_DEMAND_FETCH_LIMIT
-        appState._banners.value = helper.loadBanners(limit)
-        appState._customProfileTabs.value = helper.loadCustomProfileTabs()
-        appState._colorPalettes.value = helper.loadColorThemes()
-        appState._products.value = helper.loadProducts(limit)
-        appState._jobListings.value = helper.loadJobListings(limit)
+        val cachedDm = cache?.readRawStringCache("distribution_mode")
+        val dmLocalMeta = cache?.getVersionMeta("distribution_mode")
+        val dmRemote = FirestoreDeltaSyncManager.extractRemoteVersion(meta, "distribution_mode")
+        val needDmFetch = cachedDm.isNullOrBlank() ||
+            dmLocalMeta == null ||
+            dmLocalMeta.lastSyncAt <= 0L ||
+            dmRemote.version != dmLocalMeta.version
+        if (needDmFetch) {
+            val dmDoc = db.collection("settings").document("distribution_mode").get().await()
+            if (dmDoc.exists()) {
+                dmDoc.getString("mode")?.let { modeStr ->
+                    runCatching {
+                        appState._distributionMode.value = BookingDistributionMode.valueOf(modeStr)
+                        cache?.saveRawStringCache(
+                            "distribution_mode",
+                            modeStr,
+                            dmRemote.version,
+                            dmRemote.fullVersion
+                        )
+                    }
+                }
+            }
+        } else {
+            runCatching { appState._distributionMode.value = BookingDistributionMode.valueOf(cachedDm!!) }
+        }
+
+        // 3. Delta-synced core catalogs (0 reads when meta/versions unchanged!)
+        appState._categories.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "categories",
+            collectionName = "categories",
+            clazz = CategoryEntity::class.java,
+            limit = 200L,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = ::parseCategorySnapshot,
+            sortAndFilter = { list ->
+                list.distinctBy { it.id }
+                    .sortedWith(compareByDescending<CategoryEntity> { it.isPinned }.thenBy { it.order })
+            }
+        )
+
+        appState._cities.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "cities",
+            collectionName = "cities",
+            clazz = CityEntity::class.java,
+            limit = 100L,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = ::parseCitySnapshot,
+            sortAndFilter = { list -> list.distinctBy { it.id }.sortedBy { it.sortOrder } }
+        )
+
+        val syncedProviders = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "providers",
+            collectionName = "providers",
+            clazz = ProviderEntity::class.java,
+            limit = catalogLimit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = ::parseProviderSnapshot
+        )
+        applyProvidersPartitioned(appState, syncedProviders)
+        appState._isProvidersLoading.value = false
+
+        appState._stores.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "stores",
+            collectionName = "stores",
+            clazz = StoreEntity::class.java,
+            limit = catalogLimit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = ::parseStoreSnapshot,
+            sortAndFilter = { list ->
+                list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
+            }
+        )
+
+        appState._properties.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "properties",
+            collectionName = "properties",
+            clazz = PropertyEntity::class.java,
+            limit = catalogLimit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = ::parsePropertySnapshot,
+            sortAndFilter = { list ->
+                list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
+            }
+        )
+
+        // 4. Delta-synced secondary catalogs
+        appState._banners.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "banners",
+            collectionName = "banners",
+            clazz = BannerEntity::class.java,
+            limit = limit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = { doc -> runCatching { doc.toObject(BannerEntity::class.java)?.copy(id = doc.id) }.getOrNull() },
+            sortAndFilter = { list -> list.sortedBy { it.order } }
+        )
+
+        appState._customProfileTabs.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "custom_profile_tabs",
+            collectionName = "custom_profile_tabs",
+            clazz = CustomProfileTabEntity::class.java,
+            limit = limit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = { doc -> runCatching { doc.toObject(CustomProfileTabEntity::class.java)?.copy(id = doc.id) }.getOrNull() },
+            sortAndFilter = { list -> list.sortedBy { it.displayOrder } }
+        )
+
+        appState._colorPalettes.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "color_themes",
+            collectionName = "color_themes",
+            clazz = ColorPaletteEntity::class.java,
+            limit = limit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = { doc -> runCatching { doc.toObject(ColorPaletteEntity::class.java)?.copy(id = doc.id) }.getOrNull() }
+        )
+
+        appState._products.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "products",
+            collectionName = "products",
+            clazz = ProductEntity::class.java,
+            limit = limit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = { doc ->
+                runCatching {
+                    doc.toObject(ProductEntity::class.java)?.let {
+                        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+                        it.copy(id = doc.id, isDeleted = isDel)
+                    }
+                }.getOrNull()
+            },
+            sortAndFilter = { list -> list.filter { !it.isDeleted } }
+        )
+
+        appState._jobListings.value = FirestoreDeltaSyncManager.syncCollection(
+            db = db,
+            cache = cache,
+            cacheKey = "job_listings",
+            collectionName = "job_listings",
+            clazz = JobEntity::class.java,
+            limit = limit,
+            metaVersions = meta,
+            idSelector = { it.id },
+            parser = { doc ->
+                runCatching {
+                    doc.toObject(JobEntity::class.java)?.let {
+                        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+                        val act = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true
+                        val pin = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true
+                        it.copy(id = doc.id, isDeleted = isDel, isActive = act, isPinned = pin)
+                    }
+                }.getOrNull()
+            }
+        )
     } catch (e: Exception) {
-        android.util.Log.w("RealtimeOnDemand", "Failed initial load: ${e.message}", e)
+        android.util.Log.w("RealtimeOnDemand", "Failed initial delta sync: ${e.message}", e)
+        appState._isProvidersLoading.value = false
     }
 }
 
@@ -54,12 +253,39 @@ internal suspend fun loadInternalWalletsHelper(
     customerPhone: String
 ): List<InternalWalletEntity> = try {
     val cleanPhone = AppPreferenceHelper.normalizePhoneNumber(customerPhone)
-    val all = db.collection("internal_wallets").limit(limit).get().await().documents
-        .mapNotNull { it.toObject(InternalWalletEntity::class.java) }
-    if (userId.isBlank() && cleanPhone.isBlank()) all
-    else all.filter { w ->
-        (userId.isNotBlank() && w.id == userId) ||
-            (cleanPhone.isNotBlank() && (AppPreferenceHelper.normalizePhoneNumber(w.ownerPhone) == cleanPhone || AppPreferenceHelper.normalizePhoneNumber(w.id) == cleanPhone))
+    if (userId.isBlank() && cleanPhone.isBlank()) {
+        db.collection("internal_wallets").limit(limit).get().await().documents
+            .mapNotNull { it.toObject(InternalWalletEntity::class.java)?.copy(id = it.id) }
+    } else {
+        val resultMap = LinkedHashMap<String, InternalWalletEntity>()
+        val candidateDocIds = listOfNotNull(
+            userId.takeIf { it.isNotBlank() },
+            cleanPhone.takeIf { it.isNotBlank() },
+            userId.takeIf { it.isNotBlank() }?.let { "wallet_$it" },
+            cleanPhone.takeIf { it.isNotBlank() }?.let { "wallet_$it" }
+        ).distinct()
+        for (docId in candidateDocIds) {
+            runCatching {
+                val snap = db.collection("internal_wallets").document(docId).get().await()
+                if (snap.exists()) {
+                    snap.toObject(InternalWalletEntity::class.java)?.copy(id = snap.id)
+                        ?.let { resultMap[it.id] = it }
+                }
+            }
+        }
+        if (cleanPhone.isNotBlank()) {
+            val phoneVariants = listOf(cleanPhone, "0$cleanPhone", "+967$cleanPhone").distinct()
+            runCatching {
+                db.collection("internal_wallets")
+                    .whereIn("ownerPhone", phoneVariants)
+                    .limit(10)
+                    .get().await().documents.forEach { doc ->
+                        doc.toObject(InternalWalletEntity::class.java)?.copy(id = doc.id)
+                            ?.let { resultMap[it.id] = it }
+                    }
+            }
+        }
+        resultMap.values.toList()
     }
 } catch (_: Exception) { emptyList() }
 
@@ -70,12 +296,22 @@ internal suspend fun loadWalletTransactionsHelper(
     customerPhone: String
 ): List<WalletTransactionEntity> = try {
     val cleanPhone = AppPreferenceHelper.normalizePhoneNumber(customerPhone)
-    val all = db.collection("wallet_transactions").orderBy("timestamp", Query.Direction.DESCENDING)
-        .limit(limit).get().await().documents.mapNotNull { it.toObject(WalletTransactionEntity::class.java) }
-    if (userId.isBlank() && cleanPhone.isBlank()) all
-    else all.filter { tx ->
-        (userId.isNotBlank() && tx.walletId == userId) ||
-            (cleanPhone.isNotBlank() && AppPreferenceHelper.normalizePhoneNumber(tx.walletId) == cleanPhone)
+    if (userId.isBlank() && cleanPhone.isBlank()) {
+        db.collection("wallet_transactions").orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(limit).get().await().documents.mapNotNull { it.toObject(WalletTransactionEntity::class.java) }
+    } else {
+        val candidateWalletIds = listOfNotNull(
+            userId.takeIf { it.isNotBlank() },
+            cleanPhone.takeIf { it.isNotBlank() },
+            userId.takeIf { it.isNotBlank() }?.let { "wallet_$it" },
+            cleanPhone.takeIf { it.isNotBlank() }?.let { "wallet_$it" }
+        ).distinct().take(10)
+        if (candidateWalletIds.isEmpty()) emptyList()
+        else db.collection("wallet_transactions")
+            .whereIn("walletId", candidateWalletIds)
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(limit)
+            .get().await().documents.mapNotNull { it.toObject(WalletTransactionEntity::class.java) }
     }
 } catch (_: Exception) { emptyList() }
 
@@ -193,12 +429,38 @@ internal suspend fun loadPaymentsHelper(
     customerPhone: String
 ): List<PaymentEntity> = try {
     val cleanPhone = AppPreferenceHelper.normalizePhoneNumber(customerPhone)
-    val all = db.collection("payments").orderBy("createdAt", Query.Direction.DESCENDING)
-        .limit(limit).get().await().documents.mapNotNull { it.toObject(PaymentEntity::class.java)?.copy(id = it.id) }
-    if (userId.isBlank() && cleanPhone.isBlank()) all
-    else all.filter { p ->
-        (userId.isNotBlank() && (p.userId == userId || p.providerId == userId)) ||
-            (cleanPhone.isNotBlank() && (AppPreferenceHelper.normalizePhoneNumber(p.userId) == cleanPhone || AppPreferenceHelper.normalizePhoneNumber(p.walletNumber) == cleanPhone))
+    if (userId.isBlank() && cleanPhone.isBlank()) {
+        db.collection("payments").orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(limit).get().await().documents.mapNotNull { it.toObject(PaymentEntity::class.java)?.copy(id = it.id) }
+    } else {
+        val merged = LinkedHashMap<String, PaymentEntity>()
+        val targetIds = listOfNotNull(
+            userId.takeIf { it.isNotBlank() },
+            cleanPhone.takeIf { it.isNotBlank() }
+        ).distinct().take(10)
+        if (targetIds.isNotEmpty()) {
+            runCatching {
+                db.collection("payments").whereIn("userId", targetIds).limit(limit)
+                    .get().await().documents.forEach { doc ->
+                        doc.toObject(PaymentEntity::class.java)?.copy(id = doc.id)?.let { merged[it.id] = it }
+                    }
+            }
+            runCatching {
+                db.collection("payments").whereIn("providerId", targetIds).limit(limit)
+                    .get().await().documents.forEach { doc ->
+                        doc.toObject(PaymentEntity::class.java)?.copy(id = doc.id)?.let { merged[it.id] = it }
+                    }
+            }
+        }
+        if (cleanPhone.isNotBlank()) {
+            runCatching {
+                db.collection("payments").whereEqualTo("walletNumber", cleanPhone).limit(limit)
+                    .get().await().documents.forEach { doc ->
+                        doc.toObject(PaymentEntity::class.java)?.copy(id = doc.id)?.let { merged[it.id] = it }
+                    }
+            }
+        }
+        merged.values.sortedByDescending { it.createdAt }
     }
 } catch (_: Exception) { emptyList() }
 

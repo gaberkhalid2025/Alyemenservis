@@ -42,7 +42,8 @@ data class ProviderEntity(
     val isDeleted: Boolean = false,
     val deletedAt: Long? = null,
     val providerType: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = 0L
 ) : com.example.data.models.SupervisedEntity {
     @get:com.google.firebase.firestore.Exclude
     val password: String get() = passwordHash

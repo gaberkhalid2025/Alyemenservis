@@ -176,6 +176,14 @@ class ChatRepository(
     override suspend fun syncChannelDelta(channelId: String): AppResult<Int> =
         messageDelegate.syncChannelDelta(channelId)
 
+    override suspend fun loadOlderMessages(
+        channelId: String,
+        currentUserId: String,
+        beforeTimestamp: Long,
+        limit: Int
+    ): AppResult<List<ChatMessage>> =
+        messageDelegate.loadOlderMessages(channelId, currentUserId, beforeTimestamp, limit)
+
     // 3. Presence, Typing & Blocking
     override suspend fun setTyping(channelId: String, userId: String, isTyping: Boolean): AppResult<Unit> =
         presenceDelegate.setTyping(channelId, userId, isTyping)

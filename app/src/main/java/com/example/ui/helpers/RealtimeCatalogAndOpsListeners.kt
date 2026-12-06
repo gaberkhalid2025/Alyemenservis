@@ -2,148 +2,147 @@ package com.example.ui.helpers
 
 import com.example.data.*
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+
+internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
+    val obj = doc.toObject(StoreEntity::class.java)
+    if (obj != null) {
+        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+        val act = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true
+        val appr = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false
+        val pin = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true
+        val vip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true
+        val rec = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true
+        val ver = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true
+        val blk = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
+        val chatDis = doc.getBoolean("isChatDisabled") == true || doc.getBoolean("chatDisabled") == true
+        obj.copy(
+            id = doc.id,
+            isDeleted = isDel,
+            isActive = act,
+            isApproved = appr,
+            isPinned = pin,
+            isVip = vip,
+            isRecommended = rec,
+            isVerified = ver,
+            isBlocked = blk,
+            isChatDisabled = chatDis,
+            updatedAt = doc.getLong("updatedAt") ?: obj.updatedAt
+        )
+    } else null
+} catch (e: Exception) {
+    android.util.Log.w("RealtimeCatalog", "Store parse fallback for ${doc.id}: ${e.message}")
+    try {
+        StoreEntity(
+            id = doc.id,
+            sectionId = doc.getString("sectionId") ?: "stores",
+            name = doc.getString("name") ?: "",
+            description = doc.getString("description") ?: "",
+            phone = doc.getString("phone") ?: "",
+            categoryId = doc.getString("categoryId") ?: "",
+            cityId = doc.getString("cityId") ?: "",
+            localNeighborhood = doc.getString("localNeighborhood") ?: "",
+            coverImage = doc.getString("coverImage") ?: "",
+            logoImage = doc.getString("logoImage") ?: "",
+            rating = (doc.getDouble("rating") ?: doc.getLong("rating")?.toDouble() ?: 5.0).toFloat(),
+            numReviews = (doc.getLong("numReviews") ?: 0L).toInt(),
+            isActive = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true,
+            isPinned = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true,
+            latitude = doc.getDouble("latitude") ?: doc.getString("latitude")?.toDoubleOrNull() ?: 15.3694,
+            longitude = doc.getDouble("longitude") ?: doc.getString("longitude")?.toDoubleOrNull() ?: 44.1910,
+            isDeleted = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true,
+            isApproved = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false,
+            isVip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true,
+            isVerified = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true,
+            isRecommended = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true,
+            isBlocked = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true,
+            medicalLicenseNo = doc.getString("medicalLicenseNo") ?: "",
+            commercialRegisterNo = doc.getString("commercialRegisterNo") ?: "",
+            providerType = doc.getString("providerType") ?: "",
+            updatedAt = doc.getLong("updatedAt") ?: 0L
+        )
+    } catch (ex: Exception) {
+        android.util.Log.w("RealtimeCatalog", "Store fallback parse failed for ${doc.id}: ${ex.message}")
+        null
+    }
+}
+
+internal fun parsePropertySnapshot(doc: DocumentSnapshot): PropertyEntity? = try {
+    val obj = doc.toObject(PropertyEntity::class.java)
+    if (obj != null) {
+        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+        val act = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true
+        val appr = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false
+        val pin = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true
+        val vip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true
+        val rec = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true
+        val ver = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true
+        val blk = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
+        obj.copy(
+            id = doc.id,
+            isDeleted = isDel,
+            isActive = act,
+            isApproved = appr,
+            isPinned = pin,
+            isVip = vip,
+            isRecommended = rec,
+            isVerified = ver,
+            isBlocked = blk,
+            updatedAt = doc.getLong("updatedAt") ?: obj.updatedAt
+        )
+    } else null
+} catch (e: Exception) {
+    android.util.Log.w("RealtimeCatalog", "Property parse fallback for ${doc.id}: ${e.message}")
+    try {
+        PropertyEntity(
+            id = doc.id,
+            sectionId = doc.getString("sectionId") ?: "properties",
+            title = doc.getString("title") ?: "",
+            description = doc.getString("description") ?: "",
+            price = doc.getDouble("price") ?: doc.getLong("price")?.toDouble() ?: 0.0,
+            currency = doc.getString("currency") ?: "YER",
+            type = doc.getString("type") ?: "rent",
+            propertyType = doc.getString("propertyType") ?: "apartment",
+            phone = doc.getString("phone") ?: "",
+            cityId = doc.getString("cityId") ?: "",
+            localNeighborhood = doc.getString("localNeighborhood") ?: "",
+            rating = (doc.getDouble("rating") ?: doc.getLong("rating")?.toDouble() ?: 5.0).toFloat(),
+            numReviews = (doc.getLong("numReviews") ?: 0L).toInt(),
+            isActive = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true,
+            isPinned = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true,
+            latitude = doc.getDouble("latitude") ?: doc.getString("latitude")?.toDoubleOrNull() ?: 15.3694,
+            longitude = doc.getDouble("longitude") ?: doc.getString("longitude")?.toDoubleOrNull() ?: 44.1910,
+            isDeleted = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true,
+            isApproved = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false,
+            isVip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true,
+            isVerified = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true,
+            isRecommended = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true,
+            isBlocked = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true,
+            updatedAt = doc.getLong("updatedAt") ?: 0L
+        )
+    } catch (ex: Exception) {
+        android.util.Log.w("RealtimeCatalog", "Property fallback parse failed for ${doc.id}: ${ex.message}")
+        null
+    }
+}
 
 internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     db: FirebaseFirestore,
     appState: AppState
 ) {
-    // 5. Stores (Realtime limit with pagination support) (Listener 5)
-    registerQueryListener(
-        db.collection("stores").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
-    ) { snapshot, error ->
-        if (error == null && snapshot != null) {
-            val fetched = snapshot.documents.mapNotNull { doc ->
-                try {
-                    val obj = doc.toObject(StoreEntity::class.java)
-                    if (obj != null) {
-                        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
-                        val act = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true
-                        val appr = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false
-                        val pin = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true
-                        val vip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true
-                        val rec = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true
-                        val ver = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true
-                        val blk = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
-                        val chatDis = doc.getBoolean("isChatDisabled") == true || doc.getBoolean("chatDisabled") == true
-                        obj.copy(
-                            id = doc.id,
-                            isDeleted = isDel,
-                            isActive = act,
-                            isApproved = appr,
-                            isPinned = pin,
-                            isVip = vip,
-                            isRecommended = rec,
-                            isVerified = ver,
-                            isBlocked = blk,
-                            isChatDisabled = chatDis
-                        )
-                    } else null
-                } catch (e: Exception) {
-                    android.util.Log.w("RealtimeCatalog", "Store parse fallback for ${doc.id}: ${e.message}")
-                    try {
-                        StoreEntity(
-                            id = doc.id,
-                            sectionId = doc.getString("sectionId") ?: "stores",
-                            name = doc.getString("name") ?: "",
-                            description = doc.getString("description") ?: "",
-                            phone = doc.getString("phone") ?: "",
-                            categoryId = doc.getString("categoryId") ?: "",
-                            cityId = doc.getString("cityId") ?: "",
-                            localNeighborhood = doc.getString("localNeighborhood") ?: "",
-                            coverImage = doc.getString("coverImage") ?: "",
-                            logoImage = doc.getString("logoImage") ?: "",
-                            rating = (doc.getDouble("rating") ?: doc.getLong("rating")?.toDouble() ?: 5.0).toFloat(),
-                            numReviews = (doc.getLong("numReviews") ?: 0L).toInt(),
-                            isActive = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true,
-                            isPinned = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true,
-                            latitude = doc.getDouble("latitude") ?: doc.getString("latitude")?.toDoubleOrNull() ?: 15.3694,
-                            longitude = doc.getDouble("longitude") ?: doc.getString("longitude")?.toDoubleOrNull() ?: 44.1910,
-                            isDeleted = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true,
-                            isApproved = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false,
-                            isVip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true,
-                            isVerified = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true,
-                            isRecommended = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true,
-                            isBlocked = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true,
-                            medicalLicenseNo = doc.getString("medicalLicenseNo") ?: "",
-                            commercialRegisterNo = doc.getString("commercialRegisterNo") ?: "",
-                            providerType = doc.getString("providerType") ?: ""
-                        )
-                    } catch (ex: Exception) {
-                        android.util.Log.w("RealtimeCatalog", "Store fallback parse failed for ${doc.id}: ${ex.message}")
-                        null
-                    }
-                }
-            }
-            appState._stores.value = fetched.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
+    // Hydrate cached stores & properties synchronously with 0 reads before delta sync runs
+    val appCtx = com.example.MyApplication.instance
+    val cache = appCtx?.let { LocalAppCacheManager.getShared(it) }
+    if (cache != null) {
+        val cachedStores = cache.readTypedCache("stores", StoreEntity::class.java)
+        if (cachedStores.isNotEmpty() && appState._stores.value.isEmpty()) {
+            appState._stores.value = cachedStores.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
         }
-    }
-
-    // 6. Properties (Realtime limit with pagination support) (Listener 6)
-    registerQueryListener(
-        db.collection("properties").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
-    ) { snapshot, error ->
-        if (error == null && snapshot != null) {
-            val fetched = snapshot.documents.mapNotNull { doc ->
-                try {
-                    val obj = doc.toObject(PropertyEntity::class.java)
-                    if (obj != null) {
-                        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
-                        val act = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true
-                        val appr = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false
-                        val pin = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true
-                        val vip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true
-                        val rec = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true
-                        val ver = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true
-                        val blk = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
-                        obj.copy(
-                            id = doc.id,
-                            isDeleted = isDel,
-                            isActive = act,
-                            isApproved = appr,
-                            isPinned = pin,
-                            isVip = vip,
-                            isRecommended = rec,
-                            isVerified = ver,
-                            isBlocked = blk
-                        )
-                    } else null
-                } catch (e: Exception) {
-                    android.util.Log.w("RealtimeCatalog", "Property parse fallback for ${doc.id}: ${e.message}")
-                    try {
-                        PropertyEntity(
-                            id = doc.id,
-                            sectionId = doc.getString("sectionId") ?: "properties",
-                            title = doc.getString("title") ?: "",
-                            description = doc.getString("description") ?: "",
-                            price = doc.getDouble("price") ?: doc.getLong("price")?.toDouble() ?: 0.0,
-                            currency = doc.getString("currency") ?: "YER",
-                            type = doc.getString("type") ?: "rent",
-                            propertyType = doc.getString("propertyType") ?: "apartment",
-                            phone = doc.getString("phone") ?: "",
-                            cityId = doc.getString("cityId") ?: "",
-                            localNeighborhood = doc.getString("localNeighborhood") ?: "",
-                            rating = (doc.getDouble("rating") ?: doc.getLong("rating")?.toDouble() ?: 5.0).toFloat(),
-                            numReviews = (doc.getLong("numReviews") ?: 0L).toInt(),
-                            isActive = doc.getBoolean("isActive") ?: doc.getBoolean("active") ?: true,
-                            isPinned = doc.getBoolean("isPinned") == true || doc.getBoolean("pinned") == true,
-                            latitude = doc.getDouble("latitude") ?: doc.getString("latitude")?.toDoubleOrNull() ?: 15.3694,
-                            longitude = doc.getDouble("longitude") ?: doc.getString("longitude")?.toDoubleOrNull() ?: 44.1910,
-                            isDeleted = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true,
-                            isApproved = doc.getBoolean("isApproved") ?: doc.getBoolean("approved") ?: false,
-                            isVip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true,
-                            isVerified = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true,
-                            isRecommended = doc.getBoolean("isRecommended") == true || doc.getBoolean("recommended") == true,
-                            isBlocked = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
-                        )
-                    } catch (ex: Exception) {
-                        android.util.Log.w("RealtimeCatalog", "Property fallback parse failed for ${doc.id}: ${ex.message}")
-                        null
-                    }
-                }
-            }
-            appState._properties.value = fetched.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
+        val cachedProps = cache.readTypedCache("properties", PropertyEntity::class.java)
+        if (cachedProps.isNotEmpty() && appState._properties.value.isEmpty()) {
+            appState._properties.value = cachedProps.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
         }
     }
 

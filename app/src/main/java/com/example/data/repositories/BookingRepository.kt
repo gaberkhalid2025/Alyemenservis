@@ -311,7 +311,7 @@ class BookingRepository(
                         "title" to "إشعار للإدارة بالحجز الجديد",
                         "message" to "تم إنشاء حجز جديد #${finalBooking.bookingNumber} للخدمة ${finalBooking.serviceName}.",
                         "targetType" to "ADMIN_ONLY",
-                        "targetValue" to "ALL",
+                        "targetValue" to "ADMIN",
                         "bookingId" to finalBooking.id,
                         "timestamp" to System.currentTimeMillis()
                     )
@@ -646,7 +646,7 @@ class BookingRepository(
                 "title" to "إشعار إداري: إلغاء حجز",
                 "message" to "تم إلغاء الحجز #${booking.bookingNumber} من قبل $cancelledBy. السبب: $cancellationReason",
                 "targetType" to "ADMIN_ONLY",
-                "targetValue" to "ALL",
+                "targetValue" to "ADMIN",
                 "bookingId" to booking.id,
                 "timestamp" to notifTime
             )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel admin notif failed", e) }
@@ -826,6 +826,19 @@ class BookingRepository(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    fun removeBookingsFromLocalCache(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        val updated = _cachedBookings.value.filterNot { it.id in ids }
+        saveToCache(updated)
+    }
+
+    fun upsertBookingInLocalCache(booking: BookingEntity) {
+        val current = _cachedBookings.value.toMutableList()
+        current.removeAll { it.id == booking.id }
+        current.add(0, booking)
+        saveToCache(current)
     }
 
 }

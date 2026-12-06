@@ -43,42 +43,52 @@ internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
             id = targetId,
             storeId = resolvedStoreId,
             ownerId = resolvedOwnerId,
-            imageUrl = finalImg
+            imageUrl = finalImg,
+            updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("products").document(targetId).set(finalProduct)
             .addOnSuccessListener {
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
                 vm.mainViewModel.triggerNotification("✅ تم حفظ المنتج بنجاح!")
             }
     }
 }
 
 internal fun deleteProductOp(vm: AdminViewModel, productId: String) {
+    val now = System.currentTimeMillis()
     vm._products.value = vm._products.value.filter { it.id != productId }
     vm.db.collection("products").document(productId).get().addOnSuccessListener { snapshot ->
         val product = snapshot.toObject(ProductEntity::class.java)
         if (product != null) {
-            vm.db.collection("products").document(productId).set(product.copy(isDeleted = true))
+            vm.db.collection("products").document(productId).set(product.copy(isDeleted = true, updatedAt = now))
         } else {
-            vm.db.collection("products").document(productId).update("isDeleted", true)
+            vm.db.collection("products").document(productId).update(mapOf("isDeleted" to true, "updatedAt" to now))
         }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
     }
 }
 
 internal fun updateProductPriceOp(vm: AdminViewModel, productId: String, newPrice: Double) {
+    val now = System.currentTimeMillis()
     val existing = vm._products.value.find { it.id == productId }
     if (existing != null) {
         val updated = existing.copy(
             price = newPrice,
-            oldPrice = if (existing.price != newPrice) existing.price else existing.oldPrice
+            oldPrice = if (existing.price != newPrice) existing.price else existing.oldPrice,
+            updatedAt = now
         )
         vm._products.value = vm._products.value.map { if (it.id == productId) updated else it }
         vm.db.collection("products").document(productId)
-            .update("price", newPrice, "oldPrice", updated.oldPrice)
+            .update("price", newPrice, "oldPrice", updated.oldPrice, "updatedAt", now)
             .addOnSuccessListener {
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
                 vm.mainViewModel.triggerNotification("⚡ تم تحديث السعر فورياً لجميع العملاء!")
             }
     } else {
-        vm.db.collection("products").document(productId).update("price", newPrice)
+        vm.db.collection("products").document(productId).update("price", newPrice, "updatedAt", now)
+            .addOnSuccessListener {
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
+            }
     }
 }
 
@@ -171,9 +181,12 @@ internal fun addNewBannerOp(
         size = size,
         duration = duration,
         displayTime = displayTime,
-        order = vm.mainViewModel.homeViewModel._banners.value.size + 1
+        order = vm.mainViewModel.homeViewModel._banners.value.size + 1,
+        updatedAt = System.currentTimeMillis()
     )
     vm.db.collection("banners").document(banner.id).set(banner)
+    vm.mainViewModel.homeViewModel._banners.value = vm.mainViewModel.homeViewModel._banners.value + banner
+    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "banners")
     vm.mainViewModel.triggerNotification("🖼️ تم إضافة إعلان جديد: $title")
 }
 
@@ -338,7 +351,8 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
             ) {
                 if (canDirectWriteProtectedEntity) {
                     vm.db.collection("providers").document(targetId)
-                        .update(mapOf("rating" to avg, "numReviews" to count))
+                        .update(mapOf("rating" to avg, "numReviews" to count, "updatedAt" to System.currentTimeMillis()))
+                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
                 }
                 val provList = vm.mainViewModel.homeViewModel.providers.value.toMutableList()
                 val pIdx = provList.indexOfFirst { it.id == targetId }
@@ -353,7 +367,8 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
             ) {
                 if (canDirectWriteProtectedEntity) {
                     vm.db.collection("stores").document(targetId)
-                        .update(mapOf("rating" to avg, "numReviews" to count))
+                        .update(mapOf("rating" to avg, "numReviews" to count, "updatedAt" to System.currentTimeMillis()))
+                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
                 }
                 val sList = vm.stores.value.toMutableList()
                 val sIdx = sList.indexOfFirst { it.id == targetId }
@@ -364,7 +379,8 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
             } else if (targetType.equals("PROPERTY", ignoreCase = true)) {
                 if (canDirectWriteProtectedEntity) {
                     vm.db.collection("properties").document(targetId)
-                        .update(mapOf("rating" to avg, "numReviews" to count))
+                        .update(mapOf("rating" to avg, "numReviews" to count, "updatedAt" to System.currentTimeMillis()))
+                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
                 }
                 val pList = vm.properties.value.toMutableList()
                 val propIdx = pList.indexOfFirst { it.id == targetId }

@@ -78,10 +78,12 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
             ColorPaletteEntity("palette_preset_5", "🟢 زمردي راقي", "#004B49", "#50C878", "#0C1814", "#152A20"),
             ColorPaletteEntity("palette_preset_6", "⚫ الأسود الدخاني", "#121212", "#333333", "#080808", "#101010")
         )
+        val now = System.currentTimeMillis()
         fbPalettes.forEach { pal ->
-            db.collection("color_themes").document(pal.id).set(pal)
+            db.collection("color_themes").document(pal.id).set(pal.copy(updatedAt = now))
                 .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Palette seed skipped: ${e.message}") }
         }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "color_themes")
     }
 
     fun writeDefaultCategories() {
@@ -133,10 +135,12 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
             CategoryEntity("sub_prop_4", "مكاتب ومحلات تجارية", "🏪", 41, parentId = "realestate", isMainCategory = false),
             CategoryEntity("sub_prop_5", "شاليهات واستراحات", "🏊", 42, parentId = "realestate", isMainCategory = false)
         )
+        val now = System.currentTimeMillis()
         fbCategories.forEach { cat ->
-            db.collection("categories").document(cat.id).set(cat)
+            db.collection("categories").document(cat.id).set(cat.copy(updatedAt = now))
                 .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Category seed skipped: ${e.message}") }
         }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories")
     }
 
     fun writeDefaultCities() {
@@ -164,10 +168,12 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
             CityEntity("ye_dal", "الضالع", "Ad Dali"),
             CityEntity("ye_mhw", "المحويت", "Al Mahwit")
         )
+        val now = System.currentTimeMillis()
         defaultCities.forEach { city ->
-            db.collection("cities").document(city.id).set(city)
+            db.collection("cities").document(city.id).set(city.copy(updatedAt = now))
                 .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "City seed skipped: ${e.message}") }
         }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "cities")
     }
 
     fun writeDefaultBanners() {
@@ -189,10 +195,12 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
             isAvailable = true,
             subscriptionStatus = "APPROVED",
             isVerified = true,
-            rating = 5.0f
+            rating = 5.0f,
+            updatedAt = System.currentTimeMillis()
         )
         db.collection("providers").document("p_amin").set(aminProvider)
             .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Provider seed skipped: ${e.message}") }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "providers")
     }
 
     fun writeDefaultStores() {

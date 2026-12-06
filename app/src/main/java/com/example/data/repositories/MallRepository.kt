@@ -108,6 +108,7 @@ object MallRepository {
                 ),
                 SetOptions.merge()
             ).await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, STORES_COLLECTION)
             cache[updated.id] = CachedMall(System.currentTimeMillis(), updated)
             Result.success(updated)
         } catch (e: Exception) {

@@ -141,9 +141,11 @@ class JobRepository @Inject constructor(
                 "isApproved" to true,
                 "isDeleted" to false,
                 "isBlocked" to false,
-                "createdAt" to System.currentTimeMillis()
+                "createdAt" to System.currentTimeMillis(),
+                "updatedAt" to System.currentTimeMillis()
             )
             firestore.collection(com.example.utils.AppConstants.COL_JOBS).document(docId).set(data).await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "jobs")
             Result.success(docId)
         } catch (e: Exception) {
             Result.failure(e)
@@ -165,6 +167,7 @@ class JobRepository @Inject constructor(
                 "updatedAt" to System.currentTimeMillis()
             )
             firestore.collection(com.example.utils.AppConstants.COL_JOBS).document(docId).update(updates).await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "jobs")
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -175,6 +178,7 @@ class JobRepository @Inject constructor(
         if (id.isBlank()) return Result.failure(IllegalArgumentException("Job ID is blank"))
         return try {
             firestore.collection(com.example.utils.AppConstants.COL_JOBS).document(id).delete().await()
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "jobs", includeFullRefresh = true)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

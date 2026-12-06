@@ -5,6 +5,7 @@ import com.example.data.CategoryEntity
 import com.example.data.CityEntity
 import com.example.data.CustomProfileTabEntity
 import com.example.data.ProviderEntity
+import com.example.data.sync.FirestoreDeltaSyncManager
 import com.example.utils.FirebaseStorageUploader
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -49,14 +50,17 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("categories").document(categoryId).get().addOnSuccessListener { snapshot ->
             val cat = snapshot.toObject(CategoryEntity::class.java)
             if (cat != null) {
-                vm.db.collection("categories").document(categoryId).set(
-                    cat.copy(
-                        name = newName,
-                        icon = newIcon,
-                        parentId = parentId,
-                        isMainCategory = isMainCategory
-                    )
+                val updated = cat.copy(
+                    name = newName,
+                    icon = newIcon,
+                    parentId = parentId,
+                    isMainCategory = isMainCategory,
+                    updatedAt = System.currentTimeMillis()
                 )
+                vm.db.collection("categories").document(categoryId).set(updated)
+                vm.mainViewModel.homeViewModel._categories.value =
+                    vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == categoryId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
             }
         }
         vm.mainViewModel.triggerNotification("✏️ تم تعديل القسم وتحديث هيكلته بنجاح: $newName")
@@ -70,8 +74,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("categories").document(categoryId).get().addOnSuccessListener { snapshot ->
             val cat = snapshot.toObject(CategoryEntity::class.java)
             if (cat != null) {
-                val updated = cat.copy(isPinned = !cat.isPinned)
+                val updated = cat.copy(isPinned = !cat.isPinned, updatedAt = System.currentTimeMillis())
                 vm.db.collection("categories").document(categoryId).set(updated)
+                vm.mainViewModel.homeViewModel._categories.value =
+                    vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == categoryId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
                 vm.mainViewModel.triggerNotification(
                     if (updated.isPinned) "📌 تم تثبيت القسم في البداية" else "🔓 تم إلغاء تثبيت القسم"
                 )
@@ -84,12 +91,13 @@ internal class AdminProvidersAndCatalogDelegate(
             vm.mainViewModel.triggerNotification("⚠️ لا يمكن دمج القسم مع نفسه!")
             return
         }
-
+        val now = System.currentTimeMillis()
         vm.db.collection("providers").whereEqualTo("categoryId", sourceCategoryId).get()
             .addOnSuccessListener { snapshot ->
                 for (doc in snapshot.documents) {
-                    doc.reference.update("categoryId", targetCategoryId)
+                    doc.reference.update(mapOf("categoryId" to targetCategoryId, "updatedAt" to now))
                 }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
 
         vm.db.collection("pending_providers").whereEqualTo("categoryId", sourceCategoryId).get()
@@ -102,19 +110,26 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("stores").whereEqualTo("categoryId", sourceCategoryId).get()
             .addOnSuccessListener { snapshot ->
                 for (doc in snapshot.documents) {
-                    doc.reference.update("categoryId", targetCategoryId)
+                    doc.reference.update(mapOf("categoryId" to targetCategoryId, "updatedAt" to now))
                 }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
             }
 
         vm.db.collection("categories").document(sourceCategoryId).delete().addOnSuccessListener {
+            vm.mainViewModel.homeViewModel._categories.value =
+                vm.mainViewModel.homeViewModel._categories.value.filter { it.id != sourceCategoryId }
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories", includeFullRefresh = true)
             vm.mainViewModel.triggerNotification("✅ تم دمج القسمين وتحويل كافة الفنيين والمتاجر بنجاح!")
         }
     }
 
     fun saveCategoryEntity(cat: CategoryEntity) {
         val catId = cat.id.ifEmpty { UUID.randomUUID().toString().take(6) }
-        val updated = cat.copy(id = catId)
+        val updated = cat.copy(id = catId, updatedAt = System.currentTimeMillis())
         vm.db.collection("categories").document(catId).set(updated)
+        vm.mainViewModel.homeViewModel._categories.value =
+            vm.mainViewModel.homeViewModel._categories.value.filter { it.id != catId } + updated
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
         vm.mainViewModel.triggerNotification("📁 تم حفظ وتحديث بيانات القسم: ${updated.name}")
     }
 
@@ -126,26 +141,37 @@ internal class AdminProvidersAndCatalogDelegate(
             icon = icon,
             parentId = parentId,
             isMainCategory = false,
-            order = vm.mainViewModel.homeViewModel._categories.value.size + 1
+            order = vm.mainViewModel.homeViewModel._categories.value.size + 1,
+            updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("categories").document(nextId).set(subCat)
+        vm.mainViewModel.homeViewModel._categories.value = vm.mainViewModel.homeViewModel._categories.value + subCat
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
         vm.mainViewModel.triggerNotification("📂 تم إضافة قسم فرعي جديد: $nameAr")
     }
 
     fun convertCategoryType(catId: String, newParentId: String, isMain: Boolean) {
         val cat = vm.mainViewModel.homeViewModel._categories.value.find { it.id == catId }
         if (cat != null) {
-            val updated = cat.copy(parentId = newParentId, isMainCategory = isMain)
+            val updated = cat.copy(parentId = newParentId, isMainCategory = isMain, updatedAt = System.currentTimeMillis())
             vm.db.collection("categories").document(catId).set(updated)
+            vm.mainViewModel.homeViewModel._categories.value =
+                vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == catId) updated else it }
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
             vm.mainViewModel.triggerNotification("🔄 تم تغيير تصنيف القسم بنجاح")
         }
     }
 
     fun reorderCategories(newOrderedList: List<CategoryEntity>) {
+        val now = System.currentTimeMillis()
         newOrderedList.forEachIndexed { index, cat ->
-            val updated = cat.copy(order = index + 1)
+            val updated = cat.copy(order = index + 1, updatedAt = now)
             vm.db.collection("categories").document(cat.id).set(updated)
         }
+        vm.mainViewModel.homeViewModel._categories.value = newOrderedList.mapIndexed { index, cat ->
+            cat.copy(order = index + 1, updatedAt = now)
+        }
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
     }
 
     // ==========================================
@@ -160,19 +186,26 @@ internal class AdminProvidersAndCatalogDelegate(
         sortOrder: Int = 0
     ) {
         val nextId = "city_" + UUID.randomUUID().toString().take(4)
-        val city = CityEntity(nextId, nameAr, nameEn, icon.ifEmpty { "📍" }, photoUrl, sortOrder)
+        val city = CityEntity(nextId, nameAr, nameEn, icon.ifEmpty { "📍" }, photoUrl, sortOrder, updatedAt = System.currentTimeMillis())
         vm.db.collection("cities").document(nextId).set(city)
+        vm.appState._cities.value = vm.appState._cities.value + city
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities")
         vm.mainViewModel.triggerNotification("🏙️ تم إضافة مدينة/محافظة: $nameAr")
     }
 
     fun updateCity(city: CityEntity) {
         if (city.id.isEmpty()) return
-        vm.db.collection("cities").document(city.id).set(city)
-        vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات المدينة/المحافظة: ${city.nameAr}")
+        val updated = city.copy(updatedAt = System.currentTimeMillis())
+        vm.db.collection("cities").document(updated.id).set(updated)
+        vm.appState._cities.value = vm.appState._cities.value.map { if (it.id == updated.id) updated else it }
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities")
+        vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات المدينة/المحافظة: ${updated.nameAr}")
     }
 
     fun removeCity(cityId: String) {
         vm.db.collection("cities").document(cityId).delete()
+        vm.appState._cities.value = vm.appState._cities.value.filter { it.id != cityId }
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities", includeFullRefresh = true)
         vm.mainViewModel.triggerNotification("🗑️ تم حذف المدينة")
     }
 
@@ -182,21 +215,27 @@ internal class AdminProvidersAndCatalogDelegate(
 
     fun saveCustomProfileTab(tab: CustomProfileTabEntity) {
         val targetId = if (tab.id.isEmpty()) UUID.randomUUID().toString().take(6) else tab.id
-        val finalTab = tab.copy(id = targetId)
+        val finalTab = tab.copy(id = targetId, updatedAt = System.currentTimeMillis())
         vm.db.collection("custom_profile_tabs").document(targetId).set(finalTab)
+        vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != targetId } + finalTab
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs")
         vm.mainViewModel.triggerNotification("📑 تم حفظ التبويب المخصص بنجاح: ${tab.title}")
     }
 
     fun deleteCustomProfileTab(tabId: String) {
         vm.db.collection("custom_profile_tabs").document(tabId).delete()
+        vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != tabId }
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs", includeFullRefresh = true)
         vm.mainViewModel.triggerNotification("🗑️ تم حذف التبويب المخصص")
     }
 
     fun toggleCustomProfileTab(tabId: String) {
         val current = vm._customProfileTabs.value.find { it.id == tabId }
         if (current != null) {
-            val updated = current.copy(isEnabled = !current.isEnabled)
+            val updated = current.copy(isEnabled = !current.isEnabled, updatedAt = System.currentTimeMillis())
             vm.db.collection("custom_profile_tabs").document(tabId).set(updated)
+            vm._customProfileTabs.value = vm._customProfileTabs.value.map { if (it.id == tabId) updated else it }
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs")
             vm.mainViewModel.triggerNotification(
                 if (updated.isEnabled) "🟢 تم تفعيل التبويب" else "🔴 تم إيقاف التبويب"
             )
@@ -263,7 +302,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId).set(p.copy(isVip = isPinned))
+                val updated = p.copy(isVip = isPinned, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(if (isPinned) "📌 تم تثبيت الفني" else "📌 تم إلغاء تثبيت الفني")
@@ -273,9 +316,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId).set(
-                    p.copy(isRecommended = isRecommended)
-                )
+                val updated = p.copy(isRecommended = isRecommended, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(if (isRecommended) "⭐ تمت توصية الفني" else "⭐ تم إلغاء توصية الفني")
@@ -285,12 +330,15 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId).set(
-                    p.copy(
-                        isVerified = isVerified,
-                        subscriptionStatus = if (isVerified) "APPROVED" else "PENDING"
-                    )
+                val updated = p.copy(
+                    isVerified = isVerified,
+                    subscriptionStatus = if (isVerified) "APPROVED" else "PENDING",
+                    updatedAt = System.currentTimeMillis()
                 )
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(
@@ -302,7 +350,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId).set(p.copy(subscriptionStatus = status))
+                val updated = p.copy(subscriptionStatus = status, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(
@@ -314,13 +366,15 @@ internal class AdminProvidersAndCatalogDelegate(
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
             val updated = it.copy(
-                subscriptionStatus = if (it.subscriptionStatus == "APPROVED") "EXPIRED" else "APPROVED"
+                subscriptionStatus = if (it.subscriptionStatus == "APPROVED") "EXPIRED" else "APPROVED",
+                updatedAt = System.currentTimeMillis()
             )
             vm.mainViewModel.homeViewModel._providers.value =
                 vm.mainViewModel.homeViewModel._providers.value.map { item ->
                     if (item.id == providerId) updated else item
                 }
             vm.db.collection("providers").document(providerId).set(updated)
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         }
     }
 
@@ -328,7 +382,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId).set(p.copy(isChatDisabled = disabled))
+                val updated = p.copy(isChatDisabled = disabled, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(
@@ -340,8 +398,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId)
-                    .set(p.copy(isNotificationsDisabled = disabled))
+                val updated = p.copy(isNotificationsDisabled = disabled, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(
@@ -353,8 +414,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId)
-                    .set(p.copy(isPaymentRequired = required))
+                val updated = p.copy(isPaymentRequired = required, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification(
@@ -375,9 +439,15 @@ internal class AdminProvidersAndCatalogDelegate(
                 } else {
                     System.currentTimeMillis()
                 }
-                vm.db.collection("providers").document(providerId).set(
-                    p.copy(subscriptionExpiry = currentExpiry + extraMs, subscriptionStatus = "APPROVED")
+                val updated = p.copy(
+                    subscriptionExpiry = currentExpiry + extraMs,
+                    subscriptionStatus = "APPROVED",
+                    updatedAt = System.currentTimeMillis()
                 )
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification("💸 تم تجديد وتمديد اشتراك فني بنجاح!")
@@ -409,56 +479,64 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderStatus(provider: ProviderEntity) {
-        val updated = provider.copy(isAvailable = !provider.isAvailable)
+        val updated = provider.copy(isAvailable = !provider.isAvailable, updatedAt = System.currentTimeMillis())
+        vm.mainViewModel.homeViewModel._providers.value =
+            vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == updated.id) updated else it }
         vm.db.collection("providers").document(provider.id).set(updated)
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         vm.mainViewModel.triggerNotification("🔄 تم تغيير حالة التوفر لـ ${provider.name}")
     }
 
     fun toggleProviderPin(providerId: String) {
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
-            val updated = it.copy(isVip = !it.isVip)
+            val updated = it.copy(isVip = !it.isVip, updatedAt = System.currentTimeMillis())
             vm.mainViewModel.homeViewModel._providers.value =
                 vm.mainViewModel.homeViewModel._providers.value.map { item ->
                     if (item.id == providerId) updated else item
                 }
             vm.db.collection("providers").document(providerId).set(updated)
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         }
     }
 
     fun toggleProviderVerification(providerId: String) {
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
-            val updated = it.copy(isVerified = !it.isVerified)
+            val updated = it.copy(isVerified = !it.isVerified, updatedAt = System.currentTimeMillis())
             vm.mainViewModel.homeViewModel._providers.value =
                 vm.mainViewModel.homeViewModel._providers.value.map { item ->
                     if (item.id == providerId) updated else item
                 }
             vm.db.collection("providers").document(providerId).set(updated)
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         }
     }
 
     fun toggleProviderRecommendation(providerId: String) {
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
-            val updated = it.copy(isRecommended = !it.isRecommended)
+            val updated = it.copy(isRecommended = !it.isRecommended, updatedAt = System.currentTimeMillis())
             vm.mainViewModel.homeViewModel._providers.value =
                 vm.mainViewModel.homeViewModel._providers.value.map { item ->
                     if (item.id == providerId) updated else item
                 }
             vm.db.collection("providers").document(providerId).set(updated)
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         }
     }
 
     fun updateProviderEntity(provider: ProviderEntity) {
+        val updated = provider.copy(updatedAt = System.currentTimeMillis())
         vm.mainViewModel.homeViewModel._providers.value =
             vm.mainViewModel.homeViewModel._providers.value.map { item ->
-                if (item.id == provider.id) provider else item
+                if (item.id == updated.id) updated else item
             }
         vm.mainViewModel.applyFilters()
-        vm.db.collection("providers").document(provider.id).set(provider)
+        vm.db.collection("providers").document(updated.id).set(updated)
             .addOnSuccessListener {
-                vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات مقدم الخدمة ${provider.name} بنجاح")
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات مقدم الخدمة ${updated.name} بنجاح")
             }
             .addOnFailureListener { e ->
                 vm.mainViewModel.triggerNotification("❌ تعذر حفظ بيانات مقدم الخدمة: ${e.localizedMessage ?: "خطأ في الاتصال"}")
@@ -469,8 +547,11 @@ internal class AdminProvidersAndCatalogDelegate(
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
-                vm.db.collection("providers").document(providerId)
-                    .set(p.copy(phone = newPhone, categoryId = newCategoryId))
+                val updated = p.copy(phone = newPhone, categoryId = newCategoryId, updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             }
         }
         vm.mainViewModel.triggerNotification("✏️ تم تعديل بيانات اتصال وتصنيف الفني")
@@ -497,9 +578,12 @@ internal class AdminProvidersAndCatalogDelegate(
             cityId = "ye_san",
             localNeighborhood = area,
             previewPrice = price,
-            rating = 5.0f
+            rating = 5.0f,
+            updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("providers").document(newP.id).set(newP)
+        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value + newP
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         vm.mainViewModel.triggerNotification("➕ تم إضافة الفني $name يدوياً")
     }
 
@@ -535,9 +619,12 @@ internal class AdminProvidersAndCatalogDelegate(
             subscriptionStatus = "APPROVED",
             isAvailable = true,
             rating = 5.0f,
-            subscriptionExpiry = System.currentTimeMillis() + (30L * 24 * 60 * 60 * 1000)
+            subscriptionExpiry = System.currentTimeMillis() + (30L * 24 * 60 * 60 * 1000),
+            updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("providers").document(newP.id).set(newP)
+        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value + newP
+        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         if (forensicImage.isNotBlank() && forensicImage.length >= 300_000) {
             vm.viewModelScope.launch {
                 val uploadedUrl = runCatching {
@@ -548,7 +635,9 @@ internal class AdminProvidersAndCatalogDelegate(
                     )
                 }.getOrDefault("")
                 if (uploadedUrl.isNotBlank()) {
-                    vm.db.collection("providers").document(provId).update("workPhotosBase64", listOf(uploadedUrl))
+                    vm.db.collection("providers").document(provId)
+                        .update(mapOf("workPhotosBase64" to listOf(uploadedUrl), "updatedAt" to System.currentTimeMillis()))
+                    FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
                 }
             }
         }
@@ -561,7 +650,9 @@ internal class AdminProvidersAndCatalogDelegate(
 
     fun updateProviderPortfolio(providerId: String, images: List<String>) {
         try {
-            vm.db.collection("providers").document(providerId).update("portfolioImages", images)
+            vm.db.collection("providers").document(providerId)
+                .update(mapOf("portfolioImages" to images, "updatedAt" to System.currentTimeMillis()))
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         } catch (_: Exception) {
         }
     }
@@ -580,7 +671,9 @@ internal class AdminProvidersAndCatalogDelegate(
                         @Suppress("UNCHECKED_CAST")
                         val list = snapshot.get("portfolioImages") as? List<String> ?: emptyList()
                         val updated = list + uploadedUrl
-                        vm.db.collection("providers").document(providerId).update("portfolioImages", updated)
+                        vm.db.collection("providers").document(providerId)
+                            .update(mapOf("portfolioImages" to updated, "updatedAt" to System.currentTimeMillis()))
+                        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
                     }
                 }
             } catch (_: Exception) {
@@ -596,7 +689,9 @@ internal class AdminProvidersAndCatalogDelegate(
                     val list = (snapshot.get("portfolioImages") as? List<String>)?.toMutableList() ?: mutableListOf()
                     if (index < list.size) {
                         list.removeAt(index)
-                        vm.db.collection("providers").document(providerId).update("portfolioImages", list)
+                        vm.db.collection("providers").document(providerId)
+                            .update(mapOf("portfolioImages" to list, "updatedAt" to System.currentTimeMillis()))
+                        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
                     }
                 }
             }
@@ -606,7 +701,9 @@ internal class AdminProvidersAndCatalogDelegate(
 
     fun clearPortfolio(providerId: String) {
         try {
-            vm.db.collection("providers").document(providerId).update("portfolioImages", emptyList<String>())
+            vm.db.collection("providers").document(providerId)
+                .update(mapOf("portfolioImages" to emptyList<String>(), "updatedAt" to System.currentTimeMillis()))
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
         } catch (_: Exception) {
         }
     }

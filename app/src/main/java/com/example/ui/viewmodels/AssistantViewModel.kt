@@ -162,13 +162,17 @@ class AssistantViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val brain = getOrCreateBrain(context)
+                if (isOnline) {
+                    runCatching { cachedEngine?.refreshGuidesFromFirestore(forceRefresh = false) }
+                }
                 val snapshot = AssistantDirectorySnapshot(
                     providers = mainViewModel.providers.value,
                     stores = mainViewModel.stores.value,
                     properties = mainViewModel.properties.value,
                     categories = mainViewModel.categories.value,
                     settings = settings,
-                    currentCityName = mainViewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" }
+                    currentCityName = mainViewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" },
+                    jobs = mainViewModel.jobs.value
                 )
                 val responseMsg = brain.answer(prompt, isOnline, snapshot)
                 cacheResponse(prompt, responseMsg)
@@ -224,7 +228,8 @@ class AssistantViewModel : ViewModel() {
             properties = viewModel.properties.value,
             categories = viewModel.categories.value,
             settings = viewModel.settings.value,
-            currentCityName = viewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" }
+            currentCityName = viewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" },
+            jobs = viewModel.jobs.value
         )
         return brain.answerSync(prompt, isOnline = false, snapshot = snapshot)
     }

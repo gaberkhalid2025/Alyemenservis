@@ -124,6 +124,9 @@ fun SmartAssistantDialogView(
     DisposableEffect(voiceHelper) {
         onDispose { voiceHelper.destroy() }
     }
+    DisposableEffect(Unit) {
+        onDispose { runCatching { VoiceManager.stop() } }
+    }
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -286,25 +289,35 @@ fun SmartAssistantDialogView(
                             }
                             if (voiceState.status == VoiceStatus.ERROR && voiceState.canOpenSettings) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        text = "⚙️ فتح إعدادات الصوت",
-                                        fontSize = 9.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = themeColors.accent,
+                                    Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
+                                            .heightIn(min = 48.dp)
                                             .clip(RoundedCornerShape(6.dp))
                                             .clickable { VoiceSearchHelper.openVoiceSettings(context) }
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                    Text(
-                                        text = "✖️ إخفاء",
-                                        fontSize = 9.5.sp,
-                                        color = themeColors.textSecondary,
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = "⚙️ فتح إعدادات الصوت",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = themeColors.accent
+                                        )
+                                    }
+                                    Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
+                                            .heightIn(min = 48.dp)
                                             .clip(RoundedCornerShape(6.dp))
                                             .clickable { voiceHelper.cancel() }
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = "✖️ إخفاء",
+                                            fontSize = 10.sp,
+                                            color = themeColors.textSecondary
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -378,18 +391,21 @@ fun SmartAssistantDialogView(
                             "❄️ صيانة وتعبئة تكييف",
                             "🩺 عيادات ومراكز طبية",
                             "🚗 ميكانيكي وبنشر متنقل",
+                            "💼 وظائف وفرص عمل متاحة",
                             "🧹 نقل أثاث ونظافة"
                         )
                         items(promptSuggestions) { pText ->
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(themeColors.surface)
                                     .border(0.8.dp, themeColors.border, RoundedCornerShape(12.dp))
                                     .clickable { assistantViewModel.updateTypedText(pText.substringAfter(" ")) }
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text(pText, fontSize = 10.sp, color = themeColors.textPrimary)
+                                Text(pText, fontSize = 10.5.sp, color = themeColors.textPrimary)
                             }
                         }
                     }

@@ -46,8 +46,11 @@ fun InstantRequestsScreen(
     val filteredList = remember(instantRequests, uiState.selectedTab, uiState.searchQuery, cleanUserPhone, currentUserId, adminRole) {
         instantRequests.filter { req ->
             val reqPhoneClean = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
+            val isStaff = adminRole.trim().uppercase() in setOf("OWNER", "ADMIN", "SUPERVISOR", "SUPER_ADMIN", "MAIN_ADMIN")
             val matchesTab = if (uiState.selectedTab == 0) {
-                cleanUserPhone.isBlank() || reqPhoneClean == cleanUserPhone || req.userId == currentUserId || (adminRole.isNotBlank() && adminRole != "GUEST")
+                isStaff ||
+                    (cleanUserPhone.isNotBlank() && reqPhoneClean == cleanUserPhone) ||
+                    (currentUserId.isNotBlank() && currentUserId != "guest" && req.userId == currentUserId)
             } else {
                 req.status == "WAITING_FOR_OFFERS" || req.status == "REVIEWING_OFFERS"
             }

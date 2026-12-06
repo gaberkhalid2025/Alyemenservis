@@ -107,6 +107,9 @@ open class BookingViewModel @Inject constructor(
         _bookingFormFields.value = fields
         try {
             db.collection("settings").document("booking_fields").set(fields)
+                .addOnSuccessListener {
+                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "booking_fields")
+                }
         } catch (_: Exception) {}
     }
 
@@ -114,6 +117,9 @@ open class BookingViewModel @Inject constructor(
         _distributionMode.value = mode
         try {
             db.collection("settings").document("distribution_mode").set(mapOf("mode" to mode.name))
+                .addOnSuccessListener {
+                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "distribution_mode")
+                }
         } catch (_: Exception) {}
     }
 

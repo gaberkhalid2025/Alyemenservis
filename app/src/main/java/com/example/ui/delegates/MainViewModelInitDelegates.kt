@@ -19,7 +19,7 @@ internal fun MainViewModel.refreshDataHelper() {
         _isRefreshing.value = true
         _uiErrorMessage.value = null
         try {
-            setupRealtimeFirestoreListeners()
+            setupRealtimeFirestoreListeners(forceCatalogRefresh = true)
         } catch (e: Exception) {
             _uiErrorMessage.value = "تعذر تحديث البيانات: ${e.localizedMessage}"
         } finally {
@@ -141,6 +141,7 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
         android.util.Log.e("MainViewModel", "❌ Error in AuthViewModel initialization", e)
     }
     try {
+        lastSyncedAuthUid = auth.currentUser?.uid
         if (authStateListener == null) {
             val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
                 val newUid = firebaseAuth.currentUser?.uid
@@ -153,7 +154,6 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
             authStateListener = listener
             auth.addAuthStateListener(listener)
         }
-        lastSyncedAuthUid = auth.currentUser?.uid
         setupRealtimeFirestoreListeners()
     } catch (e: Exception) {
         android.util.Log.e("MainViewModel", "❌ Error in setting up realtime listeners", e)

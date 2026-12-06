@@ -129,40 +129,105 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
 }
 
 internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String) {
-    _bookings.value = _bookings.value.filter { it.customerPhone != customerPhone }
-    db.collection("bookings")
-        .whereEqualTo("customerPhone", customerPhone)
-        .get()
-        .addOnSuccessListener { querySnapshot ->
-            if (querySnapshot.isEmpty) {
+    val cleanInput = customerPhone.trim()
+    val normalizedTarget = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(cleanInput)
+        .ifBlank { cleanInput }
+    if (normalizedTarget.isBlank()) {
+        triggerNotificationCallback?.invoke("⚠️ تعذر تحديد رقم الهاتف لحذف الحجوزات.")
+        return
+    }
+
+    val matchingLocalIds = _bookings.value.filter { b ->
+        val bCustNorm = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b.customerPhone)
+        val bClientNorm = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b.clientPhone)
+        b.customerPhone == cleanInput ||
+            b.clientPhone == cleanInput ||
+            bCustNorm == normalizedTarget ||
+            bClientNorm == normalizedTarget
+    }.map { it.id }.toSet()
+
+    val previousBookings = _bookings.value
+    _bookings.value = previousBookings.filterNot { it.id in matchingLocalIds }
+    bookingRepository.removeBookingsFromLocalCache(matchingLocalIds)
+
+    val queries = buildList {
+        add(db.collection("bookings").whereEqualTo("customerPhone", normalizedTarget).get())
+        if (cleanInput.isNotBlank() && cleanInput != normalizedTarget) {
+            add(db.collection("bookings").whereEqualTo("customerPhone", cleanInput).get())
+        }
+    }
+
+    Tasks.whenAllComplete(queries)
+        .addOnSuccessListener { queryTasks ->
+            val docsMap = linkedMapOf<String, com.google.firebase.firestore.DocumentReference>()
+            queryTasks.forEach { task ->
+                if (task.isSuccessful) {
+                    val snap = task.result as? com.google.firebase.firestore.QuerySnapshot
+                    snap?.documents?.forEach { doc -> docsMap[doc.id] = doc.reference }
+                }
+            }
+            if (docsMap.isEmpty()) {
                 triggerNotificationCallback?.invoke("🗑️ لا توجد حجوزات لحذفها.")
                 return@addOnSuccessListener
             }
-            val commitTasks = querySnapshot.documents.chunked(450).map { chunk ->
+            bookingRepository.removeBookingsFromLocalCache(docsMap.keys)
+            val commitTasks = docsMap.values.toList().chunked(450).map { chunk ->
                 val batch = db.batch()
-                chunk.forEach { doc -> batch.delete(doc.reference) }
+                chunk.forEach { ref -> batch.delete(ref) }
                 batch.commit()
             }
             Tasks.whenAllComplete(commitTasks)
-                .addOnSuccessListener {
-                    triggerNotificationCallback?.invoke("🗑️ تم تصفية وحذف سجل جميع الحجوزات بنجاح.")
+                .addOnSuccessListener { batchTasks ->
+                    val failed = batchTasks.any { !it.isSuccessful }
+                    if (failed) {
+                        _bookings.value = previousBookings
+                        triggerNotificationCallback?.invoke("⚠️ تم حذف بعض الحجوزات فقط، يرجى المحاولة مرة أخرى.")
+                    } else {
+                        triggerNotificationCallback?.invoke("🗑️ تم تصفية وحذف سجل جميع الحجوزات بنجاح.")
+                    }
                 }
+                .addOnFailureListener { e ->
+                    _bookings.value = previousBookings
+                    triggerNotificationCallback?.invoke("❌ تعذر حذف الحجوزات: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+                }
+        }
+        .addOnFailureListener { e ->
+            _bookings.value = previousBookings
+            triggerNotificationCallback?.invoke("❌ تعذر الاتصال بالخادم لحذف الحجوزات: ${e.localizedMessage ?: "خطأ في الشبكة"}")
         }
 }
 
 internal fun BookingViewModel.updateBookingImplHelper(booking: BookingEntity) {
-    db.collection("bookings").document(booking.id).set(booking)
-    _bookings.value = _bookings.value.map { if (it.id == booking.id) booking else it }
-    triggerNotificationCallback?.invoke("💾 تم تحديث بيانات الحجز بنجاح")
-
-    val bkCode = booking.bookingCode.ifBlank { booking.bookingNumber.ifBlank { booking.id } }
-    val custName = booking.effectiveCustomerName
-    onAddNotification?.invoke(
-        "✏️ إشعار إداري: تعديل حجز",
-        "نوع العملية: (تعديل) | رقم الحجز: $bkCode | اسم العميل: $custName",
-        "ADMIN_ONLY",
-        ""
+    val now = System.currentTimeMillis()
+    val effectiveDate = booking.date.ifBlank { booking.dateString }
+    val effectiveTime = booking.time.ifBlank { booking.timeString }
+    val recomputedScheduledAt = com.example.utils.BookingUtils.parseScheduledTimestamp(effectiveDate, effectiveTime)
+        .takeIf { it > 0L } ?: booking.scheduledAt
+    val updatedBooking = booking.copy(
+        scheduledAt = recomputedScheduledAt,
+        updatedAt = now
     )
+
+    val previousBookings = _bookings.value
+    _bookings.value = previousBookings.map { if (it.id == updatedBooking.id) updatedBooking else it }
+    bookingRepository.upsertBookingInLocalCache(updatedBooking)
+
+    db.collection("bookings").document(updatedBooking.id).set(updatedBooking)
+        .addOnSuccessListener {
+            triggerNotificationCallback?.invoke("💾 تم تحديث بيانات الحجز بنجاح")
+            val bkCode = updatedBooking.bookingCode.ifBlank { updatedBooking.bookingNumber.ifBlank { updatedBooking.id } }
+            val custName = updatedBooking.effectiveCustomerName
+            onAddNotification?.invoke(
+                "✏️ إشعار إداري: تعديل حجز",
+                "نوع العملية: (تعديل) | رقم الحجز: $bkCode | اسم العميل: $custName",
+                "ADMIN_ONLY",
+                "ADMIN"
+            )
+        }
+        .addOnFailureListener { e ->
+            _bookings.value = previousBookings
+            triggerNotificationCallback?.invoke("❌ تعذر تحديث الحجز على السحابة: ${e.localizedMessage ?: "خطأ في الشبكة"}")
+        }
 }
 
 internal fun BookingViewModel.attemptCancelBookingImplHelper(
@@ -216,14 +281,19 @@ internal fun BookingViewModel.editBookingByUserHelper(
         return
     }
 
+    val now = System.currentTimeMillis()
+    val recomputedScheduledAt = com.example.utils.BookingUtils.parseScheduledTimestamp(newDate, newTime)
     val updates = mutableMapOf<String, Any>(
         "date" to newDate,
         "time" to newTime,
         "dateString" to newDate,
         "timeString" to newTime,
         "serviceType" to newServiceType,
-        "updatedAt" to System.currentTimeMillis()
+        "updatedAt" to now
     )
+    if (recomputedScheduledAt > 0L) {
+        updates["scheduledAt"] = recomputedScheduledAt
+    }
     if (providerId.isNotEmpty()) {
         updates["providerId"] = providerId
     }
@@ -232,6 +302,28 @@ internal fun BookingViewModel.editBookingByUserHelper(
     }
     db.collection("bookings").document(bookingId).update(updates)
         .addOnSuccessListener {
+            _bookings.value = _bookings.value.map { current ->
+                if (current.id == bookingId) {
+                    val updated = current.copy(
+                        date = newDate,
+                        time = newTime,
+                        dateString = newDate,
+                        timeString = newTime,
+                        serviceType = newServiceType,
+                        providerId = if (providerId.isNotEmpty()) providerId else current.providerId,
+                        providerName = if (providerName.isNotEmpty()) providerName else current.providerName,
+                        scheduledAt = if (recomputedScheduledAt > 0L) recomputedScheduledAt else current.scheduledAt,
+                        updatedAt = now
+                    )
+                    bookingRepository.upsertBookingInLocalCache(updated)
+                    updated
+                } else {
+                    current
+                }
+            }
             triggerToast("✅ تم تعديل الحجز بنجاح!")
+        }
+        .addOnFailureListener { e ->
+            triggerToast("❌ تعذر تعديل الحجز: ${e.localizedMessage ?: "خطأ في الاتصال"}")
         }
 }
