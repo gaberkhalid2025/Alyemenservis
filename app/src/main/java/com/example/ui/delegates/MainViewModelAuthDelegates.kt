@@ -702,9 +702,7 @@ fun MainViewModel.updateEntityImages(collection: String, id: String, profileImg:
                             _properties.value = _properties.value.map { prop ->
                                 if (prop.id == id) {
                                     val updated = prop.copy(
-                                        images = mergedImages ?: prop.images,
-                                        coverImage = cleanCover.ifBlank { prop.coverImage },
-                                        logoImage = cleanProfile.ifBlank { prop.logoImage }
+                                        images = mergedImages ?: (listOf(cleanCover, cleanProfile) + prop.images).filter { it.isNotBlank() }.distinct()
                                     )
                                     if (selectedProperty?.id == id) selectedProperty = updated
                                     updated

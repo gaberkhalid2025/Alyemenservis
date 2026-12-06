@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.PropertyEntity
 import com.example.domain.isAdmin
 import com.example.ui.MainViewModel
+import com.example.ui.navigateToScreen
+import com.example.ui.openOrCreateChatChannel
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.TajawalFontFamily
@@ -348,7 +350,15 @@ fun PropertiesSectionView(
                                                     targetId = property.id,
                                                     targetType = "REAL_ESTATE",
                                                     targetName = property.title,
-                                                    targetPhone = property.phone
+                                                    targetPhone = property.phone,
+                                                    onCreated = { channel ->
+                                                        if (channel != null) {
+                                                            viewModel.targetChatChannelId = channel.id
+                                                            viewModel.targetChatUserId = property.phone.ifBlank { property.id }
+                                                            viewModel.targetChatUserName = property.title
+                                                            viewModel.navigateToScreen(com.example.ui.AppScreens.CHAT_DIRECT)
+                                                        }
+                                                    }
                                                 )
                                             },
                                             modifier = Modifier

@@ -455,9 +455,6 @@ internal class AdminProvidersAndCatalogDelegate(
             vm.mainViewModel.homeViewModel._providers.value.map { item ->
                 if (item.id == provider.id) provider else item
             }
-        if (vm.mainViewModel.selectedProvider?.id == provider.id) {
-            vm.mainViewModel.selectedProvider = provider
-        }
         vm.mainViewModel.applyFilters()
         vm.db.collection("providers").document(provider.id).set(provider)
             .addOnSuccessListener {

@@ -155,7 +155,7 @@ fun MainViewModel.openOrCreateChatChannel(
     targetCategory: String = "",
     relatedEntityId: String = "",
     relatedEntityType: String = "",
-    onCreated: (ChatChannelEntity?) -> Unit
+    onCreated: (ChatChannelEntity?) -> Unit = {}
 ) {
     val myUserId = currentUserId.value
     val isGuest = myUserId.isBlank() || myUserId == "guest" || currentUserPhone.value.isBlank()

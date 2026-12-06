@@ -475,8 +475,7 @@ fun StoreItemCard(
                                 .clickable {
                                     com.example.utils.SosDispatcher.safeStart(
                                         context,
-                                        com.example.utils.SosDispatcher.dialIntent(store.phone),
-                                        "تعذر فتح تطبيق الاتصال"
+                                        com.example.utils.SosDispatcher.dialIntent(store.phone)
                                     )
                                 }
                         ) {

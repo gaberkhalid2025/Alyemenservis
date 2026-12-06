@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StoreEntity
 import com.example.domain.isAdmin
 import com.example.ui.MainViewModel
+import com.example.ui.navigateToScreen
+import com.example.ui.openOrCreateChatChannel
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.screens.home.extensions.isMedicalCenter
 import com.example.ui.theme.CairoFontFamily
@@ -372,7 +374,15 @@ fun MedicalCentersSectionView(
                                                 targetId = store.id,
                                                 targetType = "MEDICAL",
                                                 targetName = store.name,
-                                                targetPhone = store.phone
+                                                targetPhone = store.phone,
+                                                onCreated = { channel ->
+                                                    if (channel != null) {
+                                                        viewModel.targetChatChannelId = channel.id
+                                                        viewModel.targetChatUserId = store.phone.ifBlank { store.id }
+                                                        viewModel.targetChatUserName = store.name
+                                                        viewModel.navigateToScreen(com.example.ui.AppScreens.CHAT_DIRECT)
+                                                    }
+                                                }
                                             )
                                         },
                                         modifier = Modifier

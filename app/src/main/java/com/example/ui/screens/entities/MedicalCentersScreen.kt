@@ -87,7 +87,7 @@ fun MedicalCentersScreen(
     val unifiedMedicalItems = remember(providers, stores, searchQuery, selectedCategory, selectedCityId, selectedMinRating, currentUserId, normalizedUserPhone, adminRole) {
         val provItems = providers.filter { provider ->
             val provPhoneNorm = AppPreferenceHelper.normalizePhoneNumber(provider.phone)
-            val isOwner = (currentUserId.isNotBlank() && (provider.ownerId == currentUserId || provider.phone == currentUserId)) ||
+            val isOwner = (currentUserId.isNotBlank() && (provider.id == currentUserId || provider.phone == currentUserId)) ||
                 (normalizedUserPhone.isNotBlank() && provPhoneNorm == normalizedUserPhone)
             val isApprovedOrOwner = provider.subscriptionStatus == "APPROVED" || provider.isVerified || isOwner || isAdminUser
             val isMedical = provider.providerType.contains("medical", ignoreCase = true) ||
