@@ -33,7 +33,11 @@ object OfflineTileInterceptor {
         "clarity.maptiles.arcgis.com",
         "tiles.maps.eox.at",
         "s3.amazonaws.com",
-        "tiles.openfreemap.org"
+        "tiles.openfreemap.org",
+        "gibs.earthdata.nasa.gov",
+        "view.eumetsat.int",
+        "realearth.ssec.wisc.edu",
+        "tilecache.rainviewer.com"
     )
 
     fun migrateCacheIfNeeded(context: Context) {
@@ -83,6 +87,10 @@ object OfflineTileInterceptor {
     private val DEM_TERRARIUM = Regex("^https://s3\\.amazonaws\\.com/elevation-tiles-prod/terrarium/(\\d+)/(\\d+)/(\\d+)\\.png$")
     private val OFM_VECTOR = Regex("^https://tiles\\.openfreemap\\.org/planet/(?:[A-Za-z0-9._-]+/)?(\\d+)/(\\d+)/(\\d+)\\.pbf$")
     private val OFM_FONT = Regex("^https://tiles\\.openfreemap\\.org/fonts/([^/?#]+)/(\\d+-\\d+)\\.pbf$")
+    private val GIBS = Regex("^https://gibs\\.earthdata\\.nasa\\.gov/wmts/epsg3857/best/([^/]+)/default/[^/]+/GoogleMapsCompatible_Level\\d+/(\\d+)/(\\d+)/(\\d+)\\.(jpg|png)$")
+    private val REALEARTH = Regex("^https://realearth\\.ssec\\.wisc\\.edu/tiles/([^/]+)/(\\d+)/(\\d+)/(\\d+)\\.png$")
+    private val EUMET_WMS = Regex("^https://view\\.eumetsat\\.int/geoserver/wms\\?.*$")
+    private val RAINVIEWER = Regex("^https://tilecache\\.rainviewer\\.com/v2/radar/(\\d+)/(\\d+)/(\\d+)/(\\d+)/(\\d+)/\\d+_\\d+\\.png$")
 
     private data class Tile(
         val source: String,
@@ -96,7 +104,9 @@ object OfflineTileInterceptor {
         val key: String get() = customRelativePath ?: "$source/$z/$x/$y"
         val isSatelliteFamily: Boolean get() = source == "sat" || source == "sat_clarity"
         val isBinaryPayload: Boolean get() = source == "ofm_vec" || source == "ofm_font"
-        val isOverlay: Boolean get() = source in setOf("dem", "eox16", "esri_labels", "esri_trans", "ofm_vec", "ofm_font")
+        val isOverlay: Boolean
+            get() = source in setOf("dem", "eox16", "esri_labels", "esri_trans", "ofm_vec", "ofm_font", "eumet") ||
+                source.startsWith("gibs_") || source.startsWith("re_") || source.startsWith("rain_")
     }
 
     private fun parse(url: String): Tile? {
@@ -121,6 +131,24 @@ object OfflineTileInterceptor {
         ESRI_LABELS.matchEntire(url)?.let { return Tile("esri_labels", it.groupValues[1].toInt(), it.groupValues[3].toInt(), it.groupValues[2].toInt(), "png", "image/png") }
         ESRI_TRANS.matchEntire(url)?.let { return Tile("esri_trans", it.groupValues[1].toInt(), it.groupValues[3].toInt(), it.groupValues[2].toInt(), "png", "image/png") }
         EOX.matchEntire(url)?.let { return Tile("eox16", it.groupValues[1].toInt(), it.groupValues[3].toInt(), it.groupValues[2].toInt(), "jpg", "image/jpeg") }
+        GIBS.matchEntire(url)?.let {
+            val layer = it.groupValues[1].replace(Regex("[^A-Za-z0-9._-]+"), "_").take(36)
+            val ext = it.groupValues[5]
+            val mime = if (ext == "png") "image/png" else "image/jpeg"
+            return Tile("gibs_$layer", it.groupValues[2].toInt(), it.groupValues[4].toInt(), it.groupValues[3].toInt(), ext, mime)
+        }
+        REALEARTH.matchEntire(url)?.let {
+            val feed = it.groupValues[1].replace(Regex("[^A-Za-z0-9._-]+"), "_").take(24)
+            return Tile("re_$feed", it.groupValues[2].toInt(), it.groupValues[3].toInt(), it.groupValues[4].toInt(), "png", "image/png")
+        }
+        RAINVIEWER.matchEntire(url)?.let {
+            val ts = it.groupValues[1].take(14)
+            return Tile("rain_$ts", it.groupValues[3].toInt(), it.groupValues[4].toInt(), it.groupValues[5].toInt(), "png", "image/png")
+        }
+        if (EUMET_WMS.matches(url)) {
+            val hash = url.hashCode().toUInt().toString(16)
+            return Tile("eumet", 0, 0, 0, "png", "image/png", "eumet/$hash.png")
+        }
         return null
     }
 
@@ -164,7 +192,7 @@ object OfflineTileInterceptor {
      */
     private fun isUniformPlaceholderTile(t: Tile, bytes: ByteArray): Boolean {
         if (t.isOverlay) return false
-        val sizeThreshold = if (t.isSatelliteFamily) 5_800 else 1_600
+        val sizeThreshold = if (t.isSatelliteFamily) 2_200 else 1_600
         if (bytes.size > sizeThreshold) return false
         return try {
             val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return true
@@ -191,8 +219,8 @@ object OfflineTileInterceptor {
                         if (lum < minLum) minLum = lum
                         if (lum > maxLum) maxLum = lum
                         val maxDiff = maxOf(kotlin.math.abs(r - g), kotlin.math.abs(g - b), kotlin.math.abs(r - b))
-                        if (lum >= 195 && maxDiff <= 12) greyLightCount++
-                        if (lum <= 10) pitchBlackCount++
+                        if (lum >= 205 && maxDiff <= 8) greyLightCount++
+                        if (lum <= 8) pitchBlackCount++
                         total++
                         x += stepX
                     }
@@ -200,9 +228,9 @@ object OfflineTileInterceptor {
                 }
                 if (total == 0) return false
                 val spread = maxLum - minLum
-                (spread <= 14 && (maxLum >= 205 || minLum <= 12)) ||
-                    (t.isSatelliteFamily && (greyLightCount * 100 / total) >= 80) ||
-                    (t.isSatelliteFamily && (pitchBlackCount * 100 / total) >= 85)
+                (spread <= 8 && (maxLum >= 215 || minLum <= 8)) ||
+                    (t.isSatelliteFamily && (greyLightCount * 100 / total) >= 92) ||
+                    (t.isSatelliteFamily && (pitchBlackCount * 100 / total) >= 94)
             } finally {
                 bmp.recycle()
             }
@@ -289,6 +317,78 @@ object OfflineTileInterceptor {
                     cropTileQuadrant(parentBytes, scale, subX, subY)?.let { cropped ->
                         return cropped to "image/jpeg"
                     }
+                }
+            }
+        }
+
+        // 4) تجميع بلاطة التكبير المنخفض من البلاطات الفرعية المخزنة (Child-to-Parent) لمنع ظهور الخلفية السوداء عند التصغير أوفلاين
+        if (requested.z in 4..16) {
+            composeFromChildTiles(context, requested, fallbackOrder)?.let { return it }
+        }
+        return null
+    }
+
+    private fun composeFromChildTiles(
+        context: Context,
+        requested: Tile,
+        fallbackOrder: List<Pair<String, Pair<String, String>>>
+    ): Pair<ByteArray, String>? {
+        val cacheDir = OfflineMapManager.getTileCacheDir(context)
+        val orderedSources = buildList {
+            add(requested.source to (requested.ext to requested.mime))
+            fallbackOrder.forEach { if (it.first != requested.source) add(it) }
+        }
+        for (dz in 1..3) {
+            val cz = requested.z + dz
+            if (cz > 18) break
+            val scale = 1 shl dz
+            val cellSize = 256 / scale
+            val baseCx = requested.x shl dz
+            val baseCy = requested.y shl dz
+            val foundTiles = ArrayList<Triple<Int, Int, ByteArray>>(4)
+            for (subX in 0 until scale) {
+                for (subY in 0 until scale) {
+                    val cx = baseCx + subX
+                    val cy = baseCy + subY
+                    var childBytes: ByteArray? = null
+                    for ((src, extMime) in orderedSources) {
+                        val b = if (src == "osm") {
+                            readMbtile(context, Tile("osm", cz, cx, cy, "png", "image/png"))
+                                ?: File(cacheDir, "osm/$cz/$cx/$cy.png").takeIf { it.exists() && it.length() > 0 }?.readBytes()
+                        } else {
+                            File(cacheDir, "$src/$cz/$cx/$cy.${extMime.first}").takeIf { it.exists() && it.length() > 0 }?.readBytes()
+                        }
+                        if (b != null && isValidImageBytes(b)) {
+                            childBytes = b
+                            break
+                        }
+                    }
+                    if (childBytes != null) {
+                        foundTiles.add(Triple(subX, subY, childBytes))
+                    }
+                }
+            }
+            if (foundTiles.isNotEmpty()) {
+                return try {
+                    val outBmp = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+                    val canvas = android.graphics.Canvas(outBmp)
+                    canvas.drawColor(android.graphics.Color.parseColor("#0F1A2A"))
+                    val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                    for ((sx, sy, bytes) in foundTiles) {
+                        val cb = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+                        try {
+                            val dst = android.graphics.Rect(sx * cellSize, sy * cellSize, (sx + 1) * cellSize, (sy + 1) * cellSize)
+                            canvas.drawBitmap(cb, null, dst, paint)
+                        } finally {
+                            cb.recycle()
+                        }
+                    }
+                    val baos = java.io.ByteArrayOutputStream()
+                    outBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, baos)
+                    outBmp.recycle()
+                    baos.toByteArray() to "image/jpeg"
+                } catch (_: Throwable) {
+                    null
                 }
             }
         }
@@ -551,5 +651,82 @@ object OfflineTileInterceptor {
             if (!tmp.renameTo(target)) return Result.failure(IOException("تعذر حفظ الملف"))
             Result.success(true)
         } catch (t: Throwable) { Result.failure(t) }
+    }
+
+    /**
+     * تخزين بلاطات ممر المسار مسبقاً في الكاش المحلي حتى يعمل المسار المحفوظ بالكامل بدون إنترنت.
+     * يحسب البلاطات على طول الإحداثيات لمستويات التكبير z=13..15 (بحد أقصى 96 بلاطة لتوفير الباقة).
+     */
+    suspend fun prefetchCorridorTiles(
+        context: Context,
+        coords: List<Pair<Double, Double>>,
+        baseMode: String = "SATELLITE",
+        onProgress: (Int, Int) -> Unit = { _, _ -> }
+    ): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (coords.size < 2) return@withContext 0
+        val source = when (baseMode.uppercase()) {
+            "OSM" -> "osm"
+            "HOT" -> "hot"
+            "TOPO" -> "topo"
+            "VELA" -> "vela_esri"
+            "SATELLITE_CLARITY" -> "sat_clarity"
+            else -> "sat"
+        }
+        val ext = if (source == "osm" || source == "hot" || source == "topo") "png" else "jpg"
+        val sampleStep = maxOf(1, coords.size / 36)
+        val sampled = ArrayList<Pair<Double, Double>>()
+        var idx = 0
+        while (idx < coords.size) {
+            sampled.add(coords[idx])
+            idx += sampleStep
+        }
+        if (sampled.last() != coords.last()) sampled.add(coords.last())
+
+        val targets = LinkedHashSet<Triple<Int, Int, Int>>()
+        for (z in listOf(13, 14, 15)) {
+            val n = 1 shl z
+            for ((lat, lng) in sampled) {
+                val x = (((lng + 180.0) / 360.0) * n).toInt().coerceIn(0, n - 1)
+                val latRad = Math.toRadians(lat.coerceIn(-85.0, 85.0))
+                val y = (((1.0 - kotlin.math.ln(kotlin.math.tan(latRad) + 1.0 / kotlin.math.cos(latRad)) / Math.PI) / 2.0) * n).toInt().coerceIn(0, n - 1)
+                targets.add(Triple(z, x, y))
+                if (z == 14) {
+                    if (x + 1 < n) targets.add(Triple(z, x + 1, y))
+                    if (x - 1 >= 0) targets.add(Triple(z, x - 1, y))
+                    if (y + 1 < n) targets.add(Triple(z, x, y + 1))
+                    if (y - 1 >= 0) targets.add(Triple(z, x, y - 1))
+                }
+                if (targets.size >= 96) break
+            }
+            if (targets.size >= 96) break
+        }
+
+        val total = targets.size
+        var readyCount = 0
+        var doneCount = 0
+        for ((z, x, y) in targets) {
+            val tile = Tile(source, z, x, y, ext, if (ext == "png") "image/png" else "image/jpeg")
+            val cache = cacheFile(context, tile)
+            if (cache.exists() && cache.length() > 300) {
+                readyCount++
+            } else {
+                val url = when (source) {
+                    "osm" -> "https://tile.openstreetmap.org/$z/$x/$y.png"
+                    "hot" -> "https://a.tile.openstreetmap.fr/hot/$z/$x/$y.png"
+                    "topo" -> "https://a.tile.opentopomap.org/$z/$x/$y.png"
+                    "vela_esri" -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
+                    "sat_clarity" -> "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
+                    else -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
+                }
+                val bytes = download(url)
+                if (bytes != null && !isUniformPlaceholderTile(tile, bytes)) {
+                    writeAtomically(cache, bytes)
+                    readyCount++
+                }
+            }
+            doneCount++
+            onProgress(doneCount, total)
+        }
+        readyCount
     }
 }

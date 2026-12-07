@@ -11,8 +11,8 @@ object NavConfig {
     const val NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/search"
     const val QUAKES_FEED_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson"
     const val RAINVIEWER_FEED_URL = "https://api.rainviewer.com/public/weather-maps.json"
-    const val ENABLE_RAINVIEWER = false // طبقة الرادار الجوي معطّلة افتراضياً (بدون مفاتيح API)
-    const val ENABLE_REALEARTH = false // طبقة UW RealEarth معطّلة افتراضياً حتى مراجعة شروط الاستخدام التجاري
+    const val ENABLE_RAINVIEWER = true // طبقة الرادار الجوي المجانية (RainViewer)
+    const val ENABLE_REALEARTH = true // طبقة البث الفضائي المجاني (UW RealEarth)
     const val USE_HANDWRITTEN_GAZETTEER = false // عدم إغراق الخريطة بنقاط قاموس يدوية مقربة — الاعتماد على بلاطات OSM + المعالم الحقيقية
     
     // Valhalla Local Config

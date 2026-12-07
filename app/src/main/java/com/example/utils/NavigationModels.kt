@@ -81,6 +81,12 @@ data class NavRouteResult(
     }
 }
 
+data class NavRouteAlternative(
+    val label: String,
+    val route: NavRouteResult,
+    val isFastest: Boolean = false
+)
+
 sealed class NavError {
     object NoConnection : NavError()
     object NoTiles : NavError()

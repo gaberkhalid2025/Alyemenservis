@@ -20,6 +20,31 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private fun persistLastValidLocation(ctx: android.content.Context, lat: Double, lng: Double, acc: Float) {
+    try {
+        ctx.getSharedPreferences("loc_cache", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("lat", lat.toString())
+            .putString("lng", lng.toString())
+            .putFloat("acc", acc)
+            .putLong("ts", System.currentTimeMillis())
+            .apply()
+    } catch (_: Throwable) {}
+}
+
+private fun restoreCachedLocation(ctx: android.content.Context): Triple<Double, Double, Float>? {
+    return try {
+        val sp = ctx.getSharedPreferences("loc_cache", android.content.Context.MODE_PRIVATE)
+        val lat = sp.getString("lat", null)?.toDoubleOrNull() ?: return null
+        val lng = sp.getString("lng", null)?.toDoubleOrNull() ?: return null
+        if (!LandmarkAddress.isValid(lat, lng)) return null
+        val acc = sp.getFloat("acc", 45f).takeIf { !it.isNaN() && it > 0f } ?: 45f
+        Triple(lat, lng, acc)
+    } catch (_: Throwable) {
+        null
+    }
+}
+
 internal fun MainViewModel.markFixHelper() {
     _lastFixAtMs.value = System.currentTimeMillis()
     _isUserLocationReal.value = true
@@ -30,10 +55,28 @@ internal fun MainViewModel.startFreshnessWatchdogHelper() {
     freshnessJob = viewModelScope.launch {
         while (true) {
             delay(5_000L)
+            val ctx = appContext
+            val fineOk = ctx != null && ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val coarseOk = ctx != null && ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val lm = ctx?.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+            val providerOn = lm != null && (
+                runCatching { lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) }.getOrDefault(false) ||
+                    runCatching { lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)
+                )
+            if (ctx != null && (!fineOk && !coarseOk || !providerOn)) {
+                if (!_isManualLocationSet.value && _isUserLocationReal.value) {
+                    _isUserLocationReal.value = false
+                }
+                continue
+            }
             val limit = if (navTrackingJob?.isActive == true) 45_000L else 120_000L
-            if (!_isManualLocationSet.value && _isUserLocationReal.value && System.currentTimeMillis() - _lastFixAtMs.value > limit) {
-                _isUserLocationReal.value = false
-                _userLocationAccuracyM.value = Float.MAX_VALUE
+            if (!_isManualLocationSet.value && _isUserLocationReal.value && _lastFixAtMs.value > 0L &&
+                System.currentTimeMillis() - _lastFixAtMs.value > limit
+            ) {
+                // نُبقي آخر موقع موثق ظاهراً على الخريطة مع تخفيض الدقة بدل إخفاء النقطة الزرقاء عند السكون أو وضع الطيران
+                if (_userLocationAccuracyM.value < 120f) {
+                    _userLocationAccuracyM.value = 120f
+                }
             }
         }
     }
@@ -67,6 +110,7 @@ internal fun MainViewModel.updateUserLocationHelper(lat: Double, lng: Double) {
     _userLongitude.value = lng
     if (!_isManualLocationSet.value && LandmarkAddress.isValid(lat, lng)) {
         appContext?.let { ctx ->
+            persistLastValidLocation(ctx, lat, lng, _userLocationAccuracyM.value.takeIf { it < 10_000f } ?: 35f)
             try {
                 CoverageLog.sample(ctx, lat, lng, com.example.NetworkUtils.hasInternetTransport(ctx))
             } catch (_: Throwable) {}
@@ -97,20 +141,27 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
         val eco = MapPowerDataPrefs.isEcoMode(ctx)
         val fusedClient = LocationServices.getFusedLocationProviderClient(ctx)
 
-        // جلب فوري من LocationManager (GPS أو Network) لظهور الموقع فوراً حتى على الأجهزة غير المزودة بـ GMS
+        // 1) جلب فوري من الكاش المحلي ثم من LocationManager حتى تظهر نقطة المستخدم الزرقاء لحظة فتح الخريطة أو في وضع الطيران
+        if (!_isManualLocationSet.value) {
+            restoreCachedLocation(ctx)?.let { (cLat, cLng, cAcc) ->
+                _userLatitude.value = cLat
+                _userLongitude.value = cLng
+                _userLocationAccuracyM.value = cAcc
+                _isUserLocationReal.value = true
+            }
+        }
+
         val locMgr = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
         if (locMgr != null && !_isManualLocationSet.value) {
             try {
                 val gps = locMgr.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
                 val net = locMgr.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
-                val best = when {
-                    gps != null && net != null -> if (gps.time > net.time) gps else net
-                    gps != null -> gps
-                    else -> net
-                }
+                val passive = runCatching { locMgr.getLastKnownLocation(android.location.LocationManager.PASSIVE_PROVIDER) }.getOrNull()
+                val best = listOfNotNull(gps, net, passive).maxByOrNull { it.time }
                 if (best != null && LandmarkAddress.isValid(best.latitude, best.longitude)) {
+                    val acc = if (best.hasAccuracy()) best.accuracy else 30f
+                    _userLocationAccuracyM.value = acc
                     updateUserLocation(best.latitude, best.longitude)
-                    _userLocationAccuracyM.value = if (best.hasAccuracy()) best.accuracy else 30f
                     markFixHelper()
                 }
             } catch (_: SecurityException) {}
@@ -121,18 +172,18 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
             val isMock = if (Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
             val allowMock = com.example.BuildConfig.DEBUG
             if ((!isMock || allowMock) && LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
-                updateUserLocation(loc.latitude, loc.longitude)
                 _userLocationAccuracyM.value = if (loc.hasAccuracy()) loc.accuracy else 25f
+                updateUserLocation(loc.latitude, loc.longitude)
                 markFixHelper()
             }
         }
 
-        val intervalMs = if (eco) 12_000L else 6_000L
-        val minDistM = if (eco) 15f else 8f
+        val intervalMs = if (eco) 12_000L else 5_000L
+        val minDistM = if (eco) 15f else 6f
         val priority = if (eco) Priority.PRIORITY_BALANCED_POWER_ACCURACY else Priority.PRIORITY_HIGH_ACCURACY
 
         val request = LocationRequest.Builder(priority, intervalMs)
-            .setMinUpdateIntervalMillis(if (eco) 6_000L else 3_000L)
+            .setMinUpdateIntervalMillis(if (eco) 6_000L else 2_500L)
             .setMinUpdateDistanceMeters(minDistM)
             .build()
 
@@ -143,8 +194,8 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
                 val isMock = if (Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
                 val allowMock = com.example.BuildConfig.DEBUG
                 if ((!isMock || allowMock) && LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
-                    updateUserLocation(loc.latitude, loc.longitude)
                     _userLocationAccuracyM.value = if (loc.hasAccuracy()) loc.accuracy else 20f
+                    updateUserLocation(loc.latitude, loc.longitude)
                     markFixHelper()
                 }
             }
@@ -152,6 +203,34 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
         fusedClient.requestLocationUpdates(request, cb, Looper.getMainLooper())
             .addOnSuccessListener { _isGpsTrackingActive.value = true }
             .addOnFailureListener { _isGpsTrackingActive.value = false }
+
+        // 2) مستمع GPS_PROVIDER مباشر لضمان العمل الكامل في وضع الطيران بدون إنترنت
+        if (locMgr != null && fine && runCatching { locMgr.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) }.getOrDefault(false)) {
+            if (gpsLocationListener == null) {
+                val gListener = object : android.location.LocationListener {
+                    override fun onLocationChanged(loc: android.location.Location) {
+                        if (navTrackingJob?.isActive == true || _isManualLocationSet.value) return
+                        if (LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
+                            _userLocationAccuracyM.value = if (loc.hasAccuracy()) loc.accuracy else 20f
+                            updateUserLocation(loc.latitude, loc.longitude)
+                            markFixHelper()
+                        }
+                    }
+                    override fun onProviderEnabled(provider: String) {}
+                    override fun onProviderDisabled(provider: String) {}
+                }.also { gpsLocationListener = it }
+                try {
+                    locMgr.requestLocationUpdates(
+                        android.location.LocationManager.GPS_PROVIDER,
+                        intervalMs,
+                        minDistM,
+                        gListener,
+                        Looper.getMainLooper()
+                    )
+                    _isGpsTrackingActive.value = true
+                } catch (_: SecurityException) {}
+            }
+        }
         startFreshnessWatchdogHelper()
     } catch (e: Exception) {
         _isGpsTrackingActive.value = false
@@ -166,6 +245,14 @@ internal fun MainViewModel.stopLocationUpdatesHelper() {
         try {
             LocationServices.getFusedLocationProviderClient(ctx).removeLocationUpdates(cb)
         } catch (_: Exception) {}
+    }
+    val gl = gpsLocationListener
+    if (ctx != null && gl != null) {
+        try {
+            val locMgr = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+            locMgr?.removeUpdates(gl)
+        } catch (_: Exception) {}
+        gpsLocationListener = null
     }
     _isGpsTrackingActive.value = false
 }

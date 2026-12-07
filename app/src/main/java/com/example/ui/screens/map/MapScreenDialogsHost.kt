@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -369,6 +370,14 @@ internal fun MapScreenDialogsHost(
         var pickerQuery by remember { mutableStateOf("") }
         var pickerResults by remember { mutableStateOf<List<RealValhallaNavigator.SearchAddressResult>>(emptyList()) }
         var pickerBusy by remember { mutableStateOf(false) }
+        var savedOfflineRoutes by remember(showDestinationPicker) {
+            mutableStateOf(OfflineSavedRouteStore.getAll(context))
+        }
+        val filteredSavedRoutes = remember(savedOfflineRoutes, pickerQuery) {
+            val q = pickerQuery.trim()
+            if (q.length < 2) savedOfflineRoutes
+            else savedOfflineRoutes.filter { it.title.contains(q, ignoreCase = true) }
+        }
         val defaultSuggestions = remember(safeUserLat, safeUserLng, savedAddresses) {
             val saved = savedAddresses.map {
                 RealValhallaNavigator.SearchAddressResult(
@@ -452,7 +461,7 @@ internal fun MapScreenDialogsHost(
                     if (pickerBusy) {
                         LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF10B981))
                     }
-                    if (visibleList.isEmpty() && pickerQuery.trim().length >= 2 && !pickerBusy) {
+                    if (filteredSavedRoutes.isEmpty() && visibleList.isEmpty() && pickerQuery.trim().length >= 2 && !pickerBusy) {
                         Text(
                             text = "لم يتم العثور على «${pickerQuery.trim()}» — حدد المكان بدبوس الخريطة أو بالإحداثيات أعلاه",
                             color = Color(0xFFF59E0B),
@@ -460,6 +469,58 @@ internal fun MapScreenDialogsHost(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
+                            if (filteredSavedRoutes.isNotEmpty()) {
+                                item(key = "saved_offline_header") {
+                                    Text(
+                                        text = "💾 المسارات المحفوظة للعمل أوفلاين",
+                                        color = Color(0xFF10B981),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                items(filteredSavedRoutes, key = { "saved_${it.id}" }) { saved ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                onDismissDestinationPicker()
+                                                state.startSavedOfflineRoute(saved)
+                                            }
+                                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text("💾", fontSize = 16.sp)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                text = saved.title,
+                                                color = Color.White,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${saved.routeResult.formattedDistance} • ${saved.routeResult.formattedDuration}",
+                                                color = Color(0xFF00E5FF),
+                                                fontSize = 11.sp,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                OfflineSavedRouteStore.delete(context, saved.id)
+                                                savedOfflineRoutes = OfflineSavedRouteStore.getAll(context)
+                                            },
+                                            modifier = Modifier.size(48.dp).testTag("delete_saved_route_${saved.id}")
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = "حذف المسار المحفوظ", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                                }
+                            }
                             items(visibleList) { item ->
                                 Row(
                                     modifier = Modifier

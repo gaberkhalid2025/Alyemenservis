@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.screens.map.utils.MapDistanceCalculator
+import com.example.utils.CustomLandmarkStore
+import com.example.utils.NavConfig
 import com.example.utils.NavRouteResult
 import com.example.utils.OfflineYemenGazetteer
 import org.json.JSONArray
@@ -86,28 +88,42 @@ object RouteStreetsHelper {
             val sampledPoints = (0 until coords.size step stepStride).map { coords[it] }
             val corridorPlaces = mutableListOf<RouteStreetItem>()
 
-            for (p in OfflineYemenGazetteer.PLACES) {
-                if (p.name in seenNames) continue
+            val corridorSource = buildList {
+                if (context != null) {
+                    CustomLandmarkStore.getAll(context).forEach { lm ->
+                        add(
+                            Triple(lm.name, lm.kind, lm.latitude to lm.longitude)
+                        )
+                    }
+                }
+                val gazList = if (NavConfig.USE_HANDWRITTEN_GAZETTEER) OfflineYemenGazetteer.PLACES else OfflineYemenGazetteer.VERIFIED_HUBS
+                gazList.forEach { p ->
+                    add(Triple(p.name, p.category, p.latitude to p.longitude))
+                }
+            }
+
+            for ((pName, pCat, pCoords) in corridorSource) {
+                if (pName in seenNames) continue
                 // فحص إذا كان المكان قريباً من أي نقطة على المسار (ضمن 450 متراً)
                 var minD = Double.MAX_VALUE
                 for (pt in sampledPoints) {
-                    val d = MapDistanceCalculator.calculateDistanceMeters(pt.first, pt.second, p.latitude, p.longitude)
+                    val d = MapDistanceCalculator.calculateDistanceMeters(pt.first, pt.second, pCoords.first, pCoords.second)
                     if (d < minD) minD = d
                     if (minD <= 450.0) break
                 }
                 if (minD <= 450.0) {
-                    seenNames.add(p.name)
-                    val isRnd = p.category == "roundabout" || p.name.contains("جولة")
-                    val isPost = p.category == "post_office" || p.name.contains("بريد")
-                    val icon = if (isRnd) "🔄" else if (isPost) "📮" else "🏘️"
+                    seenNames.add(pName)
+                    val isRnd = pCat == "roundabout" || pCat == "جولة" || pName.contains("جولة")
+                    val isPost = pCat == "post_office" || pCat == "بريد" || pName.contains("بريد")
+                    val icon = if (isRnd) "🔄" else if (isPost) "📮" else "📍"
                     corridorPlaces.add(
                         RouteStreetItem(
                             index = 0, // سيتم ترقيمه لاحقاً
-                            name = p.name,
-                            instruction = if (isRnd) "جولة/دوار رئيسي على المسار" else if (isPost) "مكتب بريد في المنطقة" else "حي/منطقة على مسار الرحلة",
+                            name = pName,
+                            instruction = if (isRnd) "جولة/دوار موثق على المسار" else if (isPost) "مكتب بريد في المنطقة" else "معلم على مسار الرحلة",
                             distanceM = minD,
-                            lat = p.latitude,
-                            lng = p.longitude,
+                            lat = pCoords.first,
+                            lng = pCoords.second,
                             isArea = true,
                             icon = icon
                         )

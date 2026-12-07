@@ -81,6 +81,9 @@ class MapScreenState(
     /** القائمة النهائية التي تُمرَّر إلى NavigationScreen (تُثبَّت لحظة بدء الملاحة). */
     var navWaypoints by mutableStateOf<List<NavWaypoint>>(emptyList())
 
+    /** مسار محفوظ للعمل أوفلاين (يُمرَّر مباشرة لـ NavigationScreen لتخطي إعادة الحساب دون شبكة). */
+    var pendingSavedOfflineRoute by mutableStateOf<com.example.utils.SavedOfflineRoute?>(null)
+
     /** يحوّل كياناً (مزود/متجر/عقار/نقطة) إلى محطة، أو null إن كانت الإحداثيات غير صالحة. */
     fun entityToWaypoint(entity: Any?): NavWaypoint? {
         val triple = when (entity) {
@@ -116,6 +119,7 @@ class MapScreenState(
         val list = selectedWaypoints.toMutableList()
         entityToWaypoint(target)?.let { dest -> if (list.none { same(it, dest) }) list.add(dest) }
         if (list.isEmpty()) return false
+        pendingSavedOfflineRoute = null
         navWaypoints = list
         isNavigating = true
         return true
@@ -131,8 +135,22 @@ class MapScreenState(
         return startNavigation(home)
     }
 
+    fun startSavedOfflineRoute(saved: com.example.utils.SavedOfflineRoute): Boolean {
+        val nonStart = saved.routeResult.waypoints.filter {
+            it.type != com.example.utils.WaypointType.START
+        }.ifEmpty {
+            listOfNotNull(saved.routeResult.waypoints.lastOrNull())
+        }
+        if (nonStart.isEmpty()) return false
+        pendingSavedOfflineRoute = saved
+        navWaypoints = nonStart
+        isNavigating = true
+        return true
+    }
+
     fun stopNavigation() {
         isNavigating = false
+        pendingSavedOfflineRoute = null
         navWaypoints = emptyList()
         selectedWaypoints.clear()
     }

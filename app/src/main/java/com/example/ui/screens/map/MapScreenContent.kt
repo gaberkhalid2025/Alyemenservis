@@ -466,6 +466,7 @@ fun MapScreenContent(
             hasRealLocation = hasRealLocation,
             isDrivingMode = isDrivingMode,
             initialWaypoints = state.navWaypoints,
+            initialSavedRoute = state.pendingSavedOfflineRoute?.routeResult,
             onFinishNavigation = { state.stopNavigation() },
             nearbyProviders = filteredProviders,
             nearbyStores = filteredStores,

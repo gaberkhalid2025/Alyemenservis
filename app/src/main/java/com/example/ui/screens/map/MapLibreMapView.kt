@@ -138,6 +138,7 @@ fun MapLibreMapView(
     realTimeSatFeed: String = "",
     showLabelsOnMap: Boolean = true,
     recenterTick: Any = 0L,
+    fitRouteBoundsTick: Int = 0,
     bottomInsetDp: Int = 0,
     topInsetDp: Int = 0,
     routeCoordinates: List<Pair<Double, Double>> = emptyList(),
@@ -637,6 +638,30 @@ fun MapLibreMapView(
         webView?.evaluateJavascript("if (window.setRainUrlBase64) { window.setRainUrlBase64('$urlB64'); }", null)
     }
 
+    LaunchedEffect(ready, eoxEnabled) {
+        if (!ready) return@LaunchedEffect
+        webView?.evaluateJavascript("if (window.setEoxEnabled) { window.setEoxEnabled($eoxEnabled); }", null)
+    }
+
+    LaunchedEffect(ready, gibsEnabled, gibsProduct) {
+        if (!ready) return@LaunchedEffect
+        val b64 = encodeB64(JSONObject().put("enabled", gibsEnabled).put("product", gibsProduct.orEmpty()).toString())
+        webView?.evaluateJavascript("if (window.setGibsConfigBase64) { window.setGibsConfigBase64('$b64'); }", null)
+    }
+
+    LaunchedEffect(ready, realTimeSatEnabled, realTimeSatFeed) {
+        if (!ready) return@LaunchedEffect
+        val b64 = encodeB64(JSONObject().put("enabled", realTimeSatEnabled).put("feed", realTimeSatFeed).toString())
+        webView?.evaluateJavascript("if (window.setRealEarthConfigBase64) { window.setRealEarthConfigBase64('$b64'); }", null)
+    }
+
+    LaunchedEffect(ready, eumetEnabled, eumetLayer) {
+        if (!ready) return@LaunchedEffect
+        val enabledBool = (eumetEnabled as? Boolean) == true
+        val b64 = encodeB64(JSONObject().put("enabled", enabledBool).put("layer", eumetLayer.orEmpty()).toString())
+        webView?.evaluateJavascript("if (window.setEumetConfigBase64) { window.setEumetConfigBase64('$b64'); }", null)
+    }
+
     var lastZoomIn by remember { mutableStateOf(zoomInTick) }
     LaunchedEffect(zoomInTick) {
         if (zoomInTick != lastZoomIn) {
@@ -662,6 +687,16 @@ fun MapLibreMapView(
                 val targetLng = if (validUser) userCoords.second else cityFallback.longitude
                 val targetZ = if (validUser) 16 else cityFallback.defaultZoom
                 webView?.evaluateJavascript("if (window.recenter) { window.recenter($targetLat, $targetLng, $targetZ); }", null)
+            }
+        }
+    }
+
+    var lastFitBounds by remember { mutableIntStateOf(fitRouteBoundsTick) }
+    LaunchedEffect(fitRouteBoundsTick) {
+        if (fitRouteBoundsTick != lastFitBounds) {
+            lastFitBounds = fitRouteBoundsTick
+            if (ready) {
+                webView?.evaluateJavascript("if (window.fitRouteBounds) { window.fitRouteBounds(); }", null)
             }
         }
     }

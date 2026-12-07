@@ -97,6 +97,18 @@
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 229, 255, 0.25);
   }
+  .route-endpoint-pin {
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  }
+  .route-endpoint-start { background: linear-gradient(135deg, #10B981, #059669); }
+  .route-endpoint-dest { background: linear-gradient(135deg, #EF4444, #B91C1C); }
 </style>
 </head>
 <body>
@@ -114,8 +126,10 @@
   var currentMode = 'OSM';
   var wpMarkers = [];
   var poiMarkers = [];
+  var routeEndpointMarkers = [];
   var tapMarker = null;
   var pendingRoute = null;
+  var pendingAltRoutesB64 = null;
   var pendingUser = null;
   var pendingPoisB64 = null;
   var pendingWaypointsB64 = null;
@@ -308,6 +322,35 @@
       return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
     }
     return ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+  }
+
+  function maxzoomForMode(mode) {
+    if (mode === 'SATELLITE' || mode === 'TOPO') return 17;
+    return 18;
+  }
+
+  function syncNavRouteEndpoints() {
+    routeEndpointMarkers.forEach(function(m) { m.remove(); });
+    routeEndpointMarkers = [];
+    if (!map || !styleReady || !Array.isArray(lastRoutePts) || lastRoutePts.length < 2) return;
+    var first = lastRoutePts[0];
+    var last = lastRoutePts[lastRoutePts.length - 1];
+    if (isFinite(first[0]) && isFinite(first[1])) {
+      var sEl = document.createElement('div');
+      sEl.className = 'route-endpoint-pin route-endpoint-start';
+      sEl.textContent = '🟢 البداية';
+      routeEndpointMarkers.push(
+        new maplibregl.Marker({ element: sEl, anchor: 'bottom' }).setLngLat([first[1], first[0]]).addTo(map)
+      );
+    }
+    if (isFinite(last[0]) && isFinite(last[1])) {
+      var dEl = document.createElement('div');
+      dEl.className = 'route-endpoint-pin route-endpoint-dest';
+      dEl.textContent = '🏁 الوجهة';
+      routeEndpointMarkers.push(
+        new maplibregl.Marker({ element: dEl, anchor: 'bottom' }).setLngLat([last[1], last[0]]).addTo(map)
+      );
+    }
   }
 
   function emptyFc() {
@@ -695,7 +738,7 @@
               type: 'raster',
               tiles: tileUrlForMode(currentMode),
               tileSize: 256,
-              maxzoom: 19
+              maxzoom: maxzoomForMode(currentMode)
             }
           },
           layers: [
@@ -751,6 +794,7 @@
         }
 
         map.addSource('offline-blocks', { type: 'geojson', data: emptyFc() });
+        map.addSource('alt-routes', { type: 'geojson', data: emptyFc() });
         map.addSource('route-traveled', { type: 'geojson', data: emptyFc() });
         map.addSource('route-main', { type: 'geojson', data: emptyFc() });
         map.addSource('user-pos', { type: 'geojson', data: emptyFc() });
@@ -765,6 +809,19 @@
             'fill-extrusion-base': 0,
             'fill-extrusion-opacity': 0.90,
             'fill-extrusion-vertical-gradient': true
+          }
+        });
+
+        map.addLayer({
+          id: 'alt-routes-layer',
+          type: 'line',
+          source: 'alt-routes',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#94A3B8',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 7],
+            'line-opacity': 0.72,
+            'line-dasharray': [2, 1.5]
           }
         });
 
@@ -868,6 +925,11 @@
         applyAtmosphere(currentMode);
         bridge('onNavReady');
 
+        if (pendingAltRoutesB64) {
+          var arb = pendingAltRoutesB64;
+          pendingAltRoutesB64 = null;
+          window.setAltRoutesBase64(arb);
+        }
         if (pendingRoute) {
           var r = pendingRoute;
           pendingRoute = null;
@@ -892,18 +954,71 @@
       });
 
       var tapTimer = null;
+      var lpTimer = null;
+      var lpStart = null;
+      var lpFired = false;
       function cancelTap() {
         if (tapTimer) {
           clearTimeout(tapTimer);
           tapTimer = null;
         }
       }
+      function clearLongPress() {
+        if (lpTimer) {
+          clearTimeout(lpTimer);
+          lpTimer = null;
+        }
+      }
+      var container = map.getContainer();
+      container.addEventListener('touchstart', function(ev) {
+        clearLongPress();
+        cancelTap();
+        lpFired = false;
+        if (!ev.touches || ev.touches.length !== 1) return;
+        var t = ev.touches[0];
+        lpStart = { x: t.clientX, y: t.clientY };
+        lpTimer = setTimeout(function() {
+          lpTimer = null;
+          lpFired = true;
+          var rect = container.getBoundingClientRect();
+          var ll = map.unproject([lpStart.x - rect.left, lpStart.y - rect.top]);
+          if (isFinite(ll.lat) && isFinite(ll.lng)) {
+            bridge('onMapLongPressed', ll.lat, ll.lng);
+          }
+        }, 550);
+      }, { passive: true });
+      container.addEventListener('touchmove', function(ev) {
+        if (!lpTimer || !lpStart || !ev.touches || ev.touches.length !== 1) {
+          clearLongPress();
+          return;
+        }
+        var t = ev.touches[0];
+        if (Math.hypot(t.clientX - lpStart.x, t.clientY - lpStart.y) > 10) {
+          clearLongPress();
+        }
+      }, { passive: true });
+      container.addEventListener('touchend', clearLongPress, { passive: true });
+      container.addEventListener('touchcancel', clearLongPress, { passive: true });
+
       map.on('dragstart', function() {
+        clearLongPress();
         cancelTap();
         bridge('onUserPanned');
       });
+      map.on('zoomstart', function() {
+        clearLongPress();
+        cancelTap();
+      });
       map.on('dblclick', cancelTap);
+      map.on('contextmenu', function(ev) {
+        cancelTap();
+        bridge('onMapLongPressed', ev.lngLat.lat, ev.lngLat.lng);
+      });
       map.on('click', function(ev) {
+        if (lpFired) {
+          lpFired = false;
+          return;
+        }
         cancelTap();
         var ll = ev.lngLat;
         tapTimer = setTimeout(function() {
@@ -922,13 +1037,35 @@
   };
 
   window.setNavBaseMode = function(mode) {
-    currentMode = mode || 'OSM';
-    applyAtmosphere(currentMode);
-    if (!map || !styleReady) return;
+    var normalized = mode || 'OSM';
+    if (currentMode === normalized && map) return;
+    currentMode = normalized;
+    baseTileErrors = 0;
+    if (!map || !styleReady) {
+      applyAtmosphere(currentMode);
+      return;
+    }
     try {
+      if (map.getLayer('base-layer')) map.removeLayer('base-layer');
+      if (map.getSource('base')) map.removeSource('base');
+      map.addSource('base', {
+        type: 'raster',
+        tiles: tileUrlForMode(currentMode),
+        tileSize: 256,
+        maxzoom: maxzoomForMode(currentMode)
+      });
+      var beforeId = map.getLayer('offline-blocks-3d') ? 'offline-blocks-3d' : undefined;
+      map.addLayer({
+        id: 'base-layer',
+        type: 'raster',
+        source: 'base',
+        paint: { 'raster-opacity': currentMode === 'SATELLITE' ? 0.96 : 0.88 }
+      }, beforeId);
+    } catch (e) {
       var src = map.getSource('base');
       if (src && src.setTiles) src.setTiles(tileUrlForMode(currentMode));
-    } catch (e) {}
+    }
+    applyAtmosphere(currentMode);
   };
 
   window.setCamera3DMode = function(enabled) {
@@ -985,6 +1122,7 @@
       var travPts = decodeJsonB64(travB64, []);
       lastRoutePts = Array.isArray(mainPts) ? mainPts : [];
       rebuild3DCorridorBlocks();
+      syncNavRouteEndpoints();
       var mSrc = map.getSource('route-main');
       var tSrc = map.getSource('route-traveled');
       if (mSrc) {
@@ -998,6 +1136,54 @@
           : emptyFc());
       }
     } catch (e) {}
+  };
+
+  window.setAltRoutesBase64 = function(b64) {
+    if (!map || !styleReady) {
+      pendingAltRoutesB64 = b64;
+      return;
+    }
+    try {
+      var routes = decodeJsonB64(b64, []);
+      var src = map.getSource('alt-routes');
+      if (!src) return;
+      if (!Array.isArray(routes) || routes.length === 0) {
+        src.setData(emptyFc());
+        return;
+      }
+      var features = [];
+      routes.forEach(function(pts) {
+        if (Array.isArray(pts) && pts.length >= 2) {
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: pts.map(function(p) { return [p[1], p[0]]; }) }
+          });
+        }
+      });
+      src.setData({ type: 'FeatureCollection', features: features });
+    } catch (e) {}
+  };
+
+  window.fitNavRouteBounds = function() {
+    if (!map || !styleReady || !Array.isArray(lastRoutePts) || lastRoutePts.length < 2) return;
+    var minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+    for (var i = 0; i < lastRoutePts.length; i++) {
+      var pt = lastRoutePts[i];
+      if (!isFinite(pt[0]) || !isFinite(pt[1])) continue;
+      if (pt[0] < minLat) minLat = pt[0];
+      if (pt[0] > maxLat) maxLat = pt[0];
+      if (pt[1] < minLng) minLng = pt[1];
+      if (pt[1] > maxLng) maxLng = pt[1];
+    }
+    if (minLat <= maxLat && minLng <= maxLng) {
+      map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
+        padding: { top: 150, bottom: 185, left: 48, right: 48 },
+        pitch: 0,
+        bearing: 0,
+        maxZoom: 16,
+        duration: 500
+      });
+    }
   };
 
   window.setNavWaypointsBase64 = function(b64) {

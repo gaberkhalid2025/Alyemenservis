@@ -377,7 +377,7 @@ object OfflineYemenGazetteer {
         // ───────── باقي المدن والمحافظات اليمنية ─────────
         OfflinePlace("مأرب", "مأرب", "مدينة", "🏙️", 15.4619, 45.3242, listOf("مارب", "سد مارب", "محافظة مارب")),
         OfflinePlace("سد مأرب", "مأرب", "معلم", "🏛️", 15.4025, 45.2650, listOf("سد مارب")),
-        OfflinePlace("ذمار", "ذمار", "مدينة", "🏙️", 14.5427, 44.4051, listOf("محافظة ذمار", "جامعة ذمار")),
+        OfflinePlace("ذمار", "ذمار", "مدينة", "🏙️", 14.5427, 44.4051, listOf("محافظة ذمار")),
         OfflinePlace("جامعة ذمار", "ذمار", "جامعة", "🎓", 14.5680, 44.4040, listOf("الجامعة ذمار")),
         OfflinePlace("صعدة", "صعدة", "مدينة", "🏙️", 16.9402, 43.7639, listOf("محافظة صعدة")),
         OfflinePlace("جامع الإمام الهادي التاريخي", "صعدة", "جامع", "🕌", 16.9420, 43.7650, listOf("جامع الهادي", "مسجد الهادي")),
@@ -396,6 +396,13 @@ object OfflineYemenGazetteer {
         OfflinePlace("سقطرى", "سقطرى", "مدينة", "🏝️", 12.6517, 54.0194, listOf("حديبو", "جزيرة سقطرى"))
     ).plus(OfflineYemenGazetteerExtra.EXTRA_PLACES)
         .distinctBy { ArabicNormalizer.normalize(it.name) }
+
+    /**
+     * المراكز الحضرية والمطارات الموثوقة فقط (مدن رئيسية ومطارات) بدون أي تخمينات لمساجد أو مدارس أو جولات.
+     */
+    val VERIFIED_HUBS: List<OfflinePlace> by lazy {
+        PLACES.filter { it.category in setOf("مدينة", "مطار") }
+    }
 
     fun search(
         query: String,
@@ -432,11 +439,27 @@ object OfflineYemenGazetteer {
         val isStreetQuery = normClean.contains("شارع") || normClean.contains("طريق") || normClean.contains("دائري") || isRoundaboutQuery
         val isHouseQuarterQuery = normClean.contains("بيت") || normClean.contains("حي") || normClean.contains("حاره") || normClean.contains("قريه")
 
-        val scored = PLACES.mapNotNull { place ->
+        val genericPlaceTokens = setOf(
+            "جامع", "مسجد", "مصلي", "مدرسه", "مدارس", "ثانويه", "معهد", "جامعه", "كليه",
+            "مستشفي", "مستوصف", "عياده", "شارع", "طريق", "دائري", "خط", "جوله", "دوار",
+            "ميدان", "بريد", "مكتب", "قاعه", "صاله", "افراح", "مناسبات", "مدينه", "محافظه",
+            "مطار", "حي", "حاره", "بيت", "قريه"
+        )
+        val specificTokens = tokens.filterNot { it in genericPlaceTokens }
+
+        val sourcePlaces = if (NavConfig.USE_HANDWRITTEN_GAZETTEER) PLACES else VERIFIED_HUBS
+        val scored = sourcePlaces.mapNotNull { place ->
             val normName = ArabicNormalizer.normalize(place.name)
             val normCity = ArabicNormalizer.normalize(place.city)
             val normCat = ArabicNormalizer.normalize(place.category)
             val normAliases = place.aliases.map { ArabicNormalizer.normalize(it) }
+
+            if (specificTokens.isNotEmpty()) {
+                val matchesSpecificToken = specificTokens.any { tok ->
+                    normName.contains(tok) || normAliases.any { it.contains(tok) } || normCity.contains(tok)
+                }
+                if (!matchesSpecificToken) return@mapNotNull null
+            }
 
             var score = 0
             for (exp in expansions) {
@@ -525,10 +548,11 @@ object OfflineYemenGazetteer {
         limit: Int = 8
     ): List<RealValhallaNavigator.SearchAddressResult> {
         val hasUser = !(userLat == 0.0 && userLng == 0.0)
+        val sourcePlaces = if (NavConfig.USE_HANDWRITTEN_GAZETTEER) PLACES else VERIFIED_HUBS
         val sorted = if (hasUser) {
-            PLACES.sortedBy { HaversinePrecisionNavigator.calculateDistance(userLat, userLng, it.latitude, it.longitude) }
+            sourcePlaces.sortedBy { HaversinePrecisionNavigator.calculateDistance(userLat, userLng, it.latitude, it.longitude) }
         } else {
-            PLACES
+            sourcePlaces
         }
         return sorted.take(limit).map { p ->
             RealValhallaNavigator.SearchAddressResult(
@@ -630,7 +654,8 @@ object OfflineYemenGazetteer {
     fun nearestReferenceSummary(context: Context?, lat: Double, lng: Double): String {
         if (!LandmarkAddress.isValid(lat, lng)) return ""
         val custom = if (context != null) CustomLandmarkStore.nearby(context, lat, lng, 25_000.0) else emptyList()
-        val gaz = PLACES.map { p ->
+        val gazSource = if (NavConfig.USE_HANDWRITTEN_GAZETTEER) PLACES else VERIFIED_HUBS
+        val gaz = gazSource.map { p ->
             LandmarkCandidate(
                 name = p.name,
                 lat = p.latitude,
@@ -639,7 +664,11 @@ object OfflineYemenGazetteer {
                 distanceM = HaversinePrecisionNavigator.calculateDistance(lat, lng, p.latitude, p.longitude)
             )
         }
-        val nearest = (custom + gaz).minByOrNull { it.distanceM } ?: return formatCoordinates(lat, lng)
+        val nearest = (custom + gaz).minByOrNull { it.distanceM }
+            ?: return formatCoordinates(lat, lng)
+        if (!NavConfig.USE_HANDWRITTEN_GAZETTEER && nearest.distanceM > 25_000.0 && custom.isEmpty()) {
+            return "موقع محدد على الخريطة (${formatCoordinates(lat, lng)})"
+        }
         val helperAddr = LandmarkAddress(
             label = "",
             landmarkName = nearest.name,
@@ -701,6 +730,9 @@ object OfflineYemenGazetteer {
             return try {
                 val file = File(context.filesDir, CACHE_FILE_NAME)
                 loadCachedInternal(file).filter { item ->
+                    if (!NavConfig.USE_HANDWRITTEN_GAZETTEER && item.type == "offline_gazetteer") {
+                        return@filter false
+                    }
                     val sn = ArabicNormalizer.normalize(item.shortName)
                     val dn = ArabicNormalizer.normalize(item.displayName)
                     expansions.any { exp -> sn.contains(exp) || dn.contains(exp) } ||

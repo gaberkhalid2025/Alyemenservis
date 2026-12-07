@@ -154,6 +154,113 @@ object RealValhallaNavigator {
         return calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
     }
 
+    suspend fun calculateRouteAlternatives(
+        context: Context,
+        origin: NavWaypoint,
+        waypoints: List<NavWaypoint>,
+        driving: Boolean = true
+    ): List<NavRouteAlternative> = withContext(Dispatchers.IO) {
+        validateRequest(origin, waypoints)?.let { invalid ->
+            return@withContext listOf(NavRouteAlternative("مسار غير صالح", invalid, isFastest = true))
+        }
+        try {
+            if (isReady(context)) {
+                val nativeList = nativeMutex.withLock {
+                    tryRouteAlternativesWithNativeValhalla(context, origin, waypoints, driving)
+                }
+                if (nativeList.isNotEmpty()) {
+                    return@withContext nativeList
+                }
+            }
+            if (isNetworkAvailable(context)) {
+                val onlineList = try {
+                    withTimeoutOrNull(20_000L) {
+                        OnlineOsrmNavigator.calculateRouteAlternatives(origin, waypoints, driving, requestAlternatives = true)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    Log.e(TAG, "OSRM alternatives failed: ${t.message}", t)
+                    null
+                }
+                if (!onlineList.isNullOrEmpty()) {
+                    return@withContext onlineList
+                }
+            }
+            val direct = calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
+            listOf(NavRouteAlternative("📍 مسار تقريبي", direct, isFastest = true))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Log.e(TAG, "Route alternatives calculation failed: ${t.message}", t)
+            val direct = calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
+            listOf(NavRouteAlternative("📍 مسار تقريبي", direct, isFastest = true))
+        }
+    }
+
+    private fun tryRouteAlternativesWithNativeValhalla(
+        context: Context,
+        origin: NavWaypoint,
+        waypoints: List<NavWaypoint>,
+        driving: Boolean
+    ): List<NavRouteAlternative> {
+        return try {
+            val valhallaDir = ValhallaTileDownloader.getValhallaDir(context)
+            val tilesFile = ValhallaTileDownloader.resolveTilesFile(valhallaDir)
+            val configFile = File(valhallaDir, "valhalla.json")
+            val needsRebuild = !configFile.exists() ||
+                !tilesFile.exists() ||
+                !ValhallaTileDownloader.isValhallaConfigValid(context)
+            if (needsRebuild) {
+                try { cachedEngine?.close() } catch (_: Throwable) {}
+                cachedEngine = null
+                cachedConfigPath = null
+                ValhallaTileDownloader.createValhallaConfig(context)
+            }
+            if (!configFile.exists()) return emptyList()
+
+            val altCount = if (waypoints.size <= 1) 2 else 0
+            val requestJson = formatValhallaRequest(origin, waypoints, driving, snapRadiusMeters = 50, alternates = altCount)
+            val responseJson = try {
+                engineFor(configFile.absolutePath).routeRaw(requestJson)
+            } catch (t: Throwable) {
+                val msg = ((t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t).message ?: ""
+                when {
+                    msg.contains("No such node", ignoreCase = true) ||
+                        msg.contains("Exceeded max radius", ignoreCase = true) -> {
+                        try { cachedEngine?.close() } catch (_: Throwable) {}
+                        cachedEngine = null
+                        cachedConfigPath = null
+                        ValhallaTileDownloader.createValhallaConfig(context)
+                        engineFor(configFile.absolutePath).routeRaw(requestJson)
+                    }
+                    msg.contains("No suitable edges", ignoreCase = true) || msg.contains("171") -> {
+                        val wideRequest = formatValhallaRequest(origin, waypoints, driving, snapRadiusMeters = 800, alternates = altCount)
+                        engineFor(configFile.absolutePath).routeRaw(wideRequest)
+                    }
+                    else -> {
+                        try { cachedEngine?.close() } catch (_: Throwable) {}
+                        cachedEngine = null
+                        cachedConfigPath = null
+                        throw t
+                    }
+                }
+            }
+            if (responseJson.isNullOrBlank()) return emptyList()
+            val parsed = parseValhallaAlternativesResponse(responseJson, origin, waypoints)
+            if (parsed.isNotEmpty()) {
+                NativeValhallaStatus.lastError = null
+                NativeValhallaStatus.lastSuccessAt = System.currentTimeMillis()
+            }
+            parsed
+        } catch (t: Throwable) {
+            val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+            NativeValhallaStatus.lastError = "${cause.javaClass.simpleName}: ${cause.message}"
+            Log.e(TAG, "Native Valhalla alternatives failed: ${NativeValhallaStatus.lastError}", cause)
+            emptyList()
+        }
+    }
+
     private fun tryRouteWithNativeValhalla(
         context: Context,
         origin: NavWaypoint,
@@ -231,7 +338,8 @@ object RealValhallaNavigator {
         origin: NavWaypoint,
         waypoints: List<NavWaypoint>,
         driving: Boolean,
-        snapRadiusMeters: Int = 50
+        snapRadiusMeters: Int = 50,
+        alternates: Int = 0
     ): String {
         val locations = (listOf(origin) + waypoints).map { wp ->
             org.json.JSONObject().apply {
@@ -247,7 +355,36 @@ object RealValhallaNavigator {
             put("locations", org.json.JSONArray(locations))
             put("costing", if (driving) "auto" else "pedestrian")
             put("directions_options", org.json.JSONObject().apply { put("units", "kilometers") })
+            if (alternates > 0) put("alternates", alternates)
         }.toString()
+    }
+
+    internal fun parseValhallaAlternativesResponse(
+        json: String,
+        origin: NavWaypoint,
+        waypoints: List<NavWaypoint>
+    ): List<NavRouteAlternative> {
+        val root = org.json.JSONObject(json)
+        val out = mutableListOf<NavRouteAlternative>()
+        val mainTrip = root.optJSONObject("trip")
+        if (mainTrip != null) {
+            val r = parseValhallaTrip(mainTrip, origin, waypoints)
+            if (r.coordinates.size >= 2) {
+                out.add(NavRouteAlternative("⚡ الأسرع", r, isFastest = true))
+            }
+        }
+        val altsArr = root.optJSONArray("alternates")
+        if (altsArr != null) {
+            for (i in 0 until altsArr.length()) {
+                val item = altsArr.optJSONObject(i) ?: continue
+                val altTrip = item.optJSONObject("trip") ?: item
+                val r = runCatching { parseValhallaTrip(altTrip, origin, waypoints) }.getOrNull() ?: continue
+                if (r.coordinates.size >= 2) {
+                    out.add(NavRouteAlternative("🔀 بديل ${i + 1}", r, isFastest = false))
+                }
+            }
+        }
+        return out.take(3)
     }
 
     private fun parseValhallaResponse(
@@ -257,6 +394,14 @@ object RealValhallaNavigator {
     ): NavRouteResult {
         val root = org.json.JSONObject(json)
         val trip = root.getJSONObject("trip")
+        return parseValhallaTrip(trip, origin, waypoints)
+    }
+
+    private fun parseValhallaTrip(
+        trip: org.json.JSONObject,
+        origin: NavWaypoint,
+        waypoints: List<NavWaypoint>
+    ): NavRouteResult {
         val summary = trip.getJSONObject("summary")
         
         val totalDist = summary.getDouble("length") * 1000.0

@@ -341,4 +341,49 @@ internal fun UnifiedMapBaseTabContent(
             testTag = "unified_night_switch"
         )
     }
+
+    HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var cacheSizeMb by remember { mutableDoubleStateOf(0.0) }
+    var hasMbtiles by remember { mutableStateOf(com.example.ui.screens.map.utils.OfflineTileInterceptor.hasMbtiles(ctx)) }
+    var importMsg by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        cacheSizeMb = com.example.ui.screens.map.utils.OfflineMapManager.getCacheSizeMb(ctx)
+    }
+    val mbtilesPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val res = com.example.ui.screens.map.utils.OfflineTileInterceptor.importMbtiles(ctx, uri)
+            hasMbtiles = com.example.ui.screens.map.utils.OfflineTileInterceptor.hasMbtiles(ctx)
+            importMsg = res.fold(
+                onSuccess = { "✅ تم استيراد ملف MBTiles بنجاح ويعمل الآن بلا إنترنت" },
+                onFailure = { e -> "❌ فشل استيراد الملف: ${e.message}" }
+            )
+        }
+    }
+    Text(
+        text = "حجم الكاش المحفوظ: ${String.format(java.util.Locale.US, "%.1f", cacheSizeMb)} ميجابايت" +
+            if (hasMbtiles) " • MBTiles مفعّل ✓" else "",
+        color = Color(0xFF94A3B8),
+        fontSize = 11.5.sp,
+        modifier = Modifier.padding(vertical = 4.dp)
+    )
+    OutlinedButton(
+        onClick = { mbtilesPicker.launch(arrayOf("application/octet-stream", "*/*")) },
+        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("import_mbtiles_btn")
+    ) {
+        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text("📦 استيراد خريطة محلية (MBTiles)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    }
+    importMsg?.let { msg ->
+        Text(msg, color = if (msg.startsWith("✅")) Color(0xFF10B981) else Color(0xFFEF4444), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+    }
 }

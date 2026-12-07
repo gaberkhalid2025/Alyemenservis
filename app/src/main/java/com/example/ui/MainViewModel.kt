@@ -268,6 +268,7 @@ class MainViewModel @Inject constructor(
     internal val _isGpsTrackingActive = MutableStateFlow(false)
     val isGpsTrackingActive: StateFlow<Boolean> = _isGpsTrackingActive.asStateFlow()
     internal var locationCallback: LocationCallback? = null
+    internal var gpsLocationListener: android.location.LocationListener? = null
     internal var navTrackingJob: Job? = null
 
     val locationService by lazy {

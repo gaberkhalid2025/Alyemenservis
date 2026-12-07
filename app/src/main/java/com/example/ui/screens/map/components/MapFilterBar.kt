@@ -98,9 +98,9 @@ fun MapFilterBar(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 // Back Button
                 IconButton(
@@ -113,7 +113,7 @@ fun MapFilterBar(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "رجوع",
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
 
@@ -122,48 +122,50 @@ fun MapFilterBar(
                     imageVector = Icons.Default.Search,
                     contentDescription = "بحث",
                     tint = com.example.ui.theme.MapUi.RoyalTop,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
 
-                // Search Text Input
-                TextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = {
-                        Text(
-                            text = "ابحث عن شارع، متجر، جولة، أو معلم...",
-                            fontSize = 12.sp,
-                            color = Color(0xFF94A3B8),
-                            maxLines = 1
-                        )
-                    },
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        cursorColor = com.example.ui.theme.MapUi.RoyalTop
-                    ),
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        imeAction = androidx.compose.ui.text.input.ImeAction.Search
-                    ),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
-                        onSearch = {
-                            keyboardController?.hide()
-                            onSearchExecute(searchQuery)
-                        }
-                    ),
+                // Search Text Input (BasicTextField بدون هوامش داخلية زائدة لمنع قص النص العربي)
+                Box(
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(focusRequester)
-                        .testTag("map_search_input")
-                )
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = "ابحث عن شارع، متجر، أو معلم...",
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            color = Color.White,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(com.example.ui.theme.MapUi.RoyalTop),
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Search
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                            onSearch = {
+                                keyboardController?.hide()
+                                onSearchExecute(searchQuery)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            .testTag("map_search_input")
+                    )
+                }
 
                 // Clear button when query not empty
                 if (searchQuery.isNotEmpty()) {
@@ -191,11 +193,11 @@ fun MapFilterBar(
                         imageVector = Icons.Default.Mic,
                         contentDescription = "مساعد صوتي",
                         tint = Color(0xFF10B981),
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
 
-                // Filter Icon Button (Toggles hidden categories & cities menu)
+                // Filter + Offline Maps Icon Button (Toggles categories, cities & offline maps menu)
                 IconButton(
                     onClick = { showFilterDialog = true },
                     modifier = Modifier
@@ -205,41 +207,21 @@ fun MapFilterBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = "تصفية الفئات والمحافظات",
+                            contentDescription = "تصفية الفئات والمحافظات والخرائط الأوفلاين",
                             tint = if (isFilterActive) Color(0xFF10B981) else Color.White,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(21.dp)
                         )
-                        if (isFilterActive) {
+                        if (isFilterActive || !isTilesDownloaded) {
                             Box(
                                 modifier = Modifier
-                                    .size(6.dp)
-                                    .background(Color(0xFF10B981), CircleShape)
+                                    .size(7.dp)
+                                    .background(
+                                        if (isFilterActive) Color(0xFF10B981) else Color(0xFFFBBF24),
+                                        CircleShape
+                                    )
                                     .align(Alignment.TopEnd)
                             )
                         }
-                    }
-                }
-
-                // 🇾🇪 زر دائري أنيق لتحميل خرائط الملاحة وتشخيصها مدمج بشريط البحث
-                IconButton(
-                    onClick = { if (!isTilesDownloaded) onDownloadMapsClick() else onDiagnosticsClick() },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("map_offline_download_circle_btn")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (isTilesDownloaded) Icons.Default.CloudDone else Icons.Default.CloudDownload,
-                            contentDescription = if (isTilesDownloaded) "خرائط الملاحة أوفلاين مفعّلة" else "تحميل خرائط الملاحة أوفلاين",
-                            tint = if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFFBBF24),
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFFBBF24), CircleShape)
-                                .align(Alignment.TopEnd)
-                        )
                     }
                 }
             }
@@ -357,6 +339,49 @@ fun MapFilterBar(
                                     fontSize = 11.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+
+                    // 3. خرائط أوفلاين والتشخيص (تم نقلها هنا لتوسيع حقل البحث العلوي)
+                    Surface(
+                        onClick = {
+                            showFilterDialog = false
+                            if (!isTilesDownloaded) onDownloadMapsClick() else onDiagnosticsClick()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isTilesDownloaded) Color(0xFF10B981).copy(alpha = 0.14f) else Color(0xFFF59E0B).copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFF59E0B)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("map_offline_download_circle_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isTilesDownloaded) Icons.Default.CloudDone else Icons.Default.CloudDownload,
+                                contentDescription = null,
+                                tint = if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFFBBF24),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isTilesDownloaded) "خرائط الملاحة أوفلاين مفعّلة ✓" else "تحميل خرائط الملاحة أوفلاين",
+                                    color = Color.White,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (isTilesDownloaded) "اضغط لفحص حالة البلاطات والتشخيص" else "احفظ خرائط اليمن للعمل بدون إنترنت",
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 10.5.sp
                                 )
                             }
                         }

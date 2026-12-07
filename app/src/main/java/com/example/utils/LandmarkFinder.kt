@@ -79,7 +79,8 @@ object LandmarkFinder {
 
         val remote = if (hasNet) nearby(lat, lng, radiusM) else emptyList()
         val custom = CustomLandmarkStore.nearby(context, lat, lng, maxDistanceM = 15_000.0)
-        val offlineGaz = OfflineYemenGazetteer.PLACES.mapNotNull { p ->
+        val gazSource = if (NavConfig.USE_HANDWRITTEN_GAZETTEER) OfflineYemenGazetteer.PLACES else OfflineYemenGazetteer.VERIFIED_HUBS
+        val offlineGaz = gazSource.mapNotNull { p ->
             val d = HaversinePrecisionNavigator.calculateDistance(lat, lng, p.latitude, p.longitude)
             if (d <= 20_000.0) LandmarkCandidate(p.name, p.latitude, p.longitude, p.category, d) else null
         }

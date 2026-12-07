@@ -83,10 +83,17 @@ fun UnifiedLayersSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
     val valhallaMb = if (valhallaSizeMb > 0) valhallaSizeMb else ValhallaTileDownloader.EXPECTED_INSTALLED_MB
     var cellCount by remember { mutableIntStateOf(CoverageLog.cellCount(context)) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var eumetLayers by remember { mutableStateOf<List<com.example.utils.WmsLayerInfo>?>(null) }
+    var eumetMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 1 && eumetLayers == null) {
+            eumetLayers = com.example.utils.EumetViewCatalog.iodcLayers()
+        }
+    }
 
     fun isVisible(id: String): Boolean = true
     fun orderOf(id: String, fallback: Int): Int = fallback
@@ -155,14 +162,21 @@ fun UnifiedLayersSheet(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("الخريطة 🗺️", fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp) },
+                    text = { Text("الخريطة 🗺️", fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal, fontSize = 12.5.sp) },
                     selectedContentColor = Color(0xFF10B981),
                     unselectedContentColor = Color(0xFF94A3B8)
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("تحليل وطقس 📊", fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal, fontSize = 13.sp) },
+                    text = { Text("أقمار حية 🛰️", fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal, fontSize = 12.5.sp) },
+                    selectedContentColor = Color(0xFF00E5FF),
+                    unselectedContentColor = Color(0xFF94A3B8)
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = { Text("تحليل وطقس 📊", fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Normal, fontSize = 12.5.sp) },
                     selectedContentColor = Color(0xFF10B981),
                     unselectedContentColor = Color(0xFF94A3B8)
                 )
@@ -197,36 +211,53 @@ fun UnifiedLayersSheet(
                         onDismiss = onDismiss
                     )
 
-                    1 -> {
-                        LayerRow(
-                            title = "زلازل USGS (≥ 2.5 آخر أسبوع)",
-                            subtitle = "عرض الهزات المسجلة رسمياً على الخريطة",
-                            checked = quakesEnabled,
-                            onChange = { onToggleQuakes(it); onDismiss() },
-                            testTag = "unified_quakes_switch"
-                        )
-                        UnifiedAnalysisRadarTabContent(
-                            enableLiveTrafficByAdmin = enableLiveTrafficByAdmin,
-                            liveTrafficEnabled = liveTrafficEnabled,
-                            onToggleLiveTraffic = onToggleLiveTraffic,
-                            rainEnabled = rainEnabled,
-                            onToggleRain = onToggleRain,
-                            reliabilityEnabled = reliabilityEnabled,
-                            onToggleReliability = onToggleReliability,
-                            peakEnabled = peakEnabled,
-                            onTogglePeak = onTogglePeak,
-                            coverageEnabled = coverageEnabled,
-                            onToggleCoverage = onToggleCoverage,
-                            hazardEnabled = hazardEnabled,
-                            onToggleHazard = onToggleHazard,
-                            cellCount = cellCount,
-                            onRequestClearCoverage = { showClearConfirm = true },
-                            isVisible = ::isVisible,
-                            orderOf = ::orderOf,
-                            labelOf = ::labelOf,
-                            onDismiss = onDismiss
-                        )
-                    }
+                    1 -> UnifiedLiveSatTabContent(
+                        eumetEnabled = eumetEnabled,
+                        onToggleEumet = onToggleEumet,
+                        eumetLayers = eumetLayers,
+                        eumetLayerName = eumetLayerName,
+                        onSelectEumetLayer = onSelectEumetLayer,
+                        eumetMenu = eumetMenu,
+                        onEumetMenuChange = { eumetMenu = it },
+                        realTimeSatEnabled = realTimeSatEnabled,
+                        realTimeSatFeed = realTimeSatFeed,
+                        onToggleRealTimeSat = onToggleRealTimeSat,
+                        onSelectRealTimeSatFeed = onSelectRealTimeSatFeed,
+                        gibsEnabled = gibsEnabled,
+                        gibsProduct = gibsProduct,
+                        onToggleGibs = onToggleGibs,
+                        onSelectGibsProduct = onSelectGibsProduct,
+                        eoxEnabled = eoxEnabled,
+                        onToggleEox = onToggleEox,
+                        quakesEnabled = quakesEnabled,
+                        onToggleQuakes = onToggleQuakes,
+                        isVisible = ::isVisible,
+                        orderOf = ::orderOf,
+                        labelOf = ::labelOf,
+                        onDismiss = onDismiss
+                    )
+
+                    2 -> UnifiedAnalysisRadarTabContent(
+                        enableLiveTrafficByAdmin = enableLiveTrafficByAdmin,
+                        liveTrafficEnabled = liveTrafficEnabled,
+                        onToggleLiveTraffic = onToggleLiveTraffic,
+                        rainEnabled = rainEnabled,
+                        onToggleRain = onToggleRain,
+                        reliabilityEnabled = reliabilityEnabled,
+                        onToggleReliability = onToggleReliability,
+                        peakEnabled = peakEnabled,
+                        onTogglePeak = onTogglePeak,
+                        coverageEnabled = coverageEnabled,
+                        onToggleCoverage = onToggleCoverage,
+                        hazardEnabled = hazardEnabled,
+                        onToggleHazard = onToggleHazard,
+                        cellCount = cellCount,
+                        onRequestClearCoverage = { showClearConfirm = true },
+                        isVisible = ::isVisible,
+                        orderOf = ::orderOf,
+                        labelOf = ::labelOf,
+                        onDismiss = onDismiss
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
             }

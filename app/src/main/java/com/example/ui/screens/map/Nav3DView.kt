@@ -54,12 +54,15 @@ fun Nav3DView(
     showLabelsOnMap: Boolean = true,
     nearbyPoisJson: String = "[]",
     routeCoordinates: List<Pair<Double, Double>> = emptyList(),
+    altRouteCoordinatesList: List<List<Pair<Double, Double>>> = emptyList(),
     traveledSplitIndex: Int = 0,
     waypoints: List<NavWaypoint> = emptyList(),
     tapPin: Triple<Double, Double, String>? = null,
     recenterTick: Int = 0,
+    fitRouteBoundsTick: Int = 0,
     onUserPanned: () -> Unit = {},
     onMapTap: (Double, Double) -> Unit = { _, _ -> },
+    onMapLongPressed: (Double, Double) -> Unit = { _, _ -> },
     onUnavailable: (String) -> Unit = {},
     modifier: Modifier = Modifier.fillMaxSize()
 ) {
@@ -67,6 +70,7 @@ fun Nav3DView(
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val pannedCb by rememberUpdatedState(onUserPanned)
     val tapCb by rememberUpdatedState(onMapTap)
+    val longPressedCb by rememberUpdatedState(onMapLongPressed)
     val unavailableCb by rememberUpdatedState(onUnavailable)
     val offlineOnlyState by rememberUpdatedState(offlineOnly)
 
@@ -158,6 +162,11 @@ fun Nav3DView(
                         @JavascriptInterface
                         fun onMapTap(lat: Double, lng: Double) {
                             mainHandler.post { tapCb(lat, lng) }
+                        }
+
+                        @JavascriptInterface
+                        fun onMapLongPressed(lat: Double, lng: Double) {
+                            mainHandler.post { longPressedCb(lat, lng) }
                         }
                     }, "AndroidBridge")
 
@@ -272,6 +281,27 @@ fun Nav3DView(
         webView?.evaluateJavascript("if (window.setNavRouteBase64) { window.setNavRouteBase64('$mB64', '$tB64'); }", null)
     }
 
+    LaunchedEffect(ready, altRouteCoordinatesList) {
+        if (!ready) return@LaunchedEffect
+        val outer = JSONArray()
+        altRouteCoordinatesList.forEach { pts ->
+            if (pts.size >= 2) {
+                val arr = JSONArray()
+                val step = maxOf(1, pts.size / 600)
+                var i = 0
+                while (i < pts.size) {
+                    val pt = pts[i]
+                    arr.put(JSONArray().put(pt.first).put(pt.second))
+                    i += step
+                }
+                pts.lastOrNull()?.let { arr.put(JSONArray().put(it.first).put(it.second)) }
+                outer.put(arr)
+            }
+        }
+        val b64 = encodeNavB64(outer.toString())
+        webView?.evaluateJavascript("if (window.setAltRoutesBase64) { window.setAltRoutesBase64('$b64'); }", null)
+    }
+
     LaunchedEffect(ready, waypoints) {
         if (!ready) return@LaunchedEffect
         val arr = JSONArray()
@@ -308,6 +338,16 @@ fun Nav3DView(
             lastRecenter = recenterTick
             if (ready) {
                 webView?.evaluateJavascript("if (window.recenterNav) { window.recenterNav($userLat, $userLng, $bearing); }", null)
+            }
+        }
+    }
+
+    var lastFitBounds by remember { mutableIntStateOf(fitRouteBoundsTick) }
+    LaunchedEffect(fitRouteBoundsTick) {
+        if (fitRouteBoundsTick != lastFitBounds) {
+            lastFitBounds = fitRouteBoundsTick
+            if (ready) {
+                webView?.evaluateJavascript("if (window.fitNavRouteBounds) { window.fitNavRouteBounds(); }", null)
             }
         }
     }

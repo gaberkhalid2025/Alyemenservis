@@ -234,6 +234,13 @@ internal fun BoxScope.MapScreenViewport(
                 )
             },
             nightMode = state.nightMode,
+            gibsEnabled = state.gibsEnabled,
+            gibsProduct = state.gibsProduct,
+            eoxEnabled = state.eoxEnabled,
+            eumetEnabled = state.eumetEnabled,
+            eumetLayer = state.eumetLayerName,
+            realTimeSatEnabled = state.realTimeSatEnabled,
+            realTimeSatFeed = state.realTimeSatFeed,
             zoomInTick = state.zoomInTick,
             zoomOutTick = state.zoomOutTick,
             useZoomTicks = true,

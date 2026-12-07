@@ -30,6 +30,7 @@ import com.example.ui.screens.map.components.PrimaryLayersBottomSheet
 import com.example.ui.screens.map.components.RouteStreetsBottomSheet
 import com.example.ui.screens.map.components.RouteStreetsHelper
 import com.example.ui.screens.map.utils.MapDistanceCalculator
+import com.example.ui.screens.map.utils.OfflineTileInterceptor
 import com.example.ui.theme.*
 import com.example.utils.*
 import kotlinx.coroutines.CancellationException
@@ -38,9 +39,21 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 
 private const val NAV_TAG = "NavigationScreen"
+
+private fun bearingBetweenCoords(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Float {
+    val phi1 = Math.toRadians(lat1)
+    val phi2 = Math.toRadians(lat2)
+    val dLon = Math.toRadians(lng2 - lng1)
+    val y = sin(dLon) * cos(phi2)
+    val x = cos(phi1) * sin(phi2) - sin(phi1) * cos(phi2) * cos(dLon)
+    return ((Math.toDegrees(atan2(y, x)) + 360.0) % 360.0).toFloat()
+}
 
 enum class NavVehicleProfile(
     val labelAr: String,
@@ -76,6 +89,7 @@ fun NavigationScreen(
     nearbyProviders: List<ProviderEntity> = emptyList(),
     nearbyStores: List<StoreEntity> = emptyList(),
     initialWaypoints: List<NavWaypoint> = emptyList(),
+    initialSavedRoute: NavRouteResult? = null,
     hasRealLocation: Boolean = true,
     isDrivingMode: Boolean = true,
     bookingId: String? = null,
@@ -162,10 +176,19 @@ fun NavigationScreen(
     var routeForIndex by remember { mutableIntStateOf(0) }
     var lastArrivalAt by remember { mutableLongStateOf(0L) }
     var routeVersion by remember { mutableIntStateOf(0) }
-    var routeResult by remember { mutableStateOf<NavRouteResult?>(null) }
-    var isLoadingRoute by remember { mutableStateOf(true) }
-    var tracker by remember { mutableStateOf<RouteTracker?>(null) }
+    var routeResult by remember { mutableStateOf(initialSavedRoute) }
+    var isLoadingRoute by remember { mutableStateOf(initialSavedRoute == null) }
+    var tracker by remember { mutableStateOf(initialSavedRoute?.let { RouteTracker(it.coordinates) }) }
     var trackerState by remember { mutableStateOf<TrackerResult?>(null) }
+    var routeAlternatives by remember {
+        mutableStateOf(
+            initialSavedRoute?.let {
+                listOf(NavRouteAlternative("💾 مسار محفوظ", it, isFastest = true))
+            } ?: emptyList()
+        )
+    }
+    var selectedAltIndex by remember { mutableIntStateOf(0) }
+    val initialWaypointCount = remember { waypoints.size }
     var isTilesDownloaded by remember { mutableStateOf(ValhallaTileDownloader.isTilesDownloaded(context)) }
     var navigationFinished by remember { mutableStateOf(false) }
     var followUser by remember { mutableStateOf(true) }
@@ -178,8 +201,15 @@ fun NavigationScreen(
     var focusRoutePoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var focusRouteTick by remember { mutableIntStateOf(0) }
     var navRecenterTick by remember { mutableIntStateOf(0) }
+    var fitRouteBoundsTick by remember { mutableIntStateOf(0) }
     var showLabelsOnMap by remember { mutableStateOf(true) }
     var showNavMenu by remember { mutableStateOf(false) }
+    var isSavingOffline by remember { mutableStateOf(false) }
+    var isSimulating by remember { mutableStateOf(false) }
+    var isSimPaused by remember { mutableStateOf(false) }
+    var simSpeedMultiplier by remember { mutableIntStateOf(1) }
+    var simCoordIndex by remember { mutableIntStateOf(0) }
+    var simBearing by remember { mutableFloatStateOf(0f) }
 
     val speedEstimator = remember { SpeedEstimator() }
     val offRoute = remember { OffRouteDetector(NavConfig.OFF_ROUTE_THRESHOLD_METERS) }
@@ -279,10 +309,14 @@ fun NavigationScreen(
         drActive = false
     }
 
-    // ───────── حساب المسار (من الموقع الحالي عبر المحطات المتبقية) ─────────
+    // ───────── حساب المسار والبدائل (من الموقع الحالي عبر المحطات المتبقية) ─────────
     val hasUsableLocation = hasRealLocation || (latestLat != 0.0 && latestLng != 0.0 && !latestLat.isNaN() && !latestLng.isNaN())
     val needsFirstRoute = hasUsableLocation && routeResult == null
     LaunchedEffect(routeVersion, waypoints.size, isTilesDownloaded, needsFirstRoute, isDrivingMode) {
+        if (initialSavedRoute != null && routeVersion == 0 && waypoints.size == initialWaypointCount && routeResult != null) {
+            isLoadingRoute = false
+            return@LaunchedEffect
+        }
         val remaining = waypoints.drop(currentWaypointIndex)
         if (remaining.isEmpty()) return@LaunchedEffect
         if (!hasUsableLocation) {
@@ -292,11 +326,14 @@ fun NavigationScreen(
         if (routeResult == null) isLoadingRoute = true
         try {
             val origin = NavWaypoint(name = "موقعي الحالي", latitude = latestLat, longitude = latestLng, type = WaypointType.START)
-            val result = RealValhallaNavigator.calculateRoute(context, origin, remaining, driving = isDrivingMode)
-            routeResult = result
+            val alts = RealValhallaNavigator.calculateRouteAlternatives(context, origin, remaining, driving = isDrivingMode)
+            val chosen = alts.firstOrNull()?.route ?: RealValhallaNavigator.calculateRoute(context, origin, remaining, driving = isDrivingMode)
+            routeAlternatives = if (alts.isNotEmpty()) alts else listOf(NavRouteAlternative("⚡ المسار", chosen, isFastest = true))
+            selectedAltIndex = 0
+            routeResult = chosen
             routeFailures = 0
             routeForIndex = currentWaypointIndex
-            tracker = RouteTracker(result.coordinates)
+            tracker = RouteTracker(chosen.coordinates)
             trackerState = null
             offRoute.reset()
             announced.clear()
@@ -358,7 +395,8 @@ fun NavigationScreen(
     }
 
     // ───────── تتبع الموقع الحقيقي ─────────
-    LaunchedEffect(userLat, userLng, tracker) {
+    LaunchedEffect(userLat, userLng, tracker, isSimulating) {
+        if (isSimulating) return@LaunchedEffect
         val now = System.currentTimeMillis()
         if (!hasUsableLocation) return@LaunchedEffect
         currentSpeedKmh = speedEstimator.update(userLat, userLng, now)
@@ -387,19 +425,52 @@ fun NavigationScreen(
         }
     }
 
+    // ───────── محاكاة وتجربة المسار قبل الانطلاق ─────────
+    LaunchedEffect(isSimulating, isSimPaused, simSpeedMultiplier, result) {
+        if (!isSimulating) return@LaunchedEffect
+        val coords = result?.coordinates.orEmpty()
+        if (coords.size < 2) {
+            isSimulating = false
+            return@LaunchedEffect
+        }
+        val stepStride = maxOf(1, coords.size / 140)
+        while (isSimulating) {
+            if (isSimPaused) {
+                delay(150L)
+                continue
+            }
+            val curIdx = simCoordIndex.coerceIn(0, coords.lastIndex)
+            val curPt = coords[curIdx]
+            val nextIdx = (curIdx + stepStride).coerceAtMost(coords.lastIndex)
+            val nextPt = coords[nextIdx]
+            if (nextIdx > curIdx) {
+                simBearing = bearingBetweenCoords(curPt.first, curPt.second, nextPt.first, nextPt.second)
+            }
+            tracker?.let { trackerState = it.update(curPt.first, curPt.second) }
+            currentSpeedKmh = 35 * simSpeedMultiplier
+            if (curIdx >= coords.lastIndex) {
+                isSimulating = false
+                isSimPaused = false
+                simCoordIndex = 0
+                currentSpeedKmh = 0
+                snackbarHostState.showSnackbar("✓ اكتملت معاينة المسار")
+                break
+            }
+            simCoordIndex = nextIdx
+            delay((260L / simSpeedMultiplier).coerceAtLeast(65L))
+        }
+    }
+
+    val simPoint = if (isSimulating) result?.coordinates?.getOrNull(simCoordIndex) else null
+    val activeLat = simPoint?.first ?: userLat
+    val activeLng = simPoint?.second ?: userLng
+    val activeBearing = if (simPoint != null) simBearing else navBearing
+    val activeHasRealLoc = hasRealLocation || simPoint != null
+
     LaunchedEffect(navigationFinished) {
         if (navigationFinished) {
             delay(5_000L)
             onFinishNavigation()
-        }
-    }
-
-    // إعادة التمركز تلقائياً بعد 8 ثوانٍ من تحريك المستخدم للخريطة أثناء الملاحة
-    LaunchedEffect(followUser) {
-        if (!followUser) {
-            delay(8_000L)
-            followUser = true
-            navRecenterTick++
         }
     }
 
@@ -478,16 +549,44 @@ fun NavigationScreen(
     }
 
     val smartZoom: Int? = when {
-        isApproximate || upcoming == null || !hasRealLocation -> null
+        isApproximate || upcoming == null || !activeHasRealLoc -> null
         distToManeuver < NavConfig.SMART_ZOOM_NEAR_METERS -> NavConfig.SMART_ZOOM_NEAR_LEVEL
         else -> NavConfig.SMART_ZOOM_CRUISE_LEVEL
     }
 
+    val saveCurrentRouteOffline: () -> Unit = {
+        val currentRes = result
+        if (currentRes != null && currentRes.coordinates.size >= 2 && !isSavingOffline) {
+            isSavingOffline = true
+            scope.launch {
+                val routeTitle = target?.name?.ifBlank { "مسار محفوظ" } ?: "مسار محفوظ"
+                val saved = OfflineSavedRouteStore.save(
+                    context = context,
+                    title = routeTitle,
+                    routeResult = currentRes,
+                    hasOfflineTiles = isTilesDownloaded
+                )
+                val cachedTiles = runCatching {
+                    OfflineTileInterceptor.prefetchCorridorTiles(
+                        context = context,
+                        coords = currentRes.coordinates,
+                        baseMode = mapMode.name
+                    )
+                }.getOrDefault(0)
+                isSavingOffline = false
+                if (saved != null) {
+                    snackbarHostState.showSnackbar("✓ تم حفظ «${saved.title}» وتجهيز $cachedTiles بلاطة للعمل أوفلاين")
+                } else {
+                    snackbarHostState.showSnackbar("تعذر حفظ المسار")
+                }
+            }
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F1A2A))) {
 
-        val handleRouteTap: (Double, Double) -> Unit = { tapLat, tapLng ->
-            val routeCoords = result?.coordinates.orEmpty()
-            val nearHits = buildList {
+        val knownPlaceHits = remember(nearbyProviders, nearbyStores) {
+            buildList {
                 nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach {
                     add(PlaceHit(it.id, it.name, it.area, it.profession, it.latitude, it.longitude, "provider", null))
                 }
@@ -495,27 +594,66 @@ fun NavigationScreen(
                     add(PlaceHit(it.id, it.name, it.localNeighborhood, it.categoryId, it.latitude, it.longitude, "store", null))
                 }
             }
-            val (rName, rCat) = ReverseName.of(tapLat, tapLng, nearHits)
-            tapPointInfo = PointInfoBuilder.build(
-                lat = tapLat,
-                lng = tapLng,
-                name = rName,
-                category = rCat,
-                route = routeCoords,
-                userLat = if (hasRealLocation) userLat else null,
-                userLng = if (hasRealLocation) userLng else null
-            )
         }
 
-        val navPoisJson = remember(nearbyProviders, nearbyStores, userLat, userLng) {
+        val handleRouteTap: (Double, Double) -> Unit = { tapLat, tapLng ->
+            val routeCoords = result?.coordinates.orEmpty()
+            val routeStepsList = steps
+            scope.launch {
+                val resolved = ReverseGeocoder.resolve(
+                    context = context,
+                    lat = tapLat,
+                    lng = tapLng,
+                    routeSteps = routeStepsList,
+                    routeCoords = routeCoords,
+                    knownHits = knownPlaceHits
+                )
+                val catText = listOfNotNull(resolved.category, resolved.subtitle)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+                    .ifBlank { null }
+                tapPointInfo = PointInfoBuilder.build(
+                    lat = tapLat,
+                    lng = tapLng,
+                    name = resolved.title,
+                    category = catText,
+                    route = routeCoords,
+                    userLat = if (activeHasRealLoc) activeLat else null,
+                    userLng = if (activeHasRealLoc) activeLng else null
+                )
+            }
+        }
+
+        val handleRouteLongPress: (Double, Double) -> Unit = { lpLat, lpLng ->
+            val routeCoords = result?.coordinates.orEmpty()
+            val routeStepsList = steps
+            scope.launch {
+                val resolved = ReverseGeocoder.resolve(
+                    context = context,
+                    lat = lpLat,
+                    lng = lpLng,
+                    routeSteps = routeStepsList,
+                    routeCoords = routeCoords,
+                    knownHits = knownPlaceHits
+                )
+                tapPointInfo = null
+                pendingStop = NavWaypoint(
+                    name = resolved.title,
+                    latitude = lpLat,
+                    longitude = lpLng
+                )
+            }
+        }
+
+        val navPoisJson = remember(nearbyProviders, nearbyStores, activeLat, activeLng) {
             val arr = org.json.JSONArray()
             val combined = buildList {
                 nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { p ->
-                    val dist = MapDistanceCalculator.calculateDistanceMeters(userLat, userLng, p.latitude, p.longitude)
+                    val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, p.latitude, p.longitude)
                     add(Triple(dist, p.name, Triple("🔧", p.latitude, p.longitude)))
                 }
                 nearbyStores.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { s ->
-                    val dist = MapDistanceCalculator.calculateDistanceMeters(userLat, userLng, s.latitude, s.longitude)
+                    val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, s.latitude, s.longitude)
                     val icon = when {
                         s.sectionId.contains("medical", ignoreCase = true) || s.name.contains("مستشفى") || s.name.contains("عيادة") -> "🏥"
                         s.sectionId.contains("restaurant", ignoreCase = true) || s.name.contains("مطعم") -> "🍽️"
@@ -536,12 +674,18 @@ fun NavigationScreen(
             arr.toString()
         }
 
+        val altCoordsList = remember(routeAlternatives, selectedAltIndex) {
+            routeAlternatives.mapIndexedNotNull { idx, alt ->
+                if (idx == selectedAltIndex) null else alt.route.coordinates
+            }
+        }
+
         // ───────── الخريطة (MapLibre 3D مع رجوع تلقائي لـ MapLibre 2D عند الحاجة) ─────────
         if (use3DNav) {
             Nav3DView(
-                userLat = userLat,
-                userLng = userLng,
-                bearing = navBearing,
+                userLat = activeLat,
+                userLng = activeLng,
+                bearing = activeBearing,
                 followUser = followUser,
                 mapMode = mapMode,
                 offlineOnly = false,
@@ -549,18 +693,22 @@ fun NavigationScreen(
                 showLabelsOnMap = showLabelsOnMap,
                 nearbyPoisJson = navPoisJson,
                 routeCoordinates = result?.coordinates ?: emptyList(),
+                altRouteCoordinatesList = altCoordsList,
                 traveledSplitIndex = trackerState?.segmentIndex ?: 0,
                 waypoints = waypoints,
                 tapPin = tapPointInfo?.let { Triple(it.lat, it.lng, it.name) },
                 recenterTick = navRecenterTick,
+                fitRouteBoundsTick = fitRouteBoundsTick,
                 onUserPanned = { followUser = false },
                 onMapTap = handleRouteTap,
+                onMapLongPressed = handleRouteLongPress,
                 onUnavailable = { use3DNav = false },
                 modifier = Modifier.fillMaxSize()
             )
         } else {
             MapLibreMapView(
-                userCoords = Pair(userLat, userLng),
+                userCoords = Pair(activeLat, activeLng),
+                hasUserLocation = activeHasRealLoc,
                 nearbyProviders = nearbyProviders,
                 nearbyStores = nearbyStores,
                 nearbyProperties = emptyList(),
@@ -577,8 +725,9 @@ fun NavigationScreen(
                 onPropertySelected = {},
                 onDeselect = {},
                 onMapTap = handleRouteTap,
+                onMapLongPressed = handleRouteLongPress,
                 routeCoordinates = result?.coordinates ?: emptyList(),
-                routeKey = routeVersion,
+                routeKey = "${routeVersion}_$selectedAltIndex",
                 waypointMarkers = waypoints.mapIndexed { i, w -> Triple("${i + 1}. ${w.name}", w.latitude, w.longitude) },
                 followUser = followUser,
                 onUserPanned = { followUser = false },
@@ -588,6 +737,7 @@ fun NavigationScreen(
                 focusRouteTick = focusRouteTick,
                 showLabelsOnMap = showLabelsOnMap,
                 recenterTick = navRecenterTick,
+                fitRouteBoundsTick = fitRouteBoundsTick,
                 tilt = 0f,
                 navRoute = result,
                 modifier = Modifier.fillMaxSize()
@@ -631,6 +781,27 @@ fun NavigationScreen(
                     onToggleCollapse = { isTopCardCollapsed = !isTopCardCollapsed }
                 )
             }
+            if (isSimulating) {
+                NavigationSimulationBanner(
+                    isPaused = isSimPaused,
+                    speedMultiplier = simSpeedMultiplier,
+                    progressPercent = (progress * 100f).toInt().coerceIn(0, 100),
+                    onTogglePause = { isSimPaused = !isSimPaused },
+                    onCycleSpeed = {
+                        simSpeedMultiplier = when (simSpeedMultiplier) {
+                            1 -> 2
+                            2 -> 4
+                            else -> 1
+                        }
+                    },
+                    onStop = {
+                        isSimulating = false
+                        isSimPaused = false
+                        simCoordIndex = 0
+                        currentSpeedKmh = 0
+                    }
+                )
+            }
         }
 
         if (!followUser) {
@@ -656,89 +827,88 @@ fun NavigationScreen(
 
         SnackbarHost(
             snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 200.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 225.dp)
         )
 
         tapPointInfo?.let { info ->
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF0F172A),
-                border = BorderStroke(1.2.dp, Color(0xFF00E5FF)),
+            NavigationTapPointCard(
+                info = info,
+                onDismiss = { tapPointInfo = null },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 166.dp)
-                    .fillMaxWidth()
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text(info.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { tapPointInfo = null }, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
-                        }
-                    }
-                    if (info.onRoute && info.fromStartM != null && info.toEndM != null) {
-                        Text(
-                            "من الانطلاق: ${MapDistanceCalculator.formatDistance(info.fromStartM)} • للوصول: ${MapDistanceCalculator.formatDistance(info.toEndM)}",
-                            color = Color(0xFF10B981),
-                            fontSize = 12.sp
-                        )
-                    }
-                    info.fromUserM?.let { d ->
-                        Text("يبعد عنك الآن: ${MapDistanceCalculator.formatDistance(d)}", color = Color(0xFF94A3B8), fontSize = 12.sp)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                val ptName = info.name
-                                waypoints.add(NavWaypoint(name = ptName, latitude = info.lat, longitude = info.lng))
-                                tapPointInfo = null
-                                routeVersion++
-                                scope.launch { snackbarHostState.showSnackbar("تمت إضافة «$ptName» كمحطة") }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text("أضف كمحطة", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
+                    .padding(horizontal = 12.dp, vertical = 172.dp)
+            )
         }
 
-        if (simpleMode) {
-            SimpleNavBottomBar(
-                durationSeconds = remainingSeconds,
-                remainingMeters = remainingMeters,
-                speedKmh = currentSpeedKmh,
-                voiceEnabled = voiceEnabled,
-                onToggleVoice = { voiceEnabled = !voiceEnabled },
-                onEnd = { showExitConfirm = true },
-                onMore = { showNavMenu = true },
-                isCollapsed = isBottomCardCollapsed,
-                onToggleCollapse = { isBottomCardCollapsed = !isBottomCardCollapsed },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NavigationPreTripBar(
+                hasRoute = (result?.coordinates?.size ?: 0) >= 2,
+                alternatives = routeAlternatives,
+                selectedAltIndex = selectedAltIndex,
+                onSelectAlternative = { idx ->
+                    val chosen = routeAlternatives.getOrNull(idx)?.route ?: return@NavigationPreTripBar
+                    selectedAltIndex = idx
+                    routeResult = chosen
+                    tracker = RouteTracker(chosen.coordinates)
+                    trackerState = null
+                    simCoordIndex = 0
+                    announced.clear()
+                },
+                onOverviewClick = {
+                    followUser = false
+                    fitRouteBoundsTick++
+                },
+                isSimulating = isSimulating,
+                onToggleSimulation = {
+                    if (isSimulating) {
+                        isSimulating = false
+                        isSimPaused = false
+                        simCoordIndex = 0
+                        currentSpeedKmh = 0
+                    } else if ((result?.coordinates?.size ?: 0) >= 2) {
+                        simCoordIndex = 0
+                        isSimPaused = false
+                        followUser = true
+                        isSimulating = true
+                    }
+                },
+                isSavingOffline = isSavingOffline,
+                onSaveOffline = saveCurrentRouteOffline
             )
-        } else {
-            NavBottomPanel(
-                arrivalClock = etaClock,
-                durationText = MapDistanceCalculator.formatDuration(remainingSeconds),
-                distanceText = MapDistanceCalculator.formatDistance(remainingMeters),
-                destinationName = target?.name ?: "الوجهة",
-                progress = progress,
-                isApproximate = isApproximate,
-                onEnd = { showExitConfirm = true },
-                onMore = { showNavMenu = true },
-                isCollapsed = isBottomCardCollapsed,
-                onToggleCollapse = { isBottomCardCollapsed = !isBottomCardCollapsed },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
+
+            if (simpleMode) {
+                SimpleNavBottomBar(
+                    durationSeconds = remainingSeconds,
+                    remainingMeters = remainingMeters,
+                    speedKmh = currentSpeedKmh,
+                    voiceEnabled = voiceEnabled,
+                    onToggleVoice = { voiceEnabled = !voiceEnabled },
+                    onEnd = { showExitConfirm = true },
+                    onMore = { showNavMenu = true },
+                    isCollapsed = isBottomCardCollapsed,
+                    onToggleCollapse = { isBottomCardCollapsed = !isBottomCardCollapsed }
+                )
+            } else {
+                NavBottomPanel(
+                    arrivalClock = etaClock,
+                    durationText = MapDistanceCalculator.formatDuration(remainingSeconds),
+                    distanceText = MapDistanceCalculator.formatDistance(remainingMeters),
+                    destinationName = target?.name ?: "الوجهة",
+                    progress = progress,
+                    isApproximate = isApproximate,
+                    onEnd = { showExitConfirm = true },
+                    onMore = { showNavMenu = true },
+                    isCollapsed = isBottomCardCollapsed,
+                    onToggleCollapse = { isBottomCardCollapsed = !isBottomCardCollapsed }
+                )
+            }
         }
 
         if (showNavMenu) {
@@ -812,6 +982,16 @@ fun NavigationScreen(
                                 totalDurationSeconds = result?.totalDurationSeconds ?: 0.0
                             )
                         }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("عرض المسار كاملاً", color = MapUi.TextPrimary) },
+                        leadingIcon = { Icon(Icons.Default.ZoomOutMap, null, tint = MapUi.Accent) },
+                        onClick = { showNavMenu = false; followUser = false; fitRouteBoundsTick++ }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("حفظ المسار للعمل أوفلاين", color = MapUi.TextPrimary) },
+                        leadingIcon = { Icon(Icons.Default.CloudDownload, null, tint = MapUi.Ok) },
+                        onClick = { showNavMenu = false; saveCurrentRouteOffline() }
                     )
                     DropdownMenuItem(
                         text = { Text("إضافة محطة وسيطة", color = MapUi.TextPrimary) },

@@ -235,32 +235,72 @@ class LocationService(
 
         var last: Location? = null
         val kalman = LatLngKalman()
-        val callback = object : com.google.android.gms.location.LocationCallback() {
-            override fun onLocationResult(result: com.google.android.gms.location.LocationResult) {
-                val loc = result.lastLocation ?: return
-                val isMock = if (android.os.Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
-                if (isMock && !com.example.BuildConfig.DEBUG) return // تجاهل مواقع المحاكاة في الإنتاج فقط
-                // قبول القراءة الأولى حتى 180م لحين استقرار الأقمار، ثم التصفية الصارمة بعد ذلك
+        val kalmanLock = Any()
+
+        fun handleNewLocation(loc: Location) {
+            val isMock = if (android.os.Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
+            if (isMock && !com.example.BuildConfig.DEBUG) return // تجاهل مواقع المحاكاة في الإنتاج فقط
+            if (!LandmarkAddress.isValid(loc.latitude, loc.longitude)) return
+            synchronized(kalmanLock) {
                 val threshold = if (last == null) 180f else maxAccuracyM
                 if (loc.hasAccuracy() && loc.accuracy > threshold) return
                 val prev = last
-                if (prev != null) { // رفض القفزات غير المنطقية (> 70 م/ث)
+                if (prev != null) {
                     val dt = (loc.time - prev.time) / 1000.0
                     if (dt > 0 && prev.distanceTo(loc) / dt > 70.0) return
                 }
                 last = loc
                 val acc = if (loc.hasAccuracy()) loc.accuracy else 20f
                 val (sLat, sLng) = kalman.update(loc.latitude, loc.longitude, acc, loc.time)
-                trySend(LocationCoordinates(
-                    latitude = sLat,
-                    longitude = sLng,
-                    accuracyMeters = loc.accuracy,
-                    timestamp = loc.time
-                ))
+                trySend(
+                    LocationCoordinates(
+                        latitude = sLat,
+                        longitude = sLng,
+                        accuracyMeters = acc,
+                        timestamp = loc.time
+                    )
+                )
+            }
+        }
+
+        val callback = object : com.google.android.gms.location.LocationCallback() {
+            override fun onLocationResult(result: com.google.android.gms.location.LocationResult) {
+                val loc = result.lastLocation ?: return
+                handleNewLocation(loc)
             }
         }
         client.requestLocationUpdates(request, callback, android.os.Looper.getMainLooper())
-        awaitClose { client.removeLocationUpdates(callback) }
+
+        var nativeGpsListener: android.location.LocationListener? = null
+        if (permission == LocationPermissionState.GRANTED_FINE &&
+            runCatching { locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+        ) {
+            nativeGpsListener = object : android.location.LocationListener {
+                override fun onLocationChanged(loc: Location) {
+                    handleNewLocation(loc)
+                }
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+            }
+            try {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    intervalMs,
+                    minDistanceMeters,
+                    nativeGpsListener,
+                    android.os.Looper.getMainLooper()
+                )
+            } catch (_: SecurityException) {
+                nativeGpsListener = null
+            }
+        }
+
+        awaitClose {
+            client.removeLocationUpdates(callback)
+            nativeGpsListener?.let { l ->
+                runCatching { locationManager.removeUpdates(l) }
+            }
+        }
     }
 
     /**

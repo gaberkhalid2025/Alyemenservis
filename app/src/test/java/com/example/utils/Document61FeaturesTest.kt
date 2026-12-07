@@ -53,9 +53,12 @@ class OfflineYemenGazetteerTest {
     }
 
     @Test
-    fun findsNormalizedStreetAndCoordinates() {
+    fun findsVerifiedHubAndCoordinates() {
+        val hub = OfflineYemenGazetteer.search("صنعاء")
+        org.junit.Assert.assertTrue(hub.any { it.shortName.contains("صنعاء") })
+
         val street = OfflineYemenGazetteer.search("الزبيري")
-        org.junit.Assert.assertTrue(street.any { it.shortName.contains("الزبيري") })
+        org.junit.Assert.assertEquals(NavConfig.USE_HANDWRITTEN_GAZETTEER, street.any { it.shortName.contains("الزبيري") })
 
         val coords = OfflineYemenGazetteer.search("15.3694, 44.1910")
         org.junit.Assert.assertEquals(1, coords.size)
@@ -91,6 +94,6 @@ class OfflineYemenGazetteerTest {
     @Test
     fun buildsNearestReferenceSummaryWithoutContext() {
         val summary = OfflineYemenGazetteer.nearestReferenceSummary(null, 15.3550, 44.2067)
-        org.junit.Assert.assertTrue(summary.contains("ميدان التحرير"))
+        org.junit.Assert.assertTrue(summary.contains("صنعاء"))
     }
 }
