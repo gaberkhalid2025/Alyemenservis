@@ -178,46 +178,84 @@
     var ctx = c.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, 96, 96);
-      var grad = ctx.createRadialGradient(48, 48, 8, 48, 48, 42);
-      grad.addColorStop(0, 'rgba(0, 229, 255, 0.42)');
-      grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.22)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+      // 1. هالة إشعاع أرضي ملاحية نافذة (Pulse Ground Halo)
+      var halo = ctx.createRadialGradient(48, 52, 6, 48, 52, 44);
+      halo.addColorStop(0, 'rgba(0, 229, 255, 0.45)');
+      halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.20)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.beginPath();
-      ctx.arc(48, 48, 42, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
+      ctx.arc(48, 52, 44, 0, Math.PI * 2);
+      ctx.fillStyle = halo;
       ctx.fill();
 
+      // حلقة نبض ملاحية مضيئة
       ctx.beginPath();
-      ctx.arc(48, 48, 30, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
-      ctx.lineWidth = 2;
+      ctx.arc(48, 52, 32, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Drop shadow base
+      // 2. ظل ثلاثي الأبعاد واقعي على أرضية الشارع (Ground Occlusion Shadow)
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(48, 16);
-      ctx.lineTo(74, 74);
-      ctx.lineTo(48, 60);
-      ctx.lineTo(22, 74);
+      ctx.ellipse(48, 68, 26, 12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.filter = 'blur(2.5px)';
+      ctx.fill();
+      ctx.restore();
+
+      // 3. الوجه الأيسر للسهم ثلاثي الأبعاد (Facet Left - Shadow Side)
+      ctx.beginPath();
+      ctx.moveTo(48, 12);   // رأس السهم
+      ctx.lineTo(20, 68);   // الجناح الأيسر
+      ctx.lineTo(48, 54);   // الحفرة الوسطى
       ctx.closePath();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      var leftGrad = ctx.createLinearGradient(20, 12, 48, 68);
+      leftGrad.addColorStop(0, '#0284C7');
+      leftGrad.addColorStop(0.65, '#0369A1');
+      leftGrad.addColorStop(1, '#075985');
+      ctx.fillStyle = leftGrad;
       ctx.fill();
 
-      // Bright 3D navigation cone
+      // 4. الوجه الأيمن للسهم ثلاثي الأبعاد (Facet Right - Specular Light Side)
       ctx.beginPath();
-      ctx.moveTo(48, 14);
-      ctx.lineTo(72, 70);
-      ctx.lineTo(48, 57);
-      ctx.lineTo(24, 70);
+      ctx.moveTo(48, 12);   // رأس السهم
+      ctx.lineTo(76, 68);   // الجناح الأيمن
+      ctx.lineTo(48, 54);   // الحفرة الوسطى
       ctx.closePath();
-      var coneGrad = ctx.createLinearGradient(24, 14, 72, 70);
-      coneGrad.addColorStop(0, '#38BDF8');
-      coneGrad.addColorStop(1, '#0284C7');
-      ctx.fillStyle = coneGrad;
+      var rightGrad = ctx.createLinearGradient(48, 12, 76, 68);
+      rightGrad.addColorStop(0, '#E0F2FE');
+      rightGrad.addColorStop(0.35, '#38BDF8');
+      rightGrad.addColorStop(1, '#0284C7');
+      ctx.fillStyle = rightGrad;
       ctx.fill();
-      ctx.lineWidth = 4;
+
+      // 5. العمود الفقري المركزي اللامع (3D Center Ridge / Bevel Spine)
+      ctx.beginPath();
+      ctx.moveTo(48, 12);
+      ctx.lineTo(48, 54);
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.stroke();
+
+      // 6. الإطار المجسم المحيط (3D Chamfer Edge)
+      ctx.beginPath();
+      ctx.moveTo(48, 12);
+      ctx.lineTo(76, 68);
+      ctx.lineTo(48, 54);
+      ctx.lineTo(20, 68);
+      ctx.closePath();
+      ctx.lineWidth = 3.2;
+      ctx.lineJoin = 'round';
       ctx.strokeStyle = '#FFFFFF';
       ctx.stroke();
+
+      // لمعان القمة العلوية
+      ctx.beginPath();
+      ctx.arc(48, 14, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
     }
     return c;
   }
@@ -229,22 +267,34 @@
     var ctx = c.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, 48, 48);
+
+      // ظل أرضي مجسم للأسهم الموزعة على المسار
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(8, 47, 73, 0.65)';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(8, 47, 73, 0.55)';
       ctx.beginPath();
-      ctx.moveTo(18, 12);
-      ctx.lineTo(32, 24);
-      ctx.lineTo(18, 36);
+      ctx.moveTo(17, 13);
+      ctx.lineTo(33, 24);
+      ctx.lineTo(17, 35);
       ctx.stroke();
 
-      ctx.lineWidth = 3.2;
+      // وجه التدرج ثلاثي الأبعاد
+      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.moveTo(16, 12);
+      ctx.lineTo(32, 24);
+      ctx.lineTo(16, 36);
+      ctx.stroke();
+
+      // حافة علوية بيضاء عاكسة للضوء (Highlight)
+      ctx.lineWidth = 2.0;
       ctx.strokeStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.moveTo(18, 12);
+      ctx.moveTo(16, 12);
       ctx.lineTo(32, 24);
-      ctx.lineTo(18, 36);
+      ctx.lineTo(16, 36);
       ctx.stroke();
     }
     return c;
@@ -506,6 +556,26 @@
       }, beforeId);
 
       map.addLayer({
+        id: 'ofm-roads-shadow',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'transportation',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#0B132B',
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            12, 3.8,
+            15, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 17, ['secondary', 'tertiary'], 12.5, 8],
+            18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 30, ['secondary', 'tertiary'], 22, 14]
+          ],
+          'line-opacity': 0.36,
+          'line-blur': 3.5,
+          'line-offset': 1.6
+        }
+      }, beforeId);
+
+      map.addLayer({
         id: 'ofm-roads-casing',
         type: 'line',
         source: 'openmaptiles',
@@ -698,7 +768,20 @@
           }
         });
 
-        // Multi-layered glowing cyan navigation ribbon
+        // Multi-layered glowing cyan navigation ribbon with 3D drop shadow
+        map.addLayer({
+          id: 'route-3d-shadow',
+          type: 'line',
+          source: 'route-main',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#031726',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 14, 17, 24],
+            'line-opacity': 0.42,
+            'line-blur': 5,
+            'line-offset': 2.0
+          }
+        });
         map.addLayer({
           id: 'route-outer-glow',
           type: 'line',

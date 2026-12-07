@@ -30,7 +30,7 @@ internal fun MainViewModel.startFreshnessWatchdogHelper() {
     freshnessJob = viewModelScope.launch {
         while (true) {
             delay(5_000L)
-            val limit = if (navTrackingJob?.isActive == true) 15_000L else 90_000L
+            val limit = if (navTrackingJob?.isActive == true) 45_000L else 120_000L
             if (!_isManualLocationSet.value && _isUserLocationReal.value && System.currentTimeMillis() - _lastFixAtMs.value > limit) {
                 _isUserLocationReal.value = false
                 _userLocationAccuracyM.value = Float.MAX_VALUE
@@ -97,10 +97,30 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
         val eco = MapPowerDataPrefs.isEcoMode(ctx)
         val fusedClient = LocationServices.getFusedLocationProviderClient(ctx)
 
+        // جلب فوري من LocationManager (GPS أو Network) لظهور الموقع فوراً حتى على الأجهزة غير المزودة بـ GMS
+        val locMgr = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+        if (locMgr != null && !_isManualLocationSet.value) {
+            try {
+                val gps = locMgr.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                val net = locMgr.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+                val best = when {
+                    gps != null && net != null -> if (gps.time > net.time) gps else net
+                    gps != null -> gps
+                    else -> net
+                }
+                if (best != null && LandmarkAddress.isValid(best.latitude, best.longitude)) {
+                    updateUserLocation(best.latitude, best.longitude)
+                    _userLocationAccuracyM.value = if (best.hasAccuracy()) best.accuracy else 30f
+                    markFixHelper()
+                }
+            } catch (_: SecurityException) {}
+        }
+
         fusedClient.lastLocation.addOnSuccessListener { loc ->
             if (loc == null || _isManualLocationSet.value) return@addOnSuccessListener
             val isMock = if (Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
-            if (!isMock && LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
+            val allowMock = com.example.BuildConfig.DEBUG
+            if ((!isMock || allowMock) && LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
                 updateUserLocation(loc.latitude, loc.longitude)
                 _userLocationAccuracyM.value = if (loc.hasAccuracy()) loc.accuracy else 25f
                 markFixHelper()
@@ -121,7 +141,8 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
                 if (navTrackingJob?.isActive == true || _isManualLocationSet.value) return
                 val loc = result.lastLocation ?: return
                 val isMock = if (Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
-                if (!isMock && LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
+                val allowMock = com.example.BuildConfig.DEBUG
+                if ((!isMock || allowMock) && LandmarkAddress.isValid(loc.latitude, loc.longitude)) {
                     updateUserLocation(loc.latitude, loc.longitude)
                     _userLocationAccuracyM.value = if (loc.hasAccuracy()) loc.accuracy else 20f
                     markFixHelper()

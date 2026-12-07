@@ -154,19 +154,28 @@ class LocationService(
                     )
                 )
             } else {
-                // Fallback to last known location from LocationManager if available and fresh
+                // Fallback to last known location from LocationManager if available
                 val lastKnown = getLastKnownLocationFromManager()
-                if (lastKnown != null && System.currentTimeMillis() - lastKnown.time <= 5 * 60_000L) {
+                if (lastKnown != null && System.currentTimeMillis() - lastKnown.time <= 60 * 60_000L) {
                     LocationResult.Success(
                         LocationCoordinates(
                             latitude = lastKnown.latitude,
                             longitude = lastKnown.longitude,
-                            accuracyMeters = lastKnown.accuracy,
+                            accuracyMeters = if (lastKnown.hasAccuracy()) lastKnown.accuracy else 35f,
+                            timestamp = lastKnown.time
+                        )
+                    )
+                } else if (lastKnown != null) {
+                    // موقع قديم لكنه صالح كتقدير أولي ريثما تتوفر إشارة حديثة
+                    LocationResult.Success(
+                        LocationCoordinates(
+                            latitude = lastKnown.latitude,
+                            longitude = lastKnown.longitude,
+                            accuracyMeters = 100f,
                             timestamp = lastKnown.time
                         )
                     )
                 } else {
-                    // لا موقع متاح أو موقع قديم: لا نختلق إحداثيات
                     LocationResult.Error("تعذر تحديد موقعك حالياً. تأكد من تشغيل GPS ثم أعد المحاولة")
                 }
             }
@@ -206,6 +215,18 @@ class LocationService(
             close()
             return@callbackFlow
         }
+
+        // إرسال فوري لآخر موقع مسجل لظهور النقطة الزرقاء دون تأخير
+        val initialLoc = getLastKnownLocationFromManager()
+        if (initialLoc != null) {
+            trySend(LocationCoordinates(
+                latitude = initialLoc.latitude,
+                longitude = initialLoc.longitude,
+                accuracyMeters = if (initialLoc.hasAccuracy()) initialLoc.accuracy else 30f,
+                timestamp = initialLoc.time
+            ))
+        }
+
         val request = com.google.android.gms.location.LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
             .setMinUpdateIntervalMillis((intervalMs / 2).coerceAtLeast(800L))
             .setMinUpdateDistanceMeters(minDistanceMeters)
@@ -218,8 +239,10 @@ class LocationService(
             override fun onLocationResult(result: com.google.android.gms.location.LocationResult) {
                 val loc = result.lastLocation ?: return
                 val isMock = if (android.os.Build.VERSION.SDK_INT >= 31) loc.isMock else @Suppress("DEPRECATION") loc.isFromMockProvider
-                if (isMock) return // تجاهل مواقع المحاكاة
-                if (loc.hasAccuracy() && loc.accuracy > maxAccuracyM) return // دقة سيئة
+                if (isMock && !com.example.BuildConfig.DEBUG) return // تجاهل مواقع المحاكاة في الإنتاج فقط
+                // قبول القراءة الأولى حتى 180م لحين استقرار الأقمار، ثم التصفية الصارمة بعد ذلك
+                val threshold = if (last == null) 180f else maxAccuracyM
+                if (loc.hasAccuracy() && loc.accuracy > threshold) return
                 val prev = last
                 if (prev != null) { // رفض القفزات غير المنطقية (> 70 م/ث)
                     val dt = (loc.time - prev.time) / 1000.0

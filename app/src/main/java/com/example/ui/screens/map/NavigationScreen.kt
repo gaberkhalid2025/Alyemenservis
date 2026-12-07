@@ -280,11 +280,12 @@ fun NavigationScreen(
     }
 
     // ───────── حساب المسار (من الموقع الحالي عبر المحطات المتبقية) ─────────
-    val needsFirstRoute = hasRealLocation && routeResult == null
+    val hasUsableLocation = hasRealLocation || (latestLat != 0.0 && latestLng != 0.0 && !latestLat.isNaN() && !latestLng.isNaN())
+    val needsFirstRoute = hasUsableLocation && routeResult == null
     LaunchedEffect(routeVersion, waypoints.size, isTilesDownloaded, needsFirstRoute, isDrivingMode) {
         val remaining = waypoints.drop(currentWaypointIndex)
         if (remaining.isEmpty()) return@LaunchedEffect
-        if (!hasRealLocation) {
+        if (!hasUsableLocation) {
             isLoadingRoute = false
             return@LaunchedEffect
         }
@@ -323,8 +324,8 @@ fun NavigationScreen(
     val isApproximate = result == null || result.error != null
     val target = waypoints.getOrNull(currentWaypointIndex)
 
-    LaunchedEffect(isApproximate, hasRealLocation) {
-        if (!isApproximate || !hasRealLocation) return@LaunchedEffect
+    LaunchedEffect(isApproximate, hasUsableLocation) {
+        if (!isApproximate || !hasUsableLocation) return@LaunchedEffect
         repeat(6) {
             delay(15_000L)
             routeVersion += 1
@@ -359,7 +360,7 @@ fun NavigationScreen(
     // ───────── تتبع الموقع الحقيقي ─────────
     LaunchedEffect(userLat, userLng, tracker) {
         val now = System.currentTimeMillis()
-        if (!hasRealLocation) return@LaunchedEffect
+        if (!hasUsableLocation) return@LaunchedEffect
         currentSpeedKmh = speedEstimator.update(userLat, userLng, now)
         navBearing = bearingTracker.update(userLat, userLng, speedMps = currentSpeedKmh / 3.6f)
         val t = tracker
@@ -613,7 +614,9 @@ fun NavigationScreen(
                     distanceMeters = distToManeuver,
                     instruction = instructionText,
                     statusText = activeStatus,
-                    onExpandSteps = { showStreetsSheet = true }
+                    onExpandSteps = { showStreetsSheet = true },
+                    isCollapsed = isTopCardCollapsed,
+                    onToggleCollapse = { isTopCardCollapsed = !isTopCardCollapsed }
                 )
             } else {
                 NavTopCard(
@@ -623,7 +626,9 @@ fun NavigationScreen(
                     thenText = steps.getOrNull(currentStepIndex + 2)?.instruction,
                     statusText = activeStatus,
                     speedKmh = currentSpeedKmh,
-                    onExpand = { showStreetsSheet = true }
+                    onExpand = { showStreetsSheet = true },
+                    isCollapsed = isTopCardCollapsed,
+                    onToggleCollapse = { isTopCardCollapsed = !isTopCardCollapsed }
                 )
             }
         }
@@ -710,6 +715,8 @@ fun NavigationScreen(
                 onToggleVoice = { voiceEnabled = !voiceEnabled },
                 onEnd = { showExitConfirm = true },
                 onMore = { showNavMenu = true },
+                isCollapsed = isBottomCardCollapsed,
+                onToggleCollapse = { isBottomCardCollapsed = !isBottomCardCollapsed },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
@@ -725,6 +732,8 @@ fun NavigationScreen(
                 isApproximate = isApproximate,
                 onEnd = { showExitConfirm = true },
                 onMore = { showNavMenu = true },
+                isCollapsed = isBottomCardCollapsed,
+                onToggleCollapse = { isBottomCardCollapsed = !isBottomCardCollapsed },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
