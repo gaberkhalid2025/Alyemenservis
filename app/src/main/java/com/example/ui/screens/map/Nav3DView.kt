@@ -24,6 +24,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ui.screens.map.utils.MapCustomLayerPrefs
 import com.example.ui.screens.map.utils.OfflineTileInterceptor
 import com.example.utils.NavWaypoint
 import org.json.JSONArray
@@ -48,7 +50,7 @@ fun Nav3DView(
     userLng: Double,
     bearing: Float,
     followUser: Boolean,
-    mapMode: MapMode = MapMode.OSM,
+    mapMode: MapMode = MapMode.SATELLITE,
     offlineOnly: Boolean = false,
     is3DTiltEnabled: Boolean = true,
     showLabelsOnMap: Boolean = true,
@@ -60,6 +62,8 @@ fun Nav3DView(
     tapPin: Triple<Double, Double, String>? = null,
     recenterTick: Int = 0,
     fitRouteBoundsTick: Int = 0,
+    zoomInTick: Int = 0,
+    zoomOutTick: Int = 0,
     onUserPanned: () -> Unit = {},
     onMapTap: (Double, Double) -> Unit = { _, _ -> },
     onMapLongPressed: (Double, Double) -> Unit = { _, _ -> },
@@ -73,16 +77,25 @@ fun Nav3DView(
     val longPressedCb by rememberUpdatedState(onMapLongPressed)
     val unavailableCb by rememberUpdatedState(onUnavailable)
     val offlineOnlyState by rememberUpdatedState(offlineOnly)
+    val tileConfigVersion by MapCustomLayerPrefs.configVersion.collectAsStateWithLifecycle()
 
     var webView by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
     var fallbackFired by remember { mutableStateOf(false) }
 
     val modeKey = when (mapMode) {
-        MapMode.SATELLITE, MapMode.SATELLITE_CLARITY -> "SATELLITE"
+        MapMode.CUSTOM_SERVER -> "CUSTOM_SERVER"
+        MapMode.SATELLITE -> "SATELLITE"
+        MapMode.SATELLITE_CLARITY -> "SATELLITE_CLARITY"
         MapMode.TOPO -> "TOPO"
-        else -> "OSM"
+        MapMode.HOT -> "HOT"
+        MapMode.VELA -> "VELA"
+        MapMode.OSM -> "OSM"
+        else -> "SATELLITE"
     }
+    val isSatLayer = modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
+    val containerBgColor = if (isSatLayer) Color(0xFF0F1A2A) else Color(0xFFECE9E1)
+    val webBgHex = if (isSatLayer) "#0F1A2A" else "#ECE9E1"
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, webView) {
@@ -113,7 +126,7 @@ fun Nav3DView(
         }
     }
 
-    Box(modifier = modifier.background(Color(0xFF0F1A2A))) {
+    Box(modifier = modifier.background(containerBgColor)) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -122,7 +135,7 @@ fun Nav3DView(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    setBackgroundColor(android.graphics.Color.parseColor("#0F1A2A"))
+                    setBackgroundColor(android.graphics.Color.parseColor(webBgHex))
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     settings.apply {
                         javaScriptEnabled = true
@@ -198,8 +211,10 @@ fun Nav3DView(
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            val cfgB64 = encodeNavB64(MapCustomLayerPrefs.buildTileConfigJson(context))
                             view?.evaluateJavascript(
-                                "if (window.initNav3D) { window.initNav3D($userLat, $userLng, $bearing, '$modeKey'); }",
+                                "if (window.setTileProviderConfigBase64) { window.setTileProviderConfigBase64('$cfgB64'); } " +
+                                    "if (window.initNav3D) { window.initNav3D($userLat, $userLng, $bearing, '$modeKey'); }",
                                 null
                             )
                         }
@@ -234,8 +249,23 @@ fun Nav3DView(
 
     LaunchedEffect(ready, modeKey) {
         if (ready) {
+            webView?.setBackgroundColor(android.graphics.Color.parseColor(webBgHex))
             val mB64 = encodeNavB64(modeKey)
             webView?.evaluateJavascript("if (window.setNavBaseModeBase64) { window.setNavBaseModeBase64('$mB64'); }", null)
+        }
+    }
+    var prevOfflineOnly by remember { mutableStateOf(offlineOnly) }
+    LaunchedEffect(ready, offlineOnly) {
+        if (ready && prevOfflineOnly && !offlineOnly) {
+            webView?.evaluateJavascript("if (window.refreshBaseLayer) { window.refreshBaseLayer(); }", null)
+        }
+        prevOfflineOnly = offlineOnly
+    }
+
+    LaunchedEffect(ready, tileConfigVersion) {
+        if (ready) {
+            val cfgB64 = encodeNavB64(MapCustomLayerPrefs.buildTileConfigJson(context))
+            webView?.evaluateJavascript("if (window.setTileProviderConfigBase64) { window.setTileProviderConfigBase64('$cfgB64'); }", null)
         }
     }
 
@@ -348,6 +378,26 @@ fun Nav3DView(
             lastFitBounds = fitRouteBoundsTick
             if (ready) {
                 webView?.evaluateJavascript("if (window.fitNavRouteBounds) { window.fitNavRouteBounds(); }", null)
+            }
+        }
+    }
+
+    var lastZoomIn by remember { mutableIntStateOf(zoomInTick) }
+    LaunchedEffect(zoomInTick) {
+        if (zoomInTick != lastZoomIn) {
+            lastZoomIn = zoomInTick
+            if (ready) {
+                webView?.evaluateJavascript("if (window.zoomInNav) { window.zoomInNav(); }", null)
+            }
+        }
+    }
+
+    var lastZoomOut by remember { mutableIntStateOf(zoomOutTick) }
+    LaunchedEffect(zoomOutTick) {
+        if (zoomOutTick != lastZoomOut) {
+            lastZoomOut = zoomOutTick
+            if (ready) {
+                webView?.evaluateJavascript("if (window.zoomOutNav) { window.zoomOutNav(); }", null)
             }
         }
     }

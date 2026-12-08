@@ -11,12 +11,12 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #DCEBF5;
+    background-color: #ECE9E1;
     background-image:
-      linear-gradient(to bottom, #D7E8F5 0%, #EEF6FB 55%, #DCE6EE 100%),
-      linear-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
-    background-size: 100% 100%, 46px 46px, 46px 46px;
+      linear-gradient(to bottom, #EAE6DD 0%, #F4F1EA 55%, #E7E3D8 100%),
+      linear-gradient(rgba(100, 116, 139, 0.14) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(100, 116, 139, 0.14) 1px, transparent 1px);
+    background-size: 100% 100%, 44px 44px, 44px 44px;
     touch-action: none;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
@@ -123,7 +123,8 @@
   var baseTileErrors = 0;
   var vectorLoaded = false;
   var is3DEnabled = true;
-  var currentMode = 'OSM';
+  var currentMode = 'SATELLITE';
+  var tileProviderConfig = { customUrl: '', customVector: false };
   var wpMarkers = [];
   var poiMarkers = [];
   var routeEndpointMarkers = [];
@@ -276,57 +277,74 @@
 
   function createChevronCanvas() {
     var c = document.createElement('canvas');
-    c.width = 48;
-    c.height = 48;
+    c.width = 56;
+    c.height = 56;
     var ctx = c.getContext('2d');
     if (ctx) {
-      ctx.clearRect(0, 0, 48, 48);
-
-      // ظل أرضي مجسم للأسهم الموزعة على المسار
+      ctx.clearRect(0, 0, 56, 56);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(8, 47, 73, 0.55)';
+
+      // إطار كحلي داكن عريض يبرز السهم بوضوح فوق المسار الأزرق الملكي
+      ctx.lineWidth = 9.0;
+      ctx.strokeStyle = '#0B1E3B';
       ctx.beginPath();
-      ctx.moveTo(17, 13);
-      ctx.lineTo(33, 24);
-      ctx.lineTo(17, 35);
+      ctx.moveTo(18, 13);
+      ctx.lineTo(39, 28);
+      ctx.lineTo(18, 43);
       ctx.stroke();
 
-      // وجه التدرج ثلاثي الأبعاد
-      ctx.lineWidth = 3.8;
-      ctx.strokeStyle = '#38BDF8';
-      ctx.beginPath();
-      ctx.moveTo(16, 12);
-      ctx.lineTo(32, 24);
-      ctx.lineTo(16, 36);
-      ctx.stroke();
-
-      // حافة علوية بيضاء عاكسة للضوء (Highlight)
-      ctx.lineWidth = 2.0;
+      // سهم أبيض ناصع للاتجاه الأمامي على المسار
+      ctx.lineWidth = 4.6;
       ctx.strokeStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.moveTo(16, 12);
-      ctx.lineTo(32, 24);
-      ctx.lineTo(16, 36);
+      ctx.moveTo(18, 13);
+      ctx.lineTo(39, 28);
+      ctx.lineTo(18, 43);
       ctx.stroke();
     }
     return c;
   }
 
   function tileUrlForMode(mode) {
-    if (mode === 'SATELLITE') {
-      return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+    if (mode === 'SATELLITE_CLARITY') {
+      return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
     }
     if (mode === 'TOPO') {
       return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
     }
-    return ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+    if (mode === 'HOT') {
+      return ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
+    }
+    if (mode === 'VELA') {
+      return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'];
+    }
+    if (mode === 'OSM') {
+      return ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+    }
+    if (mode === 'CUSTOM_SERVER') {
+      if (tileProviderConfig.customUrl && !tileProviderConfig.customVector) {
+        return [tileProviderConfig.customUrl];
+      }
+      return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+    }
+    return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
   }
 
   function maxzoomForMode(mode) {
-    if (mode === 'SATELLITE' || mode === 'TOPO') return 17;
-    return 18;
+    if (mode === 'OSM' || mode === 'HOT') return 18;
+    return 17;
+  }
+
+  function isSatMode(mode) {
+    return mode === 'SATELLITE' || mode === 'SATELLITE_CLARITY';
+  }
+
+  function activeVectorTilesUrl() {
+    if (currentMode === 'CUSTOM_SERVER' && tileProviderConfig.customVector && tileProviderConfig.customUrl) {
+      return tileProviderConfig.customUrl;
+    }
+    return 'https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf';
   }
 
   function syncNavRouteEndpoints() {
@@ -338,7 +356,7 @@
     if (isFinite(first[0]) && isFinite(first[1])) {
       var sEl = document.createElement('div');
       sEl.className = 'route-endpoint-pin route-endpoint-start';
-      sEl.textContent = '🟢 البداية';
+      sEl.textContent = '🟢 انطلاق ➔';
       routeEndpointMarkers.push(
         new maplibregl.Marker({ element: sEl, anchor: 'bottom' }).setLngLat([first[1], first[0]]).addTo(map)
       );
@@ -358,7 +376,7 @@
   }
 
   function applyAtmosphere(mode) {
-    var isSat = (mode === 'SATELLITE');
+    var isSat = isSatMode(mode);
     document.body.className = isSat ? 'sat-mode' : '';
     if (!map || !styleReady) return;
     try {
@@ -374,28 +392,43 @@
           });
         } else {
           map.setSky({
-            'sky-color': '#CFE6F7',
+            'sky-color': '#D6E8F6',
             'sky-horizon-blend': 0.45,
-            'horizon-color': '#F2F7FB',
+            'horizon-color': '#F4F1EA',
             'horizon-fog-blend': 0.4,
-            'fog-color': '#E3EFF7',
+            'fog-color': '#EAE6DD',
             'fog-ground-blend': 0.45
           });
         }
       }
       if (map.getLayer('bg')) {
-        map.setPaintProperty('bg', 'background-color', isSat ? '#0F1A2A' : '#E8EFF4');
+        map.setPaintProperty('bg', 'background-color', isSat ? '#0F1A2A' : '#ECE9E1');
       }
+      if (map.getLayer('sat-underlay-layer')) {
+        map.setLayoutProperty('sat-underlay-layer', 'visibility', isSat ? 'visible' : 'none');
+      }
+      if (map.getLayer('hybrid-labels-layer')) {
+        map.setLayoutProperty('hybrid-labels-layer', 'visibility', isSat ? 'visible' : 'none');
+      }
+      var preferVectorRoads = (mode === 'CUSTOM_SERVER' && tileProviderConfig.customVector && !!tileProviderConfig.customUrl);
       if (map.getLayer('base-layer')) {
-        var opacity = isSat ? 0.96 : (vectorLoaded ? 0.22 : 0.88);
+        var opacity = isSat ? 0.98 : ((vectorLoaded && preferVectorRoads) ? 0.24 : 0.96);
         map.setPaintProperty('base-layer', 'raster-opacity', opacity);
+      }
+      var showVectorSurface = !isSat && preferVectorRoads;
+      var surfaceIds = ['ofm-park', 'ofm-landuse-green', 'ofm-water', 'ofm-roads-shadow', 'ofm-roads-casing', 'ofm-roads-fill', 'ofm-roads-dashes'];
+      for (var i = 0; i < surfaceIds.length; i++) {
+        if (map.getLayer(surfaceIds[i])) {
+          map.setLayoutProperty(surfaceIds[i], 'visibility', showVectorSurface ? 'visible' : 'none');
+        }
       }
       var showVectorBuildings = is3DEnabled && !isSat;
       if (map.getLayer('ofm-buildings-3d')) {
         map.setLayoutProperty('ofm-buildings-3d', 'visibility', showVectorBuildings ? 'visible' : 'none');
       }
+      var showOfflineBlocks = is3DEnabled && !isSat && baseTileErrors >= 3 && !tileLoaded;
       if (map.getLayer('offline-blocks-3d')) {
-        map.setLayoutProperty('offline-blocks-3d', 'visibility', showVectorBuildings ? 'visible' : 'none');
+        map.setLayoutProperty('offline-blocks-3d', 'visibility', showOfflineBlocks ? 'visible' : 'none');
       }
     } catch (e) {}
   }
@@ -557,12 +590,12 @@
       if (!map.getSource('openmaptiles')) {
         map.addSource('openmaptiles', {
           type: 'vector',
-          tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'],
+          tiles: [activeVectorTilesUrl()],
           minzoom: 0,
           maxzoom: 14
         });
       }
-      var beforeId = 'route-outer-glow';
+      var beforeId = map.getLayer('route-corridor-road') ? 'route-corridor-road' : 'route-outer-glow';
 
       map.addLayer({
         id: 'ofm-park',
@@ -701,63 +734,83 @@
           'fill-extrusion-vertical-gradient': true
         }
       }, beforeId);
-
-      map.addLayer({
-        id: 'ofm-road-labels',
-        type: 'symbol',
-        source: 'openmaptiles',
-        'source-layer': 'transportation_name',
-        minzoom: 14,
-        layout: {
-          'symbol-placement': 'line',
-          'text-field': ['coalesce', ['get', 'name:ar'], ['get', 'name']],
-          'text-font': ['Noto Sans Regular'],
-          'text-size': 11,
-          'text-max-angle': 30
-        },
-        paint: {
-          'text-color': '#0F172A',
-          'text-halo-color': 'rgba(255, 255, 255, 0.92)',
-          'text-halo-width': 2
-        }
-      }, beforeId);
     } catch (e) {}
   }
 
   window.initNav3D = function(lat, lng, bearing, mode) {
     if (map) return;
-    currentMode = mode || 'OSM';
+    currentMode = mode || 'SATELLITE';
+    var sat = isSatMode(currentMode);
     try {
       map = new maplibregl.Map({
         container: 'map',
+        maxParallelImageRequests: 8,
         style: {
           version: 8,
-          glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
           sources: {
+            'sat-underlay': {
+              type: 'raster',
+              tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'],
+              tileSize: 256,
+              minzoom: 0,
+              maxzoom: 13
+            },
             base: {
               type: 'raster',
               tiles: tileUrlForMode(currentMode),
               tileSize: 256,
               maxzoom: maxzoomForMode(currentMode)
+            },
+            hybrid: {
+              type: 'raster',
+              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
+              tileSize: 256,
+              maxzoom: 17
             }
           },
           layers: [
-            { id: 'bg', type: 'background', paint: { 'background-color': currentMode === 'SATELLITE' ? '#0F1A2A' : '#E8EFF4' } },
-            { id: 'base-layer', type: 'raster', source: 'base', paint: { 'raster-opacity': currentMode === 'SATELLITE' ? 0.96 : 0.88 } }
+            { id: 'bg', type: 'background', paint: { 'background-color': sat ? '#0F1A2A' : '#ECE9E1' } },
+            {
+              id: 'sat-underlay-layer',
+              type: 'raster',
+              source: 'sat-underlay',
+              layout: { visibility: sat ? 'visible' : 'none' },
+              paint: { 'raster-opacity': 1, 'raster-fade-duration': 40 }
+            },
+            { id: 'base-layer', type: 'raster', source: 'base', paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 60 } },
+            {
+              id: 'hybrid-labels-layer',
+              type: 'raster',
+              source: 'hybrid',
+              layout: { visibility: sat ? 'visible' : 'none' },
+              paint: { 'raster-opacity': 0.90 }
+            }
           ]
         },
         center: [lng || 44.1910, lat || 15.3694],
-        zoom: 17,
-        pitch: is3DEnabled ? 62 : 0,
+        zoom: 16.6,
+        maxZoom: 21,
+        pitch: is3DEnabled ? 60 : 0,
         bearing: bearing || 0,
         maxPitch: 75,
+        touchPitch: false,
         canvasContextAttributes: { antialias: true },
         attributionControl: false
       });
 
+      if (map.touchZoomRotate && typeof map.touchZoomRotate.disableRotation === 'function') {
+        map.touchZoomRotate.disableRotation();
+      }
+      if (map.touchPitch && typeof map.touchPitch.disable === 'function') {
+        map.touchPitch.disable();
+      }
+
       map.on('sourcedata', function(e) {
         if (e.sourceId === 'base' && e.isSourceLoaded) {
-          tileLoaded = true;
+          if (!tileLoaded) {
+            tileLoaded = true;
+            applyAtmosphere(currentMode);
+          }
         }
         if (e.sourceId === 'openmaptiles' && e.isSourceLoaded && !vectorLoaded) {
           vectorLoaded = true;
@@ -766,11 +819,11 @@
       });
 
       map.on('error', function(e) {
-        // Ignore vector/font offline errors so local raster/procedural 3D always stays resilient
+        // نبقي وضع الملاحة ثلاثي الأبعاد نشطاً بالكامل أوفلاين باستخدام طريق المسار والكتل المعمارية
         if (e && e.sourceId === 'base') {
           baseTileErrors++;
-          if (baseTileErrors >= 6 && !tileLoaded && !vectorLoaded && currentMode === 'SATELLITE') {
-            fail('tiles_failed');
+          if (baseTileErrors === 3 && !tileLoaded) {
+            applyAtmosphere(currentMode);
           }
         }
       });
@@ -825,17 +878,30 @@
           }
         });
 
-        // Multi-layered glowing cyan navigation ribbon with 3D drop shadow
+        // أرضية طريق ملاحية دائمة أسفل المسار تضمن وضوح الشارع حتى بدون إنترنت
+        map.addLayer({
+          id: 'route-corridor-road',
+          type: 'line',
+          source: 'route-main',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#334155',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 18, 17, 30],
+            'line-opacity': 0.56
+          }
+        });
+
+        // ممر ملاحي ثلاثي الأبعاد باللون الأزرق الملكي وحواف كحلية عالية التباين
         map.addLayer({
           id: 'route-3d-shadow',
           type: 'line',
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#031726',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 14, 17, 24],
+            'line-color': '#020617',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 15, 17, 25],
             'line-opacity': 0.42,
-            'line-blur': 5,
+            'line-blur': 4,
             'line-offset': 2.0
           }
         });
@@ -845,10 +911,10 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#00E5FF',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 12, 17, 22],
-            'line-opacity': 0.24,
-            'line-blur': 7
+            'line-color': '#3B82F6',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 14, 17, 24],
+            'line-opacity': 0.28,
+            'line-blur': 6
           }
         });
         map.addLayer({
@@ -857,8 +923,8 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#082F49',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 8, 17, 14]
+            'line-color': '#0B1E3B',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 11, 17, 18]
           }
         });
         map.addLayer({
@@ -867,8 +933,8 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#00E5FF',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 5, 17, 8]
+            'line-color': '#2563EB',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 7.5, 17, 12.5]
           }
         });
         map.addLayer({
@@ -877,9 +943,9 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#CCFBF1',
-            'line-width': 2.2,
-            'line-opacity': 0.92
+            'line-color': '#60A5FA',
+            'line-width': 2.4,
+            'line-opacity': 0.88
           }
         });
         map.addLayer({
@@ -887,7 +953,7 @@
           type: 'line',
           source: 'route-traveled',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#64748B', 'line-width': 7, 'line-opacity': 0.78 }
+          paint: { 'line-color': '#64748B', 'line-width': 8, 'line-opacity': 0.78 }
         });
         map.addLayer({
           id: 'route-chevrons-layer',
@@ -895,9 +961,9 @@
           source: 'route-main',
           layout: {
             'symbol-placement': 'line',
-            'symbol-spacing': 56,
+            'symbol-spacing': 38,
             'icon-image': 'route-chevron',
-            'icon-size': 0.58,
+            'icon-size': 0.72,
             'icon-rotation-alignment': 'map',
             'icon-pitch-alignment': 'map',
             'icon-allow-overlap': true,
@@ -1000,14 +1066,25 @@
       container.addEventListener('touchend', clearLongPress, { passive: true });
       container.addEventListener('touchcancel', clearLongPress, { passive: true });
 
-      map.on('dragstart', function() {
+      map.on('dragstart', function(ev) {
         clearLongPress();
         cancelTap();
-        bridge('onUserPanned');
+        if (!ev || ev.originalEvent !== false) bridge('onUserPanned');
       });
-      map.on('zoomstart', function() {
+      map.on('zoomstart', function(ev) {
         clearLongPress();
         cancelTap();
+        if (ev && ev.originalEvent) bridge('onUserPanned');
+      });
+      map.on('rotatestart', function(ev) {
+        clearLongPress();
+        cancelTap();
+        if (ev && ev.originalEvent) bridge('onUserPanned');
+      });
+      map.on('pitchstart', function(ev) {
+        clearLongPress();
+        cancelTap();
+        if (ev && ev.originalEvent) bridge('onUserPanned');
       });
       map.on('dblclick', cancelTap);
       map.on('contextmenu', function(ev) {
@@ -1031,20 +1108,12 @@
     }
   };
 
-  window.setNavBaseModeBase64 = function(b64) {
-    var mode = decodeB64Utf8(b64) || 'OSM';
-    window.setNavBaseMode(mode);
-  };
-
-  window.setNavBaseMode = function(mode) {
-    var normalized = mode || 'OSM';
-    if (currentMode === normalized && map) return;
-    currentMode = normalized;
-    baseTileErrors = 0;
+  function refreshBaseSource() {
     if (!map || !styleReady) {
       applyAtmosphere(currentMode);
       return;
     }
+    var sat = isSatMode(currentMode);
     try {
       if (map.getLayer('base-layer')) map.removeLayer('base-layer');
       if (map.getSource('base')) map.removeSource('base');
@@ -1054,18 +1123,57 @@
         tileSize: 256,
         maxzoom: maxzoomForMode(currentMode)
       });
-      var beforeId = map.getLayer('offline-blocks-3d') ? 'offline-blocks-3d' : undefined;
+      var beforeId = map.getLayer('hybrid-labels-layer')
+        ? 'hybrid-labels-layer'
+        : (map.getLayer('offline-blocks-3d') ? 'offline-blocks-3d' : undefined);
       map.addLayer({
         id: 'base-layer',
         type: 'raster',
         source: 'base',
-        paint: { 'raster-opacity': currentMode === 'SATELLITE' ? 0.96 : 0.88 }
+        paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 60 }
       }, beforeId);
     } catch (e) {
       var src = map.getSource('base');
       if (src && src.setTiles) src.setTiles(tileUrlForMode(currentMode));
     }
+    try {
+      var vSrc = map.getSource('openmaptiles');
+      if (vSrc && typeof vSrc.setTiles === 'function') {
+        vSrc.setTiles([activeVectorTilesUrl()]);
+      }
+    } catch (_ve) {}
     applyAtmosphere(currentMode);
+  }
+
+  window.refreshBaseLayer = function() {
+    baseTileErrors = 0;
+    tileLoaded = false;
+    refreshBaseSource();
+  };
+
+  window.setNavBaseModeBase64 = function(b64) {
+    var mode = decodeB64Utf8(b64) || 'SATELLITE';
+    window.setNavBaseMode(mode);
+  };
+
+  window.setTileProviderConfigBase64 = function(b64) {
+    var cfg = decodeJsonB64(b64, null);
+    if (!cfg) return;
+    tileProviderConfig = {
+      customUrl: String(cfg.customUrl || ''),
+      customVector: !!cfg.customVector
+    };
+    if (currentMode === 'CUSTOM_SERVER') {
+      refreshBaseSource();
+    }
+  };
+
+  window.setNavBaseMode = function(mode) {
+    var normalized = mode || 'SATELLITE';
+    if (currentMode === normalized && map) return;
+    currentMode = normalized;
+    baseTileErrors = 0;
+    refreshBaseSource();
   };
 
   window.setCamera3DMode = function(enabled) {

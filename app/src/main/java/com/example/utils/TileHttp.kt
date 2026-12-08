@@ -12,16 +12,16 @@ import java.util.concurrent.TimeUnit
 object TileHttp {
     val client: OkHttpClient by lazy {
         val dispatcher = Dispatcher().apply {
-            maxRequests = 48
-            maxRequestsPerHost = 12
+            maxRequests = 64
+            maxRequestsPerHost = 14
         }
         OkHttpClient.Builder()
             .dispatcher(dispatcher)
-            .connectionPool(ConnectionPool(8, 3, TimeUnit.MINUTES))
+            .connectionPool(ConnectionPool(10, 3, TimeUnit.MINUTES))
             .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(5, TimeUnit.SECONDS)
-            .callTimeout(8, TimeUnit.SECONDS)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(9, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()
     }
@@ -30,15 +30,15 @@ object TileHttp {
     val tileDownloadClient: OkHttpClient by lazy {
         val dispatcher = Dispatcher().apply {
             maxRequests = 64
-            maxRequestsPerHost = 16
+            maxRequestsPerHost = 14
         }
         OkHttpClient.Builder()
             .dispatcher(dispatcher)
             .connectionPool(ConnectionPool(12, 3, TimeUnit.MINUTES))
             .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(4, TimeUnit.SECONDS)
-            .callTimeout(5, TimeUnit.SECONDS)
+            .connectTimeout(4, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .callTimeout(6, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()
     }

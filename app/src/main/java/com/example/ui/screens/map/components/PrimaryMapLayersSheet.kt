@@ -12,12 +12,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.screens.map.MapLayer
 import com.example.ui.screens.map.MapMode
+import com.example.ui.screens.map.utils.MapCustomLayerPrefs
 import com.example.utils.ValhallaTileDownloader
 
 /**
@@ -25,7 +27,7 @@ import com.example.utils.ValhallaTileDownloader
  * قائمة مخصصة وحصرية للطبقات الأساسية فقط (بدون أي تبويبات أو طبقات ثانوية):
  * - وضع أوفلاين Valhalla
  * - عرض التضاريس ثلاثية الأبعاد (3D Terrain)
- * - خرائط الأساس (VELA المجانية، Esri Clarity، Esri القياسية، OSM، HOT، Topo)
+ * - خرائط الأساس (أقمار Esri، وضوح Clarity، VELA، OSM، HOT، Topo، أو خادم خاص)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +44,10 @@ fun PrimaryLayersBottomSheet(
     onToggle3DTerrain: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val valhallaMb = if (valhallaSizeMb > 0) valhallaSizeMb else ValhallaTileDownloader.EXPECTED_INSTALLED_MB
+    var showCustomTileDialog by remember { mutableStateOf(false) }
+    val hasCustomUrl = MapCustomLayerPrefs.getCustomTileUrl(context).isNotBlank()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -176,12 +181,13 @@ fun PrimaryLayersBottomSheet(
             SectionTitle("🗺️ خرائط الأساس والأقمار عالية الدقة", Color(0xFFFBBF24))
 
             val baseModes = listOf(
-                Triple(MapMode.VELA, "✨ خرائط VELA", "خريطة شوارع حديثة وسريعة بتفاصيل واضحة"),
+                Triple(MapMode.SATELLITE, "🛰️ أقمار صناعية (Esri عالية الدقة)", "صور جوية عالمية واضحة وسريعة بدون أي مفاتيح"),
                 Triple(MapMode.SATELLITE_CLARITY, "💎 أقمار فائقة الوضوح (Esri Clarity)", "صور فضائية عالية الحدة للمدن والطرق الجبلية"),
-                Triple(MapMode.SATELLITE, "🛰️ أقمار صناعية (Esri القياسية)", "صور جوية عالمية عالية الدقة من Esri"),
+                Triple(MapMode.VELA, "✨ خرائط شوارع Esri VELA", "خريطة شوارع حديثة وسريعة بتفاصيل واضحة"),
                 Triple(MapMode.OSM, "🌐 OpenStreetMap القياسية", "خريطة OSM الكاملة بأسماء الشوارع والمعالم"),
                 Triple(MapMode.HOT, "🗺️ شوارع HOT الميدانية", "نمط ميداني واضح للطرق والأحياء اليمنية"),
-                Triple(MapMode.TOPO, "⛰️ تضاريس OpenTopoMap", "خريطة جغرافية بخطوط الكنتور والارتفاعات")
+                Triple(MapMode.TOPO, "⛰️ تضاريس OpenTopoMap", "خريطة جغرافية بخطوط الكنتور والارتفاعات"),
+                Triple(MapMode.CUSTOM_SERVER, "🖥️ خادم خاص (Protomaps / TileServer GL)", if (hasCustomUrl) "متصل بالخادم الذاتي المحفوظ ✓" else "استضافة PMTiles أو خادم بلاطات خاص بك")
             )
 
             baseModes.forEach { (mode, title, desc) ->
@@ -220,8 +226,36 @@ fun PrimaryLayersBottomSheet(
                 }
             }
 
+            OutlinedButton(
+                onClick = { showCustomTileDialog = true },
+                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.65f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("open_custom_tile_server_btn")
+            ) {
+                Icon(Icons.Default.Tune, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "🖥️ إعداد خادم خرائط خاص (Protomaps / TileServer)",
+                    color = Color(0xFF7DD3FC),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             Spacer(Modifier.height(10.dp))
         }
+    }
+
+    if (showCustomTileDialog) {
+        CustomTileServerDialog(
+            onDismiss = { showCustomTileDialog = false },
+            onSaved = {
+                showCustomTileDialog = false
+            }
+        )
     }
 }
 
@@ -249,14 +283,16 @@ internal fun UnifiedMapBaseTabContent(
     onDismiss: () -> Unit
 ) {
     SectionTitle("خريطة الأساس", Color(0xFF10B981))
+    var showCustomServerDialog by remember { mutableStateOf(false) }
 
     val allBaseModes = listOf(
-        Triple(MapMode.HOT, "HOT", "🗺️ شوارع"),
         Triple(MapMode.SATELLITE, "SATELLITE", "🛰️ أقمار"),
         Triple(MapMode.SATELLITE_CLARITY, "SATELLITE_CLARITY", "💎 وضوح"),
         Triple(MapMode.VELA, "VELA", "✨ VELA"),
         Triple(MapMode.OSM, "OSM", "🌐 قياسي"),
-        Triple(MapMode.TOPO, "TOPO", "⛰️ تضاريس")
+        Triple(MapMode.HOT, "HOT", "🗺️ شوارع HOT"),
+        Triple(MapMode.TOPO, "TOPO", "⛰️ تضاريس"),
+        Triple(MapMode.CUSTOM_SERVER, "CUSTOM_SERVER", "🖥️ خادم خاص")
     )
     val visibleBaseModes = remember(adminRole, isRegisteredUser, isProvider) {
         allBaseModes
@@ -295,6 +331,33 @@ internal fun UnifiedMapBaseTabContent(
                 )
             )
         }
+    }
+
+    OutlinedButton(
+        onClick = { showCustomServerDialog = true },
+        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .heightIn(min = 48.dp)
+            .testTag("open_custom_tile_server_btn")
+    ) {
+        Icon(Icons.Default.Tune, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "🖥️ إعداد خادم خرائط خاص (Protomaps / TileServer)",
+            color = Color(0xFF7DD3FC),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+
+    if (showCustomServerDialog) {
+        CustomTileServerDialog(
+            onDismiss = { showCustomServerDialog = false },
+            onSaved = { showCustomServerDialog = false }
+        )
     }
 
     HorizontalDivider(color = Color.White.copy(alpha = 0.06f))

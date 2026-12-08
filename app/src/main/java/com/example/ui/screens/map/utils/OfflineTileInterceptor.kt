@@ -18,11 +18,11 @@ object OfflineTileInterceptor {
 
     private const val TAG = "TileInterceptor"
     private const val MBTILES_PATH = "maps/yemen.mbtiles"      // داخل filesDir
-    private const val USER_AGENT = "AlYemenServicesApp/1.0 (Android)"
+    private const val USER_AGENT = "AlYemenServicesApp/1.0 (+https://alyemenservices.app; Android)"
     private const val MAX_TILE_BYTES = 2 * 1024 * 1024
     private const val CACHE_TTL_MS = 30L * 24L * 3600L * 1000L // 30 يوماً لتوفير الباقة
     private const val MAX_DISK_CACHE_BYTES = 120L * 1024L * 1024L
-    private const val CACHE_VERSION = 7
+    private const val CACHE_VERSION = 8
 
     private val CACHEABLE_HOSTS = setOf(
         "tile.openstreetmap.org",
@@ -30,6 +30,7 @@ object OfflineTileInterceptor {
         "tile.openstreetmap.fr",
         "tile.opentopomap.org",
         "server.arcgisonline.com",
+        "services.arcgisonline.com",
         "clarity.maptiles.arcgis.com",
         "tiles.maps.eox.at",
         "s3.amazonaws.com",
@@ -51,11 +52,15 @@ object OfflineTileInterceptor {
     }
 
     private fun isCacheable(tile: Tile, host: String, contentType: String?, bytes: ByteArray): Boolean {
+        val allowedHost = host in CACHEABLE_HOSTS ||
+            host.contains("openstreetmap") ||
+            host.contains("arcgisonline.com") ||
+            tile.isCustomServer
         if (tile.isBinaryPayload) {
-            return (host in CACHEABLE_HOSTS) && bytes.size in 16..1_800_000
+            return allowedHost && bytes.size in 16..1_800_000
         }
-        return (host in CACHEABLE_HOSTS || host.contains("openstreetmap") || host.contains("arcgisonline.com")) &&
-            bytes.size in 300..600_000 && (contentType == null || contentType.startsWith("image/"))
+        return allowedHost &&
+            bytes.size in 300..900_000 && (contentType == null || contentType.startsWith("image/"))
     }
 
     private data class CachedTile(val bytes: ByteArray, val mime: String)
@@ -64,7 +69,6 @@ object OfflineTileInterceptor {
     }
     @Volatile private var lastPruneAt = 0L
     private val pruneRunning = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val legacyCartoPurged = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val CORS_HEADERS = mapOf(
         "Access-Control-Allow-Origin" to "*",
@@ -77,12 +81,12 @@ object OfflineTileInterceptor {
     private val OSM_DE = Regex("^https://tile\\.openstreetmap\\.de/(\\d+)/(\\d+)/(\\d+)\\.png$")
     private val HOT = Regex("^https://[a-c]\\.tile\\.openstreetmap\\.fr/hot/(\\d+)/(\\d+)/(\\d+)\\.png$")
     private val TOPO = Regex("^https://[a-c]\\.tile\\.opentopomap\\.org/(\\d+)/(\\d+)/(\\d+)\\.png$")
-    private val ESRI_TOPO = Regex("^https://server\\.arcgisonline\\.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
-    private val SAT = Regex("^https://server\\.arcgisonline\\.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
+    private val ESRI_TOPO = Regex("^https://(?:server|services)\\.arcgisonline\\.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
+    private val SAT = Regex("^https://(?:server|services)\\.arcgisonline\\.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
     private val SAT_CLARITY = Regex("^https://clarity\\.maptiles\\.arcgis\\.com/arcgis/rest/services/World_Imagery/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
-    private val VELA = Regex("^https://server\\.arcgisonline\\.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
-    private val ESRI_LABELS = Regex("^https://server\\.arcgisonline\\.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
-    private val ESRI_TRANS = Regex("^https://server\\.arcgisonline\\.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
+    private val VELA = Regex("^https://(?:server|services)\\.arcgisonline\\.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
+    private val ESRI_LABELS = Regex("^https://(?:server|services)\\.arcgisonline\\.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
+    private val ESRI_TRANS = Regex("^https://(?:server|services)\\.arcgisonline\\.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/(\\d+)/(\\d+)/(\\d+)$")
     private val EOX = Regex("^https://tiles\\.maps\\.eox\\.at/wmts/1\\.0\\.0/s2cloudless_3857/default/GoogleMapsCompatible/(\\d+)/(\\d+)/(\\d+)\\.jpg$")
     private val DEM_TERRARIUM = Regex("^https://s3\\.amazonaws\\.com/elevation-tiles-prod/terrarium/(\\d+)/(\\d+)/(\\d+)\\.png$")
     private val OFM_VECTOR = Regex("^https://tiles\\.openfreemap\\.org/planet/(?:[A-Za-z0-9._-]+/)?(\\d+)/(\\d+)/(\\d+)\\.pbf$")
@@ -92,6 +96,9 @@ object OfflineTileInterceptor {
     private val EUMET_WMS = Regex("^https://view\\.eumetsat\\.int/geoserver/wms\\?.*$")
     private val RAINVIEWER = Regex("^https://tilecache\\.rainviewer\\.com/v2/radar/(\\d+)/(\\d+)/(\\d+)/(\\d+)/(\\d+)/\\d+_\\d+\\.png$")
 
+    internal fun isSupportedRemoteTileUrl(url: String, context: Context? = null): Boolean =
+        parse(url, context) != null
+
     private data class Tile(
         val source: String,
         val z: Int,
@@ -99,17 +106,18 @@ object OfflineTileInterceptor {
         val y: Int,
         val ext: String,
         val mime: String,
-        val customRelativePath: String? = null
+        val customRelativePath: String? = null,
+        val isCustomServer: Boolean = false
     ) {
         val key: String get() = customRelativePath ?: "$source/$z/$x/$y"
         val isSatelliteFamily: Boolean get() = source == "sat" || source == "sat_clarity"
-        val isBinaryPayload: Boolean get() = source == "ofm_vec" || source == "ofm_font"
+        val isBinaryPayload: Boolean get() = source == "ofm_vec" || source == "ofm_font" || ext == "pbf" || ext == "mvt"
         val isOverlay: Boolean
             get() = source in setOf("dem", "eox16", "esri_labels", "esri_trans", "ofm_vec", "ofm_font", "eumet") ||
                 source.startsWith("gibs_") || source.startsWith("re_") || source.startsWith("rain_")
     }
 
-    private fun parse(url: String): Tile? {
+    private fun parse(url: String, context: Context? = null): Tile? {
         OSM.matchEntire(url)?.let { return Tile("osm", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
         OSM_DE.matchEntire(url)?.let { return Tile("osm_de", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
         HOT.matchEntire(url)?.let { return Tile("hot", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
@@ -149,6 +157,11 @@ object OfflineTileInterceptor {
             val hash = url.hashCode().toUInt().toString(16)
             return Tile("eumet", 0, 0, 0, "png", "image/png", "eumet/$hash.png")
         }
+        if (context != null) {
+            MapCustomLayerPrefs.parseCustomTileCoords(context, url)?.let { custom ->
+                return Tile(custom.source, custom.z, custom.x, custom.y, custom.ext, custom.mime, isCustomServer = true)
+            }
+        }
         return null
     }
 
@@ -157,13 +170,19 @@ object OfflineTileInterceptor {
             "https://tile.openstreetmap.de/${t.z}/${t.x}/${t.y}.png" to "image/png"
         )
         "hot" -> listOf(
-            "https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png" to "image/png"
+            "https://tile.openstreetmap.de/${t.z}/${t.x}/${t.y}.png" to "image/png"
+        )
+        "topo" -> listOf(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
+        )
+        "vela_esri" -> listOf(
+            "https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
         "sat" -> listOf(
             "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
         "sat_clarity" -> listOf(
-            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
+            "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
         else -> emptyList()
     }
@@ -191,8 +210,8 @@ object OfflineTileInterceptor {
      * لمنع ظهور مربعات بيضاء/سوداء متقطعة على الخريطة.
      */
     private fun isUniformPlaceholderTile(t: Tile, bytes: ByteArray): Boolean {
-        if (t.isOverlay) return false
-        val sizeThreshold = if (t.isSatelliteFamily) 2_200 else 1_600
+        if (t.isOverlay || t.isBinaryPayload) return false
+        val sizeThreshold = if (t.isSatelliteFamily) 4_500 else 1_400
         if (bytes.size > sizeThreshold) return false
         return try {
             val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return true
@@ -240,27 +259,27 @@ object OfflineTileInterceptor {
     }
 
     private fun findSameFamilyCachedTile(context: Context, requested: Tile): Pair<ByteArray, String>? {
-        if (requested.isOverlay) return null
+        if (requested.isOverlay || requested.isBinaryPayload) return null
         val fallbackOrder = when {
-            requested.isSatelliteFamily -> listOf(
-                "sat" to ("jpg" to "image/jpeg"),
-                "sat_clarity" to ("jpg" to "image/jpeg")
-            )
-            requested.source == "vela_esri" -> listOf(
-                "vela_esri" to ("jpg" to "image/jpeg")
-            )
+            requested.isSatelliteFamily -> buildList {
+                add("sat" to ("jpg" to "image/jpeg"))
+                add("sat_clarity" to ("jpg" to "image/jpeg"))
+                if (requested.z <= 14) add("eox16" to ("jpg" to "image/jpeg"))
+            }
             requested.source == "topo" || requested.source == "esri_topo" -> listOf(
                 "topo" to ("png" to "image/png"),
-                "esri_topo" to ("jpg" to "image/jpeg")
+                "esri_topo" to ("jpg" to "image/jpeg"),
+                "osm" to ("png" to "image/png")
             )
             else -> listOf(
                 "osm" to ("png" to "image/png"),
-                "hot" to ("png" to "image/png")
+                "hot" to ("png" to "image/png"),
+                "vela_esri" to ("jpg" to "image/jpeg")
             )
         }
 
-        // 1) قص البلاطة الأم من نفس المصدر أولاً للحفاظ على تجانس الصورة دون مربعات متنافرة
-        for (dz in 1..6) {
+        // 1) قص البلاطة الأم من نفس المصدر أولاً (حتى dz=10 لدعم Over-Zoom بلا انقطاع)
+        for (dz in 1..10) {
             if (requested.z - dz < 2) break
             val pz = requested.z - dz
             val scale = 1 shl dz
@@ -281,7 +300,7 @@ object OfflineTileInterceptor {
             }
         }
 
-        // 2) نفس المستوى من نفس النمط البديل المتجانس (مثل sat <-> sat_clarity)
+        // 2) نفس المستوى من البدائل المتجانسة (شوارع <-> شوارع، أقمار <-> أقمار)
         for ((src, extMime) in fallbackOrder) {
             if (src == requested.source) continue
             if (src == "osm") {
@@ -297,7 +316,7 @@ object OfflineTileInterceptor {
         }
 
         // 3) قص البلاطة الأم من البديل المتجانس (بدون خلط صور الأقمار مع الشوارع إطلاقاً)
-        for (dz in 1..6) {
+        for (dz in 1..10) {
             if (requested.z - dz < 2) break
             val pz = requested.z - dz
             val scale = 1 shl dz
@@ -321,7 +340,7 @@ object OfflineTileInterceptor {
             }
         }
 
-        // 4) تجميع بلاطة التكبير المنخفض من البلاطات الفرعية المخزنة (Child-to-Parent) لمنع ظهور الخلفية السوداء عند التصغير أوفلاين
+        // 4) تجميع بلاطة التكبير المنخفض من البلاطات الفرعية المخزنة (Child-to-Parent) مع خلفية متوافقة غير سوداء
         if (requested.z in 4..16) {
             composeFromChildTiles(context, requested, fallbackOrder)?.let { return it }
         }
@@ -372,7 +391,8 @@ object OfflineTileInterceptor {
                 return try {
                     val outBmp = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
                     val canvas = android.graphics.Canvas(outBmp)
-                    canvas.drawColor(android.graphics.Color.parseColor("#0F1A2A"))
+                    val neutralBg = if (requested.isSatelliteFamily) "#162235" else "#ECE8DF"
+                    canvas.drawColor(android.graphics.Color.parseColor(neutralBg))
                     val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
                     for ((sx, sy, bytes) in foundTiles) {
                         val cb = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
@@ -384,7 +404,7 @@ object OfflineTileInterceptor {
                         }
                     }
                     val baos = java.io.ByteArrayOutputStream()
-                    outBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, baos)
+                    outBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, baos)
                     outBmp.recycle()
                     baos.toByteArray() to "image/jpeg"
                 } catch (_: Throwable) {
@@ -415,27 +435,14 @@ object OfflineTileInterceptor {
         }
     }
 
-    private fun purgeLegacyCartoCacheOnce(context: Context) {
-        if (!legacyCartoPurged.compareAndSet(false, true)) return
-        Thread {
-            try {
-                val dir = OfflineMapManager.getTileCacheDir(context)
-                listOf("carto_voyager", "carto_labels").forEach { sub ->
-                    val f = File(dir, sub)
-                    if (f.exists()) f.deleteRecursively()
-                }
-            } catch (_: Throwable) {}
-        }.apply { isDaemon = true; start() }
-    }
-
     /** يعيد استجابة البلاطة من الذاكرة أو الكاش المحلي أو الشبكة (مع وضع أوفلاين صارم لـ MapLayer.VALHALLA_OFFLINE). */
     fun intercept(context: Context, url: String, offlineOnly: Boolean = false): WebResourceResponse? {
-        migrateCacheIfNeeded(context)
-        purgeLegacyCartoCacheOnce(context)
-        if (url.contains("cartocdn.com", ignoreCase = true) || url.contains("carto.com/basemaps", ignoreCase = true)) {
-            return WebResourceResponse("text/plain", "utf-8", 404, "Blocked", CORS_HEADERS, ByteArrayInputStream(ByteArray(0)))
+        val lowerUrl = url.lowercase(java.util.Locale.ROOT)
+        if (lowerUrl.contains("cartocdn.com") || lowerUrl.contains("carto.com/basemaps") || lowerUrl.contains("stadiamaps.com")) {
+            return TileStreaming.empty(404)
         }
-        val tile = parse(url) ?: return null
+        migrateCacheIfNeeded(context)
+        val tile = parse(url, context) ?: return null
 
         memoryCache.get(tile.key)?.let { cached ->
             return tileResponse(cached.bytes, cached.mime)
@@ -664,7 +671,8 @@ object OfflineTileInterceptor {
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         if (coords.size < 2) return@withContext 0
-        val source = when (baseMode.uppercase()) {
+        val modeUpper = baseMode.uppercase()
+        val source = when (modeUpper) {
             "OSM" -> "osm"
             "HOT" -> "hot"
             "TOPO" -> "topo"
@@ -672,7 +680,7 @@ object OfflineTileInterceptor {
             "SATELLITE_CLARITY" -> "sat_clarity"
             else -> "sat"
         }
-        val ext = if (source == "osm" || source == "hot" || source == "topo") "png" else "jpg"
+        val ext = if (source in setOf("osm", "hot", "topo")) "png" else "jpg"
         val sampleStep = maxOf(1, coords.size / 36)
         val sampled = ArrayList<Pair<Double, Double>>()
         var idx = 0
@@ -683,7 +691,7 @@ object OfflineTileInterceptor {
         if (sampled.last() != coords.last()) sampled.add(coords.last())
 
         val targets = LinkedHashSet<Triple<Int, Int, Int>>()
-        for (z in listOf(13, 14, 15)) {
+        for (z in listOf(12, 13, 14, 15)) {
             val n = 1 shl z
             for ((lat, lng) in sampled) {
                 val x = (((lng + 180.0) / 360.0) * n).toInt().coerceIn(0, n - 1)

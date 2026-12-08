@@ -95,6 +95,7 @@ fun NavigationScreen(
     bookingId: String? = null,
     chatBridge: BookingChatBridge? = null,
     hazardZones: List<MapZone> = emptyList(),
+    initialMapMode: MapMode = MapMode.SATELLITE,
     onArrivedAtWaypoint: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -192,7 +193,12 @@ fun NavigationScreen(
     var isTilesDownloaded by remember { mutableStateOf(ValhallaTileDownloader.isTilesDownloaded(context)) }
     var navigationFinished by remember { mutableStateOf(false) }
     var followUser by remember { mutableStateOf(true) }
-    var mapMode by remember { mutableStateOf(MapMode.OSM) }
+    var mapMode by remember {
+        mutableStateOf(
+            if (initialMapMode == MapMode.AR_VPS || initialMapMode == MapMode.ALEPH_ASSISTANT) MapMode.SATELLITE
+            else initialMapMode
+        )
+    }
     var pendingStop by remember { mutableStateOf<NavWaypoint?>(null) }
     var showAddStopDialog by remember { mutableStateOf(false) }
     var showDownloadDialog by remember { mutableStateOf(false) }
@@ -201,6 +207,8 @@ fun NavigationScreen(
     var focusRoutePoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var focusRouteTick by remember { mutableIntStateOf(0) }
     var navRecenterTick by remember { mutableIntStateOf(0) }
+    var navZoomInTick by remember { mutableIntStateOf(0) }
+    var navZoomOutTick by remember { mutableIntStateOf(0) }
     var fitRouteBoundsTick by remember { mutableIntStateOf(0) }
     var showLabelsOnMap by remember { mutableStateOf(true) }
     var showNavMenu by remember { mutableStateOf(false) }
@@ -461,10 +469,26 @@ fun NavigationScreen(
         }
     }
 
+    val initialRouteBearing = remember(result) {
+        val pts = result?.coordinates.orEmpty()
+        if (pts.size < 2) null
+        else {
+            val start = pts.first()
+            val ahead = pts.drop(1).firstOrNull { pt ->
+                HaversinePrecisionNavigator.calculateDistance(start.first, start.second, pt.first, pt.second) >= 10.0
+            } ?: pts[1]
+            bearingBetweenCoords(start.first, start.second, ahead.first, ahead.second)
+        }
+    }
+
     val simPoint = if (isSimulating) result?.coordinates?.getOrNull(simCoordIndex) else null
     val activeLat = simPoint?.first ?: userLat
     val activeLng = simPoint?.second ?: userLng
-    val activeBearing = if (simPoint != null) simBearing else navBearing
+    val activeBearing = when {
+        simPoint != null -> simBearing
+        currentSpeedKmh < 3 && initialRouteBearing != null -> initialRouteBearing
+        else -> navBearing
+    }
     val activeHasRealLoc = hasRealLocation || simPoint != null
 
     LaunchedEffect(navigationFinished) {
@@ -583,7 +607,12 @@ fun NavigationScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFF0F1A2A))) {
+    val navBgColor = if (mapMode == MapMode.SATELLITE || mapMode == MapMode.SATELLITE_CLARITY) {
+        Color(0xFF0F1A2A)
+    } else {
+        Color(0xFFECE9E1)
+    }
+    Box(modifier = modifier.fillMaxSize().background(navBgColor)) {
 
         val knownPlaceHits = remember(nearbyProviders, nearbyStores) {
             buildList {
@@ -699,6 +728,8 @@ fun NavigationScreen(
                 tapPin = tapPointInfo?.let { Triple(it.lat, it.lng, it.name) },
                 recenterTick = navRecenterTick,
                 fitRouteBoundsTick = fitRouteBoundsTick,
+                zoomInTick = navZoomInTick,
+                zoomOutTick = navZoomOutTick,
                 onUserPanned = { followUser = false },
                 onMapTap = handleRouteTap,
                 onMapLongPressed = handleRouteLongPress,
@@ -738,6 +769,9 @@ fun NavigationScreen(
                 showLabelsOnMap = showLabelsOnMap,
                 recenterTick = navRecenterTick,
                 fitRouteBoundsTick = fitRouteBoundsTick,
+                zoomInTick = navZoomInTick,
+                zoomOutTick = navZoomOutTick,
+                useZoomTicks = true,
                 tilt = 0f,
                 navRoute = result,
                 modifier = Modifier.fillMaxSize()
@@ -804,26 +838,18 @@ fun NavigationScreen(
             }
         }
 
-        if (!followUser) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp)
-            ) {
-                StatusPill(
-                    text = "إعادة التمركز",
-                    color = MapUi.RoyalTop,
-                    icon = Icons.Default.MyLocation,
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clickable {
-                            followUser = true
-                            navRecenterTick++
-                        }
-                        .testTag("nav_recenter_pill")
-                )
-            }
-        }
+        NavZoomAndRecenterCluster(
+            followUser = followUser,
+            onZoomIn = { navZoomInTick++ },
+            onZoomOut = { navZoomOutTick++ },
+            onRecenter = {
+                followUser = true
+                navRecenterTick++
+            },
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 12.dp)
+        )
 
         SnackbarHost(
             snackbarHostState,

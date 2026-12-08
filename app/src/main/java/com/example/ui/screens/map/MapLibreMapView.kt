@@ -24,10 +24,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
 import com.example.ui.screens.map.components.OfflineInteractiveMap
+import com.example.ui.screens.map.utils.MapCustomLayerPrefs
 import com.example.ui.screens.map.utils.MapJsonBuilder
 import com.example.ui.screens.map.utils.OfflineMapManager
 import com.example.ui.screens.map.utils.OfflineTileInterceptor
@@ -174,6 +176,7 @@ fun MapLibreMapView(
     val userPannedCb by rememberUpdatedState(onUserPanned)
     val unavailableCb by rememberUpdatedState(onUnavailable)
     val offlineOnlyState by rememberUpdatedState(offlineOnly)
+    val tileConfigVersion by MapCustomLayerPrefs.configVersion.collectAsStateWithLifecycle()
 
     var webView by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
@@ -212,13 +215,18 @@ fun MapLibreMapView(
     }
 
     val modeKey = when (currentMapMode) {
+        MapMode.CUSTOM_SERVER -> "CUSTOM_SERVER"
         MapMode.OSM -> "OSM"
         MapMode.HOT -> "HOT"
         MapMode.TOPO -> "TOPO"
         MapMode.VELA -> "VELA"
         MapMode.SATELLITE_CLARITY -> "SATELLITE_CLARITY"
+        MapMode.SATELLITE -> "SATELLITE"
         else -> "SATELLITE"
     }
+    val useDarkCanvas = nightMode || modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
+    val canvasBgColor = if (useDarkCanvas) Color(0xFF0F172A) else Color(0xFFEAE6DF)
+    val canvasBgHex = if (useDarkCanvas) "#0F172A" else "#EAE6DF"
 
     val cityFallback = remember(selectedCity) { OfflineMapManager.getCityCoordinates(selectedCity) }
     val initFocus = remember { extractFocusTriple(focusPoint) }
@@ -259,7 +267,7 @@ fun MapLibreMapView(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Box(modifier = modifier.background(Color(0xFF0F172A))) {
+    Box(modifier = modifier.background(canvasBgColor)) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -268,7 +276,7 @@ fun MapLibreMapView(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
+                    setBackgroundColor(android.graphics.Color.parseColor(canvasBgHex))
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     settings.apply {
                         javaScriptEnabled = true
@@ -401,9 +409,10 @@ fun MapLibreMapView(
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            val cfgB64 = encodeB64(MapCustomLayerPrefs.buildTileConfigJson(context))
                             view?.evaluateJavascript(
-                                "if (window.initMap) { window.initMap($initLat, $initLng, $initZoom, '$modeKey'); }" +
-                                    if (com.example.BuildConfig.DEBUG) " if (window.enablePerfHud) { window.enablePerfHud(); }" else "",
+                                "if (window.setTileProviderConfigBase64) { window.setTileProviderConfigBase64('$cfgB64'); } " +
+                                    "if (window.initMap) { window.initMap($initLat, $initLng, $initZoom, '$modeKey'); }",
                                 null
                             )
                         }
@@ -440,7 +449,23 @@ fun MapLibreMapView(
     }
 
     LaunchedEffect(ready, modeKey) {
-        if (ready) webView?.evaluateJavascript("if (window.setBaseMode) { window.setBaseMode('$modeKey'); }", null)
+        if (ready) {
+            webView?.setBackgroundColor(android.graphics.Color.parseColor(canvasBgHex))
+            webView?.evaluateJavascript("if (window.setBaseMode) { window.setBaseMode('$modeKey'); }", null)
+        }
+    }
+    var prevOfflineOnly by remember { mutableStateOf(offlineOnly) }
+    LaunchedEffect(ready, offlineOnly) {
+        if (ready && prevOfflineOnly && !offlineOnly) {
+            webView?.evaluateJavascript("if (window.refreshBaseLayer) { window.refreshBaseLayer(); }", null)
+        }
+        prevOfflineOnly = offlineOnly
+    }
+    LaunchedEffect(ready, tileConfigVersion) {
+        if (ready) {
+            val cfgB64 = encodeB64(MapCustomLayerPrefs.buildTileConfigJson(context))
+            webView?.evaluateJavascript("if (window.setTileProviderConfigBase64) { window.setTileProviderConfigBase64('$cfgB64'); }", null)
+        }
     }
     LaunchedEffect(ready, hybridLabels) {
         if (ready) webView?.evaluateJavascript("if (window.setHybridLabels) { window.setHybridLabels($hybridLabels); }", null)

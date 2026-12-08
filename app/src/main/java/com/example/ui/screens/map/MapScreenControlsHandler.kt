@@ -138,9 +138,10 @@ internal fun BoxScope.MapControlsDockHost(
             state.toggleMapMode(mode)
             state.isRadarMode = false
             val label = when (state.currentMapMode) {
+                MapMode.CUSTOM_SERVER -> "خادم الخرائط الخاص"
                 MapMode.SATELLITE -> "أقمار صناعية (Esri)"
                 MapMode.SATELLITE_CLARITY -> "أقمار فائقة الوضوح (Clarity)"
-                MapMode.VELA -> "خرائط VELA المجانية"
+                MapMode.VELA -> "خرائط الشوارع (Esri VELA)"
                 MapMode.VELA_3D -> "خرائط 3D التفاعلية"
                 MapMode.HOT -> "شوارع (HOT)"
                 MapMode.TOPO -> "تضاريس (Topo)"
@@ -238,8 +239,9 @@ internal fun BoxScope.MapControlsDockHost(
             state.peakEnabled || state.coverageEnabled || state.hazardEnabled ||
             state.reliabilityEnabled || state.nightMode,
         hasLayerOverlayActive = state.mapLayer == MapLayer.VALHALLA_OFFLINE ||
+            state.currentMapMode == MapMode.CUSTOM_SERVER ||
             state.currentMapMode == MapMode.VELA || state.currentMapMode == MapMode.SATELLITE_CLARITY ||
-            state.currentMapMode == MapMode.OSM || state.currentMapMode == MapMode.TOPO,
+            state.currentMapMode == MapMode.OSM || state.currentMapMode == MapMode.HOT || state.currentMapMode == MapMode.TOPO,
         onOpenMoreLayers = {
             state.showLayerDialog = false
             onOpenMoreLayersSheet()
@@ -353,8 +355,9 @@ internal fun MapLayersAndServicesSheetsHost(
                 state.currentMapMode = mode
                 state.isRadarMode = false
                 val modeLabel = when (mode) {
-                    MapMode.VELA -> "✨ تم تفعيل خرائط VELA المجانية"
-                    MapMode.SATELLITE -> "🛰️ تم تفعيل أقمار Esri القياسية"
+                    MapMode.CUSTOM_SERVER -> "🖥️ تم تفعيل خادم الخرائط الخاص"
+                    MapMode.VELA -> "✨ تم تفعيل خرائط الشوارع (Esri VELA)"
+                    MapMode.SATELLITE -> "🛰️ تم تفعيل أقمار Esri الصناعية"
                     MapMode.SATELLITE_CLARITY -> "💎 تم تفعيل أقمار Esri Clarity عالية الوضوح"
                     MapMode.OSM -> "🌐 تم تفعيل خريطة OSM القياسية"
                     MapMode.HOT -> "🗺️ تم تفعيل خريطة شوارع HOT"

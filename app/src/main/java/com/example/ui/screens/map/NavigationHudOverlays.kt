@@ -603,109 +603,141 @@ internal fun NavigationPreTripBar(
     modifier: Modifier = Modifier
 ) {
     if (!hasRoute) return
-    LazyRow(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        item(key = "overview") {
+        if (alternatives.size > 1) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp)
+            ) {
+                itemsIndexed(alternatives) { idx, alt ->
+                    val isSelected = idx == selectedAltIndex
+                    Surface(
+                        onClick = { onSelectAlternative(idx) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected) Color(0xF00284C7) else Color(0xF01E293B),
+                        border = BorderStroke(
+                            if (isSelected) 1.5.dp else 1.dp,
+                            if (isSelected) Color(0xFF7DD3FC) else Color(0xFF475569)
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 42.dp)
+                            .testTag("nav_alt_route_$idx")
+                    ) {
+                        Text(
+                            text = "${alt.label} · ${alt.route.formattedDuration}",
+                            color = Color.White,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Surface(
                 onClick = onOverviewClick,
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xE80F172A),
+                color = Color(0xF00F172A),
                 border = BorderStroke(1.dp, Color(0xFF38BDF8)),
                 modifier = Modifier
+                    .weight(1f)
                     .heightIn(min = 48.dp)
                     .testTag("nav_overview_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Default.ZoomOutMap, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(16.dp))
-                    Text("عرض المسار", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.ZoomOutMap, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "عرض المسار",
+                        color = Color.White,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
-        }
-        item(key = "simulate") {
+
             Surface(
                 onClick = onToggleSimulation,
                 shape = RoundedCornerShape(14.dp),
-                color = if (isSimulating) Color(0xE87F1D1D) else Color(0xE80F172A),
+                color = if (isSimulating) Color(0xF07F1D1D) else Color(0xF00F172A),
                 border = BorderStroke(1.dp, if (isSimulating) Color(0xFFEF4444) else Color(0xFF10B981)),
                 modifier = Modifier
+                    .weight(1f)
                     .heightIn(min = 48.dp)
                     .testTag("nav_simulate_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         if (isSimulating) Icons.Default.Stop else Icons.Default.PlayArrow,
                         contentDescription = null,
                         tint = if (isSimulating) Color(0xFFFCA5A5) else Color(0xFF10B981),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
+                    Spacer(Modifier.width(4.dp))
                     Text(
                         text = if (isSimulating) "إيقاف التجربة" else "تجربة المسار",
                         color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-        }
-        item(key = "save_offline") {
+
             Surface(
                 onClick = { if (!isSavingOffline) onSaveOffline() },
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xE80F172A),
+                color = Color(0xF00F172A),
                 border = BorderStroke(1.dp, Color(0xFF00E5FF)),
                 modifier = Modifier
+                    .weight(1f)
                     .heightIn(min = 48.dp)
                     .testTag("nav_save_offline_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     if (isSavingOffline) {
                         CircularProgressIndicator(modifier = Modifier.size(14.dp), color = Color(0xFF00E5FF), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(15.dp))
                     }
+                    Spacer(Modifier.width(4.dp))
                     Text(
                         text = if (isSavingOffline) "جارٍ الحفظ..." else "حفظ أوفلاين",
                         color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-        if (alternatives.size > 1) {
-            itemsIndexed(alternatives) { idx, alt ->
-                val isSelected = idx == selectedAltIndex
-                Surface(
-                    onClick = { onSelectAlternative(idx) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) Color(0xE80284C7) else Color(0xE81E293B),
-                    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) Color(0xFF00E5FF) else Color(0xFF475569)),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("nav_alt_route_$idx")
-                ) {
-                    Text(
-                        text = "${alt.label} · ${alt.route.formattedDuration}",
-                        color = Color.White,
                         fontSize = 11.5.sp,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -774,33 +806,34 @@ internal fun NavigationTapPointCard(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF0F172A),
-        border = BorderStroke(1.2.dp, Color(0xFF00E5FF)),
+        color = Color(0xF50F172A),
+        border = BorderStroke(1.2.dp, Color(0xFF38BDF8)),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(info.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(info.name, color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (!info.category.isNullOrBlank()) {
-                        Text(info.category, color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(info.category, color = Color(0xFF7DD3FC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("nav_tap_close_btn")) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFFCBD5E1))
                 }
             }
             if (info.onRoute && info.fromStartM != null && info.toEndM != null) {
                 Text(
                     "من الانطلاق: ${MapDistanceCalculator.formatDistance(info.fromStartM)} • للوصول: ${MapDistanceCalculator.formatDistance(info.toEndM)}",
-                    color = Color(0xFF10B981),
-                    fontSize = 12.sp
+                    color = Color(0xFF34D399),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             info.fromUserM?.let { d ->
-                Text("يبعد عنك الآن: ${MapDistanceCalculator.formatDistance(d)}", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                Text("يبعد عنك الآن: ${MapDistanceCalculator.formatDistance(d)}", color = Color(0xFFE2E8F0), fontSize = 12.sp)
             }
-            Text("اضغط مطولاً على الخريطة لإضافة نقطة توقف", color = Color(0xFF64748B), fontSize = 10.5.sp)
+            Text("اضغط مطولاً على الخريطة لإضافة نقطة توقف", color = Color(0xFFCBD5E1), fontSize = 11.sp)
         }
     }
 }

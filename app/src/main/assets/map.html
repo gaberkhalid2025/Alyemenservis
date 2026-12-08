@@ -12,10 +12,13 @@
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background: #0F1A2A;
+            background: #EAE6DF;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             -webkit-tap-highlight-color: transparent;
             touch-action: none;
+        }
+        body.sat-mode, body.sat-mode #map {
+            background: #0F1A2A;
         }
         body.night-streets .maplibregl-canvas {
             filter: brightness(0.76) contrast(1.06) invert(0.92) hue-rotate(180deg);
@@ -186,6 +189,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
         tileLoadOk: 0,
         tileLoadErr: 0,
         tilesFailingReported: false,
+        customUrl: '',
+        customVector: false,
         userLat: 0,
         userLng: 0,
         hasUser: false,
@@ -228,8 +233,20 @@ window.MAP_BUILD = '2026-12-04-ML1';
             tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'],
             maxzoom: 17,
             isSat: false
+        },
+        CUSTOM_SERVER: {
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+            maxzoom: 18,
+            isSat: false
         }
     };
+
+    function resolveModeTiles(mode) {
+        if (mode === 'CUSTOM_SERVER' && state.customUrl && !state.customVector) {
+            return [state.customUrl.replace('{s}', 'a')];
+        }
+        return (baseConfigs[mode] || baseConfigs.SATELLITE).tiles;
+    }
 
     var userMarker = null;
     var searchPinMarker = null;
@@ -325,62 +342,40 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
     function applyNightClass() {
         var cfg = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
+        var darkBg = !!(cfg.isSat || state.nightMode);
+        document.body.classList.toggle('sat-mode', darkBg);
         document.body.classList.toggle('night-sat', !!(state.nightMode && cfg.isSat));
         document.body.classList.toggle('night-streets', !!(state.nightMode && !cfg.isSat));
+        if (map && styleReady && map.getLayer('bg')) {
+            map.setPaintProperty('bg', 'background-color', darkBg ? '#0F1A2A' : '#EAE6DF');
+        }
     }
 
     function updateHybridOverlay() {
-        if (!map || !styleReady || !map.getLayer('hybrid-labels-layer')) return;
+        if (!map || !styleReady) return;
         var cfg = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
-        var show = cfg.isSat && state.hybridLabels;
-        map.setLayoutProperty('hybrid-labels-layer', 'visibility', show ? 'visible' : 'none');
+        if (map.getLayer('sat-underlay-layer')) {
+            map.setLayoutProperty('sat-underlay-layer', 'visibility', cfg.isSat ? 'visible' : 'none');
+        }
+        if (map.getLayer('hybrid-labels-layer')) {
+            var show = cfg.isSat && state.hybridLabels;
+            map.setLayoutProperty('hybrid-labels-layer', 'visibility', show ? 'visible' : 'none');
+        }
     }
-
-    var providerOrder = ['SATELLITE', 'HOT', 'OSM', 'VELA', 'TOPO'];
-    window.setProviderOrder = function (arr) {
-        if (Array.isArray(arr) && arr.length) providerOrder = arr;
-    };
-    var failoverTimer = null;
-    var failoverAttempts = 0;
 
     function reportTileHealth(ok) {
         if (ok) {
             state.tileLoadOk++;
             state.tileLoadErr = 0;
-            failoverAttempts = 0;
-            if (failoverTimer) {
-                clearTimeout(failoverTimer);
-                failoverTimer = null;
-            }
             if (state.tilesFailingReported) {
                 state.tilesFailingReported = false;
                 bridge('onTilesStatus', false);
             }
         } else {
             state.tileLoadErr++;
-            if (state.tileLoadErr >= 8 && state.tileLoadOk === 0) {
-                if (!failoverTimer) {
-                    failoverTimer = setTimeout(function() {
-                        failoverTimer = null;
-                        if (state.tileLoadOk === 0 && state.tileLoadErr >= 8) {
-                            var curIdx = providerOrder.indexOf(state.baseMode);
-                            if (curIdx >= 0 && curIdx < providerOrder.length - 1 && failoverAttempts < providerOrder.length) {
-                                var nextMode = providerOrder[curIdx + 1];
-                                if (baseConfigs[nextMode]) {
-                                    failoverAttempts++;
-                                    state.tileLoadErr = 0;
-                                    window.setBaseMode(nextMode);
-                                    bridge('onProviderFallback', nextMode);
-                                    return;
-                                }
-                            }
-                            if (!state.tilesFailingReported) {
-                                state.tilesFailingReported = true;
-                                bridge('onTilesStatus', true);
-                            }
-                        }
-                    }, 3200);
-                }
+            if (state.tileLoadErr >= 10 && state.tileLoadOk === 0 && !state.tilesFailingReported) {
+                state.tilesFailingReported = true;
+                bridge('onTilesStatus', true);
             }
         }
     }
@@ -638,7 +633,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             sEl.className = 'wp-pin';
             sEl.style.background = '#10B981';
             sEl.style.color = '#FFFFFF';
-            sEl.textContent = '🟢 البداية';
+            sEl.textContent = '🟢 انطلاق ➔';
             startPinMarker = new maplibregl.Marker({ element: sEl, anchor: 'center' }).setLngLat([startPt[1], startPt[0]]).addTo(map);
         }
         if (isValidCoord(endPt[0], endPt[1])) {
@@ -766,6 +761,34 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }, 100);
     }
 
+    function createMapChevronCanvas() {
+        var c = document.createElement('canvas');
+        c.width = 48;
+        c.height = 48;
+        var ctx = c.getContext('2d');
+        if (ctx) {
+            ctx.clearRect(0, 0, 48, 48);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = '#0B1E3B';
+            ctx.beginPath();
+            ctx.moveTo(15, 11);
+            ctx.lineTo(34, 24);
+            ctx.lineTo(15, 37);
+            ctx.stroke();
+
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(15, 11);
+            ctx.lineTo(34, 24);
+            ctx.lineTo(15, 37);
+            ctx.stroke();
+        }
+        return c;
+    }
+
     function createMapInstance(lat, lng, zoom, mode) {
         var normalized = baseConfigs[mode] ? mode : 'SATELLITE';
         state.baseMode = normalized;
@@ -776,12 +799,20 @@ window.MAP_BUILD = '2026-12-04-ML1';
         try {
             map = new maplibregl.Map({
                 container: 'map',
+                maxParallelImageRequests: 8,
                 style: {
                     version: 8,
                     sources: {
+                        'sat-underlay-src': {
+                            type: 'raster',
+                            tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'],
+                            tileSize: 256,
+                            minzoom: 0,
+                            maxzoom: 13
+                        },
                         'base-src': {
                             type: 'raster',
-                            tiles: cfg.tiles,
+                            tiles: resolveModeTiles(normalized),
                             tileSize: 256,
                             maxzoom: cfg.maxzoom
                         },
@@ -793,21 +824,28 @@ window.MAP_BUILD = '2026-12-04-ML1';
                         }
                     },
                     layers: [
-                        { id: 'bg', type: 'background', paint: { 'background-color': '#0F1A2A' } },
-                        { id: 'base-layer', type: 'raster', source: 'base-src', paint: { 'raster-opacity': 1, 'raster-fade-duration': 150 } },
+                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isSat ? '#0F1A2A' : '#EAE6DF' } },
+                        {
+                            id: 'sat-underlay-layer',
+                            type: 'raster',
+                            source: 'sat-underlay-src',
+                            layout: { visibility: cfg.isSat ? 'visible' : 'none' },
+                            paint: { 'raster-opacity': 1, 'raster-fade-duration': 40 }
+                        },
+                        { id: 'base-layer', type: 'raster', source: 'base-src', paint: { 'raster-opacity': 1, 'raster-fade-duration': 60 } },
                         {
                             id: 'hybrid-labels-layer',
                             type: 'raster',
                             source: 'hybrid-src',
                             layout: { visibility: (cfg.isSat && state.hybridLabels) ? 'visible' : 'none' },
-                            paint: { 'raster-opacity': 0.85 }
+                            paint: { 'raster-opacity': 0.90 }
                         }
                     ]
                 },
                 center: [initLng, initLat],
                 zoom: zoom || 15,
                 minZoom: 4,
-                maxZoom: 19,
+                maxZoom: 21,
                 attributionControl: false
             });
         } catch (e) {
@@ -908,6 +946,9 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
         map.on('load', function() {
             styleReady = true;
+            if (!map.hasImage('map-route-chevron')) {
+                map.addImage('map-route-chevron', createMapChevronCanvas());
+            }
             map.addSource('zones-src', { type: 'geojson', data: emptyFc() });
             map.addSource('route-src', { type: 'geojson', data: emptyFc() });
             map.addSource('quakes-src', { type: 'geojson', data: emptyFc() });
@@ -936,14 +977,29 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 type: 'line',
                 source: 'route-src',
                 layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#0F172A', 'line-width': 9, 'line-opacity': 0.85 }
+                paint: { 'line-color': '#0B1E3B', 'line-width': 10, 'line-opacity': 0.92 }
             });
             map.addLayer({
                 id: 'route-line',
                 type: 'line',
                 source: 'route-src',
                 layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#00E5FF', 'line-width': 5, 'line-opacity': 0.96 }
+                paint: { 'line-color': '#2563EB', 'line-width': 6.5, 'line-opacity': 0.98 }
+            });
+            map.addLayer({
+                id: 'route-chevrons-layer',
+                type: 'symbol',
+                source: 'route-src',
+                layout: {
+                    'symbol-placement': 'line',
+                    'symbol-spacing': 42,
+                    'icon-image': 'map-route-chevron',
+                    'icon-size': 0.68,
+                    'icon-rotation-alignment': 'map',
+                    'icon-pitch-alignment': 'map',
+                    'icon-allow-overlap': true,
+                    'icon-ignore-placement': true
+                }
             });
             map.addLayer({
                 id: 'quakes-layer',
@@ -1055,6 +1111,18 @@ window.MAP_BUILD = '2026-12-04-ML1';
         });
     }
 
+    window.setTileProviderConfigBase64 = function(b64) {
+        var cfg = parseB64Json(b64, null);
+        if (!cfg) return;
+        state.customUrl = String(cfg.customUrl || '');
+        state.customVector = !!cfg.customVector;
+        if (map && styleReady && state.baseMode === 'CUSTOM_SERVER') {
+            var cur = state.baseMode;
+            state.baseMode = '';
+            window.setBaseMode(cur);
+        }
+    };
+
     window.setBaseMode = function(mode) {
         var normalized = baseConfigs[mode] ? mode : 'SATELLITE';
         if (state.baseMode === normalized && map) return;
@@ -1068,7 +1136,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             if (map.getSource('base-src')) map.removeSource('base-src');
             map.addSource('base-src', {
                 type: 'raster',
-                tiles: cfg.tiles,
+                tiles: resolveModeTiles(normalized),
                 tileSize: 256,
                 maxzoom: cfg.maxzoom
             });
@@ -1077,14 +1145,21 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 id: 'base-layer',
                 type: 'raster',
                 source: 'base-src',
-                paint: { 'raster-opacity': 1, 'raster-fade-duration': 150 }
+                paint: { 'raster-opacity': 1, 'raster-fade-duration': 60 }
             }, beforeId);
         } catch (e) {
             var src = map.getSource('base-src');
-            if (src && src.setTiles) src.setTiles(cfg.tiles);
+            if (src && src.setTiles) src.setTiles(resolveModeTiles(normalized));
         }
         applyNightClass();
         updateHybridOverlay();
+    };
+
+    window.refreshBaseLayer = function() {
+        if (!map || !styleReady) return;
+        var cur = state.baseMode;
+        state.baseMode = '';
+        window.setBaseMode(cur);
     };
 
     window.setHybridLabels = function(on) {

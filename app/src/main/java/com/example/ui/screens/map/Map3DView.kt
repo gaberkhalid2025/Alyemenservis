@@ -83,10 +83,11 @@ fun Map3DView(
 
     val modeKey = when (currentMapMode) {
         MapMode.VELA -> "VELA"
-        MapMode.OSM -> "OSM"
+        MapMode.OSM, MapMode.CUSTOM_SERVER -> "OSM"
         MapMode.HOT -> "HOT"
         MapMode.TOPO -> "TOPO"
         MapMode.SATELLITE_CLARITY -> "SATELLITE_CLARITY"
+        MapMode.SATELLITE -> "SATELLITE"
         else -> "SATELLITE"
     }
 

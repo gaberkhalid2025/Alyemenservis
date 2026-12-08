@@ -75,34 +75,12 @@ internal fun BoxScope.MapViewportFloatingControls(
                 .border(1.dp, MapUi.BorderGlow, RoundedCornerShape(16.dp))
                 .widthIn(min = 210.dp)
         ) {
-            val isStandard = (state.currentMapMode == MapMode.OSM || state.currentMapMode == MapMode.VELA) &&
+            val isSat = state.currentMapMode == MapMode.SATELLITE &&
                 state.mapLayer != MapLayer.VALHALLA_OFFLINE
             DropdownMenuItem(
                 text = {
                     Text(
-                        "خريطة قياسية (شوارع)",
-                        fontWeight = if (isStandard) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isStandard) Color(0xFF10B981) else Color.White
-                    )
-                },
-                leadingIcon = {
-                    Icon(Icons.Default.Public, contentDescription = null, tint = if (isStandard) Color(0xFF10B981) else Color(0xFF94A3B8))
-                },
-                trailingIcon = if (isStandard) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
-                } else null,
-                onClick = {
-                    state.currentMapMode = MapMode.OSM
-                    state.mapLayer = MapLayer.STANDARD
-                    showMapTypeDropdown = false
-                }
-            )
-
-            val isSat = state.currentMapMode == MapMode.SATELLITE || state.currentMapMode == MapMode.SATELLITE_CLARITY
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        "قمر صناعي (أقمار حقيقية)",
+                        "🛰️ قمر صناعي (أقمار حقيقية)",
                         fontWeight = if (isSat) FontWeight.Bold else FontWeight.Normal,
                         color = if (isSat) MapUi.RoyalTop else Color.White
                     )
@@ -115,15 +93,109 @@ internal fun BoxScope.MapViewportFloatingControls(
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.SATELLITE
+                    state.mapLayer = MapLayer.STANDARD
                     showMapTypeDropdown = false
                 }
             )
 
-            val isTopo = state.currentMapMode == MapMode.TOPO
+            val isClarity = state.currentMapMode == MapMode.SATELLITE_CLARITY &&
+                state.mapLayer != MapLayer.VALHALLA_OFFLINE
             DropdownMenuItem(
                 text = {
                     Text(
-                        "خريطة تضاريس (Topo)",
+                        "💎 قمر فائق الوضوح (Clarity)",
+                        fontWeight = if (isClarity) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isClarity) MapUi.RoyalTop else Color.White
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Default.SatelliteAlt, contentDescription = null, tint = if (isClarity) MapUi.RoyalTop else Color(0xFF94A3B8))
+                },
+                trailingIcon = if (isClarity) {
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = MapUi.RoyalTop, modifier = Modifier.size(16.dp)) }
+                } else null,
+                onClick = {
+                    state.currentMapMode = MapMode.SATELLITE_CLARITY
+                    state.mapLayer = MapLayer.STANDARD
+                    showMapTypeDropdown = false
+                }
+            )
+
+            val isVela = (state.currentMapMode == MapMode.VELA || state.currentMapMode == MapMode.VELA_3D) &&
+                state.mapLayer != MapLayer.VALHALLA_OFFLINE
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "✨ خريطة شوارع (Esri VELA)",
+                        fontWeight = if (isVela) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isVela) Color(0xFF10B981) else Color.White
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Default.Map, contentDescription = null, tint = if (isVela) Color(0xFF10B981) else Color(0xFF94A3B8))
+                },
+                trailingIcon = if (isVela) {
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                } else null,
+                onClick = {
+                    state.currentMapMode = MapMode.VELA
+                    state.mapLayer = MapLayer.STANDARD
+                    showMapTypeDropdown = false
+                }
+            )
+
+            val isStandard = state.currentMapMode == MapMode.OSM &&
+                state.mapLayer != MapLayer.VALHALLA_OFFLINE
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "🌐 خريطة OSM القياسية",
+                        fontWeight = if (isStandard) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isStandard) Color(0xFF10B981) else Color.White
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Default.Layers, contentDescription = null, tint = if (isStandard) Color(0xFF10B981) else Color(0xFF94A3B8))
+                },
+                trailingIcon = if (isStandard) {
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                } else null,
+                onClick = {
+                    state.currentMapMode = MapMode.OSM
+                    state.mapLayer = MapLayer.STANDARD
+                    showMapTypeDropdown = false
+                }
+            )
+
+            val isHot = state.currentMapMode == MapMode.HOT &&
+                state.mapLayer != MapLayer.VALHALLA_OFFLINE
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "🗺️ شوارع HOT الميدانية",
+                        fontWeight = if (isHot) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isHot) Color(0xFF10B981) else Color.White
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Default.Public, contentDescription = null, tint = if (isHot) Color(0xFF10B981) else Color(0xFF94A3B8))
+                },
+                trailingIcon = if (isHot) {
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                } else null,
+                onClick = {
+                    state.currentMapMode = MapMode.HOT
+                    state.mapLayer = MapLayer.STANDARD
+                    showMapTypeDropdown = false
+                }
+            )
+
+            val isTopo = state.currentMapMode == MapMode.TOPO &&
+                state.mapLayer != MapLayer.VALHALLA_OFFLINE
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "⛰️ خريطة تضاريس (Topo)",
                         fontWeight = if (isTopo) FontWeight.Bold else FontWeight.Normal,
                         color = if (isTopo) Color(0xFFF59E0B) else Color.White
                     )
@@ -136,6 +208,7 @@ internal fun BoxScope.MapViewportFloatingControls(
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.TOPO
+                    state.mapLayer = MapLayer.STANDARD
                     showMapTypeDropdown = false
                 }
             )

@@ -4,13 +4,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
@@ -26,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.screens.map.utils.MapDistanceCalculator
 import com.example.ui.theme.LtrText
+import com.example.ui.theme.MapUi
+import com.example.ui.theme.StatusPill
 import com.example.utils.ManeuverType
 
 private fun simplifyNavInstruction(raw: String, maneuver: ManeuverType): String {
@@ -238,20 +246,20 @@ fun SimpleNavBottomBar(
     modifier: Modifier = Modifier
 ) {
     if (isCollapsed) {
-        // شريط مطوي مصغر في الأسفل (~36dp) مع تفاصيل سريعة
+        // شريط مطوي مصغر مع تمرير آمن للبيانات ومنع التفاف كلمة «إنهاء»
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = Color(0xF00F172A),
             border = BorderStroke(1.2.dp, Color(0xFF334155)),
             modifier = modifier
-                .wrapContentWidth()
+                .fillMaxWidth()
                 .clickable { onToggleCollapse() }
                 .testTag("simple_nav_bottom_collapsed_pill")
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowUp,
@@ -259,90 +267,113 @@ fun SimpleNavBottomBar(
                     tint = Color(0xFF00E5FF),
                     modifier = Modifier.size(20.dp)
                 )
-                LtrText(
-                    text = MapDistanceCalculator.formatDuration(durationSeconds),
-                    color = Color(0xFF10B981),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text("•", color = Color(0xFF64748B), fontSize = 13.sp)
-                LtrText(
-                    text = MapDistanceCalculator.formatDistance(remainingMeters),
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Box(
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF1E293B))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LtrText(
-                        text = "$speedKmh كم/س",
-                        color = Color(0xFF00E5FF),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        text = MapDistanceCalculator.formatDuration(durationSeconds),
+                        color = Color(0xFF10B981),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
                     )
+                    Text("•", color = Color(0xFF94A3B8), fontSize = 13.sp, maxLines = 1)
+                    LtrText(
+                        text = MapDistanceCalculator.formatDistance(remainingMeters),
+                        color = Color.White,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF1E293B))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        LtrText(
+                            text = "$speedKmh كم/س",
+                            color = Color(0xFF00E5FF),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
                 }
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    onClick = onEnd,
+                    shape = RoundedCornerShape(10.dp),
                     color = Color(0xFFDC2626),
                     modifier = Modifier
-                        .clickable { onEnd() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .widthIn(min = 68.dp)
+                        .heightIn(min = 38.dp)
                         .testTag("simple_nav_end_btn")
                 ) {
-                    Text(
-                        text = "إنهاء",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "إنهاء",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }
         return
     }
 
-    // نمط مدمج منخفض الارتفاع بنسبة 50% (~66dp) في صف واحد أنيق ومتكامل
+    // شريط ملاحة مدمج بصفين متوازنين يمنع التزاحم أو التفاف الحروف أو اقتطاع وحدة القياس (كم)
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color(0xF00F172A),
         border = BorderStroke(1.2.dp, Color(0xFF334155)),
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // مؤشرات المسافة والوقت مكدسة بأناقة
-            Column(
-                modifier = Modifier.padding(end = 6.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                LtrText(
-                    text = MapDistanceCalculator.formatDuration(durationSeconds),
-                    color = Color(0xFF10B981),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                LtrText(
-                    text = MapDistanceCalculator.formatDistance(remainingMeters),
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // سرعة + زر طي/تصغير
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LtrText(
+                        text = MapDistanceCalculator.formatDuration(durationSeconds),
+                        color = Color(0xFF10B981),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                    Text("•", color = Color(0xFF94A3B8), fontSize = 13.sp, maxLines = 1)
+                    LtrText(
+                        text = MapDistanceCalculator.formatDistance(remainingMeters),
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -352,8 +383,9 @@ fun SimpleNavBottomBar(
                     LtrText(
                         text = "$speedKmh كم/س",
                         color = Color(0xFF00E5FF),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
                 }
 
@@ -366,15 +398,15 @@ fun SimpleNavBottomBar(
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "تصغير اللوحة",
-                        tint = Color(0xFF94A3B8),
+                        tint = Color(0xFFCBD5E1),
                         modifier = Modifier.size(24.dp)
                     )
                 }
             }
 
-            // أزرار التحكم: صوت، خيارات، إنهاء
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilledIconButton(
@@ -409,16 +441,80 @@ fun SimpleNavBottomBar(
                     onClick = onEnd,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     modifier = Modifier
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("simple_nav_end_btn")
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("إنهاء", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "إنهاء",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
+        }
+    }
+}
+
+/**
+ * 🔍 أزرار تكبير/تصغير الخريطة أثناء الملاحة + زر إعادة التمركز
+ */
+@Composable
+fun NavZoomAndRecenterCluster(
+    followUser: Boolean,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    onRecenter: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xEB0F172A),
+            border = BorderStroke(1.dp, Color(0xFF334155)),
+            shadowElevation = 6.dp
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(
+                    onClick = onZoomIn,
+                    modifier = Modifier.size(48.dp).testTag("nav_zoom_in_btn")
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "تكبير الخريطة", tint = Color.White)
+                }
+                HorizontalDivider(
+                    color = Color(0xFF334155),
+                    modifier = Modifier.width(32.dp)
+                )
+                IconButton(
+                    onClick = onZoomOut,
+                    modifier = Modifier.size(48.dp).testTag("nav_zoom_out_btn")
+                ) {
+                    Icon(Icons.Default.Remove, contentDescription = "تصغير الخريطة", tint = Color.White)
+                }
+            }
+        }
+
+        if (!followUser) {
+            StatusPill(
+                text = "إعادة التمركز",
+                color = MapUi.RoyalTop,
+                icon = Icons.Default.MyLocation,
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(onClick = onRecenter)
+                    .testTag("nav_recenter_pill")
+            )
         }
     }
 }

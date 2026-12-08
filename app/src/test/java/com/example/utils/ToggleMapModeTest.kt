@@ -81,4 +81,20 @@ class ToggleMapModeTest {
         assertEquals(true, state.realTimeSatEnabled)
         assertEquals("globalir", state.realTimeSatFeed)
     }
+
+    @Test
+    fun testDefaultSatelliteAndBaseModes() {
+        val state = MapScreenState()
+        assertEquals(MapMode.SATELLITE, state.currentMapMode)
+
+        state.toggleMapMode(MapMode.VELA)
+        assertEquals(MapMode.VELA, state.currentMapMode)
+        assertEquals(MapMode.SATELLITE, state.previousMapMode)
+
+        state.toggleMapMode(MapMode.SATELLITE_CLARITY)
+        assertEquals(MapMode.SATELLITE_CLARITY, state.currentMapMode)
+
+        state.toggleMapMode(MapMode.CUSTOM_SERVER)
+        assertEquals(MapMode.CUSTOM_SERVER, state.currentMapMode)
+    }
 }

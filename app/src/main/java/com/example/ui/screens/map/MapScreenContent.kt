@@ -470,7 +470,8 @@ fun MapScreenContent(
             onFinishNavigation = { state.stopNavigation() },
             nearbyProviders = filteredProviders,
             nearbyStores = filteredStores,
-            hazardZones = hazardZones
+            hazardZones = hazardZones,
+            initialMapMode = state.currentMapMode
         )
         return
     }

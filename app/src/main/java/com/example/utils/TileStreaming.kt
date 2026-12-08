@@ -13,8 +13,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 object HostHealth {
-    private const val THRESHOLD = 5
-    private const val COOLDOWN_MS = 60_000L
+    private const val THRESHOLD = 16
+    private const val COOLDOWN_MS = 8_000L
     private val fails = ConcurrentHashMap<String, AtomicInteger>()
     private val blockedUntil = ConcurrentHashMap<String, Long>()
 
@@ -154,6 +154,10 @@ object TileStreaming {
         }
 
         val ct = resp.header("Content-Type")
+        if (resp.code == 404) {
+            resp.close()
+            return null
+        }
         if (!resp.isSuccessful || !isAllowedContentType(ct, allowBinaryPayload)) {
             resp.close()
             HostHealth.fail(host)
