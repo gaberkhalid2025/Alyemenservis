@@ -5,6 +5,7 @@ package com.example.ui.screens.map.components
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -117,12 +118,18 @@ fun MapFilterBar(
                     )
                 }
 
-                // Search Icon
+                // Search Icon (الحفاظ على الأيقونة كما هي مع تفعيل النقر للبحث الفوري)
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = "بحث",
                     tint = com.example.ui.theme.MapUi.RoyalTop,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier
+                        .size(19.dp)
+                        .clickable {
+                            keyboardController?.hide()
+                            onSearchExecute(searchQuery)
+                        }
+                        .testTag("map_search_exec_btn")
                 )
 
                 // Search Text Input (BasicTextField بدون هوامش داخلية زائدة لمنع قص النص العربي)

@@ -1,0 +1,108 @@
+# 02 – شاشة الخريطة المعاد بناؤها: طبقات بلا تداخل، موقعي، التكبير، العلامات
+## 1) إدارة طبقات الأساس: سلطة واحدة (يحل التداخل والوميض) — `map.html`
+**القاعدة:** كل طبقة أساس **مسجّلة** في `providers` ومعلَّمة `__isBase`. أي طبقة أساس أخرى (Clarity، VELA، أقمار حية...) إما تُسجَّل هنا أو تكون **تراكباً** (`pane` خاص). لا أحد يستدعي `addTo(map)` لطبقة أساس خارج هذا الكائن.
+```javascript
+// بعد تعريف providers (المستند 79) وقبل استعمالها:
+Object.keys(providers).forEach(function (k) { providers[k].__isBase = true; });
+
+var BaseLayers = (function () {
+    var current = null, currentKey = null, token = 0;
+    var MODE_TO_KEY = { OSM: 'osm', HOT: 'hot', TOPO: 'topo', SATELLITE: 'satellite', VELA_3D: 'satellite' };
+    function purge(except) {                                    // يزيل أي طبقة أساس سواها (حتى ما أضافه كود آخر)
+        map.eachLayer(function (l) { if (l && l.__isBase && l !== except) { try { map.removeLayer(l); } catch (e) {} } });
+    }
+    function set(mode) {
+        var key = MODE_TO_KEY[mode] || 'satellite', layer = providers[key];
+        if (!map || !layer) return;
+        if (currentKey === key && current && map.hasLayer(current)) return;           // لا تغيير
+        var my = ++token, old = current, oldKey = currentKey, loadedAny = false, done = false;
+        layer.setOpacity(0); layer.addTo(map);                                         // تُضاف شفافة
+        current = layer; currentKey = key;
+        layer.on('tileload', function () { loadedAny = true; });
+        function reveal() {
+            if (done || my !== token) return; done = true;
+            if (!loadedAny && old) {                                                    // فشلت الطبقة الجديدة (بلا إنترنت/محجوبة): ابقِ القديمة
+                map.removeLayer(layer); current = old; currentKey = oldKey; old.setOpacity(1);
+                try { window.AndroidBridge && window.AndroidBridge.onLayerUnavailable && window.AndroidBridge.onLayerUnavailable(String(mode)); } catch (e) {}
+                return;
+            }
+            layer.setOpacity(1);
+            if (old && old !== layer) { try { map.removeLayer(old); } catch (e) {} }
+            purge(layer);
+        }
+        layer.once('load', reveal); setTimeout(reveal, 3000);                          // لا يعلق إن لم يحدث load
+        try { window.AndroidBridge && window.AndroidBridge.onLayerChanged && window.AndroidBridge.onLayerChanged(String(mode)); } catch (e) {}
+    }
+    return { set: set, key: function () { return currentKey; } };
+})();
+function setLayer(mode) { BaseLayers.set(mode); }              // يحل محل الدالة القديمة (احذف جسمها واتركه هذا السطر)
+window.setLayer = setLayer; window.switchMapMode = setLayer;
+```
+- `reloadBaseLayer()` تُستدعى **فقط** من زر «إعادة المحاولة»، ولا تُستدعى تلقائياً عند التكبير.
+- الجسر الجديد في Kotlin: `onLayerUnavailable(mode)` ⇒ لافتة «هذه الطبقة تحتاج إنترنت» وتبقى الطبقة السابقة.
+- **التراكبات** (الأسماء، ناسا، EOX، Meteosat، الزلازل): كل واحدة في `pane` بـ`z-index` ثابت، **واحدة منها فقط** كل مرة (المستند 78-ب-5).
+- بلا `fadeAnimation` أثناء التكبير (`fadeAnimation:false` في خيارات الخريطة).
+## 2) موقعي: ظهور النقطة دائماً، بدقة حقيقية
+### `LocationController` (ملف جديد)
+```kotlin
+package com.example.ui.screens.map.location
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Looper
+import com.google.android.gms.location.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+data class LocFix(val lat: Double, val lng: Double, val accuracyM: Float, val timeMs: Long, val approximate: Boolean)
+
+class LocationController(context: Context) {
+    private val app = context.applicationContext
+    private val client = LocationServices.getFusedLocationProviderClient(app)
+    private val _fix = MutableStateFlow<LocFix?>(null); val fix: StateFlow<LocFix?> = _fix
+    private var cb: LocationCallback? = null
+
+    @SuppressLint("MissingPermission")
+    fun start(highAccuracy: Boolean = true) {
+        if (cb != null) return
+        client.lastLocation.addOnSuccessListener { l -> if (l != null && System.currentTimeMillis() - l.time < 10 * 60_000L) publish(l, true) }   // ظهور فوري تقريبي
+        val req = LocationRequest.Builder(if (highAccuracy) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY, 1000L)
+            .setMinUpdateIntervalMillis(500L).setWaitForAccurateLocation(false).build()
+        val c = object : LocationCallback() { override fun onLocationResult(r: LocationResult) { r.lastLocation?.let { publish(it, false) } } }
+        cb = c
+        try { client.requestLocationUpdates(req, c, Looper.getMainLooper()) } catch (_: SecurityException) { cb = null }
+    }
+    fun stop() { cb?.let { client.removeLocationUpdates(it) }; cb = null }
+    private fun publish(l: android.location.Location, approx: Boolean) {
+        if (!(l.latitude in -90.0..90.0 && l.longitude in -180.0..180.0) || (l.latitude == 0.0 && l.longitude == 0.0)) return
+        _fix.value = LocFix(l.latitude, l.longitude, if (l.hasAccuracy()) l.accuracy else 100f, System.currentTimeMillis(), approx)
+    }
+    /** للتصحيح فقط (نسخ Debug وواجهة AI Studio التي بلا GPS): موقع تجريبي معلَن. */
+    fun injectForDebug(lat: Double, lng: Double) { if (com.example.BuildConfig.DEBUG) _fix.value = LocFix(lat, lng, 25f, System.currentTimeMillis(), false) }
+}
+```
+### الربط
+```kotlin
+val locCtl = remember { LocationController(context) }
+DisposableEffect(Unit) { locCtl.start(); onDispose { locCtl.stop() } }       // بعد منح الإذن
+val fix by locCtl.fix.collectAsState()
+LaunchedEffect(fix, followUser) {
+    val f = fix ?: return@LaunchedEffect
+    controller.setUser(f.lat, f.lng, f.accuracyM, pan = followUser)           // تُنشأ النقطة حتى لو pan=false
+}
+val status = LocationHealth.evaluate(context, fix != null, fix?.accuracyM, fix?.let { System.currentTimeMillis() - it.timeMs })   // المستند 78
+```
+- **احذف** شرط `userCoords != (0,0)` لإنشاء النقطة؛ العرض مرتبط بوجود `fix` فقط.
+- في `map.html` تأكد أن `updateUserLocation` **تنشئ** العلامة والدائرة في أول استدعاء (موجود) وتستعمل `accuracy` الممرَّر؛ والنقطة سماوية بحلقة بيضاء، والدائرة شفافة (مفتاح «دقة الموقع»). لا تحريك للكاميرا إلا بـ`pan=true` ومع حارس التفاعل (المستند 83-A).
+- زر **موقعي**: `controller.recenter()` + `controller.setFollow(true)`؛ إن لم يوجد `fix` أظهر لافتة سياقية (الموقع مطفأ/جارٍ التحديد/الإذن) بدل الصمت.
+- **للتجربة في معاينة AI Studio** (بلا GPS): زر «موقع تجريبي» يظهر **في Debug فقط** ويستدعي `locCtl.injectForDebug(15.3694, 44.1910)` وبوسم واضح «تجريبي».
+## 3) التكبير والتصغير
+`FabCluster.onZoomIn = { controller.zoomIn() }` و`onZoomOut = { controller.zoomOut() }`؛ و`+`/`−` على الشاشة ضغطة = مستوى واحد بحركة قصيرة (`map.zoomIn(1, {animate:true})`). لا حالة ولا مفاتيح. **اختبار:** 12 ضغطة متتالية تعمل.
+## 4) العلامات: لا تكدس، وبيانات موثوقة
+- **علامات الخريطة** = الفنيون/المتاجر/العقارات من تسجيلاتك فقط. **أسماء الشوارع والمعالم تأتي من البلاطات**؛ القوائم اليدوية بإحداثيات تقريبية (`OfflineInteractiveMap.kt`) تُوقَف (المستند 85-2).
+- تدرّج وتصادم: `declutter()` (المستند 85-3): تحت التكبير 16 لا علامات منفردة (تجميع)، و≤ 40 بين 16–17.5، و≤ 70 فوق ذلك، أيقونة صغيرة بلا بطاقة إلا للمحدد.
+- الضغطة المطوّلة لإسقاط دبوس، والنقر القصير مؤجَّل 300ms (المستند 78-ب-7).
+## 5) السرعة
+مصادر البلاطات بالترتيب الأسرع (المستند 86)، المعترض بالبث والقاطع (المستند 83-B)، حزمة منخفضة التكبير مضمّنة (المستند 78-ب-4)، بلا مرشحات CSS (المستند 81)، `detectRetina:false`. **تُقاس بلوحة الأداء (المستند 83) قبل كل موافقة.**
+## 6) اختبارات هذه الشاشة
+1) بدّل بين 4 طبقات 10 مرات سريعاً: **طبقة واحدة** فقط في DOM (`document.querySelectorAll('.leaflet-tile-pane .leaflet-layer').length === 1` للأساس) ولا وميض. 2) أطفئ الإنترنت ثم اختر الأقمار: تبقى الطبقة السابقة وتظهر لافتة. 3) افتح الخريطة بموقع مفعّل: النقطة تظهر خلال 3 ثوانٍ (أو فوراً من آخر موقع). 4) زرّا +/−: 12 ضغطة. 5) تكبير 0→19 بلا قفزات.

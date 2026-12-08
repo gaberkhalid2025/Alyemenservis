@@ -1,0 +1,129 @@
+# 01 – بنية إعادة بناء الخرائط والملاحة (نسخة واحدة للخريطة + متحكم + آلة حالات)
+> الأيقونات الحالية **تبقى كما هي** (القسم 6)؛ نغيّر الحاويات والمنطق فقط.
+## 1) لماذا نعيد البناء (من كودك الفعلي)
+| العرَض | السبب في الكود | الحل البنيوي |
+|---|---|---|
+| زرّا التكبير/التصغير لا يعملان | `LaunchedEffect(zoomScale)` يقارن القيمة بسابقتها (RealLeafletMapView 189–197) وتتجمد عند الحد، والأزرار تعتمد على ربط حالة | **`MapController` أمري**: الزر يستدعي `controller.zoomIn()` مباشرة |
+| نقطة موقعي لا تظهر | `hasUserLocation = first != 0.0 && second != 0.0` والنقطة لا تُنشأ إلا بعد استدعاء `updateUserLocation`، والدقة ثابتة 30 | **`LocationController`** يُصدر آخر قراءة (<2 دقيقة) فتُرسم النقطة بدقتها الحقيقية |
+| طبقتان تتداخلان وتومضان | `setLayer` يزيل `currentBaseLayer` فقط؛ أي طبقة أساس أضافها كود آخر تبقى | **`BaseLayers` سلطة واحدة** تزيل كل طبقة أساس سواها وتُظهر الجديدة بعد تحميلها |
+| بعد اختيار الوجهة: شاشة سوداء ثم خريطة بلا مسار | شاشة الملاحة تنشئ `WebView` **ثانياً** (سواد حتى يُحمَّل) ويُرسم المسار قبل الجاهزية أو لا يُحسب بصمت | **نسخة خريطة واحدة** + أوامر في **طابور** حتى الجاهزية + **معاينة المسار** قبل البدء + بطاقة خطأ صريحة |
+| 3D لا يتغير | Leaflet نقطي: لا إمالة ولا مبانٍ | **محرك MapLibre** للملاحة 3D (محمَّل مسبقاً) مع احتياط Leaflet |
+## 2) الوحدات (ملفات جديدة بجانب الحالية؛ لا حذف قبل الموافقة)
+```
+ui/screens/map/
+  engine/MapController.kt        ← واجهة + تنفيذ Leaflet (يحمل مرجع WebView)
+  engine/BaseStyle.kt
+  state/MapUiState.kt            ← الحالة الموحّدة + NavPhase
+  state/MapViewModelV2.kt        ← يدير NavPhase والطلبات
+  location/LocationController.kt
+  nav/RouteRepository.kt         ← Valhalla → OSRM → تقريبي (بمهل)
+  nav/NavVoice.kt                ← VoiceRouter + قاموس الجمل
+  components/*                   ← الأيقونات الحالية (MapIcons.kt) + مكوّنات المستند 77
+assets/map.html                  ← يضاف إليه BaseLayers وطابور الأوامر (القسم 3)
+assets/nav3d.html                ← ملاحة 3D (المستند 80)
+```
+## 3) `MapController`: أوامر مباشرة + طابور حتى جاهزية الصفحة
+```kotlin
+package com.example.ui.screens.map.engine
+
+import android.webkit.WebView
+
+enum class BaseStyle { STREETS, SATELLITE, HOT, TOPO }
+
+interface MapController {
+    fun zoomIn(); fun zoomOut()
+    fun recenter(zoom: Int? = null)
+    fun flyTo(lat: Double, lng: Double, zoom: Int? = null)
+    fun setBaseStyle(style: BaseStyle)
+    fun setFollow(on: Boolean)
+    fun drawRoute(coords: List<Pair<Double, Double>>, fit: Boolean)
+    fun clearRoute()
+    fun setUser(lat: Double, lng: Double, accuracyM: Float, pan: Boolean)
+}
+
+class LeafletMapController : MapController {
+    @Volatile private var web: WebView? = null
+    @Volatile private var ready = false
+    private val pending = ArrayDeque<String>()
+    private val lock = Any()
+
+    fun attach(view: WebView) { synchronized(lock) { web = view } }
+    fun detach() { synchronized(lock) { web = null; ready = false; pending.clear() } }
+    fun onReady() { val q = synchronized(lock) { ready = true; pending.toList().also { pending.clear() } }; q.forEach { run(it) } }
+
+    private fun js(code: String) {
+        val doRun = synchronized(lock) { if (!ready) { if (pending.size < 50) pending.addLast(code); false } else true }
+        if (doRun) run(code)
+    }
+    private fun run(code: String) { web?.post { try { web?.evaluateJavascript(code, null) } catch (_: Exception) {} } }
+
+    override fun zoomIn() = js("if (window.zoomIn) window.zoomIn();")
+    override fun zoomOut() = js("if (window.zoomOut) window.zoomOut();")
+    override fun recenter(zoom: Int?) = js("if (window.recenterUser) window.recenterUser(${zoom ?: "null"});")
+    override fun flyTo(lat: Double, lng: Double, zoom: Int?) = js("if (window.flyToPoint) window.flyToPoint($lat, $lng, ${zoom ?: "null"});")
+    override fun setBaseStyle(style: BaseStyle) = js("if (window.setLayer) window.setLayer('${when (style) { BaseStyle.STREETS -> "OSM"; BaseStyle.SATELLITE -> "SATELLITE"; BaseStyle.HOT -> "HOT"; BaseStyle.TOPO -> "TOPO" }}');")
+    override fun setFollow(on: Boolean) = js("if (window.setFollow) window.setFollow($on);")
+    override fun drawRoute(coords: List<Pair<Double, Double>>, fit: Boolean) {
+        if (coords.size < 2) return
+        val step = maxOf(1, coords.size / 2500)
+        val arr = org.json.JSONArray(); var i = 0
+        while (i < coords.size) { arr.put(org.json.JSONArray().put(coords[i].first).put(coords[i].second)); i += step }
+        arr.put(org.json.JSONArray().put(coords.last().first).put(coords.last().second))
+        val b64 = android.util.Base64.encodeToString(arr.toString().toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+        js("if (window.setRouteBase64) window.setRouteBase64('$b64', $fit);")
+    }
+    override fun clearRoute() = js("if (window.clearRoute) window.clearRoute();")
+    override fun setUser(lat: Double, lng: Double, accuracyM: Float, pan: Boolean) =
+        js("if (window.updateUserLocation) window.updateUserLocation($lat, $lng, ${accuracyM.coerceIn(3f, 500f)}, $pan);")
+}
+
+@androidx.compose.runtime.Composable
+fun rememberMapController(): LeafletMapController = androidx.compose.runtime.remember { LeafletMapController() }
+```
+في `RealLeafletMapView`: معامل اختياري `controller: LeafletMapController? = null`؛ عند إنشاء الـWebView `controller?.attach(this)`، وعند `onMapReady` (الجسر الموجود) `controller?.onReady()`، وعند التحرير `controller?.detach()`. **أزرار الشاشة تستدعي `controller.zoomIn()` وغيرها مباشرة** (لا `zoomInTick` ولا `zoomScale`). وقد تبقى الآلية القديمة للخريطة الاحتياطية Canvas فقط.
+**JS المطلوب في `map.html` (إن نقصت):** `window.flyToPoint`، و`window.recenterUser(zoom)`: `map.setView([userLat,userLng], zoom || Math.max(map.getZoom(), 16))`، و`window.clearRoute`، و`window.setFollow` (المستند 83-A).
+## 4) آلة حالات واحدة: لا شاشة ثانية
+```kotlin
+data class Dest(val name: String, val lat: Double, val lng: Double)
+data class RouteOption(val coords: List<Pair<Double, Double>>, val meters: Double, val seconds: Double,
+                       val steps: List<NavStep>, val source: RouteSource)
+enum class RouteSource { VALHALLA, OSRM, APPROX }
+
+sealed interface NavPhase {
+    object Browse : NavPhase
+    data class Computing(val dest: Dest) : NavPhase
+    data class Preview(val dest: Dest, val options: List<RouteOption>, val selected: Int = 0) : NavPhase
+    data class Failed(val dest: Dest, val reason: String, val canDownloadPack: Boolean) : NavPhase
+    data class Navigating(val dest: Dest, val route: RouteOption, val simpleMode: Boolean) : NavPhase
+    data class Arrived(val dest: Dest) : NavPhase
+}
+```
+تنتقل الشاشة بين الطبقات العلوية حسب `NavPhase` **فوق الخريطة نفسها** (لا إنشاء WebView جديد):
+`Browse` (بحث + عمود أزرار + شريط سفلي) ← `Computing` (مؤشر «نحسب المسار…») ← `Preview` (المسار مرسوم + بطاقة: زمن/مسافة/مصدر + «ابدأ») أو `Failed` (سبب صريح + أزرار: تنزيل حزمة التوجيه/إعادة المحاولة/الخطوط المستقيمة التقريبية) ← `Navigating` ← `Arrived`.
+## 5) `RouteRepository`: المحاولة بالترتيب وبمهل (لا صمت)
+```kotlin
+class RouteRepository(private val valhalla: RealValhallaNavigator, private val net: () -> Boolean) {
+    sealed class Result { data class Ok(val options: List<RouteOption>) : Result(); data class Fail(val reason: String, val canDownloadPack: Boolean) : Result() }
+
+    suspend fun compute(from: Pair<Double, Double>, to: Dest): Result = withContext(Dispatchers.Default) {
+        // 1) Valhalla (أوفلاين) إن كانت الحزمة مثبتة
+        if (valhalla.isReady()) {
+            val r = withTimeoutOrNull(6_000) { runCatching { valhalla.route(from, to.lat to to.lng) }.getOrNull() }
+            if (r != null && r.coords.size >= 2) return@withContext Result.Ok(listOf(r.toOption(RouteSource.VALHALLA)))
+        }
+        // 2) OSRM عند الاتصال
+        if (net()) {
+            val r = withTimeoutOrNull(8_000) { runCatching { OsrmClient.route(from, to.lat to to.lng) }.getOrNull() }
+            if (r != null && r.coords.size >= 2) return@withContext Result.Ok(listOf(r.toOption(RouteSource.OSRM)))
+        }
+        // 3) لا محرك: لا نختلق خطاً صامتاً
+        val canPack = !valhalla.isReady()
+        Result.Fail(if (canPack) "حزمة التوجيه غير مثبّتة ولا يوجد اتصال" else "تعذر حساب مسار بين النقطتين", canDownloadPack = canPack)
+    }
+}
+```
+**المسار التقريبي (الخط المستقيم)** لا يُعرض إلا بطلب المستخدم من بطاقة الفشل، ويُوسَم «تقريبي — لا يتبع الشوارع» وبلا إرشاد صوتي منعطفات.
+## 6) تثبيت الأيقونات الحالية
+ملف `MapIcons.kt` يسمّي **الأيقونات المستعملة اليوم** فقط (من لقطاتك): سهم رجوع، بحث، ميكروفون، **Tune** (التصفية)، **CloudDownload** (أصفر)، دائرة حالة الأقمار/GPS (SatelliteAlt)، **Layers**، **Tune** (أدوات)، **Add**، **Remove**، **MyLocation**، زر **الملاحة** (سهم داخل دائرة زرقاء)، أيقونة «عنواني/المنزل»، وأيقونات المنعطفات في الملاحة. **ممنوع** تغيير الأصول؛ تُغيَّر الحاويات فقط (المستند 77).
+## 7) ما أنقله من المستندات السابقة (دمج لا تكرار)
+- بلاطات وكاش ونوافذ: المستندات 78 و81 و83 و85. - بحث: 79 و64. - ملاحة 3D: 80 و`aistudio_pack`. - تصميم: 77. - صوت: 61 و72 و80. - أمان/هوية: 74 و82.

@@ -207,7 +207,7 @@ class LocationService(
     @SuppressLint("MissingPermission")
     fun locationUpdates(
         intervalMs: Long = 1500L,
-        maxAccuracyM: Float = 50f,
+        maxAccuracyM: Float = 120f,
         minDistanceMeters: Float = 3f
     ): kotlinx.coroutines.flow.Flow<LocationCoordinates> = kotlinx.coroutines.flow.callbackFlow {
         val permission = checkPermissionState()

@@ -393,7 +393,15 @@ internal fun UnifiedMapBaseTabContent(
         }
     }
 
-    // تم إيقاف طبقة 3D Terrain الثقيلة في الواجهة لتفادي الشاشة السوداء وضمان استقرار MapLibre GL.
+    if (is3DAvailable && isVisible("TERRAIN_3D")) {
+        LayerRow(
+            title = labelOf("TERRAIN_3D", "العرض ثلاثي الأبعاد (3D المباني والتضاريس)"),
+            subtitle = "إمالة الكاميرا (55°) مع مجسمات ثلاثية الأبعاد للمباني",
+            checked = is3DTerrainEnabled,
+            onChange = { onToggle3DTerrain(it); onDismiss() },
+            testTag = "unified_3d_switch"
+        )
+    }
 
     if (isVisible("NIGHT_MODE")) {
         LayerRow(

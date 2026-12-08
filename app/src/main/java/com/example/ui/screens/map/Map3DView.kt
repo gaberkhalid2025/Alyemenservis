@@ -287,15 +287,27 @@ fun Map3DView(
         val city = OfflineMapManager.getCityCoordinates(selectedCity)
         webView?.evaluateJavascript("if (window.setCity3D) { window.setCity3D(${city.latitude}, ${city.longitude}, ${city.defaultZoom}); }", null)
     }
+    var lastZoomIn by remember { mutableIntStateOf(zoomInTick) }
     LaunchedEffect(zoomInTick) {
-        if (ready && zoomInTick > 0) webView?.evaluateJavascript("if (window.zoomIn3D) { window.zoomIn3D(); }", null)
+        if (zoomInTick != lastZoomIn) {
+            lastZoomIn = zoomInTick
+            if (ready) webView?.evaluateJavascript("if (window.zoomIn3D) { window.zoomIn3D(); }", null)
+        }
     }
+    var lastZoomOut by remember { mutableIntStateOf(zoomOutTick) }
     LaunchedEffect(zoomOutTick) {
-        if (ready && zoomOutTick > 0) webView?.evaluateJavascript("if (window.zoomOut3D) { window.zoomOut3D(); }", null)
+        if (zoomOutTick != lastZoomOut) {
+            lastZoomOut = zoomOutTick
+            if (ready) webView?.evaluateJavascript("if (window.zoomOut3D) { window.zoomOut3D(); }", null)
+        }
     }
+    var lastRecenter by remember { mutableIntStateOf(recenterTick) }
     LaunchedEffect(recenterTick) {
-        if (ready && recenterTick > 0 && userCoords != null && userCoords.first != 0.0) {
-            webView?.evaluateJavascript("if (window.recenter3D) { window.recenter3D(${userCoords.first}, ${userCoords.second}); }", null)
+        if (recenterTick != lastRecenter) {
+            lastRecenter = recenterTick
+            if (ready && userCoords != null && userCoords.first != 0.0) {
+                webView?.evaluateJavascript("if (window.recenter3D) { window.recenter3D(${userCoords.first}, ${userCoords.second}); }", null)
+            }
         }
     }
     LaunchedEffect(ready, markersJson) {

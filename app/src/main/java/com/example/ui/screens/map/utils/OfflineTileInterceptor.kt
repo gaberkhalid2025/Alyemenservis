@@ -268,13 +268,14 @@ object OfflineTileInterceptor {
             }
             requested.source == "topo" || requested.source == "esri_topo" -> listOf(
                 "topo" to ("png" to "image/png"),
-                "esri_topo" to ("jpg" to "image/jpeg"),
-                "osm" to ("png" to "image/png")
+                "esri_topo" to ("jpg" to "image/jpeg")
+            )
+            requested.source == "vela_esri" -> listOf(
+                "vela_esri" to ("jpg" to "image/jpeg")
             )
             else -> listOf(
                 "osm" to ("png" to "image/png"),
-                "hot" to ("png" to "image/png"),
-                "vela_esri" to ("jpg" to "image/jpeg")
+                "hot" to ("png" to "image/png")
             )
         }
 

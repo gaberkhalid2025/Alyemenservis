@@ -21,6 +21,8 @@ import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
 import com.example.ui.screens.map.components.ArVpsCameraOverlay
 import com.example.ui.screens.map.components.RadarRenderer
+import com.example.ui.screens.map.engine.MapLibreMapController
+import com.example.ui.screens.map.utils.MapJsonBuilder
 import com.example.utils.*
 import kotlinx.coroutines.CoroutineScope
 
@@ -74,7 +76,13 @@ internal fun BoxScope.MapScreenViewport(
     onSelectOsmPoi: (RealValhallaNavigator.SearchAddressResult) -> Unit = {},
     onMapTap: (Double, Double) -> Unit = { _, _ -> },
     onOpenLandmarkAddress: () -> Unit,
-    onOpenSavedAddresses: () -> Unit
+    onOpenSavedAddresses: () -> Unit,
+    mapController: MapLibreMapController? = null,
+    userAccuracyM: Float = 25f,
+    routeCoordinates: List<Pair<Double, Double>> = emptyList(),
+    routeKey: String = "",
+    fitOnRouteUpdate: Boolean = true,
+    onLayerUnavailable: ((String) -> Unit)? = null
 ) {
     val osmPoisJson = rememberViewportOsmPoisJson(
         context = context,
@@ -196,66 +204,128 @@ internal fun BoxScope.MapScreenViewport(
             }
         }
 
-        MapLibreMapView(
-            userCoords = Pair(safeUserLat, safeUserLng),
-            hasUserLocation = hasRealLocation,
-            nearbyProviders = filteredProviders,
-            nearbyStores = filteredStores,
-            nearbyProperties = filteredProperties,
-            selectedCity = state.selectedCity,
-            dynamicOffsets = state.dynamicOffsets.toMap(),
-            currentMapMode = state.currentMapMode,
-            selectedEntity = state.selectedEntity,
-            onProviderSelected = { state.selectedEntity = it },
-            onStoreSelected = { state.selectedEntity = it },
-            onPropertySelected = { state.selectedEntity = it },
-            onDeselect = { state.selectedEntity = null },
-            waypointMarkers = waypointTriples,
-            focusPoint = focusTarget,
-            pickMode = isPinPickMode,
-            hybridLabels = hybridLabels,
-            ecoMode = isEcoMode,
-            onMapPicked = onMapPicked,
-            onMapLongPressed = onMapPicked,
-            onMapTap = onMapTap,
-            onMapCenterChanged = onCenterChanged,
-            onTilesStatus = onTilesStatus,
-            osmPoisJson = osmPoisJson,
-            onOsmPoiSelected = { name, kind, lat, lng ->
-                onSelectOsmPoi(
-                    RealValhallaNavigator.SearchAddressResult(
-                        displayName = if (kind.isNotBlank()) "$name ($kind)" else name,
-                        shortName = name,
-                        latitude = lat,
-                        longitude = lng,
-                        type = "osm_poi",
-                        icon = "📍"
-                    )
+        val useTrue3DBrowse = state.is3DTerrainEnabled && is3DAvailable && !use3DCssFallback
+        if (useTrue3DBrowse) {
+            val markers3dJson = remember(filteredProviders, filteredStores, filteredProperties, state.dynamicOffsets.toMap(), safeUserLat, safeUserLng) {
+                MapJsonBuilder.buildMarkersJson(
+                    nearbyProviders = filteredProviders.take(MapJsonBuilder.MAX_PER_TYPE),
+                    nearbyStores = filteredStores.take(MapJsonBuilder.MAX_PER_TYPE),
+                    nearbyProperties = filteredProperties.take(MapJsonBuilder.MAX_PER_TYPE),
+                    dynamicOffsets = state.dynamicOffsets.toMap(),
+                    safeUserLat = safeUserLat,
+                    safeUserLng = safeUserLng
                 )
-            },
-            nightMode = state.nightMode,
-            gibsEnabled = state.gibsEnabled,
-            gibsProduct = state.gibsProduct,
-            eoxEnabled = state.eoxEnabled,
-            eumetEnabled = state.eumetEnabled,
-            eumetLayer = state.eumetLayerName,
-            realTimeSatEnabled = state.realTimeSatEnabled,
-            realTimeSatFeed = state.realTimeSatFeed,
-            zoomInTick = state.zoomInTick,
-            zoomOutTick = state.zoomOutTick,
-            useZoomTicks = true,
-            zones = activeZones,
-            hazardZones = activeHazards,
-            quakesJson = quakesJson,
-            rainUrl = rainUrl,
-            offlineOnly = state.mapLayer == MapLayer.VALHALLA_OFFLINE,
-            isValhallaDownloaded = isTilesDownloaded,
-            valhallaSizeMb = valhallaSizeMb,
-            showLabelsOnMap = state.showLabelsOnMap,
-            recenterTick = state.recenterTick,
-            followUser = false,
-            modifier = Modifier.fillMaxSize()
-        )
+            }
+            Map3DView(
+                centerLat = centerCoords?.first ?: safeUserLat,
+                centerLng = centerCoords?.second ?: safeUserLng,
+                userCoords = if (hasRealLocation) Pair(safeUserLat, safeUserLng) else null,
+                markersJson = markers3dJson,
+                currentMapMode = state.currentMapMode,
+                selectedCity = state.selectedCity,
+                hybridLabels = hybridLabels,
+                gibsEnabled = state.gibsEnabled,
+                gibsProduct = state.gibsProduct,
+                eoxEnabled = state.eoxEnabled,
+                realTimeSatEnabled = state.realTimeSatEnabled,
+                realTimeSatFeed = state.realTimeSatFeed,
+                offlineOnly = state.mapLayer == MapLayer.VALHALLA_OFFLINE,
+                pickMode = isPinPickMode,
+                focusPoint = focusTarget,
+                zoomInTick = state.zoomInTick,
+                zoomOutTick = state.zoomOutTick,
+                recenterTick = state.recenterTick,
+                routeCoordinates = routeCoordinates,
+                navigating = false,
+                onMarkerClicked = { id, type ->
+                    when (type) {
+                        "PROVIDER" -> filteredProviders.find { it.id == id }?.let { state.selectedEntity = it }
+                        "STORE", "RESTAURANT", "MEDICAL" -> filteredStores.find { it.id == id }?.let { state.selectedEntity = it }
+                        "PROPERTY" -> filteredProperties.find { it.id == id }?.let { state.selectedEntity = it }
+                        else -> {
+                            state.selectedEntity = filteredProviders.find { it.id == id }
+                                ?: filteredStores.find { it.id == id }
+                                ?: filteredProperties.find { it.id == id }
+                        }
+                    }
+                },
+                onDeselect = { state.selectedEntity = null },
+                onMapPicked = onMapPicked,
+                onMapLongPressed = onMapPicked,
+                onMapCenterChanged = onCenterChanged,
+                onFallbackCss3D = { msg -> onFallback3DCss(msg, false) },
+                onUnavailable = { msg -> onFallback3DCss(msg, true) },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            MapLibreMapView(
+                userCoords = Pair(safeUserLat, safeUserLng),
+                hasUserLocation = hasRealLocation,
+                nearbyProviders = filteredProviders,
+                nearbyStores = filteredStores,
+                nearbyProperties = filteredProperties,
+                selectedCity = state.selectedCity,
+                dynamicOffsets = state.dynamicOffsets.toMap(),
+                currentMapMode = state.currentMapMode,
+                selectedEntity = state.selectedEntity,
+                onProviderSelected = { state.selectedEntity = it },
+                onStoreSelected = { state.selectedEntity = it },
+                onPropertySelected = { state.selectedEntity = it },
+                onDeselect = { state.selectedEntity = null },
+                waypointMarkers = waypointTriples,
+                focusPoint = focusTarget,
+                pickMode = isPinPickMode,
+                hybridLabels = hybridLabels,
+                ecoMode = isEcoMode,
+                onMapPicked = onMapPicked,
+                onMapLongPressed = onMapPicked,
+                onMapTap = onMapTap,
+                onMapCenterChanged = onCenterChanged,
+                onTilesStatus = onTilesStatus,
+                osmPoisJson = osmPoisJson,
+                onOsmPoiSelected = { name, kind, lat, lng ->
+                    onSelectOsmPoi(
+                        RealValhallaNavigator.SearchAddressResult(
+                            displayName = if (kind.isNotBlank()) "$name ($kind)" else name,
+                            shortName = name,
+                            latitude = lat,
+                            longitude = lng,
+                            type = "osm_poi",
+                            icon = "📍"
+                        )
+                    )
+                },
+                nightMode = state.nightMode,
+                gibsEnabled = state.gibsEnabled,
+                gibsProduct = state.gibsProduct,
+                eoxEnabled = state.eoxEnabled,
+                eumetEnabled = state.eumetEnabled,
+                eumetLayer = state.eumetLayerName,
+                realTimeSatEnabled = state.realTimeSatEnabled,
+                realTimeSatFeed = state.realTimeSatFeed,
+                zoomInTick = state.zoomInTick,
+                zoomOutTick = state.zoomOutTick,
+                useZoomTicks = true,
+                tilt = if (state.is3DTerrainEnabled) 55f else 0f,
+                zones = activeZones,
+                hazardZones = activeHazards,
+                quakesJson = quakesJson,
+                rainUrl = rainUrl,
+                offlineOnly = state.mapLayer == MapLayer.VALHALLA_OFFLINE,
+                isValhallaDownloaded = isTilesDownloaded,
+                valhallaSizeMb = valhallaSizeMb,
+                showLabelsOnMap = state.showLabelsOnMap,
+                recenterTick = state.recenterTick,
+                routeCoordinates = routeCoordinates,
+                routeKey = routeKey,
+                followUser = false,
+                controller = mapController,
+                userAccuracyM = userAccuracyM,
+                fitOnRouteUpdate = fitOnRouteUpdate,
+                onLayerUnavailable = onLayerUnavailable,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         MapViewportFloatingControls(
             state = state,

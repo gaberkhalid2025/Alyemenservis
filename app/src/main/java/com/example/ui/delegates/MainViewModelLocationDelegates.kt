@@ -185,6 +185,7 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
         val request = LocationRequest.Builder(priority, intervalMs)
             .setMinUpdateIntervalMillis(if (eco) 6_000L else 2_500L)
             .setMinUpdateDistanceMeters(minDistM)
+            .setWaitForAccurateLocation(false)
             .build()
 
         val cb = locationCallback ?: object : LocationCallback() {
@@ -265,7 +266,7 @@ internal fun MainViewModel.startNavigationTrackingHelper() {
         try {
             locationService.locationUpdates(
                 intervalMs = if (eco) 2_500L else 1_500L,
-                maxAccuracyM = 50f,
+                maxAccuracyM = 120f,
                 minDistanceMeters = if (eco) 5f else 3f
             ).collect { c ->
                 _isManualLocationSet.value = false

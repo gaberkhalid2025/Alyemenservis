@@ -422,13 +422,15 @@
           map.setLayoutProperty(surfaceIds[i], 'visibility', showVectorSurface ? 'visible' : 'none');
         }
       }
-      var showVectorBuildings = is3DEnabled && !isSat;
+      var showVectorBuildings = is3DEnabled;
       if (map.getLayer('ofm-buildings-3d')) {
         map.setLayoutProperty('ofm-buildings-3d', 'visibility', showVectorBuildings ? 'visible' : 'none');
+        map.setPaintProperty('ofm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.74 : 0.94);
       }
-      var showOfflineBlocks = is3DEnabled && !isSat && baseTileErrors >= 3 && !tileLoaded;
+      var showOfflineBlocks = is3DEnabled && !vectorLoaded;
       if (map.getLayer('offline-blocks-3d')) {
         map.setLayoutProperty('offline-blocks-3d', 'visibility', showOfflineBlocks ? 'visible' : 'none');
+        map.setPaintProperty('offline-blocks-3d', 'fill-extrusion-opacity', isSat ? 0.72 : 0.90);
       }
     } catch (e) {}
   }
@@ -775,35 +777,28 @@
               type: 'raster',
               source: 'sat-underlay',
               layout: { visibility: sat ? 'visible' : 'none' },
-              paint: { 'raster-opacity': 1, 'raster-fade-duration': 40 }
+              paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
             },
-            { id: 'base-layer', type: 'raster', source: 'base', paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 60 } },
+            { id: 'base-layer', type: 'raster', source: 'base', paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 0 } },
             {
               id: 'hybrid-labels-layer',
               type: 'raster',
               source: 'hybrid',
               layout: { visibility: sat ? 'visible' : 'none' },
-              paint: { 'raster-opacity': 0.90 }
+              paint: { 'raster-opacity': 0.90, 'raster-fade-duration': 0 }
             }
           ]
         },
         center: [lng || 44.1910, lat || 15.3694],
-        zoom: 16.6,
+        zoom: 16.8,
         maxZoom: 21,
-        pitch: is3DEnabled ? 60 : 0,
+        pitch: is3DEnabled ? 62 : 0,
         bearing: bearing || 0,
         maxPitch: 75,
-        touchPitch: false,
+        touchPitch: true,
         canvasContextAttributes: { antialias: true },
         attributionControl: false
       });
-
-      if (map.touchZoomRotate && typeof map.touchZoomRotate.disableRotation === 'function') {
-        map.touchZoomRotate.disableRotation();
-      }
-      if (map.touchPitch && typeof map.touchPitch.disable === 'function') {
-        map.touchPitch.disable();
-      }
 
       map.on('sourcedata', function(e) {
         if (e.sourceId === 'base' && e.isSourceLoaded) {
@@ -828,31 +823,45 @@
         }
       });
 
-      map.on('load', function() {
+      var navReadyDispatched = false;
+      function onNavStyleReadyOnce() {
+        if (!map || navReadyDispatched) return;
+        navReadyDispatched = true;
         styleReady = true;
         try {
           map.setLight({
             anchor: 'viewport',
             color: '#FFFFFF',
-            intensity: 0.48,
+            intensity: 0.55,
             position: [1.3, 210, 42]
           });
         } catch (_le) {}
 
         if (!map.hasImage('user-arrow')) {
-          map.addImage('user-arrow', createArrowCanvas());
+          try { map.addImage('user-arrow', createArrowCanvas()); } catch (_i1) {}
         }
         if (!map.hasImage('route-chevron')) {
-          map.addImage('route-chevron', createChevronCanvas());
+          try { map.addImage('route-chevron', createChevronCanvas()); } catch (_i2) {}
         }
 
-        map.addSource('offline-blocks', { type: 'geojson', data: emptyFc() });
-        map.addSource('alt-routes', { type: 'geojson', data: emptyFc() });
-        map.addSource('route-traveled', { type: 'geojson', data: emptyFc() });
-        map.addSource('route-main', { type: 'geojson', data: emptyFc() });
-        map.addSource('user-pos', { type: 'geojson', data: emptyFc() });
+        function safeAddNavSource(id, def) {
+          if (!map.getSource(id)) {
+            try { map.addSource(id, def); } catch (_s) {}
+          }
+        }
+        function safeAddNavLayer(def) {
+          if (!map.getLayer(def.id)) {
+            try { map.addLayer(def); } catch (_l) {}
+          }
+        }
 
-        map.addLayer({
+        safeAddNavSource('offline-blocks', { type: 'geojson', data: emptyFc() });
+        safeAddNavSource('alt-routes', { type: 'geojson', data: emptyFc() });
+        safeAddNavSource('route-traveled', { type: 'geojson', data: emptyFc() });
+        safeAddNavSource('route-main', { type: 'geojson', data: emptyFc() });
+        safeAddNavSource('user-pos', { type: 'geojson', data: emptyFc() });
+
+        safeAddNavLayer({
           id: 'offline-blocks-3d',
           type: 'fill-extrusion',
           source: 'offline-blocks',
@@ -860,12 +869,12 @@
             'fill-extrusion-color': ['get', 'color'],
             'fill-extrusion-height': ['get', 'height'],
             'fill-extrusion-base': 0,
-            'fill-extrusion-opacity': 0.90,
+            'fill-extrusion-opacity': sat ? 0.72 : 0.90,
             'fill-extrusion-vertical-gradient': true
           }
         });
 
-        map.addLayer({
+        safeAddNavLayer({
           id: 'alt-routes-layer',
           type: 'line',
           source: 'alt-routes',
@@ -879,7 +888,7 @@
         });
 
         // أرضية طريق ملاحية دائمة أسفل المسار تضمن وضوح الشارع حتى بدون إنترنت
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-corridor-road',
           type: 'line',
           source: 'route-main',
@@ -892,7 +901,7 @@
         });
 
         // ممر ملاحي ثلاثي الأبعاد باللون الأزرق الملكي وحواف كحلية عالية التباين
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-3d-shadow',
           type: 'line',
           source: 'route-main',
@@ -905,7 +914,7 @@
             'line-offset': 2.0
           }
         });
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-outer-glow',
           type: 'line',
           source: 'route-main',
@@ -917,7 +926,7 @@
             'line-blur': 6
           }
         });
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-casing',
           type: 'line',
           source: 'route-main',
@@ -927,7 +936,7 @@
             'line-width': ['interpolate', ['linear'], ['zoom'], 12, 11, 17, 18]
           }
         });
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-line',
           type: 'line',
           source: 'route-main',
@@ -937,7 +946,7 @@
             'line-width': ['interpolate', ['linear'], ['zoom'], 12, 7.5, 17, 12.5]
           }
         });
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-highlight',
           type: 'line',
           source: 'route-main',
@@ -948,14 +957,14 @@
             'line-opacity': 0.88
           }
         });
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-traveled-line',
           type: 'line',
           source: 'route-traveled',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': '#64748B', 'line-width': 8, 'line-opacity': 0.78 }
         });
-        map.addLayer({
+        safeAddNavLayer({
           id: 'route-chevrons-layer',
           type: 'symbol',
           source: 'route-main',
@@ -973,7 +982,7 @@
 
         attachOpenFreeMap3DLayers();
 
-        map.addLayer({
+        safeAddNavLayer({
           id: 'user-arrow-layer',
           type: 'symbol',
           source: 'user-pos',
@@ -1017,7 +1026,16 @@
           window.setNavPoisBase64(pb);
         }
         rebuild3DCorridorBlocks();
+      }
+
+      map.on('style.load', onNavStyleReadyOnce);
+      map.on('render', function() {
+        if (!navReadyDispatched && map && map.isStyleLoaded && map.isStyleLoaded()) {
+          onNavStyleReadyOnce();
+        }
       });
+      map.on('load', onNavStyleReadyOnce);
+      setTimeout(onNavStyleReadyOnce, 450);
 
       var tapTimer = null;
       var lpTimer = null;
@@ -1130,7 +1148,7 @@
         id: 'base-layer',
         type: 'raster',
         source: 'base',
-        paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 60 }
+        paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 0 }
       }, beforeId);
     } catch (e) {
       var src = map.getSource('base');
@@ -1213,12 +1231,35 @@
   };
 
   window.recenterNav = function(lat, lng, bearing) {
+    targetZoomNav = null;
     if (!map || !isFinite(lat) || !isFinite(lng)) return;
-    map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 17), bearing: bearing || 0, pitch: is3DEnabled ? 62 : 0, duration: 500 });
+    map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 17), bearing: bearing || 0, pitch: is3DEnabled ? 62 : 0, duration: 500, essential: true });
   };
 
-  window.zoomInNav = function() { if (map) map.zoomIn({ duration: 250 }); };
-  window.zoomOutNav = function() { if (map) map.zoomOut({ duration: 250 }); };
+  var targetZoomNav = null, zoomNavWatch = null;
+  function stepZoomNav(delta) {
+    if (!map) return;
+    var baseZ = (typeof targetZoomNav === 'number' && !isNaN(targetZoomNav)) ? targetZoomNav : map.getZoom();
+    var nextZ = Math.max(4, Math.min(20, Math.round((baseZ + delta) * 100) / 100));
+    targetZoomNav = nextZ;
+    if (zoomNavWatch) { clearTimeout(zoomNavWatch); zoomNavWatch = null; }
+    try {
+      map.stop();
+      map.easeTo({ zoom: nextZ, duration: 160, essential: true });
+    } catch (e) {
+      try { map.jumpTo({ zoom: nextZ }); } catch (_e2) {}
+    }
+    zoomNavWatch = setTimeout(function() {
+      zoomNavWatch = null;
+      if (!map || typeof targetZoomNav !== 'number') return;
+      if (Math.abs(map.getZoom() - targetZoomNav) > 0.08) {
+        try { map.jumpTo({ zoom: targetZoomNav }); } catch (_e3) {}
+      }
+      targetZoomNav = null;
+    }, 210);
+  }
+  window.zoomInNav = function() { stepZoomNav(1.0); };
+  window.zoomOutNav = function() { stepZoomNav(-1.0); };
 
   window.setNavRouteBase64 = function(mainB64, travB64) {
     if (!map || !styleReady) {

@@ -29,6 +29,7 @@ import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
 import com.example.ui.screens.map.components.OfflineInteractiveMap
+import com.example.ui.screens.map.engine.MapLibreMapController
 import com.example.ui.screens.map.utils.MapCustomLayerPrefs
 import com.example.ui.screens.map.utils.MapJsonBuilder
 import com.example.ui.screens.map.utils.OfflineMapManager
@@ -122,8 +123,8 @@ fun MapLibreMapView(
     gibsEnabled: Boolean = false,
     gibsProduct: String? = "",
     onGibsStatus: ((Boolean) -> Unit)? = null,
-    zoomInTick: Any = 0L,
-    zoomOutTick: Any = 0L,
+    zoomInTick: Int = 0,
+    zoomOutTick: Int = 0,
     useZoomTicks: Boolean = false,
     zones: List<MapZone> = emptyList(),
     hazardZones: List<MapZone> = emptyList(),
@@ -153,7 +154,11 @@ fun MapLibreMapView(
     focusRouteTick: Any = 0L,
     navRoute: Any? = null,
     onFallbackCss3D: ((String) -> Unit)? = null,
-    onUnavailable: ((String) -> Unit)? = null
+    onUnavailable: ((String) -> Unit)? = null,
+    controller: MapLibreMapController? = null,
+    userAccuracyM: Float = 25f,
+    fitOnRouteUpdate: Boolean = true,
+    onLayerUnavailable: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -175,6 +180,7 @@ fun MapLibreMapView(
     val poiSelectedCb by rememberUpdatedState(onOsmPoiSelected)
     val userPannedCb by rememberUpdatedState(onUserPanned)
     val unavailableCb by rememberUpdatedState(onUnavailable)
+    val layerUnavailableCb by rememberUpdatedState(onLayerUnavailable)
     val offlineOnlyState by rememberUpdatedState(offlineOnly)
     val tileConfigVersion by MapCustomLayerPrefs.configVersion.collectAsStateWithLifecycle()
 
@@ -185,6 +191,30 @@ fun MapLibreMapView(
     var fallbackPan by remember { mutableStateOf(panOffset) }
 
     if (webGlUnavailable) {
+        var fbZoomIn by remember { mutableIntStateOf(zoomInTick) }
+        LaunchedEffect(zoomInTick) {
+            if (zoomInTick != fbZoomIn) {
+                fbZoomIn = zoomInTick
+                fallbackZoom = (fallbackZoom * 1.25f).coerceIn(0.6f, 6f)
+                onZoomScaleChange(fallbackZoom)
+            }
+        }
+        var fbZoomOut by remember { mutableIntStateOf(zoomOutTick) }
+        LaunchedEffect(zoomOutTick) {
+            if (zoomOutTick != fbZoomOut) {
+                fbZoomOut = zoomOutTick
+                fallbackZoom = (fallbackZoom / 1.25f).coerceIn(0.6f, 6f)
+                onZoomScaleChange(fallbackZoom)
+            }
+        }
+        var fbRecenter by remember { mutableStateOf(recenterTick) }
+        LaunchedEffect(recenterTick) {
+            if (recenterTick != fbRecenter) {
+                fbRecenter = recenterTick
+                fallbackPan = Offset.Zero
+                onPanOffsetChange(Offset.Zero)
+            }
+        }
         OfflineInteractiveMap(
             userCoords = userCoords,
             hasUserLocation = hasUserLocation,
@@ -298,7 +328,10 @@ fun MapLibreMapView(
                     addJavascriptInterface(object {
                         @JavascriptInterface
                         fun onMapReady() {
-                            mainHandler.post { ready = true }
+                            mainHandler.post {
+                                ready = true
+                                controller?.onReady()
+                            }
                         }
 
                         @JavascriptInterface
@@ -306,6 +339,13 @@ fun MapLibreMapView(
                             mainHandler.post {
                                 webGlUnavailable = true
                                 unavailableCb?.invoke(reason)
+                            }
+                        }
+
+                        @JavascriptInterface
+                        fun onLayerUnavailable(mode: String) {
+                            mainHandler.post {
+                                layerUnavailableCb?.invoke(mode)
                             }
                         }
 
@@ -436,11 +476,15 @@ fun MapLibreMapView(
                         runCatching { clearCache(true) }
                         cachePrefs.edit().putBoolean("clear_webview", false).apply()
                     }
+                    onResume()
+                    resumeTimers()
                     loadUrl("https://appassets.local/assets/map.html")
                     webView = this
+                    controller?.attach(this)
                 }
             },
             onRelease = { w ->
+                controller?.detach(w)
                 w.stopLoading()
                 w.removeJavascriptInterface("AndroidBridge")
                 w.destroy()
@@ -525,16 +569,24 @@ fun MapLibreMapView(
     }
 
     val resolvedFocus = remember(focusPoint) { extractFocusTriple(focusPoint) }
-    val validUser = hasUserLocation && isValidMapCoord(userCoords.first, userCoords.second)
+    val validUser = isValidMapCoord(userCoords.first, userCoords.second)
     var centeredOnFirstFix by remember { mutableStateOf(false) }
-    LaunchedEffect(ready, userCoords.first, userCoords.second, validUser, followUser, pickMode) {
-        if (ready && validUser) {
+    LaunchedEffect(ready, hasUserLocation, userCoords.first, userCoords.second, userAccuracyM, validUser, followUser, pickMode) {
+        if (ready && validUser && hasUserLocation) {
             val centerNow = followUser || (!centeredOnFirstFix && !pickMode && resolvedFocus == null)
             if (centerNow) centeredOnFirstFix = true
+            val acc = userAccuracyM.coerceIn(5f, 1500f)
             webView?.evaluateJavascript(
-                "if (window.setUser) { window.setUser(${userCoords.first}, ${userCoords.second}, $centerNow); }",
+                "if (window.setUser) { window.setUser(${userCoords.first}, ${userCoords.second}, $centerNow, $acc); }",
                 null
             )
+        }
+    }
+
+    LaunchedEffect(ready, tilt) {
+        if (ready) {
+            val deg = tilt.coerceIn(0f, 65f)
+            webView?.evaluateJavascript("if (window.setPitchDeg) { window.setPitchDeg($deg); }", null)
         }
     }
 
@@ -607,7 +659,7 @@ fun MapLibreMapView(
         }
         val b64 = encodeB64(arr.toString())
         val rkB64 = encodeB64(routeKey.toString())
-        webView?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', '$rkB64'); }", null)
+        webView?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', '$rkB64', $fitOnRouteUpdate); }", null)
     }
 
     LaunchedEffect(ready, routeStreetsJson) {
@@ -687,19 +739,24 @@ fun MapLibreMapView(
         webView?.evaluateJavascript("if (window.setEumetConfigBase64) { window.setEumetConfigBase64('$b64'); }", null)
     }
 
-    var lastZoomIn by remember { mutableStateOf(zoomInTick) }
+    val handleTicksWithoutController = useZoomTicks && controller == null
+    var lastZoomIn by remember { mutableIntStateOf(zoomInTick) }
     LaunchedEffect(zoomInTick) {
         if (zoomInTick != lastZoomIn) {
             lastZoomIn = zoomInTick
-            if (ready) webView?.evaluateJavascript("if (window.zoomIn) { window.zoomIn(); }", null)
+            if (handleTicksWithoutController && ready) {
+                webView?.evaluateJavascript("if (window.zoomIn) { window.zoomIn(); }", null)
+            }
         }
     }
 
-    var lastZoomOut by remember { mutableStateOf(zoomOutTick) }
+    var lastZoomOut by remember { mutableIntStateOf(zoomOutTick) }
     LaunchedEffect(zoomOutTick) {
         if (zoomOutTick != lastZoomOut) {
             lastZoomOut = zoomOutTick
-            if (ready) webView?.evaluateJavascript("if (window.zoomOut) { window.zoomOut(); }", null)
+            if (handleTicksWithoutController && ready) {
+                webView?.evaluateJavascript("if (window.zoomOut) { window.zoomOut(); }", null)
+            }
         }
     }
 
@@ -707,7 +764,7 @@ fun MapLibreMapView(
     LaunchedEffect(recenterTick) {
         if (recenterTick != lastRecenter) {
             lastRecenter = recenterTick
-            if (ready) {
+            if (controller == null && ready) {
                 val targetLat = if (validUser) userCoords.first else cityFallback.latitude
                 val targetLng = if (validUser) userCoords.second else cityFallback.longitude
                 val targetZ = if (validUser) 16 else cityFallback.defaultZoom

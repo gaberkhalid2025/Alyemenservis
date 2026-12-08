@@ -228,7 +228,7 @@ fun NavigationScreen(
     var routeFailures by remember { mutableIntStateOf(0) }
 
     val voicePrefs = remember { context.getSharedPreferences("voice_prefs", Context.MODE_PRIVATE) }
-    var dialectVoice by remember { mutableStateOf(voicePrefs.getBoolean("dialect", false)) }
+    var dialectVoice by remember { mutableStateOf(voicePrefs.getBoolean("dialect_v2", true)) }
 
     val navPrefs = remember { context.getSharedPreferences("nav_prefs", Context.MODE_PRIVATE) }
     var simpleMode by remember { mutableStateOf(navPrefs.getBoolean("simple_mode", true)) }
@@ -428,7 +428,7 @@ fun NavigationScreen(
         ) {
             lastRerouteAt = now
             offRoute.reset()
-            speak("جارٍ إعادة حساب المسار", ManeuverType.STRAIGHT, true)
+            speak(if (dialectVoice) YemeniPhrases.rerouting() else "جارٍ إعادة حساب المسار", ManeuverType.STRAIGHT, true)
             routeVersion += 1
         }
     }
@@ -553,6 +553,16 @@ fun NavigationScreen(
         }
     }
 
+    var tripStartAnnounced by remember { mutableStateOf(false) }
+    LaunchedEffect(result?.coordinates?.size, voiceState.isInitializing) {
+        val r = result ?: return@LaunchedEffect
+        if (!tripStartAnnounced && !voiceState.isInitializing && r.coordinates.size >= 2) {
+            tripStartAnnounced = true
+            val intro = if (dialectVoice) YemeniPhrases.startTrip(target?.name) else "بدأت الملاحة نحو ${target?.name ?: "الوجهة"}"
+            speak(intro, ManeuverType.STRAIGHT, false)
+        }
+    }
+
     val engineLabel = when {
         result == null -> "جارٍ حساب المسار..."
         isApproximate -> "تقريبي - مسافة مباشرة"
@@ -561,11 +571,15 @@ fun NavigationScreen(
     }
     val nativeError = if (isTilesDownloaded && result != null && !result.isOffline) NativeValhallaStatus.lastError else null
     val instructionText = when {
-        drActive -> "إشارة GPS ضعيفة — تقدير مؤقت للموقع"
+        drActive -> if (dialectVoice) YemeniPhrases.weakGps() else "إشارة GPS ضعيفة — تقدير مؤقت للموقع"
         !hasRealLocation -> if (result != null) "إشارة GPS ضعيفة — سنواصل التوجيه عند عودتها" else "لم يتم تحديد موقعك بعد — فعّل GPS"
         result == null -> "جارٍ حساب المسار..."
         isApproximate -> "تقريبي: ${MapDistanceCalculator.formatDistance(distToTarget)} مباشرة إلى ${target?.name ?: ""} (بدون تعليمات منعطفات)"
-        upcoming != null -> ArabicInstructionFormatter.upcomingText(upcoming.instruction, upcoming.maneuverType, distToManeuver)
+        upcoming != null -> if (dialectVoice) {
+            YemeniPhrases.upcoming(upcoming.maneuverType, upcoming.streetName, distToManeuver)
+        } else {
+            ArabicInstructionFormatter.upcomingText(upcoming.instruction, upcoming.maneuverType, distToManeuver)
+        }
         else -> "واصل حتى الوصول إلى ${target?.name ?: "الوجهة"}"
     }
     val etaClock = remember(remainingSeconds) {

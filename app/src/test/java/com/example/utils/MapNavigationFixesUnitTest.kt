@@ -219,7 +219,10 @@ class MapNavigationFixesUnitTest {
 
         assertTrue(navHtml.contains("https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf"))
         assertFalse("Old broken /planet/{z}/{x}/{y}.pbf URL must not remain", navHtml.contains("https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf"))
-        assertTrue(navHtml.contains("disableRotation"))
+        assertTrue("3D navigation must allow interactive pitch/rotation", navHtml.contains("touchPitch: true"))
+        assertTrue("3D navigation must default to 62deg pitch", navHtml.contains("pitch: is3DEnabled ? 62 : 0"))
+        assertTrue("Map user location dot layers must exist", mapHtml.contains("user-acc-src"))
+        assertFalse("Leaflet must not appear in map.html", mapHtml.contains("leaflet", ignoreCase = true))
         assertTrue(navHtml.contains("currentMode = 'SATELLITE'"))
         assertTrue(mapHtml.contains("baseMode: 'SATELLITE'"))
         assertTrue(mapHtml.contains("sat-underlay-src"))
@@ -230,5 +233,32 @@ class MapNavigationFixesUnitTest {
         assertFalse("Stadia must not appear in nav3d.html", navHtml.contains("stadiamaps.com", ignoreCase = true))
         assertFalse("Unshaped WebGL road labels must be disabled in map.html", mapHtml.contains("ofm-road-labels"))
         assertFalse("Unshaped WebGL road labels must be disabled in nav3d.html", navHtml.contains("ofm-road-labels"))
+    }
+
+    @Test
+    fun yemeniPhrases_formatsNaturalArabicAndCleansStreets() {
+        assertEquals("ميتين متر", YemeniPhrases.distance(200.0))
+        assertEquals("كيلو ونص", YemeniPhrases.distance(1500.0))
+        assertEquals("عند الجولة، اطلع من المخرج الثاني", YemeniPhrases.roundaboutExit(2))
+        assertNull(YemeniPhrases.cleanStreet("unnamed road"))
+        assertEquals("شارع الزبيري الرئيسي", YemeniPhrases.cleanStreet("شارع الزبيري الرئيسي الطويل جداً"))
+        assertTrue(YemeniPhrases.startTrip("جولة المصباحي").contains("جولة المصباحي"))
+        assertEquals("خرجت عن الخط، نعيد لك المسار", YemeniPhrases.rerouting())
+    }
+
+    @Test
+    fun routeRepository_buildApproximateRouteProducesValidNavigableResult() {
+        val dest = NavWaypoint(name = "جولة المصباحي", latitude = 15.332, longitude = 44.198)
+        val approx = com.example.ui.screens.map.nav.RouteRepository.buildApproximateRoute(
+            originLat = 15.3694,
+            originLng = 44.1910,
+            waypoints = listOf(dest),
+            driving = true
+        )
+        assertEquals(2, approx.coordinates.size)
+        assertTrue(approx.totalDistanceMeters > 3000.0)
+        assertTrue(approx.totalDurationSeconds >= 30.0)
+        assertNull(approx.error)
+        assertEquals(1, approx.getAllSteps().size)
     }
 }

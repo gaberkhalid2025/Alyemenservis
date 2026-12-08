@@ -215,7 +215,7 @@ class MapScreenState(
                         initialMapMode = mode
                     ).also { st ->
                         st.mapLayer = restoredLayer
-                        st.is3DTerrainEnabled = false
+                        st.is3DTerrainEnabled = restored3D
                         st.gibsEnabled = false
                         st.realTimeSatEnabled = false
                         st.eoxEnabled = false

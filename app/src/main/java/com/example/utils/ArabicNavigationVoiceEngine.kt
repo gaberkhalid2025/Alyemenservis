@@ -150,16 +150,27 @@ class ArabicNavigationVoiceEngine(
                 }
             } ?: (false to null)
 
-        fun selectBestArabicLocale(engine: TextToSpeech): Boolean {
-            // 1) فحص الأصوات المثبتة محلياً أولاً (بدون حاجة للإنترنت)
+        private fun hasInternet(context: Context): Boolean {
+            return runCatching {
+                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager ?: return false
+                val net = cm.activeNetwork ?: return false
+                val caps = cm.getNetworkCapabilities(net) ?: return false
+                caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            }.getOrDefault(false)
+        }
+
+        fun selectBestArabicLocale(engine: TextToSpeech, context: Context? = null): Boolean {
+            val online = context?.let { hasInternet(it) } ?: true
+            // 1) فحص الأصوات المثبتة محلياً أولاً (بدون حاجة للإنترنت لتفادي الأصوات المقطوعة)
             val voices = runCatching { engine.voices }.getOrNull()
             if (!voices.isNullOrEmpty()) {
                 val arabicVoices = voices.filter { v ->
                     v.locale.language.equals("ar", ignoreCase = true) &&
-                        !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                        !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) &&
+                        (online || !v.isNetworkConnectionRequired)
                 }
                 val offlineVoice = arabicVoices.firstOrNull { !it.isNetworkConnectionRequired }
-                    ?: arabicVoices.firstOrNull()
+                    ?: if (online) arabicVoices.firstOrNull() else null
                 if (offlineVoice != null) {
                     val vr = runCatching { engine.setVoice(offlineVoice) }.getOrDefault(TextToSpeech.ERROR)
                     if (vr != TextToSpeech.ERROR) {
@@ -167,11 +178,14 @@ class ArabicNavigationVoiceEngine(
                     }
                 }
             }
-            // 2) تجربة اللهجات واللغات العربية المدعومة
+            // 2) تجربة اللهجات واللغات العربية المدعومة محلياً
             for (loc in ARABIC_LOCALES) {
-                val r = runCatching { engine.setLanguage(loc) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-                if (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED && r >= 0) {
-                    return true
+                val avail = runCatching { engine.isLanguageAvailable(loc) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+                if (avail >= TextToSpeech.LANG_AVAILABLE) {
+                    val r = runCatching { engine.setLanguage(loc) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+                    if (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED && r >= 0) {
+                        return true
+                    }
                 }
             }
             return false
@@ -190,9 +204,43 @@ class ArabicNavigationVoiceEngine(
     private var tts: TextToSpeech? = null
     private var disposed = false
     private var triedEngines = mutableSetOf<String>()
+    private var lastNonUrgentSpeakAtMs = 0L
+    private val audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private var focusRequest: android.media.AudioFocusRequest? = null
     private var currentState = VoiceEngineState(
         googleTtsInstalled = isPackageInstalled(context, GOOGLE_TTS_PACKAGE)
     )
+
+    private fun requestNavAudioFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val req = focusRequest ?: android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .build()
+                .also { focusRequest = it }
+            runCatching { am.requestAudioFocus(req) }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching {
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            }
+        }
+    }
+
+    private fun abandonNavAudioFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest?.let { req -> runCatching { am.abandonAudioFocusRequest(req) } }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { am.abandonAudioFocus(null) }
+        }
+    }
 
     fun initialize() {
         disposed = false
@@ -219,10 +267,16 @@ class ArabicNavigationVoiceEngine(
             val currentPkg = enginePackage ?: runCatching { engine.defaultEngine }.getOrNull() ?: "default"
             triedEngines.add(currentPkg)
 
-            if (status == TextToSpeech.SUCCESS && selectBestArabicLocale(engine)) {
+            if (status == TextToSpeech.SUCCESS && selectBestArabicLocale(engine, context)) {
                 runCatching {
+                    engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+                        override fun onDone(utteranceId: String?) { abandonNavAudioFocus() }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) { abandonNavAudioFocus() }
+                    })
                     engine.setPitch(1.0f)
-                    engine.setSpeechRate(0.96f)
+                    engine.setSpeechRate(0.95f)
                 }
                 val label = when {
                     currentPkg.contains("google", ignoreCase = true) -> "Google للنطق العربي"
@@ -284,8 +338,12 @@ class ArabicNavigationVoiceEngine(
 
     fun speak(text: String, maneuverType: ManeuverType? = null, urgent: Boolean = false) {
         if (text.isBlank() || disposed) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!urgent && (now - lastNonUrgentSpeakAtMs) < 4_000L) return
+        if (!urgent) lastNonUrgentSpeakAtMs = now
         val engine = tts
         if (currentState.isArabicReady && engine != null) {
+            requestNavAudioFocus()
             val mode = if (urgent) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             val params = Bundle().apply {
                 putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
@@ -294,6 +352,7 @@ class ArabicNavigationVoiceEngine(
                 engine.speak(text, mode, params, "nav_${System.nanoTime()}")
             }.getOrDefault(TextToSpeech.ERROR)
             if (res == TextToSpeech.SUCCESS) return
+            abandonNavAudioFocus()
         }
         // بديل فوري مضمون 100% أوفلاين بدون إنترنت: نغمة اتجاهية واضحة
         NavAudioCuePlayer.play(maneuverType)
@@ -301,6 +360,7 @@ class ArabicNavigationVoiceEngine(
 
     fun shutdown() {
         disposed = true
+        abandonNavAudioFocus()
         try {
             tts?.stop()
             tts?.shutdown()

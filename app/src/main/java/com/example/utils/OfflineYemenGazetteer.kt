@@ -437,13 +437,13 @@ object OfflineYemenGazetteer {
         val isHallQuery = normClean.contains("صاله") || normClean.contains("قاعه") || normClean.contains("افراح") || normClean.contains("اعراس") || normClean.contains("مناسبات")
         val isSchoolQuery = normClean.contains("مدرسه") || normClean.contains("ثانويه") || normClean.contains("معهد") || normClean.contains("جامعه") || normClean.contains("كليه")
         val isStreetQuery = normClean.contains("شارع") || normClean.contains("طريق") || normClean.contains("دائري") || isRoundaboutQuery
-        val isHouseQuarterQuery = normClean.contains("بيت") || normClean.contains("حي") || normClean.contains("حاره") || normClean.contains("قريه")
+        val isHouseQuarterQuery = normClean.contains("بيت") || normClean.contains("حي") || normClean.contains("حاره") || normClean.contains("قريه") || normClean.contains("منطقه") || normClean.contains("مديريه")
 
         val genericPlaceTokens = setOf(
             "جامع", "مسجد", "مصلي", "مدرسه", "مدارس", "ثانويه", "معهد", "جامعه", "كليه",
             "مستشفي", "مستوصف", "عياده", "شارع", "طريق", "دائري", "خط", "جوله", "دوار",
             "ميدان", "بريد", "مكتب", "قاعه", "صاله", "افراح", "مناسبات", "مدينه", "محافظه",
-            "مطار", "حي", "حاره", "بيت", "قريه"
+            "مطار", "حي", "حاره", "بيت", "قريه", "منطقه", "مديريه", "عزله", "محله", "عاصمه"
         )
         val specificTokens = tokens.filterNot { it in genericPlaceTokens }
 

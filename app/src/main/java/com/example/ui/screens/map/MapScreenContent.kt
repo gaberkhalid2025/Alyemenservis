@@ -39,10 +39,15 @@ import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
 import com.example.ui.MainViewModel
 import com.example.ui.screens.map.components.RoadReportDialog
+import com.example.ui.screens.map.engine.rememberMapController
+import com.example.ui.screens.map.nav.RouteOutcome
+import com.example.ui.screens.map.nav.RouteRepository
+import com.example.ui.screens.map.state.NavPhase
 import com.example.ui.screens.map.utils.OfflineMapManager
 import com.example.ui.theme.*
 import com.example.utils.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -188,11 +193,34 @@ fun MapScreenContent(
         }
     }
 
+    val mapController = rememberMapController()
+    var navPhase by remember { mutableStateOf<NavPhase>(NavPhase.Browse) }
+    var previewRouteJob by remember { mutableStateOf<Job?>(null) }
+    var autoFlyTopSearchResult by remember { mutableStateOf(false) }
+
+    var stableMapMode by remember { mutableStateOf(state.currentMapMode) }
+    var prevBeforeSwitch by remember { mutableStateOf(state.currentMapMode) }
+    LaunchedEffect(state.currentMapMode) {
+        if (state.currentMapMode != stableMapMode) {
+            prevBeforeSwitch = stableMapMode
+            stableMapMode = state.currentMapMode
+        }
+    }
+
     BackHandler(enabled = true) {
         when {
+            navPhase !is NavPhase.Browse && navPhase !is NavPhase.Navigating -> {
+                previewRouteJob?.cancel()
+                previewRouteJob = null
+                navPhase = NavPhase.Browse
+                mapController.clearRoute()
+            }
             isPinPickMode -> isPinPickMode = false
             pinnedPoint != null -> pinnedPoint = null
-            state.isNavigating -> state.stopNavigation()
+            state.isNavigating || navPhase is NavPhase.Navigating -> {
+                navPhase = NavPhase.Browse
+                state.stopNavigation()
+            }
             state.selectedEntity != null -> state.resetSelection()
             else -> onBackClick()
         }
@@ -271,9 +299,10 @@ fun MapScreenContent(
             searchMessage = null
             isSearching = false
             searchPanelOpen = false
+            autoFlyTopSearchResult = false
             return@LaunchedEffect
         }
-        delay(280)
+        delay(240)
         isSearching = true
         searchPanelOpen = true
         var latestResults: List<RealValhallaNavigator.SearchAddressResult> = emptyList()
@@ -289,6 +318,25 @@ fun MapScreenContent(
             latestResults = hits.map { it.toSearchAddressResult() }
             searchResults = latestResults
             if (latestResults.isNotEmpty()) searchMessage = null
+        }
+        if (autoFlyTopSearchResult) {
+            autoFlyTopSearchResult = false
+            val target = latestResults.firstOrNull() ?: OfflineMapManager.findCity(q)?.let { c ->
+                RealValhallaNavigator.SearchAddressResult(
+                    displayName = c.nameAr,
+                    shortName = c.nameAr,
+                    latitude = c.latitude,
+                    longitude = c.longitude,
+                    type = "city",
+                    icon = "🏙️"
+                )
+            }
+            if (target != null) {
+                searchedPlace = target
+                state.selectedEntity = null
+                mapController.showSearchPin(target.shortName, target.latitude, target.longitude)
+                mapController.flyTo(target.latitude, target.longitude, 16)
+            }
         }
         searchMessage = if (latestResults.isEmpty()) "لا توجد نتائج لـ «$q» — تأكد من الاسم أو اختر من الخريطة" else null
         isSearching = false
@@ -450,8 +498,64 @@ fun MapScreenContent(
         return
     }
 
-    // 🧭 شاشة الملاحة الكاملة
-    if (state.isNavigating) {
+    val launchRoutePreview: (NavWaypoint?) -> Unit = { destWp ->
+        val rawWps = buildList {
+            addAll(state.selectedWaypoints)
+            if (destWp != null && LandmarkAddress.isValid(destWp.latitude, destWp.longitude)) {
+                val duplicate = any {
+                    kotlin.math.abs(it.latitude - destWp.latitude) < 0.0001 &&
+                        kotlin.math.abs(it.longitude - destWp.longitude) < 0.0001
+                }
+                if (!duplicate) add(destWp)
+            }
+        }
+        when {
+            !hasRealLocation -> {
+                viewModel.startLocationUpdates()
+                coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS وانتظر تحديد موقعك ثم أعد المحاولة") }
+            }
+            rawWps.isEmpty() -> {
+                showDestinationPicker = true
+            }
+            else -> {
+                previewRouteJob?.cancel()
+                state.selectedEntity = null
+                pinnedPoint = null
+                searchedPlace = null
+                navPhase = NavPhase.Computing(rawWps, isDrivingMode)
+                previewRouteJob = coroutineScope.launch {
+                    val outcome = RouteRepository.computeRoute(
+                        context = context,
+                        originLat = safeUserLat,
+                        originLng = safeUserLng,
+                        waypoints = rawWps,
+                        driving = isDrivingMode
+                    )
+                    navPhase = when (outcome) {
+                        is RouteOutcome.Success -> NavPhase.Preview(
+                            waypoints = rawWps,
+                            alternatives = outcome.alternatives,
+                            selectedAltIndex = 0,
+                            activeRoute = outcome.primary,
+                            driving = isDrivingMode
+                        )
+                        is RouteOutcome.Failed -> NavPhase.Failed(
+                            waypoints = rawWps,
+                            reasonAr = outcome.reasonAr,
+                            canDownloadOfflinePack = outcome.canDownloadOfflinePack,
+                            driving = isDrivingMode
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // 🧭 شاشة الملاحة الكاملة (تعمل بعد حساب المسار ومعاينته لتجنب الشاشة السوداء)
+    if (state.isNavigating || navPhase is NavPhase.Navigating) {
+        val navPhaseData = navPhase as? NavPhase.Navigating
+        val effectiveWaypoints = navPhaseData?.waypoints ?: state.navWaypoints
+        val effectiveRoute = navPhaseData?.initialRoute ?: state.pendingSavedOfflineRoute?.routeResult
         DisposableEffect(Unit) {
             viewModel.startNavigationTracking()
             onDispose { viewModel.stopNavigationTracking() }
@@ -464,10 +568,13 @@ fun MapScreenContent(
             userLat = safeUserLat,
             userLng = safeUserLng,
             hasRealLocation = hasRealLocation,
-            isDrivingMode = isDrivingMode,
-            initialWaypoints = state.navWaypoints,
-            initialSavedRoute = state.pendingSavedOfflineRoute?.routeResult,
-            onFinishNavigation = { state.stopNavigation() },
+            isDrivingMode = navPhaseData?.driving ?: isDrivingMode,
+            initialWaypoints = effectiveWaypoints,
+            initialSavedRoute = effectiveRoute,
+            onFinishNavigation = {
+                navPhase = NavPhase.Browse
+                state.stopNavigation()
+            },
             nearbyProviders = filteredProviders,
             nearbyStores = filteredStores,
             hazardZones = hazardZones,
@@ -514,6 +621,7 @@ fun MapScreenContent(
                 .background(Color(0xFF0B0F19))
                 .padding(paddingValues)
         ) {
+            val activePreview = navPhase as? NavPhase.Preview
             MapScreenViewport(
                 context = context,
                 coroutineScope = coroutineScope,
@@ -569,6 +677,8 @@ fun MapScreenContent(
                 onSelectOsmPoi = { res ->
                     searchedPlace = res
                     state.selectedEntity = null
+                    mapController.showSearchPin(res.shortName, res.latitude, res.longitude)
+                    mapController.flyTo(res.latitude, res.longitude, 16)
                 },
                 onMapTap = { _, _ ->
                     pinnedPoint = null
@@ -576,7 +686,21 @@ fun MapScreenContent(
                     state.selectedEntity = null
                 },
                 onOpenLandmarkAddress = { showLandmarkAddress = true },
-                onOpenSavedAddresses = { showSavedAddresses = true }
+                onOpenSavedAddresses = { showSavedAddresses = true },
+                mapController = mapController,
+                userAccuracyM = accuracyForBanner,
+                routeCoordinates = activePreview?.activeRoute?.coordinates ?: emptyList(),
+                routeKey = activePreview?.let { "preview_${it.selectedAltIndex}_${it.activeRoute.coordinates.size}" } ?: "",
+                fitOnRouteUpdate = activePreview != null,
+                onLayerUnavailable = {
+                    val revertTo = prevBeforeSwitch
+                    if (revertTo != state.currentMapMode) {
+                        state.currentMapMode = revertTo
+                    }
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar("هذه الطبقة غير متوفرة بدون إنترنت — تم الرجوع للطبقة السابقة")
+                    }
+                }
             )
 
             MapScreenTopSearchAndResults(
@@ -599,7 +723,10 @@ fun MapScreenContent(
                 searchPanelOpen = searchPanelOpen,
                 onOpenSearchPanel = { searchPanelOpen = true },
                 onCloseSearchPanel = { searchPanelOpen = false },
-                onRetrySearch = { searchRetryNonce++ },
+                onRetrySearch = {
+                    autoFlyTopSearchResult = true
+                    searchRetryNonce++
+                },
                 onPickOnMapClick = {
                     isPinPickMode = true
                     searchPanelOpen = false
@@ -611,6 +738,8 @@ fun MapScreenContent(
                 onSelectSearchResult = { res ->
                     searchedPlace = res
                     state.selectedEntity = null
+                    mapController.showSearchPin(res.shortName, res.latitude, res.longitude)
+                    mapController.flyTo(res.latitude, res.longitude, 16)
                 },
                 focusTick = searchFocusTick,
                 safeUserLat = safeUserLat,
@@ -624,29 +753,56 @@ fun MapScreenContent(
                 isNavigating = state.isNavigating,
                 locateActive = hasRealLocation,
                 onNavigate = {
+                    val entityWp = when (val ent = state.selectedEntity) {
+                        is ProviderEntity -> NavWaypoint(name = ent.name, latitude = ent.latitude, longitude = ent.longitude)
+                        is StoreEntity -> NavWaypoint(name = ent.name, latitude = ent.latitude, longitude = ent.longitude)
+                        is PropertyEntity -> NavWaypoint(name = ent.title, latitude = ent.latitude, longitude = ent.longitude)
+                        else -> null
+                    }
                     val searchedWp = searchedPlace?.let {
                         NavWaypoint(name = it.shortName, latitude = it.latitude, longitude = it.longitude)
                     }
-                    when {
-                        !hasRealLocation -> {
-                            viewModel.startLocationUpdates()
-                            coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS وانتظر تحديد موقعك ثم أعد المحاولة") }
-                        }
-                        state.startNavigation(state.selectedEntity ?: searchedWp) -> {
-                            searchedPlace = null
-                        }
-                        else -> {
-                            showDestinationPicker = true
-                        }
+                    val pinnedWp = pinnedPoint?.let {
+                        NavWaypoint(name = "نقطة محددة", latitude = it.first, longitude = it.second)
                     }
+                    launchRoutePreview(entityWp ?: searchedWp ?: pinnedWp)
                 },
                 onLayers = { state.showLayerDialog = true },
-                onZoomIn = { state.zoomInTick++ },
-                onZoomOut = { state.zoomOutTick++ },
+                onZoomIn = {
+                    val use3D = state.is3DTerrainEnabled && is3DAvailable && !use3DCssFallback
+                    if (!use3D) mapController.zoomIn()
+                    state.zoomInTick++
+                },
+                onZoomOut = {
+                    val use3D = state.is3DTerrainEnabled && is3DAvailable && !use3DCssFallback
+                    if (!use3D) mapController.zoomOut()
+                    state.zoomOutTick++
+                },
                 onLocate = {
-                    state.recenterTick++
-                    viewModel.startLocationUpdates()
-                    coroutineScope.launch { snackbarHostState.showSnackbar("تمت إعادة التمركز إلى موقعك 📍") }
+                    val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    if (!hasFine && !hasCoarse) {
+                        locationPermissionLauncher.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                        )
+                        coroutineScope.launch { snackbarHostState.showSnackbar("اسمح بإذن الموقع لعرض موقعك على الخريطة 📍") }
+                    } else {
+                        viewModel.startLocationUpdates()
+                        val use3D = state.is3DTerrainEnabled && is3DAvailable && !use3DCssFallback
+                        if (!use3D && LandmarkAddress.isValid(safeUserLat, safeUserLng)) {
+                            if (hasRealLocation) {
+                                mapController.setUser(safeUserLat, safeUserLng, accuracyForBanner, pan = false)
+                            }
+                            mapController.recenter(safeUserLat, safeUserLng, 16)
+                        }
+                        state.recenterTick++
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (hasRealLocation) "تمت إعادة التمركز إلى موقعك 📍"
+                                else "جارٍ تحديد موقعك… تأكد من تفعيل GPS"
+                            )
+                        }
+                    }
                 },
                 onMore = { showToolsMenu = true },
                 modifier = Modifier
@@ -756,31 +912,73 @@ fun MapScreenContent(
                     .padding(top = 78.dp, start = 14.dp, end = 70.dp)
             )
 
-            MapWaypointsAndBottomCards(
-                context = context,
-                coroutineScope = coroutineScope,
-                snackbarHostState = snackbarHostState,
-                viewModel = viewModel,
-                state = state,
-                themeColors = themeColors,
-                hasRealLocation = hasRealLocation,
-                safeUserLat = safeUserLat,
-                safeUserLng = safeUserLng,
-                isTilesDownloaded = isTilesDownloaded,
-                searchedPlace = searchedPlace,
-                onDismissSearchedPlace = { searchedPlace = null },
-                pinnedPoint = pinnedPoint,
-                onDismissPinnedPoint = { pinnedPoint = null },
-                onAddLandmarkForPin = { showAddLandmarkForPin = it },
-                onOpenLandmarkForPin = {
-                    pinnedLandmarkTarget = it
-                    showLandmarkAddress = true
-                },
-                onOpenProviderDetails = onOpenProviderDetails,
-                onOpenStoreDetails = onOpenStoreDetails,
-                onOpenPropertyDetails = onOpenPropertyDetails,
-                onRequestBooking = onRequestBooking
-            )
+            if (navPhase is NavPhase.Browse) {
+                MapWaypointsAndBottomCards(
+                    context = context,
+                    coroutineScope = coroutineScope,
+                    snackbarHostState = snackbarHostState,
+                    viewModel = viewModel,
+                    state = state,
+                    themeColors = themeColors,
+                    hasRealLocation = hasRealLocation,
+                    safeUserLat = safeUserLat,
+                    safeUserLng = safeUserLng,
+                    isTilesDownloaded = isTilesDownloaded,
+                    searchedPlace = searchedPlace,
+                    onDismissSearchedPlace = { searchedPlace = null },
+                    pinnedPoint = pinnedPoint,
+                    onDismissPinnedPoint = { pinnedPoint = null },
+                    onAddLandmarkForPin = { showAddLandmarkForPin = it },
+                    onOpenLandmarkForPin = {
+                        pinnedLandmarkTarget = it
+                        showLandmarkAddress = true
+                    },
+                    onOpenProviderDetails = onOpenProviderDetails,
+                    onOpenStoreDetails = onOpenStoreDetails,
+                    onOpenPropertyDetails = onOpenPropertyDetails,
+                    onRequestBooking = onRequestBooking,
+                    onStartRoutePreview = { wp -> launchRoutePreview(wp) }
+                )
+            } else {
+                MapRoutePreviewOverlay(
+                    phase = navPhase,
+                    onSelectAlternative = { idx ->
+                        val p = navPhase as? NavPhase.Preview ?: return@MapRoutePreviewOverlay
+                        val chosen = p.alternatives.getOrNull(idx)?.route ?: return@MapRoutePreviewOverlay
+                        navPhase = p.copy(selectedAltIndex = idx, activeRoute = chosen)
+                    },
+                    onStartTrip = { p ->
+                        navPhase = NavPhase.Navigating(
+                            waypoints = p.waypoints,
+                            initialRoute = p.activeRoute,
+                            driving = p.driving
+                        )
+                    },
+                    onCancel = {
+                        previewRouteJob?.cancel()
+                        previewRouteJob = null
+                        navPhase = NavPhase.Browse
+                        mapController.clearRoute()
+                    },
+                    onRetry = { failed ->
+                        launchRoutePreview(failed.waypoints.lastOrNull())
+                    },
+                    onUseApproximate = { failed ->
+                        val approx = RouteRepository.buildApproximateRoute(
+                            originLat = safeUserLat,
+                            originLng = safeUserLng,
+                            waypoints = failed.waypoints,
+                            driving = failed.driving
+                        )
+                        navPhase = NavPhase.Navigating(
+                            waypoints = failed.waypoints,
+                            initialRoute = approx,
+                            driving = failed.driving
+                        )
+                    },
+                    onOpenDownloadPack = { showDownloadDialog = true }
+                )
+            }
 
             MapLayersAndServicesSheetsHost(
                 coroutineScope = coroutineScope,

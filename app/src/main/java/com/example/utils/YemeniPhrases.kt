@@ -10,8 +10,23 @@ object YemeniPhrases {
     private val TENS = mapOf(
         3 to "ثلاثين", 4 to "أربعين", 5 to "خمسين", 6 to "ستين", 7 to "سبعين", 8 to "ثمانين", 9 to "تسعين"
     )
+    private val ORDINAL_EXITS = mapOf(
+        1 to "الأول", 2 to "الثاني", 3 to "الثالث", 4 to "الرابع", 5 to "الخامس"
+    )
 
-    /** مسافة منطوقة: <100 م لأقرب 10، حتى كيلو لأقرب 50، وفوقه بنصف كيلو. */
+    /** تنظيف اسم الشارع لثلاث كلمات واضحة بدون حشو تقني. */
+    fun cleanStreet(raw: String?): String? {
+        val text = raw?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        if (text.contains("unnamed", ignoreCase = true) ||
+            text.contains("غير مسمى") ||
+            text.contains("بدون اسم")
+        ) {
+            return null
+        }
+        return text.split(Regex("\\s+")).filter { it.isNotBlank() }.take(3).joinToString(" ").ifBlank { null }
+    }
+
+    /** مسافة منطوقة بلهجة يمنية طبيعية: <100م لأقرب 10، حتى كيلو لأقرب 50، وفوقه بنصف كيلو. */
     fun distance(meters: Double): String {
         val m = if (meters.isNaN() || meters < 0) 0.0 else meters
         if (m < 30.0) return "قدّامك"
@@ -28,8 +43,13 @@ object YemeniPhrases {
         return if (half - whole >= 0.5 && whole >= 1) "$head ونص" else head
     }
 
-    fun maneuver(m: ManeuverType, street: String?): String {
-        val st = street?.takeIf { it.isNotBlank() && it != "unnamed" }?.let { " على $it" } ?: ""
+    fun roundaboutExit(exit: Int? = null): String {
+        val ord = exit?.let { ORDINAL_EXITS[it] }
+        return if (ord != null) "عند الجولة، اطلع من المخرج $ord" else "عند الجولة، كمّل"
+    }
+
+    fun maneuver(m: ManeuverType, street: String?, roundaboutExitNum: Int? = null): String {
+        val st = cleanStreet(street)?.let { " على $it" } ?: ""
         return when (m) {
             ManeuverType.LEFT -> "لف يسار$st"
             ManeuverType.RIGHT -> "لف يمين$st"
@@ -38,13 +58,22 @@ object YemeniPhrases {
             ManeuverType.SHARP_LEFT -> "لف يسار بقوة$st"
             ManeuverType.SHARP_RIGHT -> "لف يمين بقوة$st"
             ManeuverType.UTURN -> "ارجع دوّر"
-            ManeuverType.ROUNDABOUT -> "عند الجولة كمّل"
+            ManeuverType.ROUNDABOUT -> roundaboutExit(roundaboutExitNum)
             ManeuverType.STRAIGHT -> "واصل على طول$st"
-            ManeuverType.DESTINATION -> "وصلت"
+            ManeuverType.DESTINATION -> "وصلت بالسلامة"
             else -> "واصل على طول$st"
         }
     }
 
-    fun upcoming(m: ManeuverType, street: String?, meters: Double): String =
-        if (m == ManeuverType.DESTINATION) "بعد ${distance(meters)} توصل" else "بعد ${distance(meters)}، ${maneuver(m, street)}"
+    fun upcoming(m: ManeuverType, street: String?, meters: Double, roundaboutExitNum: Int? = null): String =
+        if (m == ManeuverType.DESTINATION) "بعد ${distance(meters)} توصل"
+        else "بعد ${distance(meters)}، ${maneuver(m, street, roundaboutExitNum)}"
+
+    fun startTrip(destName: String?): String =
+        if (destName.isNullOrBlank()) "توكل على الله، بدأنا التوجيه" else "توكل على الله، متجهين إلى $destName"
+
+    fun rerouting(): String = "خرجت عن الخط، نعيد لك المسار"
+    fun offRoute(): String = "ابتعدت شوية عن المسار، لحظة نعدل الطريق"
+    fun weakGps(): String = "إشارة الموقع ضعيفة شوية، خليك في المسار"
+    fun hazardAhead(description: String): String = "انتبه قدّامك: $description"
 }

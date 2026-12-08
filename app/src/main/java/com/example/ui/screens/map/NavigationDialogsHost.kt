@@ -232,7 +232,7 @@ internal fun NavigationDialogsHost(
                             selected = dialectVoice,
                             onClick = {
                                 onToggleDialect(true)
-                                voicePrefs.edit().putBoolean("dialect", true).apply()
+                                voicePrefs.edit().putBoolean("dialect_v2", true).putBoolean("dialect", true).apply()
                             },
                             label = { Text("لهجة يمنية 🇾🇪", fontSize = 12.sp) },
                             modifier = Modifier.weight(1f)
@@ -241,7 +241,7 @@ internal fun NavigationDialogsHost(
                             selected = !dialectVoice,
                             onClick = {
                                 onToggleDialect(false)
-                                voicePrefs.edit().putBoolean("dialect", false).apply()
+                                voicePrefs.edit().putBoolean("dialect_v2", false).putBoolean("dialect", false).apply()
                             },
                             label = { Text("عربية فصحى", fontSize = 12.sp) },
                             modifier = Modifier.weight(1f)

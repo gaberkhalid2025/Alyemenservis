@@ -59,7 +59,8 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
     onOpenProviderDetails: (ProviderEntity) -> Unit,
     onOpenStoreDetails: (StoreEntity) -> Unit,
     onOpenPropertyDetails: (PropertyEntity) -> Unit,
-    onRequestBooking: (Any) -> Unit
+    onRequestBooking: (Any) -> Unit,
+    onStartRoutePreview: ((NavWaypoint) -> Unit)? = null
 ) {
     // 📍 8.5. Multi-Stop Waypoints Management Bar
     if (state.selectedWaypoints.isNotEmpty()) {
@@ -176,10 +177,21 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
             },
             themeColors = themeColors,
             onStartNavigation = { target ->
+                val targetWp = when (target) {
+                    is NavWaypoint -> target
+                    is ProviderEntity -> NavWaypoint(name = target.name, latitude = target.latitude, longitude = target.longitude)
+                    is StoreEntity -> NavWaypoint(name = target.name, latitude = target.latitude, longitude = target.longitude)
+                    is PropertyEntity -> NavWaypoint(name = target.title, latitude = target.latitude, longitude = target.longitude)
+                    else -> null
+                }
                 when {
                     !hasRealLocation -> {
                         viewModel.startLocationUpdates()
                         coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS وانتظر تحديد موقعك") }
+                    }
+                    onStartRoutePreview != null && targetWp != null && com.example.utils.LandmarkAddress.isValid(targetWp.latitude, targetWp.longitude) -> {
+                        state.selectedEntity = null
+                        onStartRoutePreview(targetWp)
                     }
                     !state.startNavigation(target) -> {
                         coroutineScope.launch { snackbarHostState.showSnackbar("موقع هذا المكان غير محدد بدقة، لا يمكن الملاحة إليه") }
@@ -226,6 +238,9 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                             if (!hasRealLocation) {
                                 viewModel.startLocationUpdates()
                                 coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS وانتظر تحديد موقعك") }
+                            } else if (onStartRoutePreview != null) {
+                                onDismissSearchedPlace()
+                                onStartRoutePreview(wp)
                             } else if (state.startNavigation(wp)) {
                                 onDismissSearchedPlace()
                             }
@@ -314,6 +329,9 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                                 if (!hasRealLocation) {
                                     viewModel.startLocationUpdates()
                                     coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS أو حدد موقعك يدوياً من «اعتمد كموقعي» للبدء") }
+                                } else if (onStartRoutePreview != null) {
+                                    onDismissPinnedPoint()
+                                    onStartRoutePreview(wp)
                                 } else if (state.startNavigation(wp)) {
                                     onDismissPinnedPoint()
                                 }

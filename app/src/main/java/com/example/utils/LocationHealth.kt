@@ -16,7 +16,7 @@ sealed interface LocationStatus {
 }
 
 object LocationHealth {
-    const val GOOD_MAX_ACCURACY_M = 100f
+    const val GOOD_MAX_ACCURACY_M = 120f
     const val MAX_DISPLAY_AGE_MS = 120_000L
 
     fun evaluate(context: Context, last: Location?): LocationStatus {

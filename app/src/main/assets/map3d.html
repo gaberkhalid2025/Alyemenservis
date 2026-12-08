@@ -10,7 +10,7 @@
          display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,.55); color:#fff; }
   .pin.approx { opacity:.65; border-style:dashed; }
   .pin.search { border-color:#F59E0B; background:#78350F; }
-  .me { width:18px; height:18px; background:#00E5FF; border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 6px rgba(0,229,255,.30); }
+  .me { width:18px; height:18px; background:#0EA5E9; border:3px solid #FFFFFF; border-radius:50%; box-shadow:0 0 0 6px rgba(14,165,233,.32), 0 0 8px rgba(15,23,42,.65); pointer-events:none; z-index:30 !important; }
   .mode-indicator { display: none !important; }
 </style>
 </head>
@@ -381,10 +381,32 @@
   };
 
   window.setPickMode3D = function (on) { pickMode = !!on; };
-  window.zoomIn3D = function () { if (map) map.zoomIn({ duration: 300 }); };
-  window.zoomOut3D = function () { if (map) map.zoomOut({ duration: 300 }); };
-  window.recenter3D = function (lat, lng) { if (map && isFinite(lat) && isFinite(lng)) map.flyTo({ center: [lng, lat], zoom: 15.5, pitch: 62, bearing: -20, duration: 700 }); };
-  window.setCity3D = function (lat, lng, zoom) { if (map) map.flyTo({ center: [lng, lat], zoom: zoom || 14, pitch: 62, bearing: -20, duration: 700 }); };
+  var targetZoom3d = null, zoom3dWatch = null;
+  function stepZoom3D(delta) {
+    if (!map) return;
+    var baseZ = (typeof targetZoom3d === 'number' && !isNaN(targetZoom3d)) ? targetZoom3d : map.getZoom();
+    var nextZ = Math.max(4, Math.min(20, Math.round((baseZ + delta) * 100) / 100));
+    targetZoom3d = nextZ;
+    if (zoom3dWatch) { clearTimeout(zoom3dWatch); zoom3dWatch = null; }
+    try {
+      map.stop();
+      map.easeTo({ zoom: nextZ, duration: 180, essential: true });
+    } catch (e) {
+      try { map.jumpTo({ zoom: nextZ }); } catch (_e2) {}
+    }
+    zoom3dWatch = setTimeout(function () {
+      zoom3dWatch = null;
+      if (!map || typeof targetZoom3d !== 'number') return;
+      if (Math.abs(map.getZoom() - targetZoom3d) > 0.08) {
+        try { map.jumpTo({ zoom: targetZoom3d }); } catch (_e3) {}
+      }
+      targetZoom3d = null;
+    }, 230);
+  }
+  window.zoomIn3D = function () { stepZoom3D(1.0); };
+  window.zoomOut3D = function () { stepZoom3D(-1.0); };
+  window.recenter3D = function (lat, lng) { targetZoom3d = null; if (map && isFinite(lat) && isFinite(lng)) map.flyTo({ center: [lng, lat], zoom: 15.5, pitch: 62, bearing: -20, duration: 550, essential: true }); };
+  window.setCity3D = function (lat, lng, zoom) { targetZoom3d = null; if (map) map.flyTo({ center: [lng, lat], zoom: zoom || 14, pitch: 62, bearing: -20, duration: 550, essential: true }); };
 
   window.setMarkersBase64 = function (b64) {
     if (!map || !styleReady) { pending.markersB64 = b64; return; }
