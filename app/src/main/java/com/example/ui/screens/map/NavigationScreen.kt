@@ -247,6 +247,12 @@ fun NavigationScreen(
     val bearingTracker = remember { BearingTracker() }
     var navBearing by remember { mutableFloatStateOf(0f) }
     var tapPointInfo by remember { mutableStateOf<PointInfo?>(null) }
+    LaunchedEffect(tapPointInfo) {
+        if (tapPointInfo != null) {
+            delay(5_000L)
+            tapPointInfo = null
+        }
+    }
 
     var isTopCardCollapsed by remember { mutableStateOf(false) }
     var isBottomCardCollapsed by remember { mutableStateOf(false) }
@@ -631,7 +637,7 @@ fun NavigationScreen(
     }
 
     val navBgColor = when (mapMode) {
-        MapMode.NAV_TACTICAL -> Color(0xFF0B1526)
+        MapMode.NAV_TACTICAL -> Color(0xFFF1F3F4)
         MapMode.SATELLITE, MapMode.SATELLITE_CLARITY -> Color(0xFF0F1A2A)
         else -> Color(0xFFECE9E1)
     }
@@ -762,7 +768,9 @@ fun NavigationScreen(
 
             val seen = HashSet<String>()
             val items = mutableListOf<NavPoiEntry>()
-            fun addEntry(name: String, emoji: String, color: String, kind: String, lat: Double, lng: Double) {
+            val hasArabicRegex = Regex("[\\u0600-\\u06FF]")
+            fun addEntry(name: String, emoji: String, color: String, kind: String, lat: Double, lng: Double, requireArabic: Boolean = false) {
+                if (requireArabic && !hasArabicRegex.containsMatchIn(name)) return
                 val key = ArabicNormalizer.normalize(name)
                 if (key.isBlank() || !seen.add(key)) return
                 val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, lat, lng)
@@ -771,7 +779,7 @@ fun NavigationScreen(
 
             customNavPois.forEach { c ->
                 val (emoji, color, kindKey) = kindStyle(c.kind, "📍")
-                addEntry(c.name, emoji, color, kindKey, c.lat, c.lng)
+                addEntry(c.name, emoji, color, kindKey, c.lat, c.lng, requireArabic = true)
             }
             nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { p ->
                 addEntry(p.name, "🔧", "#0EA5E9", "provider", p.latitude, p.longitude)
@@ -785,17 +793,17 @@ fun NavigationScreen(
                 addEntry(s.name, emoji, color, "store", s.latitude, s.longitude)
             }
             routeStreets.take(12).forEach { st ->
-                addEntry(st.name, st.icon.ifBlank { "🛣️" }, "#38BDF8", "street", st.lat, st.lng)
+                addEntry(st.name, st.icon.ifBlank { "🛣️" }, "#38BDF8", "street", st.lat, st.lng, requireArabic = true)
             }
             remoteNavPois.forEach { poi ->
                 val (emoji, color, kindKey) = kindStyle(poi.kind, "📍")
-                addEntry(poi.name, emoji, color, kindKey, poi.lat, poi.lng)
+                addEntry(poi.name, emoji, color, kindKey, poi.lat, poi.lng, requireArabic = true)
             }
             localCachedNavPois.forEach { (res, _) ->
                 val label = res.shortName.ifBlank { res.displayName.substringBefore(" (").trim() }
                 val rawKind = res.displayName.substringAfter("(", "").substringBefore(")")
                 val (emoji, color, kindKey) = kindStyle(rawKind, res.icon.ifBlank { "📍" })
-                addEntry(label, emoji, color, kindKey, res.latitude, res.longitude)
+                addEntry(label, emoji, color, kindKey, res.latitude, res.longitude, requireArabic = true)
             }
 
             val arr = org.json.JSONArray()
@@ -836,7 +844,7 @@ fun NavigationScreen(
                 altRouteCoordinatesList = altCoordsList,
                 traveledSplitIndex = trackerState?.segmentIndex ?: 0,
                 waypoints = waypoints,
-                tapPin = tapPointInfo?.let { Triple(it.lat, it.lng, it.name) },
+                tapPin = null,
                 recenterTick = navRecenterTick,
                 fitRouteBoundsTick = fitRouteBoundsTick,
                 zoomInTick = navZoomInTick,
@@ -890,6 +898,7 @@ fun NavigationScreen(
                 useZoomTicks = true,
                 tilt = 0f,
                 navRoute = result,
+                navBearing = if (activeHasRealLoc || isSimulating) activeBearing else null,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -974,6 +983,7 @@ fun NavigationScreen(
                 val isSat = (mapMode == MapMode.SATELLITE || mapMode == MapMode.SATELLITE_CLARITY)
                 mapMode = if (isSat) MapMode.NAV_TACTICAL else MapMode.SATELLITE
             },
+            isLightTheme = (mapMode == MapMode.NAV_TACTICAL),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 10.dp)

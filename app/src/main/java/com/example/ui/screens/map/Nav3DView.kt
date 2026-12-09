@@ -99,12 +99,12 @@ fun Nav3DView(
     val isTacticalLayer = modeKey == "NAV_TACTICAL"
     val isSatLayer = modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
     val containerBgColor = when {
-        isTacticalLayer -> Color(0xFF0B1526)
+        isTacticalLayer -> Color(0xFFF1F3F4)
         isSatLayer -> Color(0xFF153252)
         else -> Color(0xFFECE9E1)
     }
     val webBgHex = when {
-        isTacticalLayer -> "#0B1526"
+        isTacticalLayer -> "#F1F3F4"
         isSatLayer -> "#153252"
         else -> "#ECE9E1"
     }

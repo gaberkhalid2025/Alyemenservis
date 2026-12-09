@@ -240,8 +240,16 @@ class MapNavigationFixesUnitTest {
 
         assertTrue("nav3d.html SATELLITE must use sharp Google Hybrid", navHtml.contains("mt0.google.com/vt/lyrs=y&hl=ar"))
         assertTrue("nav3d.html must hide orange Esri hybrid-trans-layer", navHtml.contains("map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none')"))
-        assertTrue("nav3d.html must support NAV_TACTICAL dark navy theme", navHtml.contains("NAV_TACTICAL") && navHtml.contains("#0B1526"))
+        assertTrue("nav3d.html NAV_TACTICAL must use Google street tiles and light theme", navHtml.contains("NAV_TACTICAL") && navHtml.contains("#F1F3F4") && navHtml.contains("lyrs=m&hl=ar") && navHtml.contains("#1A73E8"))
+        assertTrue("map.html NAV_TACTICAL must use Google street tiles and light theme", mapHtml.contains("NAV_TACTICAL") && mapHtml.contains("#F1F3F4") && mapHtml.contains("lyrs=m&hl=ar") && mapHtml.contains("#1A73E8") && mapHtml.contains("setNavHeading"))
         assertTrue("nav3d.html must provide offline tactical roads & parks fallback", navHtml.contains("offline-tactical-roads") && navHtml.contains("offline-tactical-parks"))
+    }
+
+    @Test
+    fun reverseGeocoder_ensureArabicText_localizesLatinNamesToArabic() {
+        assertEquals("شارع على مسار الرحلة", ReverseGeocoder.ensureArabicText("Vista del Lago Road", onRoute = true))
+        assertEquals("شارع فرعي", ReverseGeocoder.ensureArabicText("Al-Zubayri St"))
+        assertEquals("شارع الستين", ReverseGeocoder.ensureArabicText("شارع الستين"))
     }
 
     @Test
@@ -256,6 +264,12 @@ class MapNavigationFixesUnitTest {
         assertTrue(
             com.example.ui.screens.map.utils.OfflineTileInterceptor.isSupportedRemoteTileUrl(
                 "https://mt2.google.com/vt/lyrs=y&hl=ar&x=20420&y=14962&z=15",
+                context
+            )
+        )
+        assertTrue(
+            com.example.ui.screens.map.utils.OfflineTileInterceptor.isSupportedRemoteTileUrl(
+                "https://mt0.google.com/vt/lyrs=m&hl=ar&x=20420&y=14962&z=15",
                 context
             )
         )

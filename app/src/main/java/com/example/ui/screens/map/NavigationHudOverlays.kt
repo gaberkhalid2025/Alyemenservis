@@ -835,49 +835,51 @@ internal fun NavigationTapPointCard(
     info: PointInfo,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    hintText: String? = "اضغط مطولاً على الخريطة لإضافة نقطة توقف"
+    hintText: String? = null
 ) {
+    val distanceSummary = when {
+        info.fromUserM != null && info.onRoute && info.toEndM != null ->
+            "يبعد عنك ${MapDistanceCalculator.formatDistance(info.fromUserM)} • متبقي للوصول ${MapDistanceCalculator.formatDistance(info.toEndM)}"
+        info.fromUserM != null ->
+            "يبعد عنك الآن ${MapDistanceCalculator.formatDistance(info.fromUserM)}"
+        info.onRoute && info.toEndM != null ->
+            "على المسار • متبقي للوصول ${MapDistanceCalculator.formatDistance(info.toEndM)}"
+        else -> info.category
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xF50F172A),
-        border = BorderStroke(1.2.dp, Color(0xFF38BDF8)),
+        color = Color(0xF5FFFFFF),
+        border = BorderStroke(1.2.dp, Color(0xFF1A73E8)),
+        shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text(info.name, color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (!info.category.isNullOrBlank()) {
-                        Text(info.category, color = Color(0xFF7DD3FC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("nav_tap_close_btn")) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFFCBD5E1))
-                }
-            }
-            if (info.onRoute && info.fromStartM != null && info.toEndM != null) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "من الانطلاق: ${MapDistanceCalculator.formatDistance(info.fromStartM)} • للوصول: ${MapDistanceCalculator.formatDistance(info.toEndM)}",
-                    color = Color(0xFF34D399),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            if (!info.nextGuidance.isNullOrBlank()) {
-                Text(
-                    info.nextGuidance,
-                    color = Color(0xFF00E5FF),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+                    text = "📍 ${info.name}",
+                    color = Color(0xFF0F172A),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (!distanceSummary.isNullOrBlank()) {
+                    Text(
+                        text = distanceSummary,
+                        color = Color(0xFF1A73E8),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            info.fromUserM?.let { d ->
-                Text("يبعد عنك الآن: ${MapDistanceCalculator.formatDistance(d)}", color = Color(0xFFE2E8F0), fontSize = 12.sp)
-            }
-            if (!hintText.isNullOrBlank()) {
-                Text(hintText, color = Color(0xFFCBD5E1), fontSize = 11.sp)
+            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("nav_tap_close_btn")) {
+                Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF475569))
             }
         }
     }

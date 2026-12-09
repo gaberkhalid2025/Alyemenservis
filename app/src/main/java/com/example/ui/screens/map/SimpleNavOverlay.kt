@@ -466,7 +466,7 @@ fun SimpleNavBottomBar(
 }
 
 /**
- * 🔍 أزرار التحكم الجانبية الأنيقة أثناء الملاحة (تكبير/تصغير، 3D/2D، قمر صناعي/ملاحة داكنة، إعادة التمركز)
+ * 🔍 أزرار التحكم الجانبية الأنيقة أثناء الملاحة (تكبير/تصغير، 3D/2D، قمر صناعي/خريطة شوارع، إعادة التمركز)
  */
 @Composable
 fun NavZoomAndRecenterCluster(
@@ -479,8 +479,12 @@ fun NavZoomAndRecenterCluster(
     onToggle3D: (() -> Unit)? = null,
     isSatellite: Boolean = false,
     onToggleSatellite: (() -> Unit)? = null,
+    isLightTheme: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val iconTint = if (isLightTheme) Color(0xFF1E293B) else Color(0xFF7DD3FC)
+    val accentTint = if (isLightTheme) Color(0xFF1A73E8) else Color(0xFF00E5FF)
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -490,12 +494,13 @@ fun NavZoomAndRecenterCluster(
             NavSleekCircleIconButton(
                 onClick = onToggleSatellite,
                 active = isSatellite,
+                isLightTheme = isLightTheme,
                 testTag = "nav_toggle_sat_tactical_btn"
             ) {
                 Icon(
                     imageVector = if (isSatellite) Icons.Default.Map else Icons.Default.SatelliteAlt,
-                    contentDescription = if (isSatellite) "خريطة الملاحة الداكنة" else "طبقة الأقمار الصناعية",
-                    tint = if (isSatellite) Color(0xFF00E5FF) else Color(0xFF7DD3FC),
+                    contentDescription = if (isSatellite) "خريطة الملاحة الواضحة" else "طبقة الأقمار الصناعية",
+                    tint = if (isSatellite) accentTint else iconTint,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -505,11 +510,12 @@ fun NavZoomAndRecenterCluster(
             NavSleekCircleIconButton(
                 onClick = onToggle3D,
                 active = use3DNav,
+                isLightTheme = isLightTheme,
                 testTag = "nav_toggle_2d_3d_btn"
             ) {
                 LtrText(
                     text = if (use3DNav) "3D" else "2D",
-                    color = if (use3DNav) Color(0xFF00E5FF) else Color(0xFFE2E8F0),
+                    color = if (use3DNav) accentTint else (if (isLightTheme) Color(0xFF334155) else Color(0xFFE2E8F0)),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -519,12 +525,13 @@ fun NavZoomAndRecenterCluster(
         NavSleekCircleIconButton(
             onClick = onZoomIn,
             active = false,
+            isLightTheme = isLightTheme,
             testTag = "nav_zoom_in_btn"
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = "تكبير الخريطة",
-                tint = Color(0xFF7DD3FC),
+                tint = iconTint,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -532,12 +539,13 @@ fun NavZoomAndRecenterCluster(
         NavSleekCircleIconButton(
             onClick = onZoomOut,
             active = false,
+            isLightTheme = isLightTheme,
             testTag = "nav_zoom_out_btn"
         ) {
             Icon(
                 imageVector = Icons.Default.Remove,
                 contentDescription = "تصغير الخريطة",
-                tint = Color(0xFF7DD3FC),
+                tint = iconTint,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -546,12 +554,13 @@ fun NavZoomAndRecenterCluster(
             NavSleekCircleIconButton(
                 onClick = onRecenter,
                 active = true,
+                isLightTheme = isLightTheme,
                 testTag = "nav_recenter_pill"
             ) {
                 Icon(
                     imageVector = Icons.Default.MyLocation,
                     contentDescription = "إعادة التمركز",
-                    tint = Color(0xFF00E5FF),
+                    tint = accentTint,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -563,9 +572,21 @@ fun NavZoomAndRecenterCluster(
 private fun NavSleekCircleIconButton(
     onClick: () -> Unit,
     active: Boolean,
+    isLightTheme: Boolean,
     testTag: String,
     content: @Composable () -> Unit
 ) {
+    val bg = if (isLightTheme) {
+        if (active) Color(0xFAFFFFFF) else Color(0xF2FFFFFF)
+    } else {
+        if (active) Color(0xEA0C243D) else Color(0xDB0B1526)
+    }
+    val borderColor = if (isLightTheme) {
+        if (active) Color(0xFF1A73E8) else Color(0x381E293B)
+    } else {
+        if (active) Color(0xFF00E5FF) else Color(0x6638BDF8)
+    }
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -576,10 +597,10 @@ private fun NavSleekCircleIconButton(
     ) {
         Surface(
             shape = CircleShape,
-            color = if (active) Color(0xEA0C243D) else Color(0xDB0B1526),
+            color = bg,
             border = BorderStroke(
-                width = if (active) 1.3.dp else 1.dp,
-                color = if (active) Color(0xFF00E5FF) else Color(0x6638BDF8)
+                width = if (active) 1.4.dp else 1.dp,
+                color = borderColor
             ),
             shadowElevation = 6.dp,
             modifier = Modifier.size(40.dp)

@@ -159,7 +159,8 @@ fun MapLibreMapView(
     controller: MapLibreMapController? = null,
     userAccuracyM: Float = 25f,
     fitOnRouteUpdate: Boolean = true,
-    onLayerUnavailable: ((String) -> Unit)? = null
+    onLayerUnavailable: ((String) -> Unit)? = null,
+    navBearing: Float? = null
 ) {
     val context = LocalContext.current
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -257,14 +258,14 @@ fun MapLibreMapView(
         else -> "SATELLITE"
     }
     val isTacticalCanvas = modeKey == "NAV_TACTICAL"
-    val useDarkCanvas = nightMode || isTacticalCanvas || modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
+    val useDarkCanvas = nightMode || modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
     val canvasBgColor = when {
-        isTacticalCanvas -> Color(0xFF0B1526)
+        isTacticalCanvas -> Color(0xFFF1F3F4)
         useDarkCanvas -> Color(0xFF0F172A)
         else -> Color(0xFFEAE6DF)
     }
     val canvasBgHex = when {
-        isTacticalCanvas -> "#0B1526"
+        isTacticalCanvas -> "#F1F3F4"
         useDarkCanvas -> "#0F172A"
         else -> "#EAE6DF"
     }
@@ -591,6 +592,13 @@ fun MapLibreMapView(
                 "if (window.setUser) { window.setUser(${userCoords.first}, ${userCoords.second}, $centerNow, $acc); }",
                 null
             )
+        }
+    }
+
+    LaunchedEffect(ready, navBearing) {
+        if (ready) {
+            val arg = navBearing?.takeIf { !it.isNaN() && !it.isInfinite() }?.toString() ?: "null"
+            webView?.evaluateJavascript("if (window.setNavHeading) { window.setNavHeading($arg); }", null)
         }
     }
 

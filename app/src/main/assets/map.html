@@ -130,10 +130,13 @@
             text-overflow: ellipsis;
         }
         .user-gps-marker {
-            width: 32px;
-            height: 32px;
+            width: 44px;
+            height: 44px;
             pointer-events: none;
             z-index: 30 !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
         .user-gps-wrap {
             position: relative;
@@ -160,6 +163,19 @@
             background: radial-gradient(circle at 35% 35%, #38BDF8 0%, #0284C7 100%);
             border: 3px solid #FFFFFF;
             box-shadow: 0 0 8px rgba(15, 23, 42, 0.72), 0 0 0 1px rgba(14, 165, 233, 0.55);
+        }
+        .user-nav-arrow-wrap {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            border: 2px solid rgba(26, 115, 232, 0.28);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.34), 0 0 0 6px rgba(26, 115, 232, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            transition: transform 0.18s linear;
         }
         @keyframes gpsPulse {
             0% { transform: scale(0.75); opacity: 0.92; }
@@ -242,6 +258,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         userLat: 0,
         userLng: 0,
         userAccuracyM: 25,
+        navBearing: null,
         hasUser: false,
         gibsEnabled: false,
         gibsProduct: 'truecolor',
@@ -271,8 +288,13 @@ window.MAP_BUILD = '2026-12-04-ML1';
             isTactical: false
         },
         NAV_TACTICAL: {
-            tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'],
-            maxzoom: 13,
+            tiles: [
+                'https://mt0.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+                'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+                'https://mt2.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+                'https://mt3.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}'
+            ],
+            maxzoom: 20,
             isSat: false,
             isTactical: true
         },
@@ -479,9 +501,9 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     try { map.addLayer(def, beforeId); } catch (_e) {}
                 }
             }
-            addTac({ id: 'tac-offline-parks-layer', type: 'fill', source: 'tac-offline-parks', layout: { visibility: 'none' }, paint: { 'fill-color': '#163C2B', 'fill-opacity': 0.85 } });
-            addTac({ id: 'tac-offline-roads-casing', type: 'line', source: 'tac-offline-roads', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#2A3F5F', 'line-width': ['+', ['get', 'w'], 3] } });
-            addTac({ id: 'tac-offline-roads-fill', type: 'line', source: 'tac-offline-roads', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#19293F', 'line-width': ['get', 'w'] } });
+            addTac({ id: 'tac-offline-parks-layer', type: 'fill', source: 'tac-offline-parks', layout: { visibility: 'none' }, paint: { 'fill-color': '#CBEFD4', 'fill-opacity': 0.85 } });
+            addTac({ id: 'tac-offline-roads-casing', type: 'line', source: 'tac-offline-roads', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#CBD5E1', 'line-width': ['+', ['get', 'w'], 3] } });
+            addTac({ id: 'tac-offline-roads-fill', type: 'line', source: 'tac-offline-roads', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['get', 'w'] } });
             addTac({ id: 'tac-park', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'park', layout: { visibility: 'none' }, paint: { 'fill-color': '#163C2B', 'fill-opacity': 0.85 } });
             addTac({ id: 'tac-landuse-green', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', ['park', 'grass', 'cemetery', 'recreation_ground', 'wood']]], layout: { visibility: 'none' }, paint: { 'fill-color': '#184230', 'fill-opacity': 0.78 } });
             addTac({ id: 'tac-water', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'water', layout: { visibility: 'none' }, paint: { 'fill-color': '#0C2340', 'fill-opacity': 0.92 } });
@@ -512,10 +534,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
     function applyNightClass() {
         var cfg = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
         var darkBg = !!(cfg.isSat || state.nightMode);
-        var bgHex = cfg.isTactical ? '#0B1526' : (darkBg ? '#153252' : '#E8E3D9');
-        document.body.classList.toggle('sat-mode', darkBg);
+        var bgHex = cfg.isTactical ? '#F1F3F4' : (darkBg ? '#153252' : '#E8E3D9');
+        document.body.classList.toggle('sat-mode', darkBg && !cfg.isTactical);
         document.body.classList.toggle('night-sat', !!(state.nightMode && cfg.isSat && !cfg.isTactical));
-        document.body.classList.toggle('night-streets', !!(state.nightMode && !cfg.isSat));
+        document.body.classList.toggle('night-streets', !!(state.nightMode && !cfg.isSat && !cfg.isTactical));
         if (map && styleReady && map.getLayer('bg')) {
             map.setPaintProperty('bg', 'background-color', bgHex);
         }
@@ -541,8 +563,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
             map.setLayoutProperty('sat-underlay-layer', 'visibility', (cfg.isSat && !isTactical) ? 'visible' : 'none');
         }
         if (map.getLayer('base-layer')) {
-            map.setLayoutProperty('base-layer', 'visibility', isTactical ? 'none' : 'visible');
-            map.setPaintProperty('base-layer', 'raster-opacity', isTactical ? 0 : 1);
+            map.setLayoutProperty('base-layer', 'visibility', 'visible');
+            map.setPaintProperty('base-layer', 'raster-opacity', 1);
         }
         if (map.getLayer('hybrid-trans-layer')) {
             map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none');
@@ -551,32 +573,36 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (map.getLayer('hybrid-labels-layer')) {
             map.setLayoutProperty('hybrid-labels-layer', 'visibility', showClarityLabels);
         }
-        var tacOnline = isTactical ? 'visible' : 'none';
         var tacVecIds = ['tac-park', 'tac-landuse-green', 'tac-water', 'tac-roads-casing', 'tac-roads-fill', 'tac-buildings-2d'];
         for (var i = 0; i < tacVecIds.length; i++) {
-            if (map.getLayer(tacVecIds[i])) map.setLayoutProperty(tacVecIds[i], 'visibility', tacOnline);
+            if (map.getLayer(tacVecIds[i])) map.setLayoutProperty(tacVecIds[i], 'visibility', 'none');
         }
-        var tacFallbackVis = (isTactical && !tacVectorLoaded) ? 'visible' : 'none';
+        var tacFallbackVis = (isTactical && state.tileLoadOk === 0 && state.tileLoadErr >= 2) ? 'visible' : 'none';
         var tacFallbackIds = ['tac-offline-parks-layer', 'tac-offline-roads-casing', 'tac-offline-roads-fill'];
         for (var j = 0; j < tacFallbackIds.length; j++) {
             if (map.getLayer(tacFallbackIds[j])) map.setLayoutProperty(tacFallbackIds[j], 'visibility', tacFallbackVis);
         }
-        if (isTactical) rebuildTacticalFallback2D();
+        if (tacFallbackVis === 'visible') rebuildTacticalFallback2D();
     }
 
     function reportTileHealth(ok) {
         if (ok) {
+            var wasZero = (state.tileLoadOk === 0);
             state.tileLoadOk++;
             state.tileLoadErr = 0;
             state.switchingFromMode = null;
+            if (wasZero) updateHybridOverlay();
             if (state.tilesFailingReported) {
                 state.tilesFailingReported = false;
                 bridge('onTilesStatus', false);
             }
         } else {
             var activeCfg = baseConfigs[state.baseMode];
-            if (activeCfg && activeCfg.isTactical) return;
             state.tileLoadErr++;
+            if (activeCfg && activeCfg.isTactical) {
+                if (state.tileLoadOk === 0 && state.tileLoadErr === 2) updateHybridOverlay();
+                return;
+            }
             if (state.switchingFromMode && state.tileLoadOk === 0 && state.tileLoadErr >= 6) {
                 var failedMode = state.baseMode;
                 var prevMode = state.switchingFromMode;
@@ -1059,7 +1085,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.lineWidth = 7;
-            ctx.strokeStyle = '#0B1E3B';
+            ctx.strokeStyle = '#1E3A8A';
             ctx.beginPath();
             ctx.moveTo(15, 11);
             ctx.lineTo(34, 24);
@@ -1119,7 +1145,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                         }
                     },
                     layers: [
-                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isTactical ? '#0B1526' : (cfg.isSat ? '#153252' : '#E8E3D9') } },
+                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isTactical ? '#F1F3F4' : (cfg.isSat ? '#153252' : '#E8E3D9') } },
                         {
                             id: 'sat-underlay-layer',
                             type: 'raster',
@@ -1131,8 +1157,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                             id: 'base-layer',
                             type: 'raster',
                             source: 'base-src',
-                            layout: { visibility: cfg.isTactical ? 'none' : 'visible' },
-                            paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 }
+                            layout: { visibility: 'visible' },
+                            paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
                         },
                         {
                             id: 'hybrid-trans-layer',
@@ -1256,6 +1282,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             scheduleLabelRefresh();
         });
         map.on('zoomend', scheduleLabelRefresh);
+        map.on('rotate', updateUserMarkerAppearance);
 
         function ensureCustomLayersAndData() {
             if (!map || readyDispatched) return;
@@ -1331,21 +1358,21 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 type: 'line',
                 source: 'route-src',
                 layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#38BDF8', 'line-width': 16, 'line-opacity': 0.34, 'line-blur': 5 }
+                paint: { 'line-color': '#3B82F6', 'line-width': 18, 'line-opacity': 0.25, 'line-blur': 4 }
             });
             safeAddLayer({
                 id: 'route-casing',
                 type: 'line',
                 source: 'route-src',
                 layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#020617', 'line-width': 11, 'line-opacity': 0.95 }
+                paint: { 'line-color': '#1E40AF', 'line-width': 13, 'line-opacity': 0.96 }
             });
             safeAddLayer({
                 id: 'route-line',
                 type: 'line',
                 source: 'route-src',
                 layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#00E5FF', 'line-width': 6.5, 'line-opacity': 0.98 }
+                paint: { 'line-color': '#1A73E8', 'line-width': 8.5, 'line-opacity': 0.99 }
             });
             safeAddLayer({
                 id: 'route-chevrons-layer',
@@ -1355,7 +1382,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     'symbol-placement': 'line',
                     'symbol-spacing': 42,
                     'icon-image': 'map-route-chevron',
-                    'icon-size': 0.68,
+                    'icon-size': 0.72,
                     'icon-rotation-alignment': 'map',
                     'icon-pitch-alignment': 'map',
                     'icon-allow-overlap': true,
@@ -1626,8 +1653,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 id: 'base-layer',
                 type: 'raster',
                 source: 'base-src',
-                layout: { visibility: cfg.isTactical ? 'none' : 'visible' },
-                paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 }
+                layout: { visibility: 'visible' },
+                paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
             }, beforeId);
             baseSwitchCleanupTimer = setTimeout(cleanupPrevBaseLayer, 900);
         } catch (e) {
@@ -1838,6 +1865,40 @@ window.MAP_BUILD = '2026-12-04-ML1';
         map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16), duration: 450, essential: true });
     };
 
+    var userMarkerIsNavArrow = null;
+    function updateUserMarkerAppearance() {
+        var useArrow = (typeof state.navBearing === 'number' && isFinite(state.navBearing));
+        if (map && styleReady) {
+            var dotVis = useArrow ? 'none' : 'visible';
+            ['user-dot-halo', 'user-dot-ring', 'user-dot-core'].forEach(function(lid) {
+                if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', dotVis);
+            });
+        }
+        if (!userMarker) return;
+        var el = userMarker.getElement();
+        if (!el) return;
+        if (userMarkerIsNavArrow !== useArrow) {
+            userMarkerIsNavArrow = useArrow;
+            if (useArrow) {
+                el.innerHTML = '<div class="user-nav-arrow-wrap"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 2L19 20L12 16.5L5 20Z" fill="#1A73E8" stroke="#1557B0" stroke-width="1.2" stroke-linejoin="round"/></svg></div>';
+            } else {
+                el.innerHTML = '<div class="user-gps-wrap"><div class="user-gps-halo"></div><div class="user-gps-core"></div></div>';
+            }
+        }
+        if (useArrow) {
+            var wrap = el.querySelector('.user-nav-arrow-wrap');
+            if (wrap) {
+                var mapBearing = map ? map.getBearing() : 0;
+                wrap.style.transform = 'rotate(' + (state.navBearing - mapBearing) + 'deg)';
+            }
+        }
+    }
+
+    window.setNavHeading = function(bearing) {
+        state.navBearing = (typeof bearing === 'number' && isFinite(bearing)) ? bearing : null;
+        updateUserMarkerAppearance();
+    };
+
     window.setUser = function(lat, lng, shouldCenter, accuracyM) {
         if (!isValidCoord(lat, lng)) return;
         var acc = (typeof accuracyM === 'number' && !isNaN(accuracyM) && accuracyM > 0) ? Math.min(1500, Math.max(5, accuracyM)) : 25;
@@ -1874,11 +1935,12 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (!userMarker) {
             var el = document.createElement('div');
             el.className = 'user-gps-marker';
-            el.innerHTML = '<div class="user-gps-wrap"><div class="user-gps-halo"></div><div class="user-gps-core"></div></div>';
             userMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map);
+            userMarkerIsNavArrow = null;
         } else {
             userMarker.setLngLat([lng, lat]);
         }
+        updateUserMarkerAppearance();
         if ((shouldCenter || state.followUser) && !window.__userInteracting) {
             var cur = map.getCenter();
             var isFar = Math.abs(cur.lat - lat) > 0.015 || Math.abs(cur.lng - lng) > 0.015;

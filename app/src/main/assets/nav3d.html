@@ -25,8 +25,8 @@
     background-image: linear-gradient(to bottom, #153252 0%, #1E3A5F 100%);
   }
   body.nav-tactical, body.nav-tactical #map {
-    background-color: #0B1526;
-    background-image: linear-gradient(to bottom, #070F1C 0%, #0B1526 100%);
+    background-color: #F1F3F4;
+    background-image: linear-gradient(to bottom, #EAECEF 0%, #F1F3F4 100%);
   }
   .maplibregl-ctrl-attrib { display: none !important; }
   .wp-badge {
@@ -92,6 +92,12 @@
     flex-shrink: 0;
     border: 1.5px solid rgba(255, 255, 255, 0.88);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  body.nav-tactical .poi-pill {
+    background: rgba(255, 255, 255, 0.95);
+    color: #1E293B;
+    border: 1px solid rgba(26, 115, 232, 0.32);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
   }
   .poi-pill-txt {
     overflow: hidden;
@@ -206,56 +212,46 @@
     if (ctx) {
       ctx.clearRect(0, 0, 96, 96);
 
-      // 1. هالة سونار خارجية متدرجة
-      var halo = ctx.createRadialGradient(48, 48, 8, 48, 48, 45);
-      halo.addColorStop(0, 'rgba(0, 229, 255, 0.46)');
-      halo.addColorStop(0.55, 'rgba(0, 229, 255, 0.18)');
-      halo.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      // 1. هالة دقة زرقاء خفيفة حول مؤشر الملاحة
+      var halo = ctx.createRadialGradient(48, 48, 12, 48, 48, 44);
+      halo.addColorStop(0, 'rgba(26, 115, 232, 0.34)');
+      halo.addColorStop(0.65, 'rgba(26, 115, 232, 0.14)');
+      halo.addColorStop(1, 'rgba(26, 115, 232, 0)');
       ctx.beginPath();
-      ctx.arc(48, 48, 45, 0, Math.PI * 2);
+      ctx.arc(48, 48, 44, 0, Math.PI * 2);
       ctx.fillStyle = halo;
       ctx.fill();
 
-      // 2. حلقتا سونار متحدة المركز
+      // 2. درع دائري أبيض بارز بظل ناعم يحاكي مؤشر خرائط جوجل
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.30)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
       ctx.beginPath();
-      ctx.arc(48, 48, 41, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.42)';
+      ctx.arc(48, 48, 29, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(48, 48, 29, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(26, 115, 232, 0.25)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
+      // 3. سهم اتجاه أزرق ملكي واضح يشير لجهة المسار للأمام
       ctx.beginPath();
-      ctx.arc(48, 48, 28, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.78)';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      // 3. قرص المركز بإطار أبيض حاد ونواة سماوية متوهجة
-      ctx.beginPath();
-      ctx.arc(48, 48, 17, 0, Math.PI * 2);
-      ctx.fillStyle = '#00E5FF';
-      ctx.fill();
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.stroke();
-
-      // 4. رأس اتجاه أمامي واضح داخل/فوق القرص
-      ctx.beginPath();
-      ctx.moveTo(48, 13);
-      ctx.lineTo(64, 46);
-      ctx.lineTo(48, 39);
-      ctx.lineTo(32, 46);
+      ctx.moveTo(48, 22);
+      ctx.lineTo(65, 64);
+      ctx.lineTo(48, 55);
+      ctx.lineTo(31, 64);
       ctx.closePath();
-      ctx.fillStyle = '#00E5FF';
+      ctx.fillStyle = '#1A73E8';
       ctx.fill();
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 1.6;
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeStyle = '#1557B0';
       ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(48, 48, 6.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
     }
     return c;
   }
@@ -292,6 +288,14 @@
   }
 
   function tileUrlForMode(mode) {
+    if (mode === 'NAV_TACTICAL') {
+      return [
+        'https://mt0.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+        'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+        'https://mt2.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
+        'https://mt3.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}'
+      ];
+    }
     if (mode === 'SATELLITE_CLARITY') {
       return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
     }
@@ -326,7 +330,7 @@
 
   function maxzoomForMode(mode) {
     if (mode === 'TOPO') return 17;
-    if (mode === 'SATELLITE') return 20;
+    if (mode === 'SATELLITE' || mode === 'NAV_TACTICAL') return 20;
     return 19;
   }
 
@@ -382,11 +386,11 @@
       if (typeof map.setSky === 'function') {
         if (isTac) {
           map.setSky({
-            'sky-color': '#070F1C',
-            'sky-horizon-blend': 0.5,
-            'horizon-color': '#0B1526',
-            'horizon-fog-blend': 0.4,
-            'fog-color': '#0B1526',
+            'sky-color': '#DCE7F3',
+            'sky-horizon-blend': 0.45,
+            'horizon-color': '#F1F3F4',
+            'horizon-fog-blend': 0.35,
+            'fog-color': '#F1F3F4',
             'fog-ground-blend': 0.4
           });
         } else if (isSat) {
@@ -410,7 +414,7 @@
         }
       }
       if (map.getLayer('bg')) {
-        map.setPaintProperty('bg', 'background-color', isTac ? '#0B1526' : (isSat ? '#153252' : '#ECE9E1'));
+        map.setPaintProperty('bg', 'background-color', isTac ? '#F1F3F4' : (isSat ? '#153252' : '#ECE9E1'));
       }
       if (map.getLayer('sat-underlay-layer')) {
         map.setLayoutProperty('sat-underlay-layer', 'visibility', isSat ? 'visible' : 'none');
@@ -423,11 +427,11 @@
       }
       var preferVectorRoads = (mode === 'CUSTOM_SERVER' && tileProviderConfig.customVector && !!tileProviderConfig.customUrl);
       if (map.getLayer('base-layer')) {
-        var opacity = isTac ? 0 : (isSat ? 0.98 : ((vectorLoaded && preferVectorRoads) ? 0.24 : 0.96));
-        map.setLayoutProperty('base-layer', 'visibility', isTac ? 'none' : 'visible');
+        var opacity = isTac ? 1 : (isSat ? 0.98 : ((vectorLoaded && preferVectorRoads) ? 0.24 : 0.96));
+        map.setLayoutProperty('base-layer', 'visibility', 'visible');
         map.setPaintProperty('base-layer', 'raster-opacity', opacity);
       }
-      var showVectorSurface = isTac || (!isSat && preferVectorRoads);
+      var showVectorSurface = (!isSat && !isTac && preferVectorRoads);
       var surfaceIds = ['ofm-park', 'ofm-landuse-green', 'ofm-water', 'ofm-roads-shadow', 'ofm-roads-casing', 'ofm-roads-fill', 'ofm-roads-dashes'];
       for (var i = 0; i < surfaceIds.length; i++) {
         if (map.getLayer(surfaceIds[i])) {
@@ -436,42 +440,39 @@
       }
       if (showVectorSurface) {
         if (map.getLayer('ofm-park')) {
-          map.setPaintProperty('ofm-park', 'fill-color', isTac ? '#163C2B' : '#8CD76D');
-          map.setPaintProperty('ofm-park', 'fill-opacity', isTac ? 0.85 : 0.72);
+          map.setPaintProperty('ofm-park', 'fill-color', '#8CD76D');
+          map.setPaintProperty('ofm-park', 'fill-opacity', 0.72);
         }
         if (map.getLayer('ofm-landuse-green')) {
-          map.setPaintProperty('ofm-landuse-green', 'fill-color', isTac ? '#184230' : '#9BE07C');
-          map.setPaintProperty('ofm-landuse-green', 'fill-opacity', isTac ? 0.78 : 0.68);
+          map.setPaintProperty('ofm-landuse-green', 'fill-color', '#9BE07C');
+          map.setPaintProperty('ofm-landuse-green', 'fill-opacity', 0.68);
         }
         if (map.getLayer('ofm-water')) {
-          map.setPaintProperty('ofm-water', 'fill-color', isTac ? '#0C2340' : '#6EC4EC');
-          map.setPaintProperty('ofm-water', 'fill-opacity', isTac ? 0.94 : 0.88);
+          map.setPaintProperty('ofm-water', 'fill-color', '#6EC4EC');
+          map.setPaintProperty('ofm-water', 'fill-opacity', 0.88);
         }
         if (map.getLayer('ofm-roads-shadow')) {
-          map.setPaintProperty('ofm-roads-shadow', 'line-color', isTac ? '#050B16' : '#0B132B');
-          map.setPaintProperty('ofm-roads-shadow', 'line-opacity', isTac ? 0.55 : 0.36);
+          map.setPaintProperty('ofm-roads-shadow', 'line-color', '#0B132B');
+          map.setPaintProperty('ofm-roads-shadow', 'line-opacity', 0.36);
         }
         if (map.getLayer('ofm-roads-casing')) {
-          map.setPaintProperty('ofm-roads-casing', 'line-color', isTac ? '#2A3F5F' : '#1E293B');
-          map.setPaintProperty('ofm-roads-casing', 'line-opacity', isTac ? 0.95 : 0.92);
+          map.setPaintProperty('ofm-roads-casing', 'line-color', '#1E293B');
+          map.setPaintProperty('ofm-roads-casing', 'line-opacity', 0.92);
         }
         if (map.getLayer('ofm-roads-fill')) {
-          map.setPaintProperty('ofm-roads-fill', 'line-color', isTac
-            ? ['match', ['get', 'class'], ['motorway', 'trunk'], '#233856', ['primary', 'secondary'], '#1B2D47', ['tertiary', 'minor', 'service'], '#142339', '#122034']
-            : ['match', ['get', 'class'], ['motorway', 'trunk'], '#334155', ['primary', 'secondary'], '#475569', ['tertiary', 'minor', 'service'], '#CBD5E1', '#94A3B8']
-          );
+          map.setPaintProperty('ofm-roads-fill', 'line-color', ['match', ['get', 'class'], ['motorway', 'trunk'], '#334155', ['primary', 'secondary'], '#475569', ['tertiary', 'minor', 'service'], '#CBD5E1', '#94A3B8']);
         }
         if (map.getLayer('ofm-roads-dashes')) {
-          map.setPaintProperty('ofm-roads-dashes', 'line-color', isTac ? 'rgba(148, 163, 184, 0.32)' : '#F8FAFC');
-          map.setPaintProperty('ofm-roads-dashes', 'line-opacity', isTac ? 0.65 : 0.85);
+          map.setPaintProperty('ofm-roads-dashes', 'line-color', '#F8FAFC');
+          map.setPaintProperty('ofm-roads-dashes', 'line-opacity', 0.85);
         }
       }
-      var showVectorBuildings = isTac || is3DEnabled;
+      var showVectorBuildings = is3DEnabled;
       if (map.getLayer('ofm-buildings-3d')) {
         map.setLayoutProperty('ofm-buildings-3d', 'visibility', showVectorBuildings ? 'visible' : 'none');
-        map.setPaintProperty('ofm-buildings-3d', 'fill-extrusion-opacity', isTac ? 0.90 : (isSat ? 0.74 : 0.94));
+        map.setPaintProperty('ofm-buildings-3d', 'fill-extrusion-opacity', isTac ? 0.38 : (isSat ? 0.74 : 0.94));
         map.setPaintProperty('ofm-buildings-3d', 'fill-extrusion-color', isTac
-          ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 12], 0, '#142238', 10, '#182942', 18, '#1C304D', 26, '#21385A', 36, '#264166', 55, '#2A4870']
+          ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 12], 0, '#E2E8F0', 12, '#DCE3EC', 24, '#CBD5E1', 45, '#B8C4D4']
           : ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 12], 0, '#D7DFEA', 10, '#E4BFA3', 18, '#B9CDE0', 26, '#D4A99A', 36, '#B7D5BA', 55, '#9FB7CE']
         );
         map.setPaintProperty('ofm-buildings-3d', 'fill-extrusion-height', is3DEnabled
@@ -479,17 +480,26 @@
           : 1.5
         );
       }
-      var showOfflineTacGrid = isTac && !vectorLoaded;
+      var showOfflineTacGrid = isTac && !tileLoaded && !vectorLoaded;
       if (map.getLayer('offline-tactical-parks')) {
         map.setLayoutProperty('offline-tactical-parks', 'visibility', showOfflineTacGrid ? 'visible' : 'none');
+        map.setPaintProperty('offline-tactical-parks', 'fill-color', '#CBEFD4');
+        map.setPaintProperty('offline-tactical-parks', 'fill-opacity', 0.85);
       }
       if (map.getLayer('offline-tactical-roads')) {
         map.setLayoutProperty('offline-tactical-roads', 'visibility', showOfflineTacGrid ? 'visible' : 'none');
+        map.setPaintProperty('offline-tactical-roads', 'line-color', '#FFFFFF');
+        map.setPaintProperty('offline-tactical-roads', 'line-opacity', 0.96);
       }
-      var showOfflineBlocks = (is3DEnabled || isTac) && !vectorLoaded;
+      if (map.getLayer('route-corridor-road')) {
+        map.setLayoutProperty('route-corridor-road', 'visibility', tileLoaded ? 'none' : 'visible');
+        map.setPaintProperty('route-corridor-road', 'line-color', isTac ? '#E2E8F0' : '#1B2D47');
+        map.setPaintProperty('route-corridor-road', 'line-opacity', isTac ? 0.45 : 0.72);
+      }
+      var showOfflineBlocks = is3DEnabled && !tileLoaded && !vectorLoaded;
       if (map.getLayer('offline-blocks-3d')) {
         map.setLayoutProperty('offline-blocks-3d', 'visibility', showOfflineBlocks ? 'visible' : 'none');
-        map.setPaintProperty('offline-blocks-3d', 'fill-extrusion-opacity', isTac ? 0.88 : (isSat ? 0.72 : 0.90));
+        map.setPaintProperty('offline-blocks-3d', 'fill-extrusion-opacity', isTac ? 0.42 : (isSat ? 0.72 : 0.90));
         map.setPaintProperty('offline-blocks-3d', 'fill-extrusion-height', is3DEnabled ? ['get', 'height'] : 1.5);
       }
       rebuild3DCorridorBlocks();
@@ -508,7 +518,7 @@
     if (!src) return;
     var isTac = isTacticalMode(currentMode);
     var palette = isTac
-      ? ['#182942', '#1C304D', '#203758', '#243F63', '#15243A', '#1E3454']
+      ? ['#E2E8F0', '#DCE3EC', '#CBD5E1', '#E5E7EB']
       : ['#E4BFA3', '#B9CDE0', '#D4A99A', '#B7D5BA', '#DEC49A', '#CBD5E1', '#E8D4BE', '#9FB7CE'];
     var features = [];
     var roadFeatures = [];
@@ -868,7 +878,7 @@
             }
           },
           layers: [
-            { id: 'bg', type: 'background', paint: { 'background-color': tac ? '#0B1526' : (sat ? '#153252' : '#ECE9E1') } },
+            { id: 'bg', type: 'background', paint: { 'background-color': tac ? '#F1F3F4' : (sat ? '#153252' : '#ECE9E1') } },
             {
               id: 'sat-underlay-layer',
               type: 'raster',
@@ -880,8 +890,8 @@
               id: 'base-layer',
               type: 'raster',
               source: 'base',
-              layout: { visibility: tac ? 'none' : 'visible' },
-              paint: { 'raster-opacity': tac ? 0 : (sat ? 0.98 : 0.96), 'raster-fade-duration': 0 }
+              layout: { visibility: 'visible' },
+              paint: { 'raster-opacity': tac ? 1 : (sat ? 0.98 : 0.96), 'raster-fade-duration': 0 }
             },
             {
               id: 'hybrid-trans-layer',
@@ -1029,16 +1039,16 @@
           }
         });
 
-        // ممر ملاحي متوهج بالسماوي الكهربائي مع هالة وظل عالي التباين
+        // مسار ملاحي أزرق جوجل واضح وعريض مع أسهم توجيه بيضاء
         safeAddNavLayer({
           id: 'route-3d-shadow',
           type: 'line',
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#020617',
+            'line-color': '#0F172A',
             'line-width': ['interpolate', ['linear'], ['zoom'], 12, 16, 17, 26],
-            'line-opacity': 0.45,
+            'line-opacity': 0.20,
             'line-blur': 4,
             'line-offset': 2.0
           }
@@ -1049,10 +1059,10 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#00E5FF',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 18, 17, 30],
-            'line-opacity': 0.44,
-            'line-blur': 8
+            'line-color': '#3B82F6',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 17, 17, 28],
+            'line-opacity': 0.26,
+            'line-blur': 6
           }
         });
         safeAddNavLayer({
@@ -1061,8 +1071,8 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#06283D',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 13, 17, 22]
+            'line-color': '#1E40AF',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 15, 17, 24]
           }
         });
         safeAddNavLayer({
@@ -1071,8 +1081,8 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#00E5FF',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 9.5, 17, 16]
+            'line-color': '#1A73E8',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 10.5, 17, 17.5]
           }
         });
         safeAddNavLayer({
@@ -1081,9 +1091,9 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#E0F2FE',
-            'line-width': 3.2,
-            'line-opacity': 0.94
+            'line-color': '#60A5FA',
+            'line-width': 2.6,
+            'line-opacity': 0.85
           }
         });
         safeAddNavLayer({
@@ -1091,7 +1101,7 @@
           type: 'line',
           source: 'route-traveled',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#64748B', 'line-width': 8, 'line-opacity': 0.78 }
+          paint: { 'line-color': '#94A3B8', 'line-width': 8, 'line-opacity': 0.78 }
         });
         safeAddNavLayer({
           id: 'route-chevrons-layer',
@@ -1117,7 +1127,7 @@
           source: 'user-pos',
           layout: {
             'icon-image': 'user-arrow',
-            'icon-size': 0.78,
+            'icon-size': 0.94,
             'icon-rotate': ['get', 'bearing'],
             'icon-rotation-alignment': 'map',
             'icon-pitch-alignment': 'map',
@@ -1287,8 +1297,8 @@
         id: 'base-layer',
         type: 'raster',
         source: 'base',
-        layout: { visibility: tac ? 'none' : 'visible' },
-        paint: { 'raster-opacity': tac ? 0 : (sat ? 0.98 : 0.96), 'raster-fade-duration': 0 }
+        layout: { visibility: 'visible' },
+        paint: { 'raster-opacity': tac ? 1 : (sat ? 0.98 : 0.96), 'raster-fade-duration': 0 }
       }, beforeId);
     } catch (e) {
       var src = map.getSource('base');

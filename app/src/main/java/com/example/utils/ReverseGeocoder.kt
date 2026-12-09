@@ -25,6 +25,32 @@ object ReverseGeocoder {
 
     private val cache = ConcurrentHashMap<String, ReverseGeocodeResult>()
 
+    private val ARABIC_REGEX = Regex("[\\u0600-\\u06FF]")
+
+    internal fun ensureArabicText(raw: String, category: String? = null, onRoute: Boolean = false): String {
+        val clean = raw.trim()
+        if (clean.isBlank() || ARABIC_REGEX.containsMatchIn(clean)) return clean
+        val lower = clean.lowercase(Locale.ROOT)
+        return when {
+            lower.contains("hospital") || lower.contains("clinic") -> "مستشفى أو مركز صحي"
+            lower.contains("mosque") || lower.contains("masjid") -> "مسجد"
+            lower.contains("school") || lower.contains("college") || lower.contains("university") -> "مدرسة أو مؤسسة تعليمية"
+            lower.contains("park") || lower.contains("garden") -> "حديقة"
+            lower.contains("roundabout") || lower.contains("circle") -> "جولة مرورية"
+            lower.contains("police") -> "قسم شرطة"
+            lower.contains("post") -> "مكتب بريد"
+            lower.contains("fuel") || lower.contains("gas") || lower.contains("petrol") -> "محطة وقود"
+            lower.contains("mall") || lower.contains("market") || lower.contains("shop") -> "سوق أو مركز تجاري"
+            lower.contains("highway") || lower.contains("freeway") || lower.contains("motorway") -> "طريق رئيسي"
+            lower.contains("bridge") -> "جسر"
+            lower.contains("road") || lower.contains("street") || lower.contains("st") || lower.contains("ave") || lower.contains("rd") || lower.contains("blvd") || lower.contains("dr") || lower.contains("ln") || lower.contains("way") ->
+                if (onRoute) "شارع على مسار الرحلة" else "شارع فرعي"
+            category?.contains("شارع") == true -> if (onRoute) "شارع على مسار الرحلة" else "شارع قريب"
+            onRoute -> "نقطة على مسار الرحلة"
+            else -> "موقع محدد على الخريطة"
+        }
+    }
+
     suspend fun resolve(
         context: Context?,
         lat: Double,
@@ -39,10 +65,20 @@ object ReverseGeocoder {
         val key = String.format(Locale.US, "%.4f_%.4f", lat, lng)
         cache[key]?.let { return@withContext it }
 
+        val snapHint = if (routeCoords.size >= 2) RouteGeometry.analyzePoint(lat, lng, routeCoords) else null
+        val onRouteNow = snapHint?.onRoute == true
+
+        fun finalizeArabic(res: ReverseGeocodeResult): ReverseGeocodeResult {
+            val arTitle = ensureArabicText(res.title, res.category, onRouteNow)
+            val arSub = res.subtitle?.takeIf { ARABIC_REGEX.containsMatchIn(it) }
+            val arCat = res.category?.takeIf { ARABIC_REGEX.containsMatchIn(it) }
+            return res.copy(title = arTitle, subtitle = arSub, category = arCat)
+        }
+
         // 1) مطابقة قريبة جداً من المزودين/المتاجر/المعالم المعروفة (ضمن 140م)
         val (hitName, hitCat) = ReverseName.of(lat, lng, knownHits)
         if (!hitName.isNullOrBlank()) {
-            val res = ReverseGeocodeResult(title = hitName, category = hitCat ?: "معلم")
+            val res = finalizeArabic(ReverseGeocodeResult(title = hitName, category = hitCat ?: "معلم"))
             cache[key] = res
             return@withContext res
         }
@@ -51,7 +87,7 @@ object ReverseGeocoder {
         if (context != null) {
             val custom = CustomLandmarkStore.nearby(context, lat, lng, maxDistanceM = 160.0).firstOrNull()
             if (custom != null) {
-                val res = ReverseGeocodeResult(title = custom.name, category = custom.kind)
+                val res = finalizeArabic(ReverseGeocodeResult(title = custom.name, category = custom.kind))
                 cache[key] = res
                 return@withContext res
             }
@@ -60,8 +96,9 @@ object ReverseGeocoder {
         // 3) مطابقة خطوات المسار المحسوبة (أسماء الشوارع من OSRM/Valhalla)
         val stepMatch = matchNearestRouteStreet(lat, lng, routeSteps, routeCoords)
         if (stepMatch != null) {
-            cache[key] = stepMatch
-            return@withContext stepMatch
+            val res = finalizeArabic(stepMatch)
+            cache[key] = res
+            return@withContext res
         }
 
         // 4) البحث العكسي الحي via Nominatim و Overpass OSM عند توفر الإنترنت
@@ -69,44 +106,44 @@ object ReverseGeocoder {
         if (onlineOk) {
             val nominatimRes = withTimeoutOrNull(3_500L) { fetchNominatimReverse(lat, lng) }
             if (nominatimRes != null) {
-                cache[key] = nominatimRes
-                return@withContext nominatimRes
+                val res = finalizeArabic(nominatimRes)
+                cache[key] = res
+                return@withContext res
             }
             val osmNear = withTimeoutOrNull(3_500L) {
                 LandmarkFinder.nearby(lat, lng, radiusM = 200).firstOrNull()
             }
             if (osmNear != null && osmNear.name.isNotBlank()) {
-                val res = ReverseGeocodeResult(
-                    title = osmNear.name,
-                    subtitle = "على بعد ${osmNear.distanceM.toInt()} م",
-                    category = osmNear.kind
+                val res = finalizeArabic(
+                    ReverseGeocodeResult(
+                        title = osmNear.name,
+                        subtitle = "على بعد ${osmNear.distanceM.toInt()} م",
+                        category = osmNear.kind
+                    )
                 )
                 cache[key] = res
                 return@withContext res
             }
         }
 
-        // 5) بديل هادئ عند انقطاع الشبكة: أقرب شارع بالمسار أو حي محفوظ أو وصف نظيف بدون عرض إحداثيات جافة كعنوان
+        // 5) بديل هادئ عند انقطاع الشبكة: أقرب شارع بالمسار أو حي محفوظ أو وصف عربي نظيف
         val widerStep = matchNearestRouteStreet(lat, lng, routeSteps, routeCoords, maxDistM = 350.0)
         if (widerStep != null) {
-            return@withContext widerStep
+            return@withContext finalizeArabic(widerStep)
         }
 
         val verifiedHub = OfflineYemenGazetteer.VERIFIED_HUBS
             .map { it to HaversinePrecisionNavigator.calculateDistance(lat, lng, it.latitude, it.longitude) }
             .minByOrNull { it.second }
         val areaSubtitle = if (verifiedHub != null && verifiedHub.second <= 45_000.0) {
-            "نطاق ${verifiedHub.first.name} · %.5f, %.5f".format(Locale.US, lat, lng)
-        } else {
-            "%.5f, %.5f".format(Locale.US, lat, lng)
-        }
+            "نطاق ${verifiedHub.first.name}"
+        } else null
 
-        val snap = if (routeCoords.size >= 2) RouteGeometry.analyzePoint(lat, lng, routeCoords) else null
-        val fallbackTitle = if (snap?.onRoute == true) "نقطة على مسار الرحلة" else "موقع محدد على الخريطة"
+        val fallbackTitle = if (onRouteNow) "نقطة على مسار الرحلة" else "موقع محدد على الخريطة"
         ReverseGeocodeResult(
             title = fallbackTitle,
             subtitle = areaSubtitle,
-            category = if (snap?.onRoute == true) "مسار" else "موقع",
+            category = if (onRouteNow) "مسار" else "موقع",
             isVerified = false
         )
     }

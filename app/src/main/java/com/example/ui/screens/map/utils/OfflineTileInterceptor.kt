@@ -119,7 +119,7 @@ object OfflineTileInterceptor {
         val isCustomServer: Boolean = false
     ) {
         val key: String get() = customRelativePath ?: "$source/$z/$x/$y"
-        val isSatelliteFamily: Boolean get() = source == "sat" || source == "sat_clarity" || source.startsWith("gsat_")
+        val isSatelliteFamily: Boolean get() = source == "sat" || source == "sat_clarity" || source == "gsat_y" || source == "gsat_s" || source == "gsat_h"
         val isBinaryPayload: Boolean get() = source == "ofm_vec" || source == "ofm_font" || ext == "pbf" || ext == "mvt"
         val isOverlay: Boolean
             get() = source in setOf("dem", "eox16", "esri_labels", "esri_trans", "ofm_vec", "ofm_font", "eumet") ||
@@ -205,6 +205,11 @@ object OfflineTileInterceptor {
         )
         "vela_esri" -> listOf(
             "https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
+        )
+        "gsat_m" -> listOf(
+            "https://mt1.google.com/vt/lyrs=m&hl=ar&x=${t.x}&y=${t.y}&z=${t.z}" to "image/jpeg",
+            "https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png" to "image/png",
+            "https://tile.openstreetmap.de/${t.z}/${t.x}/${t.y}.png" to "image/png"
         )
         "gsat_y", "gsat_s", "gsat_h" -> listOf(
             "https://mt1.google.com/vt/lyrs=y&hl=ar&x=${t.x}&y=${t.y}&z=${t.z}" to "image/jpeg",
@@ -342,6 +347,11 @@ object OfflineTileInterceptor {
             )
             requested.source == "vela_esri" -> listOf(
                 "vela_esri" to ("jpg" to "image/jpeg")
+            )
+            requested.source == "gsat_m" -> listOf(
+                "gsat_m" to ("jpg" to "image/jpeg"),
+                "osm" to ("png" to "image/png"),
+                "hot" to ("png" to "image/png")
             )
             else -> listOf(
                 "osm" to ("png" to "image/png"),
@@ -752,6 +762,7 @@ object OfflineTileInterceptor {
         if (coords.size < 2) return@withContext 0
         val modeUpper = baseMode.uppercase()
         val source = when (modeUpper) {
+            "NAV_TACTICAL" -> "gsat_m"
             "OSM" -> "osm"
             "HOT" -> "hot"
             "TOPO" -> "topo"
@@ -803,11 +814,14 @@ object OfflineTileInterceptor {
                     "topo" -> "https://a.tile.opentopomap.org/$z/$x/$y.png"
                     "vela_esri" -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
                     "sat_clarity" -> "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
+                    "gsat_m" -> "https://mt0.google.com/vt/lyrs=m&hl=ar&x=$x&y=$y&z=$z"
                     else -> "https://mt0.google.com/vt/lyrs=y&hl=ar&x=$x&y=$y&z=$z"
                 }
-                val bytes = download(url) ?: if (source == "gsat_y") {
-                    download("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
-                } else null
+                val bytes = download(url) ?: when (source) {
+                    "gsat_y" -> download("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
+                    "gsat_m" -> download("https://tile.openstreetmap.org/$z/$x/$y.png")
+                    else -> null
+                }
                 if (bytes != null && !isUniformPlaceholderTile(tile, bytes)) {
                     writeAtomically(cache, bytes)
                     readyCount++
