@@ -94,23 +94,36 @@
     }
   }
 
-  // نمط خفيف يضمن التحميل الفوري بدون تعليق بسبب شبكة التضاريس
   function buildInitialStyle(mode) {
     var sat = isSatMode3D(mode);
     document.body.classList.toggle('sat-mode', sat);
     return {
       version: 8,
       sources: {
+        'sat-underlay-3d': {
+          type: 'raster',
+          tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'],
+          tileSize: 256,
+          minzoom: 0,
+          maxzoom: 13
+        },
         'base-raster': {
           type: 'raster',
           tiles: baseTileUrls(mode),
           tileSize: 256,
-          maxzoom: (mode === 'OSM' || mode === 'HOT') ? 19 : 17,
+          maxzoom: (mode === 'TOPO') ? 17 : 19,
           attribution: '© OpenStreetMap / Esri'
         }
       },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': sat ? '#153252' : '#E8E3D9' } },
+        {
+          id: 'sat-underlay-3d-layer',
+          type: 'raster',
+          source: 'sat-underlay-3d',
+          layout: { visibility: sat ? 'visible' : 'none' },
+          paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
+        },
         { id: 'base-layer', type: 'raster', source: 'base-raster', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 } }
       ]
     };
@@ -260,7 +273,7 @@
         }
         if (src === 'base-raster') {
           baseTileErrorCount++;
-          if (baseTileErrorCount >= 2 && !baseTileLoaded) {
+          if (baseTileErrorCount >= 6 && !baseTileLoaded && !offlineOnlyMode) {
             unavailable('التحويل التلقائي لعرض 3D التوافقي لتفادي الشاشة السوداء');
           }
         }
@@ -284,12 +297,16 @@
         if (!styleReady && map) onStyleReadyOnce();
       }, 900);
 
-      // فحص فعلي لبلاطات الخريطة والبكسلات لضمان عدم بقاء شاشة سوداء أو فارغة
+      // فحص فعلي لسياق WebGL فقط أو تعثر تحميل البلاطات تماماً بعد مهلة كافية للمحاكي والشبكات البطيئة
       setTimeout(function () {
-        if (!fallbackTriggered && (!baseTileLoaded || !checkCanvasHasVisiblePixels())) {
+        if (fallbackTriggered) return;
+        var canvasNow = map ? map.getCanvas() : null;
+        var glNow = canvasNow ? (canvasNow.getContext('webgl2') || canvasNow.getContext('webgl') || canvasNow.getContext('experimental-webgl')) : null;
+        var glBroken = !glNow || (typeof glNow.isContextLost === 'function' && glNow.isContextLost());
+        if (glBroken || (!offlineOnlyMode && baseTileErrorCount >= 5 && !baseTileLoaded && !checkCanvasHasVisiblePixels())) {
           unavailable('التحويل التلقائي لعرض 3D التوافقي لتفادي الشاشة السوداء');
         }
-      }, 2800);
+      }, 9000);
 
       map.on('dragstart', function () {
         if (window.AndroidBridge && window.AndroidBridge.onUserPanned) window.AndroidBridge.onUserPanned();
@@ -306,6 +323,7 @@
           return;
         }
         if (window.AndroidBridge && window.AndroidBridge.onMapClicked) window.AndroidBridge.onMapClicked();
+        if (window.AndroidBridge && window.AndroidBridge.onMapTap) window.AndroidBridge.onMapTap(e.lngLat.lat, e.lngLat.lng);
       });
       map.on('contextmenu', function (e) {
         if (window.AndroidBridge && window.AndroidBridge.onMapLongPressed) {
@@ -325,6 +343,9 @@
     try {
       if (map.getLayer('bg')) {
         map.setPaintProperty('bg', 'background-color', sat ? '#153252' : '#E8E3D9');
+      }
+      if (map.getLayer('sat-underlay-3d-layer')) {
+        map.setLayoutProperty('sat-underlay-3d-layer', 'visibility', sat ? 'visible' : 'none');
       }
       var src = map.getSource('base-raster');
       if (src && src.setTiles) {
@@ -356,8 +377,7 @@
 
   window.setHybridLabels3D = function (on) {
     if (!map || !styleReady) { pending.hybrid = !!on; return; }
-    // تنظيف الطبقة القديمة لمنع تراكب النصوص
-    toggleRasterOverlay('labels-3d-trans', '', 0, false);
+    toggleRasterOverlay('labels-3d-trans', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 0.92, on);
     toggleRasterOverlay('labels-3d', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 0.95, on);
   };
 
@@ -487,8 +507,9 @@
       var data = { type: 'Feature', geometry: { type: 'LineString', coordinates: coords } };
       if (map.getSource('route')) { map.getSource('route').setData(data); return; }
       map.addSource('route', { type: 'geojson', data: data });
-      map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#0B1120', 'line-width': 10 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-      map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#00E5FF', 'line-width': 5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      map.addLayer({ id: 'route-outer-glow', type: 'line', source: 'route', paint: { 'line-color': '#38BDF8', 'line-width': 16, 'line-opacity': 0.34, 'line-blur': 5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#020617', 'line-width': 11 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#00E5FF', 'line-width': 6.5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
     } catch (e) { console.error('route3d', e); }
   };
 

@@ -744,6 +744,35 @@ object OfflineYemenGazetteer {
         }
     }
 
+    fun nearbyCachedResults(
+        context: Context,
+        lat: Double,
+        lng: Double,
+        radiusM: Double = 3_500.0,
+        limit: Int = 50
+    ): List<Pair<RealValhallaNavigator.SearchAddressResult, Double>> {
+        if (!LandmarkAddress.isValid(lat, lng)) return emptyList()
+        synchronized(cacheLock) {
+            return try {
+                val file = File(context.filesDir, CACHE_FILE_NAME)
+                loadCachedInternal(file)
+                    .asSequence()
+                    .filter { item ->
+                        NavConfig.USE_HANDWRITTEN_GAZETTEER || item.type != "offline_gazetteer"
+                    }
+                    .map { item ->
+                        item to HaversinePrecisionNavigator.calculateDistance(lat, lng, item.latitude, item.longitude)
+                    }
+                    .filter { (_, dist) -> dist <= radiusM }
+                    .sortedBy { (_, dist) -> dist }
+                    .take(limit)
+                    .toList()
+            } catch (_: Throwable) {
+                emptyList()
+            }
+        }
+    }
+
     private fun loadCachedInternal(file: File): List<RealValhallaNavigator.SearchAddressResult> {
         if (!file.exists()) return emptyList()
         val arr = JSONArray(file.readText())

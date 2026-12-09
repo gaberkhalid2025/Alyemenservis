@@ -834,7 +834,8 @@ internal fun NavigationSimulationBanner(
 internal fun NavigationTapPointCard(
     info: PointInfo,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hintText: String? = "اضغط مطولاً على الخريطة لإضافة نقطة توقف"
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -862,10 +863,22 @@ internal fun NavigationTapPointCard(
                     fontWeight = FontWeight.SemiBold
                 )
             }
+            if (!info.nextGuidance.isNullOrBlank()) {
+                Text(
+                    info.nextGuidance,
+                    color = Color(0xFF00E5FF),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             info.fromUserM?.let { d ->
                 Text("يبعد عنك الآن: ${MapDistanceCalculator.formatDistance(d)}", color = Color(0xFFE2E8F0), fontSize = 12.sp)
             }
-            Text("اضغط مطولاً على الخريطة لإضافة نقطة توقف", color = Color(0xFFCBD5E1), fontSize = 11.sp)
+            if (!hintText.isNullOrBlank()) {
+                Text(hintText, color = Color(0xFFCBD5E1), fontSize = 11.sp)
+            }
         }
     }
 }

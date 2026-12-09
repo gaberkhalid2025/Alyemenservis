@@ -91,7 +91,8 @@ data class PointInfo(
     val onRoute: Boolean,
     val fromStartM: Double?,
     val toEndM: Double?,
-    val fromUserM: Double?
+    val fromUserM: Double?,
+    val nextGuidance: String? = null
 )
 
 object PointInfoBuilder {
@@ -102,13 +103,17 @@ object PointInfoBuilder {
         category: String?,
         route: List<Pair<Double, Double>>,
         userLat: Double?,
-        userLng: Double?
+        userLng: Double?,
+        steps: List<NavStep> = emptyList()
     ): PointInfo {
         val snap = if (route.size >= 2) RouteGeometry.analyzePoint(lat, lng, route) else null
         val fromUser = if (userLat != null && userLng != null && LandmarkAddress.isValid(userLat, userLng)) {
             HaversinePrecisionNavigator.calculateDistance(userLat, userLng, lat, lng)
         } else null
         val on = snap?.onRoute == true
+        val guidance = if (on && steps.isNotEmpty() && route.size >= 2) {
+            findNextGuidance(snap!!.fromStartM, route, steps)
+        } else null
         return PointInfo(
             name = name?.takeIf { it.isNotBlank() } ?: "%.5f, %.5f".format(java.util.Locale.US, lat, lng),
             category = category,
@@ -117,8 +122,34 @@ object PointInfoBuilder {
             onRoute = on,
             fromStartM = if (on) snap?.fromStartM else null,
             toEndM = if (on) snap?.toEndM else null,
-            fromUserM = fromUser
+            fromUserM = fromUser,
+            nextGuidance = guidance
         )
+    }
+
+    private fun findNextGuidance(
+        fromStartM: Double,
+        route: List<Pair<Double, Double>>,
+        steps: List<NavStep>
+    ): String? {
+        val cum = DoubleArray(route.size)
+        for (i in 1 until route.size) {
+            cum[i] = cum[i - 1] + HaversinePrecisionNavigator.calculateDistance(
+                route[i - 1].first, route[i - 1].second,
+                route[i].first, route[i].second
+            )
+        }
+        val nextStep = steps.firstOrNull { st ->
+            val idx = st.polylineIndex.coerceIn(0, cum.lastIndex)
+            cum[idx] > fromStartM + 15.0 && st.maneuverType != ManeuverType.START
+        } ?: return null
+        val distAhead = max(0.0, cum[nextStep.polylineIndex.coerceIn(0, cum.lastIndex)] - fromStartM)
+        val distStr = if (distAhead >= 1000.0) {
+            String.format(java.util.Locale.US, "%.1f كم", distAhead / 1000.0)
+        } else {
+            "${((distAhead / 10.0).toInt() * 10).coerceAtLeast(10)} م"
+        }
+        return "التالي بعد $distStr: ${nextStep.instruction}"
     }
 }
 

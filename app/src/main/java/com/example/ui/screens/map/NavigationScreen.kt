@@ -662,7 +662,8 @@ fun NavigationScreen(
                     category = catText,
                     route = routeCoords,
                     userLat = if (activeHasRealLoc) activeLat else null,
-                    userLng = if (activeHasRealLoc) activeLng else null
+                    userLng = if (activeHasRealLoc) activeLng else null,
+                    steps = routeStepsList
                 )
             }
         }
@@ -744,6 +745,8 @@ fun NavigationScreen(
                 fitRouteBoundsTick = fitRouteBoundsTick,
                 zoomInTick = navZoomInTick,
                 zoomOutTick = navZoomOutTick,
+                focusRoutePoint = focusRoutePoint,
+                focusRouteTick = focusRouteTick,
                 onUserPanned = { followUser = false },
                 onMapTap = handleRouteTap,
                 onMapLongPressed = handleRouteLongPress,
@@ -870,17 +873,6 @@ fun NavigationScreen(
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 225.dp)
         )
 
-        tapPointInfo?.let { info ->
-            NavigationTapPointCard(
-                info = info,
-                onDismiss = { tapPointInfo = null },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 172.dp)
-            )
-        }
-
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -888,6 +880,12 @@ fun NavigationScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            tapPointInfo?.let { info ->
+                NavigationTapPointCard(
+                    info = info,
+                    onDismiss = { tapPointInfo = null }
+                )
+            }
             NavigationPreTripBar(
                 hasRoute = (result?.coordinates?.size ?: 0) >= 2,
                 alternatives = routeAlternatives,

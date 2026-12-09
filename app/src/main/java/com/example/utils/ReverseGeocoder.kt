@@ -119,21 +119,50 @@ object ReverseGeocoder {
         maxDistM: Double = 140.0
     ): ReverseGeocodeResult? {
         if (steps.isEmpty() || coords.isEmpty()) return null
+        val cosLat = kotlin.math.cos(Math.toRadians(lat)).coerceAtLeast(0.1)
+        val mPerLat = 111_320.0
+        val mPerLng = 111_320.0 * cosLat
+
         var bestStep: NavStep? = null
         var bestD = maxDistM
-        for (st in steps) {
+        for (idx in steps.indices) {
+            val st = steps[idx]
             if (st.streetName.isBlank()) continue
-            val pt = coords.getOrNull(st.polylineIndex) ?: continue
-            val d = HaversinePrecisionNavigator.calculateDistance(lat, lng, pt.first, pt.second)
-            if (d < bestD) {
-                bestD = d
+            val startIdx = st.polylineIndex.coerceIn(0, coords.lastIndex)
+            val endIdx = (steps.getOrNull(idx + 1)?.polylineIndex ?: coords.lastIndex)
+                .coerceIn(startIdx, coords.lastIndex)
+
+            var minStepD = Double.MAX_VALUE
+            if (startIdx == endIdx) {
+                val pt = coords[startIdx]
+                minStepD = HaversinePrecisionNavigator.calculateDistance(lat, lng, pt.first, pt.second)
+            } else {
+                for (i in startIdx until endIdx) {
+                    val a = coords[i]
+                    val b = coords[i + 1]
+                    val ax = (a.second - lng) * mPerLng
+                    val ay = (a.first - lat) * mPerLat
+                    val bx = (b.second - lng) * mPerLng
+                    val by = (b.first - lat) * mPerLat
+                    val dx = bx - ax
+                    val dy = by - ay
+                    val len2 = dx * dx + dy * dy
+                    val t = if (len2 < 1e-6) 0.0 else ((-(ax * dx + ay * dy)) / len2).coerceIn(0.0, 1.0)
+                    val px = ax + t * dx
+                    val py = ay + t * dy
+                    val segD = kotlin.math.sqrt(px * px + py * py)
+                    if (segD < minStepD) minStepD = segD
+                }
+            }
+            if (minStepD < bestD) {
+                bestD = minStepD
                 bestStep = st
             }
         }
         return bestStep?.let {
             ReverseGeocodeResult(
                 title = it.streetName,
-                subtitle = if (bestD <= 40.0) "على خط المسار" else "على بعد ${bestD.toInt()} م",
+                subtitle = if (bestD <= 45.0) "على خط المسار" else "على بعد ${bestD.toInt()} م",
                 category = "شارع"
             )
         }

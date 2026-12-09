@@ -64,6 +64,8 @@ fun Nav3DView(
     fitRouteBoundsTick: Int = 0,
     zoomInTick: Int = 0,
     zoomOutTick: Int = 0,
+    focusRoutePoint: Pair<Double, Double>? = null,
+    focusRouteTick: Int = 0,
     onUserPanned: () -> Unit = {},
     onMapTap: (Double, Double) -> Unit = { _, _ -> },
     onMapLongPressed: (Double, Double) -> Unit = { _, _ -> },
@@ -118,7 +120,7 @@ fun Nav3DView(
 
     LaunchedEffect(ready) {
         if (!ready) {
-            kotlinx.coroutines.delay(5_500L)
+            kotlinx.coroutines.delay(12_000L)
             if (!ready && !fallbackFired) {
                 fallbackFired = true
                 unavailableCb("timeout")
@@ -398,6 +400,17 @@ fun Nav3DView(
             lastZoomOut = zoomOutTick
             if (ready) {
                 webView?.evaluateJavascript("if (window.zoomOutNav) { window.zoomOutNav(); }", null)
+            }
+        }
+    }
+
+    var lastFocusRoute by remember { mutableIntStateOf(focusRouteTick) }
+    LaunchedEffect(focusRouteTick) {
+        if (focusRouteTick != lastFocusRoute) {
+            lastFocusRoute = focusRouteTick
+            val pt = focusRoutePoint
+            if (ready && pt != null) {
+                webView?.evaluateJavascript("if (window.focusNavRoutePoint) { window.focusNavRoutePoint(${pt.first}, ${pt.second}); }", null)
             }
         }
     }

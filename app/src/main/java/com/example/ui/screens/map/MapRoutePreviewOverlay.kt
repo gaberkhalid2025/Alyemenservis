@@ -36,7 +36,9 @@ internal fun BoxScope.MapRoutePreviewOverlay(
     onCancel: () -> Unit,
     onRetry: (NavPhase.Failed) -> Unit,
     onUseApproximate: (NavPhase.Failed) -> Unit,
-    onOpenDownloadPack: () -> Unit
+    onOpenDownloadPack: () -> Unit,
+    tapPointInfo: com.example.utils.PointInfo? = null,
+    onDismissTapPoint: () -> Unit = {}
 ) {
     when (phase) {
         is NavPhase.Computing -> {
@@ -85,19 +87,31 @@ internal fun BoxScope.MapRoutePreviewOverlay(
         }
 
         is NavPhase.Preview -> {
-            com.example.ui.screens.map.components.RoutePreviewExplorerCard(
-                phase = phase,
-                onSelectTravelMode = onSelectTravelMode,
-                onSelectAlternative = onSelectAlternative,
-                onScrubPreviewCursor = onScrubPreviewCursor,
-                onFocusLandmark = onFocusLandmark,
-                onStartTrip = { onStartTrip(phase) },
-                onCancel = onCancel,
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(14.dp)
-            )
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                tapPointInfo?.let { info ->
+                    NavigationTapPointCard(
+                        info = info,
+                        onDismiss = onDismissTapPoint,
+                        hintText = "انقر على أي نقطة في المسار لمعرفة الشارع والمسافة"
+                    )
+                }
+                com.example.ui.screens.map.components.RoutePreviewExplorerCard(
+                    phase = phase,
+                    onSelectTravelMode = onSelectTravelMode,
+                    onSelectAlternative = onSelectAlternative,
+                    onScrubPreviewCursor = onScrubPreviewCursor,
+                    onFocusLandmark = onFocusLandmark,
+                    onStartTrip = { onStartTrip(phase) },
+                    onCancel = onCancel
+                )
+            }
         }
 
         is NavPhase.Failed -> {

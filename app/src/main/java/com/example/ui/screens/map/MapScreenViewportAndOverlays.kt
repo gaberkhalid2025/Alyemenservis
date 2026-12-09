@@ -253,6 +253,7 @@ internal fun BoxScope.MapScreenViewport(
                 onDeselect = { state.selectedEntity = null },
                 onMapPicked = onMapPicked,
                 onMapLongPressed = onMapPicked,
+                onMapTap = onMapTap,
                 onMapCenterChanged = onCenterChanged,
                 onFallbackCss3D = { msg -> onFallback3DCss(msg, false) },
                 onUnavailable = { msg -> onFallback3DCss(msg, true) },

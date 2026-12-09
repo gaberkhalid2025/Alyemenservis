@@ -61,6 +61,7 @@ fun Map3DView(
     onUserPanned: (() -> Unit)? = null,
     onMapPicked: ((lat: Double, lng: Double) -> Unit)? = null,
     onMapLongPressed: ((lat: Double, lng: Double) -> Unit)? = null,
+    onMapTap: ((lat: Double, lng: Double) -> Unit)? = null,
     onMapCenterChanged: ((lat: Double, lng: Double) -> Unit)? = null,
     onFallbackCss3D: ((String) -> Unit)? = null,
     onUnavailable: (String) -> Unit,
@@ -73,6 +74,7 @@ fun Map3DView(
     val pannedCb by rememberUpdatedState(onUserPanned)
     val pickedCb by rememberUpdatedState(onMapPicked)
     val longPressCb by rememberUpdatedState(onMapLongPressed)
+    val mapTapCb by rememberUpdatedState(onMapTap)
     val centerCb by rememberUpdatedState(onMapCenterChanged)
     val fallbackCb by rememberUpdatedState(onFallbackCss3D)
     val unavailableCb by rememberUpdatedState(onUnavailable)
@@ -110,10 +112,10 @@ fun Map3DView(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // حماية الشاشة السوداء: إذا لم يكتمل تحميل العرض ثلاثي الأبعاد خلال 5 ثوانٍ يتم التحويل تلقائياً لوضع 3D التوافقي
+    // حماية الشاشة السوداء: مهلة كافية للمحاكي والشبكات البطيئة قبل التحويل التلقائي لوضع 3D التوافقي
     LaunchedEffect(ready) {
         if (!ready) {
-            kotlinx.coroutines.delay(5000L)
+            kotlinx.coroutines.delay(11000L)
             if (!ready && !fallbackFired) {
                 fallbackFired = true
                 val msg = "تفعيل عرض 3D التوافقي لضمان وضوح الخريطة"
@@ -164,6 +166,7 @@ fun Map3DView(
                         @JavascriptInterface fun onUserPanned() { mainHandler.post { pannedCb?.invoke() } }
                         @JavascriptInterface fun onMapPicked(lat: Double, lng: Double) { mainHandler.post { pickedCb?.invoke(lat, lng) } }
                         @JavascriptInterface fun onMapLongPressed(lat: Double, lng: Double) { mainHandler.post { longPressCb?.invoke(lat, lng) } }
+                        @JavascriptInterface fun onMapTap(lat: Double, lng: Double) { mainHandler.post { mapTapCb?.invoke(lat, lng) } }
                         @JavascriptInterface fun onMapCenterChanged(lat: Double, lng: Double) { mainHandler.post { centerCb?.invoke(lat, lng) } }
                         @JavascriptInterface fun onFallbackCss3D(reason: String) {
                             mainHandler.post {

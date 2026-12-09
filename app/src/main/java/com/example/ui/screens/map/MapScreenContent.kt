@@ -195,6 +195,12 @@ fun MapScreenContent(
 
     val mapController = rememberMapController()
     var navPhase by remember { mutableStateOf<NavPhase>(NavPhase.Browse) }
+    var previewTapPointInfo by remember { mutableStateOf<PointInfo?>(null) }
+    LaunchedEffect(navPhase) {
+        if (navPhase !is NavPhase.Preview) {
+            previewTapPointInfo = null
+        }
+    }
     var previewRouteJob by remember { mutableStateOf<Job?>(null) }
     var autoFlyTopSearchResult by remember { mutableStateOf(false) }
 
@@ -687,10 +693,53 @@ fun MapScreenContent(
                     mapController.showSearchPin(res.shortName, res.latitude, res.longitude)
                     mapController.flyTo(res.latitude, res.longitude, 16)
                 },
-                onMapTap = { _, _ ->
+                onMapTap = { tapLat, tapLng ->
                     pinnedPoint = null
                     searchPanelOpen = false
                     state.selectedEntity = null
+                    val preview = navPhase as? NavPhase.Preview
+                    if (preview != null && preview.activeRoute.coordinates.size >= 2) {
+                        val coords = preview.activeRoute.coordinates
+                        val steps = preview.activeRoute.getAllSteps()
+                        val hits = buildList {
+                            filteredProviders.filter { LandmarkAddress.isValid(it.latitude, it.longitude) }.forEach {
+                                add(PlaceHit(it.id, it.name, it.area, it.profession, it.latitude, it.longitude, "provider", null))
+                            }
+                            filteredStores.filter { LandmarkAddress.isValid(it.latitude, it.longitude) }.forEach {
+                                add(PlaceHit(it.id, it.name, it.localNeighborhood, it.categoryId, it.latitude, it.longitude, "store", null))
+                            }
+                        }
+                        coroutineScope.launch {
+                            val resolved = ReverseGeocoder.resolve(
+                                context = context,
+                                lat = tapLat,
+                                lng = tapLng,
+                                routeSteps = steps,
+                                routeCoords = coords,
+                                knownHits = hits
+                            )
+                            val catText = listOfNotNull(resolved.category, resolved.subtitle)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" • ")
+                                .ifBlank { null }
+                            val built = PointInfoBuilder.build(
+                                lat = tapLat,
+                                lng = tapLng,
+                                name = resolved.title,
+                                category = catText,
+                                route = coords,
+                                userLat = if (hasRealLocation) safeUserLat else null,
+                                userLng = if (hasRealLocation) safeUserLng else null,
+                                steps = steps
+                            )
+                            previewTapPointInfo = built
+                            if (built.onRoute) {
+                                mapController.setPreviewCursor(tapLat, tapLng)
+                            }
+                        }
+                    } else {
+                        previewTapPointInfo = null
+                    }
                 },
                 onOpenLandmarkAddress = { showLandmarkAddress = true },
                 onOpenSavedAddresses = { showSavedAddresses = true },
@@ -1007,7 +1056,12 @@ fun MapScreenContent(
                             travelMode = failed.travelMode
                         )
                     },
-                    onOpenDownloadPack = { showDownloadDialog = true }
+                    onOpenDownloadPack = { showDownloadDialog = true },
+                    tapPointInfo = previewTapPointInfo,
+                    onDismissTapPoint = {
+                        previewTapPointInfo = null
+                        mapController.clearPreviewCursor()
+                    }
                 )
             }
 

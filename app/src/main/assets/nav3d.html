@@ -220,29 +220,29 @@
       ctx.fill();
       ctx.restore();
 
-      // 3. الوجه الأيسر للسهم ثلاثي الأبعاد (Facet Left - Shadow Side)
+      // 3. الوجه الأيسر للسهم ثلاثي الأبعاد (Facet Left - Shadow Side Cyan)
       ctx.beginPath();
       ctx.moveTo(48, 12);   // رأس السهم
       ctx.lineTo(20, 68);   // الجناح الأيسر
       ctx.lineTo(48, 54);   // الحفرة الوسطى
       ctx.closePath();
       var leftGrad = ctx.createLinearGradient(20, 12, 48, 68);
-      leftGrad.addColorStop(0, '#0284C7');
-      leftGrad.addColorStop(0.65, '#0369A1');
-      leftGrad.addColorStop(1, '#075985');
+      leftGrad.addColorStop(0, '#00B8D4');
+      leftGrad.addColorStop(0.65, '#0284C7');
+      leftGrad.addColorStop(1, '#0369A1');
       ctx.fillStyle = leftGrad;
       ctx.fill();
 
-      // 4. الوجه الأيمن للسهم ثلاثي الأبعاد (Facet Right - Specular Light Side)
+      // 4. الوجه الأيمن للسهم ثلاثي الأبعاد (Facet Right - Specular Bright Cyan)
       ctx.beginPath();
       ctx.moveTo(48, 12);   // رأس السهم
       ctx.lineTo(76, 68);   // الجناح الأيمن
       ctx.lineTo(48, 54);   // الحفرة الوسطى
       ctx.closePath();
       var rightGrad = ctx.createLinearGradient(48, 12, 76, 68);
-      rightGrad.addColorStop(0, '#E0F2FE');
-      rightGrad.addColorStop(0.35, '#38BDF8');
-      rightGrad.addColorStop(1, '#0284C7');
+      rightGrad.addColorStop(0, '#FFFFFF');
+      rightGrad.addColorStop(0.32, '#00E5FF');
+      rightGrad.addColorStop(1, '#00B8D4');
       ctx.fillStyle = rightGrad;
       ctx.fill();
 
@@ -332,8 +332,8 @@
   }
 
   function maxzoomForMode(mode) {
-    if (mode === 'OSM' || mode === 'HOT') return 19;
-    return 17;
+    if (mode === 'TOPO') return 17;
+    return 19;
   }
 
   function isSatMode(mode) {
@@ -406,6 +406,9 @@
       }
       if (map.getLayer('sat-underlay-layer')) {
         map.setLayoutProperty('sat-underlay-layer', 'visibility', isSat ? 'visible' : 'none');
+      }
+      if (map.getLayer('hybrid-trans-layer')) {
+        map.setLayoutProperty('hybrid-trans-layer', 'visibility', isSat ? 'visible' : 'none');
       }
       if (map.getLayer('hybrid-labels-layer')) {
         map.setLayoutProperty('hybrid-labels-layer', 'visibility', isSat ? 'visible' : 'none');
@@ -764,11 +767,17 @@
               tileSize: 256,
               maxzoom: maxzoomForMode(currentMode)
             },
+            'hybrid-trans': {
+              type: 'raster',
+              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'],
+              tileSize: 256,
+              maxzoom: 19
+            },
             hybrid: {
               type: 'raster',
               tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
               tileSize: 256,
-              maxzoom: 17
+              maxzoom: 19
             }
           },
           layers: [
@@ -782,11 +791,18 @@
             },
             { id: 'base-layer', type: 'raster', source: 'base', paint: { 'raster-opacity': sat ? 0.98 : 0.96, 'raster-fade-duration': 0 } },
             {
+              id: 'hybrid-trans-layer',
+              type: 'raster',
+              source: 'hybrid-trans',
+              layout: { visibility: sat ? 'visible' : 'none' },
+              paint: { 'raster-opacity': 0.92, 'raster-fade-duration': 0 }
+            },
+            {
               id: 'hybrid-labels-layer',
               type: 'raster',
               source: 'hybrid',
               layout: { visibility: sat ? 'visible' : 'none' },
-              paint: { 'raster-opacity': 0.90, 'raster-fade-duration': 0 }
+              paint: { 'raster-opacity': 0.95, 'raster-fade-duration': 0 }
             }
           ]
         },
@@ -922,9 +938,9 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#3B82F6',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 14, 17, 24],
-            'line-opacity': 0.28,
+            'line-color': '#38BDF8',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 16, 17, 26],
+            'line-opacity': 0.34,
             'line-blur': 6
           }
         });
@@ -934,8 +950,8 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#0B1E3B',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 11, 17, 18]
+            'line-color': '#020617',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 12, 17, 20]
           }
         });
         safeAddNavLayer({
@@ -944,8 +960,8 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#2563EB',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 7.5, 17, 12.5]
+            'line-color': '#00E5FF',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 8.5, 17, 14.5]
           }
         });
         safeAddNavLayer({
@@ -954,9 +970,9 @@
           source: 'route-main',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': '#60A5FA',
-            'line-width': 2.4,
-            'line-opacity': 0.88
+            'line-color': '#E0F2FE',
+            'line-width': 2.6,
+            'line-opacity': 0.92
           }
         });
         safeAddNavLayer({
@@ -1121,7 +1137,7 @@
         tapTimer = setTimeout(function() {
           tapTimer = null;
           bridge('onMapTap', ll.lat, ll.lng);
-        }, 260);
+        }, 210);
       });
     } catch (e) {
       fail('init_exception');
@@ -1143,9 +1159,11 @@
         tileSize: 256,
         maxzoom: maxzoomForMode(currentMode)
       });
-      var beforeId = map.getLayer('hybrid-labels-layer')
-        ? 'hybrid-labels-layer'
-        : (map.getLayer('offline-blocks-3d') ? 'offline-blocks-3d' : undefined);
+      var beforeId = map.getLayer('hybrid-trans-layer')
+        ? 'hybrid-trans-layer'
+        : (map.getLayer('hybrid-labels-layer')
+            ? 'hybrid-labels-layer'
+            : (map.getLayer('offline-blocks-3d') ? 'offline-blocks-3d' : undefined));
       map.addLayer({
         id: 'base-layer',
         type: 'raster',
@@ -1236,6 +1254,12 @@
     targetZoomNav = null;
     if (!map || !isFinite(lat) || !isFinite(lng)) return;
     map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 17), bearing: bearing || 0, pitch: is3DEnabled ? 62 : 0, duration: 500, essential: true });
+  };
+
+  window.focusNavRoutePoint = function(lat, lng) {
+    targetZoomNav = null;
+    if (!map || !isFinite(lat) || !isFinite(lng)) return;
+    map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16.5), pitch: is3DEnabled ? 62 : 0, duration: 480, essential: true });
   };
 
   var targetZoomNav = null, zoomNavWatch = null;

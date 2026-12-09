@@ -124,7 +124,19 @@ internal fun rememberViewportOsmPoisJson(
                 }
             }
 
-            val localCapped = candidates.sortedBy { it.distM }.take(30)
+            OfflineYemenGazetteer.nearbyCachedResults(context, poiLat, poiLng, radiusM = 3_500.0, limit = 60)
+                .forEach { (cached, dist) ->
+                    val name = cached.shortName.ifBlank { cached.displayName.substringBefore(" (").trim() }
+                    val kind = cached.displayName.substringAfter("(", "").substringBefore(")").ifBlank { "معلم" }
+                    if (!isCategoryAllowed(kind)) return@forEach
+                    val normKey = ArabicNormalizer.normalize(name)
+                    if (normKey.isNotBlank() && seenNames.add(normKey)) {
+                        val (ic, col) = styleForKind(kind, cached.icon)
+                        candidates.add(PoiCandidate(name, kind, ic, col, cached.latitude, cached.longitude, dist))
+                    }
+                }
+
+            val localCapped = candidates.sortedBy { it.distM }.take(60)
             fun toJsonArray(list: List<PoiCandidate>): String {
                 val arr = JSONArray()
                 list.forEach { item ->
@@ -145,13 +157,13 @@ internal fun rememberViewportOsmPoisJson(
                 osmPoisJson = toJsonArray(localCapped)
             }
 
-            // 2) إذا توفر الإنترنت، جلب معالم Overpass القريبة (2 كم) ودمجها بحد إجمالي 45 معلماً فقط
+            // 2) إذا توفر الإنترنت، جلب معالم Overpass القريبة (2.5 كم) ودمجها بحد إجمالي 85 معلماً
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
             val hasNet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
             if (hasNet) {
                 try {
-                    val remotePois = LandmarkFinder.fetchViewportPois(poiLat, poiLng, radiusM = 2000)
+                    val remotePois = LandmarkFinder.fetchViewportPois(poiLat, poiLng, radiusM = 2500)
                         .filter { isCategoryAllowed(it.kind) }
                     if (remotePois.isNotEmpty()) {
                         val merged = localCapped.toMutableList()
@@ -180,7 +192,7 @@ internal fun rememberViewportOsmPoisJson(
                         if (toCache.isNotEmpty()) {
                             OfflineYemenGazetteer.cacheOnlineResults(context.applicationContext, toCache)
                         }
-                        val finalCapped = merged.sortedBy { it.distM }.take(45)
+                        val finalCapped = merged.sortedBy { it.distM }.take(85)
                         withContext(Dispatchers.Main) {
                             osmPoisJson = toJsonArray(finalCapped)
                         }
