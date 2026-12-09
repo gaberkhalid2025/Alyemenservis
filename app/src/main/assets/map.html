@@ -273,7 +273,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         NAV_TACTICAL: {
             tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'],
             maxzoom: 13,
-            isSat: true,
+            isSat: false,
             isTactical: true
         },
         VELA: {
@@ -541,6 +541,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             map.setLayoutProperty('sat-underlay-layer', 'visibility', (cfg.isSat && !isTactical) ? 'visible' : 'none');
         }
         if (map.getLayer('base-layer')) {
+            map.setLayoutProperty('base-layer', 'visibility', isTactical ? 'none' : 'visible');
             map.setPaintProperty('base-layer', 'raster-opacity', isTactical ? 0 : 1);
         }
         if (map.getLayer('hybrid-trans-layer')) {
@@ -573,6 +574,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 bridge('onTilesStatus', false);
             }
         } else {
+            var activeCfg = baseConfigs[state.baseMode];
+            if (activeCfg && activeCfg.isTactical) return;
             state.tileLoadErr++;
             if (state.switchingFromMode && state.tileLoadOk === 0 && state.tileLoadErr >= 6) {
                 var failedMode = state.baseMode;
@@ -1124,7 +1127,13 @@ window.MAP_BUILD = '2026-12-04-ML1';
                             layout: { visibility: (cfg.isSat && !cfg.isTactical) ? 'visible' : 'none' },
                             paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
                         },
-                        { id: 'base-layer', type: 'raster', source: 'base-src', paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 } },
+                        {
+                            id: 'base-layer',
+                            type: 'raster',
+                            source: 'base-src',
+                            layout: { visibility: cfg.isTactical ? 'none' : 'visible' },
+                            paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 }
+                        },
                         {
                             id: 'hybrid-trans-layer',
                             type: 'raster',
@@ -1578,7 +1587,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         state.tileLoadErr = 0;
         try {
             cleanupPrevBaseLayer();
-            if (prevMode && prevMode !== normalized && baseConfigs[prevMode]) {
+            if (!cfg.isTactical && prevMode && prevMode !== normalized && baseConfigs[prevMode]) {
                 var prevCfg = baseConfigs[prevMode];
                 try {
                     map.addSource('base-src-prev', {
@@ -1617,6 +1626,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 id: 'base-layer',
                 type: 'raster',
                 source: 'base-src',
+                layout: { visibility: cfg.isTactical ? 'none' : 'visible' },
                 paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 }
             }, beforeId);
             baseSwitchCleanupTimer = setTimeout(cleanupPrevBaseLayer, 900);

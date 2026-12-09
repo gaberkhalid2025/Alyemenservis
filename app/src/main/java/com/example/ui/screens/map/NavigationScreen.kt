@@ -952,83 +952,6 @@ fun NavigationScreen(
                     }
                 )
             }
-
-            // أزرار التبديل السريع بضغطة واحدة (قمر صناعي ⇄ خريطة الملاحة الداكنة، و 3D ⇄ 2D عادي)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val isTac = mapMode == MapMode.NAV_TACTICAL
-                Surface(
-                    onClick = {
-                        mapMode = if (isTac) MapMode.SATELLITE else MapMode.NAV_TACTICAL
-                    },
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (isTac) Color(0xEE0B1526) else Color(0xEE0C4A6E),
-                    border = BorderStroke(
-                        1.2.dp,
-                        if (isTac) Color(0xFF38BDF8).copy(alpha = 0.55f) else Color(0xFF00E5FF)
-                    ),
-                    shadowElevation = 6.dp,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("nav_toggle_sat_tactical_btn")
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Text(if (isTac) "🛰️" else "🗺️", fontSize = 14.sp)
-                        Text(
-                            text = if (isTac) "قمر صناعي" else "خريطة الملاحة",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                if (canUse3D) {
-                    Surface(
-                        onClick = {
-                            val next = !use3DNav
-                            use3DNav = next
-                            navPrefs.edit().putBoolean("use_3d_nav", next).apply()
-                        },
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (use3DNav) Color(0xEE1E3A8A) else Color(0xEE0B1526),
-                        border = BorderStroke(
-                            1.2.dp,
-                            if (use3DNav) Color(0xFF60A5FA) else Color(0xFF38BDF8).copy(alpha = 0.55f)
-                        ),
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("nav_toggle_2d_3d_btn")
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (use3DNav) Icons.Default.ViewInAr else Icons.Default.Map,
-                                contentDescription = if (use3DNav) "التبديل إلى 2D" else "التبديل إلى 3D",
-                                tint = Color(0xFF00E5FF),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (use3DNav) "3D" else "2D عادي",
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         NavZoomAndRecenterCluster(
@@ -1039,9 +962,21 @@ fun NavigationScreen(
                 followUser = true
                 navRecenterTick++
             },
+            canUse3D = canUse3D,
+            use3DNav = use3DNav,
+            onToggle3D = {
+                val next = !use3DNav
+                use3DNav = next
+                navPrefs.edit().putBoolean("use_3d_nav", next).apply()
+            },
+            isSatellite = (mapMode == MapMode.SATELLITE || mapMode == MapMode.SATELLITE_CLARITY),
+            onToggleSatellite = {
+                val isSat = (mapMode == MapMode.SATELLITE || mapMode == MapMode.SATELLITE_CLARITY)
+                mapMode = if (isSat) MapMode.NAV_TACTICAL else MapMode.SATELLITE
+            },
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 12.dp)
+                .padding(end = 10.dp)
         )
 
         SnackbarHost(
@@ -1146,17 +1081,6 @@ fun NavigationScreen(
                             navPrefs.edit().putBoolean("simple_mode", simpleMode).apply()
                         }
                     )
-                    if (canUse3D) {
-                        DropdownMenuItem(
-                            text = { Text(if (use3DNav) "التبديل إلى خريطة 2D" else "الملاحة ثلاثية الأبعاد 3D", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.Map, null, tint = MapUi.RoyalTop) },
-                            onClick = {
-                                showNavMenu = false
-                                use3DNav = !use3DNav
-                                navPrefs.edit().putBoolean("use_3d_nav", use3DNav).apply()
-                            }
-                        )
-                    }
                     DropdownMenuItem(
                         text = { Text(if (voiceEnabled) "كتم الصوت" else "تشغيل الصوت", color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(if (voiceEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, null, tint = MapUi.RoyalTop) },

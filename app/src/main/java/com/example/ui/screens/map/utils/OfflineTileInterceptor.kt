@@ -217,7 +217,43 @@ object OfflineTileInterceptor {
         "sat_clarity" -> listOf(
             "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
+        "ofm_vec" -> {
+            val tpl = resolveOpenFreeMapTemplate()
+            if (tpl != null) {
+                val resolved = tpl
+                    .replace("{z}", t.z.toString())
+                    .replace("{x}", t.x.toString())
+                    .replace("{y}", t.y.toString())
+                listOf(resolved to "application/x-protobuf")
+            } else emptyList()
+        }
         else -> emptyList()
+    }
+
+    @Volatile private var ofmLiveTemplate: String? = null
+    @Volatile private var ofmTemplateAttemptedAt: Long = 0L
+
+    private fun resolveOpenFreeMapTemplate(): String? {
+        ofmLiveTemplate?.let { return it }
+        val now = System.currentTimeMillis()
+        if (now - ofmTemplateAttemptedAt < 60_000L) return null
+        ofmTemplateAttemptedAt = now
+        return runCatching {
+            val req = Request.Builder()
+                .url("https://tiles.openfreemap.org/planet")
+                .header("User-Agent", USER_AGENT)
+                .build()
+            TileHttp.tileDownloadClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string().orEmpty()
+                val tilesArr = org.json.JSONObject(body).optJSONArray("tiles") ?: return null
+                val first = tilesArr.optString(0).trim()
+                if (first.startsWith("https://") && first.contains("{z}")) {
+                    ofmLiveTemplate = first
+                    first
+                } else null
+            }
+        }.getOrNull()
     }
 
     private fun isValidBinaryTileBytes(bytes: ByteArray): Boolean {
@@ -539,14 +575,17 @@ object OfflineTileInterceptor {
             }
         }
 
-        // محاولة المرايا المتجانسة (مثلاً OSM DE أو Clarity) عند تعطل المضيف الأساسي
+        // محاولة المرايا المتجانسة (مثلاً OSM DE أو Clarity أو OpenFreeMap TileJSON) عند تعطل المضيف الأساسي
         var mirrorResult: Pair<ByteArray, String>? = null
         for ((mirrorUrl, mirrorMime) in mirrorUrls(tile)) {
             val mHost = try { Uri.parse(mirrorUrl).host.orEmpty() } catch (_: Throwable) { "" }
             if (mHost.isNotBlank() && !HostHealth.allow(mHost)) continue
-            val mBytes = download(mirrorUrl)?.takeUnless { isUniformPlaceholderTile(tile, it) }
+            val mBytes = download(mirrorUrl, tile)?.takeUnless { isUniformPlaceholderTile(tile, it) }
             if (mBytes != null) {
                 HostHealth.ok(mHost)
+                if (isCacheable(tile, mHost, mirrorMime, mBytes)) {
+                    runCatching { writeAtomically(cache, mBytes) }
+                }
                 mirrorResult = mBytes to mirrorMime
                 break
             } else if (mHost.isNotBlank()) {
@@ -621,7 +660,7 @@ object OfflineTileInterceptor {
         return false
     }
 
-    private fun download(url: String): ByteArray? {
+    private fun download(url: String, tile: Tile? = null): ByteArray? {
         if (isUrlRecentlyFailed(url)) return null
         return try {
             val host = try { Uri.parse(url).host.orEmpty() } catch (_: Throwable) { "" }
@@ -636,12 +675,14 @@ object OfflineTileInterceptor {
                     return null
                 }
                 val ct = resp.header("Content-Type")
-                if (ct != null && !ct.startsWith("image/", ignoreCase = true)) {
+                val allowBinary = tile?.isBinaryPayload == true
+                if (!allowBinary && ct != null && !ct.startsWith("image/", ignoreCase = true)) {
                     failedTileUrls[url] = System.currentTimeMillis()
                     return null
                 }
                 val data = resp.body?.bytes() ?: return null
-                if (data.isEmpty() || data.size > MAX_TILE_BYTES || !isValidImageBytes(data)) {
+                val valid = if (tile != null) isValidPayloadForTile(tile, data) else isValidImageBytes(data)
+                if (data.isEmpty() || data.size > MAX_TILE_BYTES || !valid) {
                     failedTileUrls[url] = System.currentTimeMillis()
                     null
                 } else data

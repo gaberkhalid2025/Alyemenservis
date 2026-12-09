@@ -14,9 +14,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
@@ -464,7 +466,7 @@ fun SimpleNavBottomBar(
 }
 
 /**
- * 🔍 أزرار تكبير/تصغير الخريطة أثناء الملاحة + زر إعادة التمركز
+ * 🔍 أزرار التحكم الجانبية الأنيقة أثناء الملاحة (تكبير/تصغير، 3D/2D، قمر صناعي/ملاحة داكنة، إعادة التمركز)
  */
 @Composable
 fun NavZoomAndRecenterCluster(
@@ -472,49 +474,119 @@ fun NavZoomAndRecenterCluster(
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onRecenter: () -> Unit,
+    canUse3D: Boolean = false,
+    use3DNav: Boolean = true,
+    onToggle3D: (() -> Unit)? = null,
+    isSatellite: Boolean = false,
+    onToggleSatellite: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xEB0F172A),
-            border = BorderStroke(1.dp, Color(0xFF334155)),
-            shadowElevation = 6.dp
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(
-                    onClick = onZoomIn,
-                    modifier = Modifier.size(48.dp).testTag("nav_zoom_in_btn")
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "تكبير الخريطة", tint = Color.White)
-                }
-                HorizontalDivider(
-                    color = Color(0xFF334155),
-                    modifier = Modifier.width(32.dp)
+        if (onToggleSatellite != null) {
+            NavSleekCircleIconButton(
+                onClick = onToggleSatellite,
+                active = isSatellite,
+                testTag = "nav_toggle_sat_tactical_btn"
+            ) {
+                Icon(
+                    imageVector = if (isSatellite) Icons.Default.Map else Icons.Default.SatelliteAlt,
+                    contentDescription = if (isSatellite) "خريطة الملاحة الداكنة" else "طبقة الأقمار الصناعية",
+                    tint = if (isSatellite) Color(0xFF00E5FF) else Color(0xFF7DD3FC),
+                    modifier = Modifier.size(19.dp)
                 )
-                IconButton(
-                    onClick = onZoomOut,
-                    modifier = Modifier.size(48.dp).testTag("nav_zoom_out_btn")
-                ) {
-                    Icon(Icons.Default.Remove, contentDescription = "تصغير الخريطة", tint = Color.White)
-                }
             }
         }
 
-        if (!followUser) {
-            StatusPill(
-                text = "إعادة التمركز",
-                color = MapUi.RoyalTop,
-                icon = Icons.Default.MyLocation,
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clickable(onClick = onRecenter)
-                    .testTag("nav_recenter_pill")
+        if (canUse3D && onToggle3D != null) {
+            NavSleekCircleIconButton(
+                onClick = onToggle3D,
+                active = use3DNav,
+                testTag = "nav_toggle_2d_3d_btn"
+            ) {
+                LtrText(
+                    text = if (use3DNav) "3D" else "2D",
+                    color = if (use3DNav) Color(0xFF00E5FF) else Color(0xFFE2E8F0),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
+        NavSleekCircleIconButton(
+            onClick = onZoomIn,
+            active = false,
+            testTag = "nav_zoom_in_btn"
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "تكبير الخريطة",
+                tint = Color(0xFF7DD3FC),
+                modifier = Modifier.size(20.dp)
             )
+        }
+
+        NavSleekCircleIconButton(
+            onClick = onZoomOut,
+            active = false,
+            testTag = "nav_zoom_out_btn"
+        ) {
+            Icon(
+                imageVector = Icons.Default.Remove,
+                contentDescription = "تصغير الخريطة",
+                tint = Color(0xFF7DD3FC),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        if (!followUser) {
+            NavSleekCircleIconButton(
+                onClick = onRecenter,
+                active = true,
+                testTag = "nav_recenter_pill"
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MyLocation,
+                    contentDescription = "إعادة التمركز",
+                    tint = Color(0xFF00E5FF),
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavSleekCircleIconButton(
+    onClick: () -> Unit,
+    active: Boolean,
+    testTag: String,
+    content: @Composable () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (active) Color(0xEA0C243D) else Color(0xDB0B1526),
+            border = BorderStroke(
+                width = if (active) 1.3.dp else 1.dp,
+                color = if (active) Color(0xFF00E5FF) else Color(0x6638BDF8)
+            ),
+            shadowElevation = 6.dp,
+            modifier = Modifier.size(40.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                content()
+            }
         }
     }
 }
