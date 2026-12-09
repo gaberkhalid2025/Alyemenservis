@@ -64,7 +64,22 @@ class MapScreenState(
     var zoomOutTick by mutableIntStateOf(0)
     var recenterTick by mutableIntStateOf(0)
 
+    fun clearOpaqueSatelliteOverlays() {
+        gibsEnabled = false
+        eoxEnabled = false
+        realTimeSatEnabled = false
+        eumetEnabled = false
+    }
+
+    fun activateOverlayOnly(key: String) {
+        gibsEnabled = key == "gibs"
+        eoxEnabled = key == "eox"
+        realTimeSatEnabled = key == "rtsat"
+        eumetEnabled = key == "eumet"
+    }
+
     fun toggleMapMode(target: MapMode) {
+        clearOpaqueSatelliteOverlays()
         if (currentMapMode == target) {
             val back = if (previousMapMode != target) previousMapMode else MapMode.SATELLITE
             currentMapMode = back

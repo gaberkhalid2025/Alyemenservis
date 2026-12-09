@@ -160,7 +160,7 @@ internal fun BoxScope.MapControlsDockHost(
         },
         isGibsActive = state.gibsEnabled,
         onToggleGibs = {
-            state.gibsEnabled = !state.gibsEnabled
+            if (state.gibsEnabled) state.gibsEnabled = false else state.activateOverlayOnly("gibs")
             coroutineScope.launch {
                 snackbarHostState.showSnackbar(
                     if (state.gibsEnabled) "🛰️ تم تفعيل طبقة ناسا اليومية (${if (state.gibsProduct == "landtemp") "حرارة السطح" else "الألوان الحقيقية"})"
@@ -170,7 +170,7 @@ internal fun BoxScope.MapControlsDockHost(
         },
         onGibsLongPress = {
             state.gibsProduct = if (state.gibsProduct == "truecolor") "landtemp" else "truecolor"
-            state.gibsEnabled = true
+            state.activateOverlayOnly("gibs")
             val prodName = if (state.gibsProduct == "landtemp") "حرارة السطح النهاري" else "الألوان الحقيقية (TrueColor)"
             coroutineScope.launch {
                 snackbarHostState.showSnackbar("🛰️ تم التبديل إلى منتج ناسا: $prodName")
@@ -352,6 +352,7 @@ internal fun MapLayersAndServicesSheetsHost(
             onOpenValhallaDownload = onOpenDownloadDialog,
             currentMapMode = state.currentMapMode,
             onSelectMapMode = { mode ->
+                state.clearOpaqueSatelliteOverlays()
                 state.currentMapMode = mode
                 state.isRadarMode = false
                 val modeLabel = when (mode) {
@@ -381,7 +382,7 @@ internal fun MapLayersAndServicesSheetsHost(
             gibsEnabled = state.gibsEnabled,
             gibsProduct = state.gibsProduct,
             onToggleGibs = { enabled ->
-                state.gibsEnabled = enabled
+                if (enabled) state.activateOverlayOnly("gibs") else state.gibsEnabled = false
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
                         if (enabled) "📡 تم تشغيل بث ناسا اليومي المباشر (NASA GIBS)"
@@ -391,7 +392,7 @@ internal fun MapLayersAndServicesSheetsHost(
             },
             onSelectGibsProduct = { productKey ->
                 state.gibsProduct = productKey
-                state.gibsEnabled = true
+                state.activateOverlayOnly("gibs")
                 val prodName = when (productKey) {
                     "noaa20" -> "VIIRS NOAA-20 المباشر"
                     "modis" -> "MODIS الألوان الحقيقية"
@@ -403,7 +404,7 @@ internal fun MapLayersAndServicesSheetsHost(
             realTimeSatEnabled = state.realTimeSatEnabled,
             realTimeSatFeed = state.realTimeSatFeed,
             onToggleRealTimeSat = { enabled ->
-                state.realTimeSatEnabled = enabled
+                if (enabled) state.activateOverlayOnly("rtsat") else state.realTimeSatEnabled = false
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
                         if (enabled) "🛰️ تم تشغيل البث الفضائي الحي في الوقت الفعلي (RealEarth)"
@@ -413,7 +414,7 @@ internal fun MapLayersAndServicesSheetsHost(
             },
             onSelectRealTimeSatFeed = { feed ->
                 state.realTimeSatFeed = feed
-                state.realTimeSatEnabled = true
+                state.activateOverlayOnly("rtsat")
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
                         if (feed == "globalir") "🛰️ بث الأشعة تحت الحمراء المباشر (ليل/نهار)"
@@ -423,7 +424,7 @@ internal fun MapLayersAndServicesSheetsHost(
             },
             eoxEnabled = state.eoxEnabled,
             onToggleEox = { enabled ->
-                state.eoxEnabled = enabled
+                if (enabled) state.activateOverlayOnly("eox") else state.eoxEnabled = false
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
                         if (enabled) "🌍 تم تفعيل صور EOX Sentinel-2 (بدون سحب)"
@@ -449,7 +450,9 @@ internal fun MapLayersAndServicesSheetsHost(
             hazardEnabled = state.hazardEnabled,
             onToggleHazard = { state.hazardEnabled = it },
             eumetEnabled = state.eumetEnabled,
-            onToggleEumet = { state.eumetEnabled = it },
+            onToggleEumet = { enabled ->
+                if (enabled) state.activateOverlayOnly("eumet") else state.eumetEnabled = false
+            },
             eumetLayerName = state.eumetLayerName,
             onSelectEumetLayer = { state.eumetLayerName = it },
             onCoverageCleared = {

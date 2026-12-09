@@ -573,6 +573,38 @@ internal fun NavigationBottomOverlay(
                                     modifier = Modifier.heightIn(min = 40.dp).testTag("nav_export_pdf_btn")
                                 )
                             }
+                            item {
+                                AssistChip(
+                                    onClick = {
+                                        val shareTxt = result?.let {
+                                            com.example.ui.screens.map.utils.RouteShareHelper.buildRouteShareText(
+                                                it,
+                                                destName = target?.name
+                                            )
+                                        } ?: "مسار الملاحة إلى ${target?.name ?: "الوجهة"}"
+                                        com.example.ui.screens.map.utils.RouteShareHelper.shareToWhatsApp(context, shareTxt)
+                                    },
+                                    label = { Text("💬 واتساب", fontSize = 11.5.sp, color = Color(0xFF34D399), fontWeight = FontWeight.Bold) },
+                                    colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFF1E293B)),
+                                    modifier = Modifier.heightIn(min = 40.dp).testTag("nav_share_whatsapp_btn")
+                                )
+                            }
+                            item {
+                                AssistChip(
+                                    onClick = {
+                                        val shareTxt = result?.let {
+                                            com.example.ui.screens.map.utils.RouteShareHelper.buildRouteShareText(
+                                                it,
+                                                destName = target?.name
+                                            )
+                                        } ?: "مسار الملاحة إلى ${target?.name ?: "الوجهة"}"
+                                        com.example.ui.screens.map.utils.RouteShareHelper.shareToTelegram(context, shareTxt)
+                                    },
+                                    label = { Text("✈️ تليجرام", fontSize = 11.5.sp, color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold) },
+                                    colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFF1E293B)),
+                                    modifier = Modifier.heightIn(min = 40.dp).testTag("nav_share_telegram_btn")
+                                )
+                            }
                         }
                     }
                 }

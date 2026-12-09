@@ -80,6 +80,7 @@ internal fun BoxScope.MapScreenViewport(
     mapController: MapLibreMapController? = null,
     userAccuracyM: Float = 25f,
     routeCoordinates: List<Pair<Double, Double>> = emptyList(),
+    altRouteCoordinatesList: List<List<Pair<Double, Double>>> = emptyList(),
     routeKey: String = "",
     fitOnRouteUpdate: Boolean = true,
     onLayerUnavailable: ((String) -> Unit)? = null
@@ -317,6 +318,7 @@ internal fun BoxScope.MapScreenViewport(
                 showLabelsOnMap = state.showLabelsOnMap,
                 recenterTick = state.recenterTick,
                 routeCoordinates = routeCoordinates,
+                altRouteCoordinatesList = altRouteCoordinatesList,
                 routeKey = routeKey,
                 followUser = false,
                 controller = mapController,

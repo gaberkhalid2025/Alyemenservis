@@ -21,8 +21,8 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   body.sat-mode, body.sat-mode #map {
-    background-color: #0F1A2A;
-    background-image: linear-gradient(to bottom, #0F172A 0%, #1E293B 100%);
+    background-color: #153252;
+    background-image: linear-gradient(to bottom, #153252 0%, #1E3A5F 100%);
   }
   .maplibregl-ctrl-attrib { display: none !important; }
   .wp-badge {
@@ -311,16 +311,16 @@
       return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
     }
     if (mode === 'TOPO') {
-      return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'];
+      return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://b.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'];
     }
     if (mode === 'HOT') {
-      return ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
+      return ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
     }
     if (mode === 'VELA') {
       return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'];
     }
     if (mode === 'OSM') {
-      return ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+      return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
     }
     if (mode === 'CUSTOM_SERVER') {
       if (tileProviderConfig.customUrl && !tileProviderConfig.customVector) {
@@ -332,7 +332,7 @@
   }
 
   function maxzoomForMode(mode) {
-    if (mode === 'OSM' || mode === 'HOT') return 18;
+    if (mode === 'OSM' || mode === 'HOT') return 19;
     return 17;
   }
 
@@ -402,7 +402,7 @@
         }
       }
       if (map.getLayer('bg')) {
-        map.setPaintProperty('bg', 'background-color', isSat ? '#0F1A2A' : '#ECE9E1');
+        map.setPaintProperty('bg', 'background-color', isSat ? '#153252' : '#ECE9E1');
       }
       if (map.getLayer('sat-underlay-layer')) {
         map.setLayoutProperty('sat-underlay-layer', 'visibility', isSat ? 'visible' : 'none');
@@ -746,7 +746,8 @@
     try {
       map = new maplibregl.Map({
         container: 'map',
-        maxParallelImageRequests: 8,
+        maxParallelImageRequests: 12,
+        renderWorldCopies: true,
         style: {
           version: 8,
           sources: {
@@ -771,7 +772,7 @@
             }
           },
           layers: [
-            { id: 'bg', type: 'background', paint: { 'background-color': sat ? '#0F1A2A' : '#ECE9E1' } },
+            { id: 'bg', type: 'background', paint: { 'background-color': sat ? '#153252' : '#ECE9E1' } },
             {
               id: 'sat-underlay-layer',
               type: 'raster',
@@ -791,7 +792,8 @@
         },
         center: [lng || 44.1910, lat || 15.3694],
         zoom: 16.8,
-        maxZoom: 21,
+        minZoom: 0,
+        maxZoom: 22,
         pitch: is3DEnabled ? 62 : 0,
         bearing: bearing || 0,
         maxPitch: 75,
@@ -1240,7 +1242,7 @@
   function stepZoomNav(delta) {
     if (!map) return;
     var baseZ = (typeof targetZoomNav === 'number' && !isNaN(targetZoomNav)) ? targetZoomNav : map.getZoom();
-    var nextZ = Math.max(4, Math.min(20, Math.round((baseZ + delta) * 100) / 100));
+    var nextZ = Math.max(0, Math.min(22, Math.round((baseZ + delta) * 100) / 100));
     targetZoomNav = nextZ;
     if (zoomNavWatch) { clearTimeout(zoomNavWatch); zoomNavWatch = null; }
     try {

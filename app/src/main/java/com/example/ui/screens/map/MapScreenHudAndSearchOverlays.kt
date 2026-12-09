@@ -3,9 +3,11 @@ package com.example.ui.screens.map
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -187,6 +189,29 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                             modifier = Modifier.fillMaxWidth(),
                             color = Color(0xFF10B981)
                         )
+                    }
+                    if (searchResults.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .horizontalScroll(rememberScrollState())
+                        ) {
+                            Text("💡 اقتراحات:", fontSize = 10.5.sp, color = themeColors.textSecondary)
+                            searchResults.take(4).forEach { sug ->
+                                SuggestionChip(
+                                    onClick = {
+                                        onSelectSearchResult(sug)
+                                        onCloseSearchPanel()
+                                        state.searchQuery = ""
+                                        keyboardController?.hide()
+                                    },
+                                    label = { Text("${sug.icon} ${sug.shortName}", fontSize = 11.sp, maxLines = 1) }
+                                )
+                            }
+                        }
                     }
                     searchMessage?.let {
                         Column(

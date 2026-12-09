@@ -94,8 +94,8 @@ fun Nav3DView(
         else -> "SATELLITE"
     }
     val isSatLayer = modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
-    val containerBgColor = if (isSatLayer) Color(0xFF0F1A2A) else Color(0xFFECE9E1)
-    val webBgHex = if (isSatLayer) "#0F1A2A" else "#ECE9E1"
+    val containerBgColor = if (isSatLayer) Color(0xFF153252) else Color(0xFFECE9E1)
+    val webBgHex = if (isSatLayer) "#153252" else "#ECE9E1"
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, webView) {

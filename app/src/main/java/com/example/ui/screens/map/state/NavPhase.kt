@@ -2,6 +2,7 @@ package com.example.ui.screens.map.state
 
 import com.example.utils.NavRouteAlternative
 import com.example.utils.NavRouteResult
+import com.example.utils.NavTravelMode
 import com.example.utils.NavWaypoint
 
 /**
@@ -13,7 +14,8 @@ sealed interface NavPhase {
 
     data class Computing(
         val waypoints: List<NavWaypoint>,
-        val driving: Boolean
+        val driving: Boolean = true,
+        val travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ) : NavPhase
 
     data class Preview(
@@ -21,19 +23,22 @@ sealed interface NavPhase {
         val alternatives: List<NavRouteAlternative>,
         val selectedAltIndex: Int,
         val activeRoute: NavRouteResult,
-        val driving: Boolean
+        val driving: Boolean = true,
+        val travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ) : NavPhase
 
     data class Failed(
         val waypoints: List<NavWaypoint>,
         val reasonAr: String,
         val canDownloadOfflinePack: Boolean,
-        val driving: Boolean
+        val driving: Boolean = true,
+        val travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ) : NavPhase
 
     data class Navigating(
         val waypoints: List<NavWaypoint>,
         val initialRoute: NavRouteResult?,
-        val driving: Boolean
+        val driving: Boolean = true,
+        val travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ) : NavPhase
 }

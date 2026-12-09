@@ -39,7 +39,8 @@ object RouteRepository {
         originLat: Double,
         originLng: Double,
         waypoints: List<NavWaypoint>,
-        driving: Boolean = true
+        driving: Boolean = true,
+        travelMode: com.example.utils.NavTravelMode = if (driving) com.example.utils.NavTravelMode.CAR else com.example.utils.NavTravelMode.WALKING
     ): RouteOutcome {
         if (waypoints.isEmpty()) {
             return RouteOutcome.Failed("لا توجد وجهة محددة للمسار", false)
@@ -56,13 +57,15 @@ object RouteRepository {
                     context = context,
                     origin = origin,
                     waypoints = waypoints,
-                    driving = driving
+                    driving = driving,
+                    travelMode = travelMode
                 )
                 val primary = alts.firstOrNull()?.route ?: RealValhallaNavigator.calculateRoute(
                     context = context,
                     origin = origin,
                     waypoints = waypoints,
-                    driving = driving
+                    driving = driving,
+                    travelMode = travelMode
                 )
                 primary to alts
             }

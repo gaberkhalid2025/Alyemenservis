@@ -79,27 +79,35 @@ object RealValhallaNavigator {
         destLat: Double,
         destLng: Double,
         destName: String,
-        driving: Boolean = true
+        driving: Boolean = true,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ): NavRouteResult {
         val origin = NavWaypoint(name = "موقعي الحالي", latitude = startLat, longitude = startLng, type = WaypointType.START)
         val destination = NavWaypoint(name = destName, latitude = destLat, longitude = destLng, type = WaypointType.BREAK)
-        return calculateRoute(context, origin, listOf(destination), driving)
+        return calculateRoute(context, origin, listOf(destination), travelMode.isDriving, travelMode)
     }
 
     suspend fun calculateRoute(
         context: Context,
         origin: NavWaypoint,
         waypoints: List<NavWaypoint>,
-        driving: Boolean = true
+        driving: Boolean = true,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ): NavRouteResult = withContext(Dispatchers.IO) {
         validateRequest(origin, waypoints)?.let { return@withContext it }
+        val effectiveDriving = travelMode.isDriving
         try {
-            computeRoute(context, origin, waypoints, driving)
+            computeRoute(context, origin, waypoints, effectiveDriving, travelMode)
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
             Log.e(TAG, "Route calculation failed: ${t.message}", t)
-            calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
+            val fallbackSpeed = when (travelMode) {
+                NavTravelMode.CAR -> 10.0
+                NavTravelMode.MOTORCYCLE -> 12.0
+                NavTravelMode.WALKING -> 1.4
+            }
+            calculateDirectFallbackRoute(origin, waypoints, fallbackSpeed)
         }
     }
 
@@ -128,7 +136,13 @@ object RealValhallaNavigator {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private suspend fun computeRoute(context: Context, origin: NavWaypoint, waypoints: List<NavWaypoint>, driving: Boolean): NavRouteResult {
+    private suspend fun computeRoute(
+        context: Context,
+        origin: NavWaypoint,
+        waypoints: List<NavWaypoint>,
+        driving: Boolean,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
+    ): NavRouteResult {
         // 1) أوفلاين أولاً إذا كانت الحزمة سليمة (القفل هنا فقط لأن المحرك الأصلي لا يُستدعى بالتوازي)
         if (isReady(context)) {
             val nativeResult = nativeMutex.withLock { tryRouteWithNativeValhalla(context, origin, waypoints, driving) }
@@ -136,10 +150,10 @@ object RealValhallaNavigator {
                 return nativeResult
             }
         }
-        // 2) أونلاين (OSRM) مع مهلة 20 ثانية (يدعم القيادة والمشي)
+        // 2) أونلاين (OSRM) مع مهلة 20 ثانية (يدعم السيارة والدراجة النارية والمشي)
         if (isNetworkAvailable(context)) {
             val online = try {
-                withTimeoutOrNull(20_000L) { OnlineOsrmNavigator.calculateRoute(origin, waypoints, driving) }
+                withTimeoutOrNull(20_000L) { OnlineOsrmNavigator.calculateRoute(origin, waypoints, driving, travelMode = travelMode) }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
@@ -151,22 +165,29 @@ object RealValhallaNavigator {
             }
         }
         // 3) تقريبي - مسافة مباشرة بلا تعليمات منعطفات
-        return calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
+        val fallbackSpeed = when (travelMode) {
+            NavTravelMode.CAR -> 10.0
+            NavTravelMode.MOTORCYCLE -> 12.0
+            NavTravelMode.WALKING -> 1.4
+        }
+        return calculateDirectFallbackRoute(origin, waypoints, fallbackSpeed)
     }
 
     suspend fun calculateRouteAlternatives(
         context: Context,
         origin: NavWaypoint,
         waypoints: List<NavWaypoint>,
-        driving: Boolean = true
+        driving: Boolean = true,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ): List<NavRouteAlternative> = withContext(Dispatchers.IO) {
         validateRequest(origin, waypoints)?.let { invalid ->
             return@withContext listOf(NavRouteAlternative("مسار غير صالح", invalid, isFastest = true))
         }
+        val effectiveDriving = travelMode.isDriving
         try {
             if (isReady(context)) {
                 val nativeList = nativeMutex.withLock {
-                    tryRouteAlternativesWithNativeValhalla(context, origin, waypoints, driving)
+                    tryRouteAlternativesWithNativeValhalla(context, origin, waypoints, effectiveDriving)
                 }
                 if (nativeList.isNotEmpty()) {
                     return@withContext nativeList
@@ -175,7 +196,7 @@ object RealValhallaNavigator {
             if (isNetworkAvailable(context)) {
                 val onlineList = try {
                     withTimeoutOrNull(20_000L) {
-                        OnlineOsrmNavigator.calculateRouteAlternatives(origin, waypoints, driving, requestAlternatives = true)
+                        OnlineOsrmNavigator.calculateRouteAlternatives(origin, waypoints, effectiveDriving, requestAlternatives = true, travelMode = travelMode)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -187,13 +208,23 @@ object RealValhallaNavigator {
                     return@withContext onlineList
                 }
             }
-            val direct = calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
+            val fallbackSpeed = when (travelMode) {
+                NavTravelMode.CAR -> 10.0
+                NavTravelMode.MOTORCYCLE -> 12.0
+                NavTravelMode.WALKING -> 1.4
+            }
+            val direct = calculateDirectFallbackRoute(origin, waypoints, fallbackSpeed)
             listOf(NavRouteAlternative("📍 مسار تقريبي", direct, isFastest = true))
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
             Log.e(TAG, "Route alternatives calculation failed: ${t.message}", t)
-            val direct = calculateDirectFallbackRoute(origin, waypoints, if (driving) 10.0 else 1.4)
+            val fallbackSpeed = when (travelMode) {
+                NavTravelMode.CAR -> 10.0
+                NavTravelMode.MOTORCYCLE -> 12.0
+                NavTravelMode.WALKING -> 1.4
+            }
+            val direct = calculateDirectFallbackRoute(origin, waypoints, fallbackSpeed)
             listOf(NavRouteAlternative("📍 مسار تقريبي", direct, isFastest = true))
         }
     }

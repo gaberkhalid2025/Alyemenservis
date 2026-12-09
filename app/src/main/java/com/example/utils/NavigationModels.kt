@@ -81,10 +81,22 @@ data class NavRouteResult(
     }
 }
 
+enum class NavTravelMode(
+    val labelAr: String,
+    val emoji: String,
+    val speedMultiplier: Double,
+    val isDriving: Boolean
+) {
+    CAR("سيارة", "🚗", 1.0, true),
+    MOTORCYCLE("دراجة نارية", "🏍️", 1.18, true),
+    WALKING("مشي", "🚶", 0.35, false)
+}
+
 data class NavRouteAlternative(
     val label: String,
     val route: NavRouteResult,
-    val isFastest: Boolean = false
+    val isFastest: Boolean = false,
+    val routeType: String = "FASTEST"
 )
 
 sealed class NavError {

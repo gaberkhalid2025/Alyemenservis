@@ -28,7 +28,10 @@ import com.example.ui.theme.MapUi
 @Composable
 internal fun BoxScope.MapRoutePreviewOverlay(
     phase: NavPhase,
+    onSelectTravelMode: (com.example.utils.NavTravelMode) -> Unit = {},
     onSelectAlternative: (Int) -> Unit,
+    onScrubPreviewCursor: (Pair<Double, Double>?) -> Unit = {},
+    onFocusLandmark: (Double, Double, String) -> Unit = { _, _, _ -> },
     onStartTrip: (NavPhase.Preview) -> Unit,
     onCancel: () -> Unit,
     onRetry: (NavPhase.Failed) -> Unit,
@@ -69,7 +72,7 @@ internal fun BoxScope.MapRoutePreviewOverlay(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "نبحث عن أسرع طريق مرصود على الشوارع",
+                            text = "نبحث عن أفضل طريق مرصود (${phase.travelMode.labelAr})",
                             color = Color(0xFF94A3B8),
                             fontSize = 11.5.sp
                         )
@@ -82,102 +85,19 @@ internal fun BoxScope.MapRoutePreviewOverlay(
         }
 
         is NavPhase.Preview -> {
-            val route = phase.activeRoute
-            val distText = MapDistanceCalculator.formatDistance(route.totalDistanceMeters)
-            val mins = (route.totalDurationSeconds / 60.0).toInt().coerceAtLeast(1)
-            val etaText = if (mins >= 60) "${mins / 60} س ${mins % 60} د" else "$mins دقيقة"
-            val destName = phase.waypoints.lastOrNull()?.name ?: "الوجهة المحددة"
-
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MapUi.SurfaceSolid,
-                border = BorderStroke(1.2.dp, Color(0xFF2563EB).copy(alpha = 0.7f)),
-                shadowElevation = 16.dp,
+            com.example.ui.screens.map.components.RoutePreviewExplorerCard(
+                phase = phase,
+                onSelectTravelMode = onSelectTravelMode,
+                onSelectAlternative = onSelectAlternative,
+                onScrubPreviewCursor = onScrubPreviewCursor,
+                onFocusLandmark = onFocusLandmark,
+                onStartTrip = { onStartTrip(phase) },
+                onCancel = onCancel,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(14.dp)
-                    .fillMaxWidth()
-                    .testTag("route_preview_card")
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "معاينة المسار • $destName",
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "$distText • $etaText · ${route.engineSource}",
-                                color = Color(0xFF38BDF8),
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8))
-                        }
-                    }
-
-                    if (phase.alternatives.size > 1) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.horizontalScroll(rememberScrollState())
-                        ) {
-                            phase.alternatives.forEachIndexed { idx, alt ->
-                                val selected = idx == phase.selectedAltIndex
-                                val altDist = MapDistanceCalculator.formatDistance(alt.route.totalDistanceMeters)
-                                val altMins = (alt.route.totalDurationSeconds / 60.0).toInt().coerceAtLeast(1)
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = { onSelectAlternative(idx) },
-                                    label = {
-                                        Text(
-                                            "${alt.label} ($altDist · ${altMins}د)",
-                                            fontSize = 11.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = { onStartTrip(phase) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 50.dp)
-                                .testTag("route_preview_start_btn")
-                        ) {
-                            Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("ابدأ الرحلة (3D)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        OutlinedButton(
-                            onClick = onCancel,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.heightIn(min = 50.dp)
-                        ) {
-                            Text("إلغاء", color = Color(0xFFCBD5E1))
-                        }
-                    }
-                }
-            }
+            )
         }
 
         is NavPhase.Failed -> {

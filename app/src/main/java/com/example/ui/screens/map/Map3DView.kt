@@ -122,10 +122,14 @@ fun Map3DView(
         }
     }
 
+    val isSat3d = modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
+    val bg3dColor = if (isSat3d) Color(0xFF153252) else Color(0xFFE8E3D9)
+    val bg3dHex = if (isSat3d) "#153252" else "#E8E3D9"
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFEAEFF5))
+            .background(bg3dColor)
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -135,7 +139,7 @@ fun Map3DView(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    setBackgroundColor(android.graphics.Color.parseColor("#EAEFF5"))
+                    setBackgroundColor(android.graphics.Color.parseColor(bg3dHex))
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     settings.apply {
                         javaScriptEnabled = true
@@ -243,7 +247,10 @@ fun Map3DView(
     }
 
     LaunchedEffect(ready, modeKey) {
-        if (ready) webView?.evaluateJavascript("if (window.setBaseMode3D) { window.setBaseMode3D('$modeKey'); }", null)
+        if (ready) {
+            webView?.setBackgroundColor(android.graphics.Color.parseColor(bg3dHex))
+            webView?.evaluateJavascript("if (window.setBaseMode3D) { window.setBaseMode3D('$modeKey'); }", null)
+        }
     }
     LaunchedEffect(ready, offlineOnly) {
         if (ready) webView?.evaluateJavascript("if (window.setOfflineOnly3D) { window.setOfflineOnly3D($offlineOnly); }", null)

@@ -12,13 +12,13 @@
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background: #EAE6DF;
+            background: #E8E3D9;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             -webkit-tap-highlight-color: transparent;
             touch-action: none;
         }
         body.sat-mode, body.sat-mode #map {
-            background: #0F1A2A;
+            background: #153252;
         }
         body.night-streets .maplibregl-canvas {
             filter: brightness(0.76) contrast(1.06) invert(0.92) hue-rotate(180deg);
@@ -164,6 +164,21 @@
             text-overflow: ellipsis;
             pointer-events: none;
         }
+        .preview-cursor-pin {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00E5FF, #0284C7);
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 0 14px rgba(0, 229, 255, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 900;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
@@ -200,6 +215,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         zones: [],
         quakes: null,
         routeCoords: [],
+        altRoutes: [],
         rainUrl: '',
         lastRouteSig: null,
         lastFocusKey: null,
@@ -238,17 +254,30 @@ window.MAP_BUILD = '2026-12-04-ML1';
             isSat: false
         },
         OSM: {
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-            maxzoom: 18,
+            tiles: [
+                'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+            ],
+            maxzoom: 19,
             isSat: false
         },
         HOT: {
-            tiles: ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'],
-            maxzoom: 18,
+            tiles: [
+                'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+                'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+                'https://c.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'
+            ],
+            maxzoom: 19,
             isSat: false
         },
         TOPO: {
-            tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'],
+            tiles: [
+                'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
+                'https://b.tile.opentopomap.org/{z}/{x}/{y}.png',
+                'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'
+            ],
             maxzoom: 17,
             isSat: false
         },
@@ -267,6 +296,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
     }
 
     var userMarker = null;
+    var previewCursorMarker = null;
     var searchPinMarker = null;
     var selectedLabelMarker = null;
     var startPinMarker = null;
@@ -275,6 +305,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
     var poiMarkers = [];
     var routeStreetMarkers = [];
     var quakePopup = null;
+    var pendingAltRoutesB64 = null;
+    var baseSwitchCleanupTimer = null;
 
     window.__userInteracting = false;
     var __interactTimer = null;
@@ -365,8 +397,20 @@ window.MAP_BUILD = '2026-12-04-ML1';
         document.body.classList.toggle('night-sat', !!(state.nightMode && cfg.isSat));
         document.body.classList.toggle('night-streets', !!(state.nightMode && !cfg.isSat));
         if (map && styleReady && map.getLayer('bg')) {
-            map.setPaintProperty('bg', 'background-color', darkBg ? '#0F1A2A' : '#EAE6DF');
+            map.setPaintProperty('bg', 'background-color', darkBg ? '#153252' : '#E8E3D9');
         }
+    }
+
+    function cleanupPrevBaseLayer() {
+        if (baseSwitchCleanupTimer) {
+            clearTimeout(baseSwitchCleanupTimer);
+            baseSwitchCleanupTimer = null;
+        }
+        if (!map) return;
+        try {
+            if (map.getLayer('base-layer-prev')) map.removeLayer('base-layer-prev');
+            if (map.getSource('base-src-prev')) map.removeSource('base-src-prev');
+        } catch (_e) {}
     }
 
     function updateHybridOverlay() {
@@ -676,6 +720,36 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }
     }
 
+    function syncAltRoutesLayer() {
+        if (!map || !styleReady) return;
+        var src = map.getSource('alt-routes-src');
+        if (!src) return;
+        if (!state.altRoutes || !state.altRoutes.length) {
+            src.setData(emptyFc());
+            return;
+        }
+        var features = [];
+        for (var i = 0; i < state.altRoutes.length; i++) {
+            var pts = state.altRoutes[i];
+            if (!Array.isArray(pts) || pts.length < 2) continue;
+            var coords = [];
+            for (var j = 0; j < pts.length; j++) {
+                var p = pts[j];
+                if (Array.isArray(p) && p.length >= 2 && isValidCoord(p[0], p[1])) {
+                    coords.push([p[1], p[0]]);
+                }
+            }
+            if (coords.length >= 2) {
+                features.push({
+                    type: 'Feature',
+                    geometry: { type: 'LineString', coordinates: coords },
+                    properties: { idx: i }
+                });
+            }
+        }
+        src.setData({ type: 'FeatureCollection', features: features });
+    }
+
     function syncRouteLayer(fitView) {
         if (!map || !styleReady) return;
         var src = map.getSource('route-src');
@@ -829,7 +903,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
         try {
             map = new maplibregl.Map({
                 container: 'map',
-                maxParallelImageRequests: 8,
+                maxParallelImageRequests: 12,
+                renderWorldCopies: true,
                 style: {
                     version: 8,
                     sources: {
@@ -854,7 +929,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                         }
                     },
                     layers: [
-                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isSat ? '#0F1A2A' : '#EAE6DF' } },
+                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isSat ? '#153252' : '#E8E3D9' } },
                         {
                             id: 'sat-underlay-layer',
                             type: 'raster',
@@ -874,8 +949,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 },
                 center: [initLng, initLat],
                 zoom: zoom || 15,
-                minZoom: 4,
-                maxZoom: 21,
+                minZoom: 0,
+                maxZoom: 22,
                 attributionControl: false
             });
         } catch (e) {
@@ -935,6 +1010,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
         map.on('sourcedata', function(e) {
             if (e && e.sourceId === 'base-src' && e.isSourceLoaded) {
+                cleanupPrevBaseLayer();
                 reportTileHealth(true);
             }
         });
@@ -996,6 +1072,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             safeAddSource('user-acc-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('user-dot-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('zones-src', { type: 'geojson', data: emptyFc() });
+            safeAddSource('alt-routes-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('route-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('quakes-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('entities-src', {
@@ -1029,6 +1106,18 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 type: 'line',
                 source: 'user-acc-src',
                 paint: { 'line-color': '#38BDF8', 'line-width': 1.2, 'line-opacity': 0.45 }
+            });
+            safeAddLayer({
+                id: 'alt-routes-layer',
+                type: 'line',
+                source: 'alt-routes-src',
+                layout: { 'line-cap': 'round', 'line-join': 'round' },
+                paint: {
+                    'line-color': '#94A3B8',
+                    'line-width': 5.5,
+                    'line-opacity': 0.78,
+                    'line-dasharray': [2, 1.5]
+                }
             });
             safeAddLayer({
                 id: 'route-casing',
@@ -1187,6 +1276,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             applySatelliteOverlays();
             syncZonesLayer();
             syncQuakesLayer();
+            syncAltRoutesLayer();
             syncRouteLayer(false);
             syncMarkersLayer();
             renderPois();
@@ -1209,6 +1299,11 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 var pf = pendingFocusB64;
                 pendingFocusB64 = null;
                 window.showSearchPinBase64(pf);
+            }
+            if (pendingAltRoutesB64) {
+                var pa = pendingAltRoutesB64;
+                pendingAltRoutesB64 = null;
+                window.setAltRoutesBase64(pa);
             }
             if (pendingRouteCall) {
                 var pr = pendingRouteCall;
@@ -1276,6 +1371,25 @@ window.MAP_BUILD = '2026-12-04-ML1';
         state.tileLoadOk = 0;
         state.tileLoadErr = 0;
         try {
+            cleanupPrevBaseLayer();
+            if (prevMode && prevMode !== normalized && baseConfigs[prevMode]) {
+                var prevCfg = baseConfigs[prevMode];
+                try {
+                    map.addSource('base-src-prev', {
+                        type: 'raster',
+                        tiles: resolveModeTiles(prevMode),
+                        tileSize: 256,
+                        maxzoom: prevCfg.maxzoom
+                    });
+                    var beforePrev = map.getLayer('hybrid-labels-layer') ? 'hybrid-labels-layer' : undefined;
+                    map.addLayer({
+                        id: 'base-layer-prev',
+                        type: 'raster',
+                        source: 'base-src-prev',
+                        paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
+                    }, beforePrev);
+                } catch (_pe) {}
+            }
             if (map.getLayer('sat-underlay-layer')) {
                 map.setLayoutProperty('sat-underlay-layer', 'visibility', cfg.isSat ? 'visible' : 'none');
                 map.setPaintProperty('sat-underlay-layer', 'raster-fade-duration', 0);
@@ -1295,7 +1409,9 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 source: 'base-src',
                 paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
             }, beforeId);
+            baseSwitchCleanupTimer = setTimeout(cleanupPrevBaseLayer, 900);
         } catch (e) {
+            cleanupPrevBaseLayer();
             var src = map.getSource('base-src');
             if (src && src.setTiles) src.setTiles(resolveModeTiles(normalized));
         }
@@ -1305,6 +1421,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
     window.refreshBaseLayer = function() {
         if (!map || !styleReady) return;
+        cleanupPrevBaseLayer();
         var cur = state.baseMode;
         state.baseMode = '';
         state.switchingFromMode = null;
@@ -1393,10 +1510,43 @@ window.MAP_BUILD = '2026-12-04-ML1';
         syncRouteLayer(fit);
     };
 
+    window.setAltRoutesBase64 = function(b64) {
+        if (!map || !styleReady) {
+            pendingAltRoutesB64 = b64;
+            return;
+        }
+        var routes = parseB64Json(b64, []);
+        state.altRoutes = Array.isArray(routes) ? routes : [];
+        syncAltRoutesLayer();
+    };
+
+    window.setPreviewCursor = function(lat, lng) {
+        if (!map || !styleReady || !isValidCoord(lat, lng)) return;
+        if (!previewCursorMarker) {
+            var el = document.createElement('div');
+            el.className = 'preview-cursor-pin';
+            el.textContent = '🧭';
+            previewCursorMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map);
+        } else {
+            previewCursorMarker.setLngLat([lng, lat]);
+        }
+    };
+
+    window.clearPreviewCursor = function() {
+        if (previewCursorMarker) {
+            previewCursorMarker.remove();
+            previewCursorMarker = null;
+        }
+    };
+
     window.clearRoute = function() {
         pendingRouteCall = null;
+        pendingAltRoutesB64 = null;
         state.routeCoords = [];
+        state.altRoutes = [];
         state.lastRouteSig = null;
+        window.clearPreviewCursor();
+        syncAltRoutesLayer();
         syncRouteLayer(false);
     };
 
@@ -1453,7 +1603,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (!map || !isValidCoord(lat, lng)) return;
         window.__userInteracting = false;
         targetZoom = null;
-        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(4, Math.min(20, z)) : Math.max(map.getZoom(), 16);
+        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(0, Math.min(22, z)) : Math.max(map.getZoom(), 16);
         try {
             map.flyTo({ center: [lng, lat], zoom: targetZ, duration: 480, essential: true });
         } catch (e) {
@@ -1526,7 +1676,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (!map || !isValidCoord(lat, lng)) return;
         window.__userInteracting = false;
         targetZoom = null;
-        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(4, Math.min(20, z)) : Math.max(map.getZoom(), 16);
+        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(0, Math.min(22, z)) : Math.max(map.getZoom(), 16);
         try {
             map.flyTo({ center: [lng, lat], zoom: targetZ, duration: 420, essential: true });
         } catch (e) {
@@ -1549,7 +1699,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
     window.applyNavZoom = function(z) {
         if (!map || window.__userInteracting) return;
-        if (typeof z === 'number' && !isNaN(z) && z >= 10 && z <= 19) {
+        if (typeof z === 'number' && !isNaN(z) && z >= 0 && z <= 22) {
             if (Math.abs(map.getZoom() - z) >= 0.5) {
                 targetZoom = null;
                 map.easeTo({ zoom: z, duration: 250, essential: true });
@@ -1564,7 +1714,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }
         markInteracting();
         var baseZoom = (typeof targetZoom === 'number' && !isNaN(targetZoom)) ? targetZoom : map.getZoom();
-        var nextZoom = Math.max(4, Math.min(20, Math.round((baseZoom + delta) * 100) / 100));
+        var nextZoom = Math.max(0, Math.min(22, Math.round((baseZoom + delta) * 100) / 100));
         targetZoom = nextZoom;
         if (zoomWatchTimer) {
             clearTimeout(zoomWatchTimer);

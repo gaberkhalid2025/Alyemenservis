@@ -60,7 +60,8 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
     onOpenStoreDetails: (StoreEntity) -> Unit,
     onOpenPropertyDetails: (PropertyEntity) -> Unit,
     onRequestBooking: (Any) -> Unit,
-    onStartRoutePreview: ((NavWaypoint) -> Unit)? = null
+    onStartRoutePreview: ((NavWaypoint) -> Unit)? = null,
+    onViewOnMapOnly: ((Double, Double, String) -> Unit)? = null
 ) {
     // 📍 8.5. Multi-Stop Waypoints Management Bar
     if (state.selectedWaypoints.isNotEmpty()) {
@@ -231,7 +232,10 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                     color = Color(0xFF10B981),
                     fontSize = 12.sp
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Button(
                         onClick = {
                             val wp = NavWaypoint(name = place.shortName, latitude = place.latitude, longitude = place.longitude)
@@ -247,11 +251,23 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MapUi.RoyalMid),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        modifier = Modifier.weight(1.2f).heightIn(min = 46.dp)
                     ) {
-                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("ابدأ الملاحة", fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("بدء الملاحة", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    if (onViewOnMapOnly != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onViewOnMapOnly(place.latitude, place.longitude, place.shortName)
+                                onDismissSearchedPlace()
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                        ) {
+                            Text("👁️ على الخريطة", fontSize = 11.sp)
+                        }
                     }
                     OutlinedButton(
                         onClick = {
@@ -259,12 +275,12 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                             coroutineScope.launch { snackbarHostState.showSnackbar("تمت إضافة المحطة للمسار") }
                         },
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        modifier = Modifier.weight(0.9f).heightIn(min = 46.dp)
                     ) {
-                        Text("إضافة كمحطة")
+                        Text("+ محطة", fontSize = 11.sp)
                     }
-                    TextButton(onClick = onDismissSearchedPlace, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("إغلاق", color = Color(0xFF94A3B8))
+                    IconButton(onClick = onDismissSearchedPlace, modifier = Modifier.size(46.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
                     }
                 }
             }

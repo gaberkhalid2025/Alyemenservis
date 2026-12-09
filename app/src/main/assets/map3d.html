@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
-  html, body, #map { margin:0; height:100%; width:100%; background:#EAEFF5; overflow:hidden; }
+  html, body, #map { margin:0; height:100%; width:100%; background:#E8E3D9; overflow:hidden; }
+  body.sat-mode, body.sat-mode #map { background:#153252; }
   .pin { font-size:18px; line-height:1; background:#0F172A; border:2px solid #00E5FF; border-radius:50%; width:34px; height:34px;
          display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,.55); color:#fff; }
   .pin.approx { opacity:.65; border-style:dashed; }
@@ -72,14 +73,18 @@
   var hasGl2 = !!(probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'));
   if (!hasGl2) { unavailable('وضع التوافق 3D التلقائي (بدون WebGL2)'); return; }
 
+  function isSatMode3D(mode) {
+    return mode === 'SATELLITE' || mode === 'SATELLITE_CLARITY';
+  }
+
   function baseTileUrls(mode) {
     switch (mode) {
       case 'OSM':
-        return ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+        return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
       case 'HOT':
-        return ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
+        return ['https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'];
       case 'TOPO':
-        return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://b.tile.opentopomap.org/{z}/{x}/{y}.png'];
+        return ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://b.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'];
       case 'VELA':
         return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'];
       case 'SATELLITE_CLARITY':
@@ -91,6 +96,8 @@
 
   // نمط خفيف يضمن التحميل الفوري بدون تعليق بسبب شبكة التضاريس
   function buildInitialStyle(mode) {
+    var sat = isSatMode3D(mode);
+    document.body.classList.toggle('sat-mode', sat);
     return {
       version: 8,
       sources: {
@@ -98,13 +105,13 @@
           type: 'raster',
           tiles: baseTileUrls(mode),
           tileSize: 256,
-          maxzoom: 19,
+          maxzoom: (mode === 'OSM' || mode === 'HOT') ? 19 : 17,
           attribution: '© OpenStreetMap / Esri'
         }
       },
       layers: [
-        { id: 'bg', type: 'background', paint: { 'background-color': '#0F172A' } },
-        { id: 'base-layer', type: 'raster', source: 'base-raster', paint: { 'raster-opacity': 1 } }
+        { id: 'bg', type: 'background', paint: { 'background-color': sat ? '#153252' : '#E8E3D9' } },
+        { id: 'base-layer', type: 'raster', source: 'base-raster', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 } }
       ]
     };
   }
@@ -179,8 +186,10 @@
         var sx = Math.max(1, Math.min(canvas.width - 2, Math.floor(canvas.width * samples[i][0])));
         var sy = Math.max(1, Math.min(canvas.height - 2, Math.floor(canvas.height * samples[i][1])));
         gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        // أي بكسل يختلف عن الخلفية الداكنة #0F172A (15, 23, 42) أو الأسود (0, 0, 0) يعني وجود رسم فعلي
-        var isDarkBg = (px[0] <= 20 && px[1] <= 28 && px[2] <= 48) || px[3] === 0;
+        // أي بكسل يختلف عن الخلفية الفارغة #153252 أو #0F172A أو #E8E3D9 أو الأسود يعني وجود رسم فعلي
+        var isOceanOrDark = (px[0] <= 24 && px[1] <= 54 && px[2] <= 86);
+        var isSandBg = (px[0] >= 228 && px[0] <= 236 && px[1] >= 224 && px[1] <= 232 && px[2] >= 214 && px[2] <= 222);
+        var isDarkBg = isOceanOrDark || isSandBg || px[3] === 0;
         if (!isDarkBg) nonBgCount++;
       }
       return nonBgCount > 0;
@@ -208,9 +217,13 @@
     try {
       map = new maplibregl.Map({
         container: 'map',
+        maxParallelImageRequests: 12,
+        renderWorldCopies: true,
         style: buildInitialStyle(currentMode),
         center: [lng || 44.1910, lat || 15.3694],
         zoom: 15,
+        minZoom: 0,
+        maxZoom: 22,
         pitch: 62,
         bearing: -20,
         maxPitch: 75,
@@ -306,8 +319,13 @@
 
   window.setBaseMode3D = function (mode) {
     currentMode = mode || 'SATELLITE';
+    var sat = isSatMode3D(currentMode);
+    document.body.classList.toggle('sat-mode', sat);
     if (!map || !styleReady) return;
     try {
+      if (map.getLayer('bg')) {
+        map.setPaintProperty('bg', 'background-color', sat ? '#153252' : '#E8E3D9');
+      }
       var src = map.getSource('base-raster');
       if (src && src.setTiles) {
         baseTileErrorCount = 0;
@@ -385,7 +403,7 @@
   function stepZoom3D(delta) {
     if (!map) return;
     var baseZ = (typeof targetZoom3d === 'number' && !isNaN(targetZoom3d)) ? targetZoom3d : map.getZoom();
-    var nextZ = Math.max(4, Math.min(20, Math.round((baseZ + delta) * 100) / 100));
+    var nextZ = Math.max(0, Math.min(22, Math.round((baseZ + delta) * 100) / 100));
     targetZoom3d = nextZ;
     if (zoom3dWatch) { clearTimeout(zoom3dWatch); zoom3dWatch = null; }
     try {

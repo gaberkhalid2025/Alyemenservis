@@ -145,6 +145,7 @@ fun MapLibreMapView(
     bottomInsetDp: Int = 0,
     topInsetDp: Int = 0,
     routeCoordinates: List<Pair<Double, Double>> = emptyList(),
+    altRouteCoordinatesList: List<List<Pair<Double, Double>>> = emptyList(),
     routeKey: Any = "",
     followUser: Boolean = true,
     onUserPanned: (() -> Unit)? = null,
@@ -660,6 +661,36 @@ fun MapLibreMapView(
         val b64 = encodeB64(arr.toString())
         val rkB64 = encodeB64(routeKey.toString())
         webView?.evaluateJavascript("if (window.setRouteBase64) { window.setRouteBase64('$b64', '$rkB64', $fitOnRouteUpdate); }", null)
+    }
+
+    LaunchedEffect(ready, altRouteCoordinatesList) {
+        if (!ready) return@LaunchedEffect
+        if (altRouteCoordinatesList.isEmpty()) {
+            webView?.evaluateJavascript("if (window.setAltRoutesBase64) { window.setAltRoutesBase64(''); }", null)
+            return@LaunchedEffect
+        }
+        val topArr = JSONArray()
+        altRouteCoordinatesList.forEach { list ->
+            if (list.size >= 2) {
+                val sub = JSONArray()
+                val step = maxOf(1, list.size / 600)
+                var i = 0
+                while (i < list.size) {
+                    val pt = list[i]
+                    if (isValidMapCoord(pt.first, pt.second)) {
+                        sub.put(JSONArray().put(pt.first).put(pt.second))
+                    }
+                    i += step
+                }
+                val last = list.last()
+                if (isValidMapCoord(last.first, last.second)) {
+                    sub.put(JSONArray().put(last.first).put(last.second))
+                }
+                topArr.put(sub)
+            }
+        }
+        val b64 = encodeB64(topArr.toString())
+        webView?.evaluateJavascript("if (window.setAltRoutesBase64) { window.setAltRoutesBase64('$b64'); }", null)
     }
 
     LaunchedEffect(ready, routeStreetsJson) {

@@ -23,21 +23,23 @@ object OnlineOsrmNavigator {
     suspend fun calculateRoute(
         origin: Pair<Double, Double>,
         waypoints: List<Pair<Double, Double>>,
-        driving: Boolean = true
+        driving: Boolean = true,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ): NavRouteResult {
         val originWp = NavWaypoint(name = "موقعي", latitude = origin.first, longitude = origin.second, type = WaypointType.START)
         val listWps = waypoints.mapIndexed { idx, pt ->
             NavWaypoint(name = "نقطة ${idx + 1}", latitude = pt.first, longitude = pt.second, type = WaypointType.BREAK)
         }
-        return calculateRoute(originWp, listWps, driving)
+        return calculateRoute(originWp, listWps, driving, travelMode)
     }
 
     suspend fun calculateRoute(
         origin: NavWaypoint,
         waypoints: List<NavWaypoint>,
-        driving: Boolean = true
+        driving: Boolean = true,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ): NavRouteResult {
-        val alts = calculateRouteAlternatives(origin, waypoints, driving, requestAlternatives = false)
+        val alts = calculateRouteAlternatives(origin, waypoints, driving, requestAlternatives = false, travelMode = travelMode)
         return alts.firstOrNull()?.route ?: NavRouteResult(
             totalDistanceMeters = 0.0,
             totalDurationSeconds = 0.0,
@@ -54,7 +56,8 @@ object OnlineOsrmNavigator {
         origin: NavWaypoint,
         waypoints: List<NavWaypoint>,
         driving: Boolean = true,
-        requestAlternatives: Boolean = true
+        requestAlternatives: Boolean = true,
+        travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
     ): List<NavRouteAlternative> = withContext(Dispatchers.IO) {
         val validWaypoints = waypoints.filter { !it.latitude.isNaN() && !it.longitude.isNaN() && it.latitude != 0.0 && it.longitude != 0.0 }
         val allWaypoints = listOf(origin) + validWaypoints
@@ -64,14 +67,15 @@ object OnlineOsrmNavigator {
         }
 
         val coordsParam = allWaypoints.joinToString(";") { "${it.longitude},${it.latitude}" }
-        val endpoints = if (driving) {
+        val isFoot = travelMode == NavTravelMode.WALKING || !driving
+        val endpoints = if (isFoot) {
             listOf(
+                "https://routing.openstreetmap.de/routed-foot/route/v1/foot/",
                 "https://routing.openstreetmap.de/routed-car/route/v1/driving/",
                 NavConfig.OSRM_BASE_URL
             )
         } else {
             listOf(
-                "https://routing.openstreetmap.de/routed-foot/route/v1/foot/",
                 "https://routing.openstreetmap.de/routed-car/route/v1/driving/",
                 NavConfig.OSRM_BASE_URL
             )
@@ -95,13 +99,46 @@ object OnlineOsrmNavigator {
                 val responseCode = connection.responseCode
                 if (responseCode == 200) {
                     val response = connection.inputStream.bufferedReader().use { it.readText() }
-                    val parsed = parseOsrmRoutesJson(response, allWaypoints)
+                    var parsed = parseOsrmRoutesJson(response, allWaypoints)
+                    if (travelMode == NavTravelMode.MOTORCYCLE && parsed.isNotEmpty()) {
+                        parsed = parsed.map { r ->
+                            r.copy(totalDurationSeconds = (r.totalDurationSeconds / 1.18).coerceAtLeast(30.0))
+                        }
+                    }
                     if (parsed.isNotEmpty()) {
-                        return@withContext parsed.take(3).mapIndexed { index, r ->
+                        val routes = parsed.take(3)
+                        val fastest = routes.minByOrNull { it.totalDurationSeconds }
+                        val shortest = routes.minByOrNull { it.totalDistanceMeters }
+                        val easiest = routes.minByOrNull { it.getAllSteps().size }
+
+                        val assigned = mutableSetOf<String>()
+                        return@withContext routes.mapIndexed { index, r ->
+                            val isFast = r == fastest
+                            val isShort = r == shortest && r != fastest && fastest != null && (fastest.totalDistanceMeters - r.totalDistanceMeters) > 80
+                            val isEasy = r == easiest && r != fastest && !isShort && fastest != null && (fastest.getAllSteps().size - r.getAllSteps().size) >= 2
+
+                            val (label, rType) = when {
+                                isFast && "FASTEST" !in assigned -> {
+                                    assigned.add("FASTEST")
+                                    "⚡ الأسرع" to "FASTEST"
+                                }
+                                isShort && "SHORTEST" !in assigned -> {
+                                    assigned.add("SHORTEST")
+                                    "📏 الأقصر" to "SHORTEST"
+                                }
+                                isEasy && "EASIEST" !in assigned -> {
+                                    assigned.add("EASIEST")
+                                    "🛣️ الأسهل" to "EASIEST"
+                                }
+                                else -> {
+                                    "🔀 طريق بديل ${index + 1}" to "ALTERNATIVE"
+                                }
+                            }
                             NavRouteAlternative(
-                                label = if (index == 0) "⚡ الأسرع" else "🔀 بديل $index",
+                                label = label,
                                 route = r,
-                                isFastest = index == 0
+                                isFastest = isFast,
+                                routeType = rType
                             )
                         }
                     }

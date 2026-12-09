@@ -498,7 +498,11 @@ fun MapScreenContent(
         return
     }
 
-    val launchRoutePreview: (NavWaypoint?) -> Unit = { destWp ->
+    var currentTravelMode by remember { mutableStateOf(if (isDrivingMode) com.example.utils.NavTravelMode.CAR else com.example.utils.NavTravelMode.WALKING) }
+
+    fun launchRoutePreview(destWp: NavWaypoint?, modeOverride: com.example.utils.NavTravelMode? = null) {
+        val mode = modeOverride ?: currentTravelMode
+        currentTravelMode = mode
         val rawWps = buildList {
             addAll(state.selectedWaypoints)
             if (destWp != null && LandmarkAddress.isValid(destWp.latitude, destWp.longitude)) {
@@ -522,14 +526,15 @@ fun MapScreenContent(
                 state.selectedEntity = null
                 pinnedPoint = null
                 searchedPlace = null
-                navPhase = NavPhase.Computing(rawWps, isDrivingMode)
+                navPhase = NavPhase.Computing(rawWps, driving = mode.isDriving, travelMode = mode)
                 previewRouteJob = coroutineScope.launch {
                     val outcome = RouteRepository.computeRoute(
                         context = context,
                         originLat = safeUserLat,
                         originLng = safeUserLng,
                         waypoints = rawWps,
-                        driving = isDrivingMode
+                        driving = mode.isDriving,
+                        travelMode = mode
                     )
                     navPhase = when (outcome) {
                         is RouteOutcome.Success -> NavPhase.Preview(
@@ -537,13 +542,15 @@ fun MapScreenContent(
                             alternatives = outcome.alternatives,
                             selectedAltIndex = 0,
                             activeRoute = outcome.primary,
-                            driving = isDrivingMode
+                            driving = mode.isDriving,
+                            travelMode = mode
                         )
                         is RouteOutcome.Failed -> NavPhase.Failed(
                             waypoints = rawWps,
                             reasonAr = outcome.reasonAr,
                             canDownloadOfflinePack = outcome.canDownloadOfflinePack,
-                            driving = isDrivingMode
+                            driving = mode.isDriving,
+                            travelMode = mode
                         )
                     }
                 }
@@ -690,7 +697,8 @@ fun MapScreenContent(
                 mapController = mapController,
                 userAccuracyM = accuracyForBanner,
                 routeCoordinates = activePreview?.activeRoute?.coordinates ?: emptyList(),
-                routeKey = activePreview?.let { "preview_${it.selectedAltIndex}_${it.activeRoute.coordinates.size}" } ?: "",
+                altRouteCoordinatesList = activePreview?.alternatives?.map { it.route.coordinates }?.filter { it != activePreview.activeRoute.coordinates } ?: emptyList(),
+                routeKey = activePreview?.let { "preview_${it.selectedAltIndex}_${it.activeRoute.coordinates.size}_${it.travelMode.name}" } ?: "",
                 fitOnRouteUpdate = activePreview != null,
                 onLayerUnavailable = {
                     val revertTo = prevBeforeSwitch
@@ -937,21 +945,41 @@ fun MapScreenContent(
                     onOpenStoreDetails = onOpenStoreDetails,
                     onOpenPropertyDetails = onOpenPropertyDetails,
                     onRequestBooking = onRequestBooking,
-                    onStartRoutePreview = { wp -> launchRoutePreview(wp) }
+                    onStartRoutePreview = { wp -> launchRoutePreview(wp, null) },
+                    onViewOnMapOnly = { lat, lng, name ->
+                        mapController.flyTo(lat, lng, 17)
+                        mapController.showSearchPin(name, lat, lng)
+                    }
                 )
             } else {
                 MapRoutePreviewOverlay(
                     phase = navPhase,
+                    onSelectTravelMode = { mode ->
+                        val wps = (navPhase as? NavPhase.Preview)?.waypoints ?: (navPhase as? NavPhase.Failed)?.waypoints
+                        launchRoutePreview(wps?.lastOrNull(), mode)
+                    },
                     onSelectAlternative = { idx ->
                         val p = navPhase as? NavPhase.Preview ?: return@MapRoutePreviewOverlay
                         val chosen = p.alternatives.getOrNull(idx)?.route ?: return@MapRoutePreviewOverlay
                         navPhase = p.copy(selectedAltIndex = idx, activeRoute = chosen)
                     },
+                    onScrubPreviewCursor = { coord ->
+                        if (coord != null) {
+                            mapController.setPreviewCursor(coord.first, coord.second)
+                        } else {
+                            mapController.clearPreviewCursor()
+                        }
+                    },
+                    onFocusLandmark = { lat, lng, _ ->
+                        mapController.flyTo(lat, lng, 16)
+                    },
                     onStartTrip = { p ->
+                        mapController.clearPreviewCursor()
                         navPhase = NavPhase.Navigating(
                             waypoints = p.waypoints,
                             initialRoute = p.activeRoute,
-                            driving = p.driving
+                            driving = p.travelMode.isDriving,
+                            travelMode = p.travelMode
                         )
                     },
                     onCancel = {
@@ -959,21 +987,24 @@ fun MapScreenContent(
                         previewRouteJob = null
                         navPhase = NavPhase.Browse
                         mapController.clearRoute()
+                        mapController.clearPreviewCursor()
                     },
                     onRetry = { failed ->
-                        launchRoutePreview(failed.waypoints.lastOrNull())
+                        launchRoutePreview(failed.waypoints.lastOrNull(), failed.travelMode)
                     },
                     onUseApproximate = { failed ->
+                        mapController.clearPreviewCursor()
                         val approx = RouteRepository.buildApproximateRoute(
                             originLat = safeUserLat,
                             originLng = safeUserLng,
                             waypoints = failed.waypoints,
-                            driving = failed.driving
+                            driving = failed.travelMode.isDriving
                         )
                         navPhase = NavPhase.Navigating(
                             waypoints = failed.waypoints,
                             initialRoute = approx,
-                            driving = failed.driving
+                            driving = failed.travelMode.isDriving,
+                            travelMode = failed.travelMode
                         )
                     },
                     onOpenDownloadPack = { showDownloadDialog = true }
