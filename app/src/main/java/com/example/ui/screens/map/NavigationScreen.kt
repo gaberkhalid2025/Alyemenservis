@@ -97,6 +97,7 @@ fun NavigationScreen(
     hazardZones: List<MapZone> = emptyList(),
     initialMapMode: MapMode = MapMode.NAV_TACTICAL,
     initialUse3D: Boolean? = null,
+    initialOfflineOnly: Boolean = false,
     onArrivedAtWaypoint: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -192,6 +193,7 @@ fun NavigationScreen(
     var selectedAltIndex by remember { mutableIntStateOf(0) }
     val initialWaypointCount = remember { waypoints.size }
     var isTilesDownloaded by remember { mutableStateOf(ValhallaTileDownloader.isTilesDownloaded(context)) }
+    var navOfflineOnly by remember { mutableStateOf(initialOfflineOnly && isTilesDownloaded) }
     var navigationFinished by remember { mutableStateOf(false) }
     var followUser by remember { mutableStateOf(true) }
     var mapMode by remember {
@@ -836,7 +838,7 @@ fun NavigationScreen(
                 bearing = activeBearing,
                 followUser = followUser,
                 mapMode = mapMode,
-                offlineOnly = false,
+                offlineOnly = navOfflineOnly,
                 is3DTiltEnabled = is3DTiltEnabled,
                 showLabelsOnMap = showLabelsOnMap,
                 nearbyPoisJson = navPoisJson,
@@ -899,6 +901,7 @@ fun NavigationScreen(
                 tilt = 0f,
                 navRoute = result,
                 navBearing = if (activeHasRealLoc || isSimulating) activeBearing else null,
+                offlineOnly = navOfflineOnly,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -1102,14 +1105,38 @@ fun NavigationScreen(
                         onClick = { showNavMenu = false; showHud = true }
                     )
                     DropdownMenuItem(
-                        text = { Text(if (isRecordingTrip) "إيقاف تسجيل الرحلة" else "تسجيل الرحلة (GPX)", color = MapUi.TextPrimary) },
+                        text = { Text(if (isRecordingTrip) "إيقاف وتصدير الرحلة ($recordedPointCount)" else "تسجيل الرحلة (GPX)", color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.FiberManualRecord, null, tint = MapUi.Danger) },
                         onClick = {
                             showNavMenu = false
-                            isRecordingTrip = !isRecordingTrip
-                            if (isRecordingTrip && hasRealLocation) {
-                                tripRecorder.record(userLat, userLng)
-                                recordedPointCount = tripRecorder.size
+                            if (isRecordingTrip) {
+                                isRecordingTrip = false
+                                val snap = tripRecorder.snapshot()
+                                if (snap.size >= 2 || (result?.coordinates?.size ?: 0) >= 2) {
+                                    shareNavigationGpx(
+                                        context = context,
+                                        scope = scope,
+                                        snackbarHostState = snackbarHostState,
+                                        title = target?.name?.ifBlank { "رحلة" } ?: "رحلة",
+                                        recordedPoints = snap,
+                                        routeCoordinates = result?.coordinates.orEmpty()
+                                    )
+                                } else {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("تم إيقاف التسجيل — لا توجد نقاط كافية لتصدير GPX")
+                                    }
+                                }
+                            } else {
+                                tripRecorder.clear()
+                                recordedPointCount = 0
+                                isRecordingTrip = true
+                                if (hasRealLocation) {
+                                    tripRecorder.record(userLat, userLng)
+                                    recordedPointCount = tripRecorder.size
+                                }
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("⏺️ بدأ تسجيل مسار الرحلة (GPX)")
+                                }
                             }
                         }
                     )
@@ -1216,11 +1243,19 @@ fun NavigationScreen(
 
         if (showNavLayersSheet) {
             PrimaryLayersBottomSheet(
-                mapLayer = if (isTilesDownloaded) MapLayer.VALHALLA_OFFLINE else MapLayer.STANDARD,
+                mapLayer = if (navOfflineOnly && isTilesDownloaded) MapLayer.VALHALLA_OFFLINE else MapLayer.STANDARD,
                 onToggleMapLayer = { layer ->
-                    if (layer == MapLayer.VALHALLA_OFFLINE && !isTilesDownloaded) {
+                    if (layer == MapLayer.VALHALLA_OFFLINE) {
+                        if (!isTilesDownloaded) {
+                            showNavLayersSheet = false
+                            showDownloadDialog = true
+                        } else {
+                            navOfflineOnly = true
+                            showNavLayersSheet = false
+                        }
+                    } else {
+                        navOfflineOnly = false
                         showNavLayersSheet = false
-                        showDownloadDialog = true
                     }
                 },
                 isValhallaDownloaded = isTilesDownloaded,

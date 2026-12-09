@@ -593,7 +593,8 @@ fun MapScreenContent(
             nearbyStores = filteredStores,
             hazardZones = hazardZones,
             initialMapMode = state.currentMapMode,
-            initialUse3D = navPhaseData?.use3D
+            initialUse3D = navPhaseData?.use3D,
+            initialOfflineOnly = state.mapLayer == MapLayer.VALHALLA_OFFLINE
         )
         return
     }
