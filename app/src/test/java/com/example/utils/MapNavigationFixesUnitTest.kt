@@ -233,6 +233,51 @@ class MapNavigationFixesUnitTest {
         assertFalse("Stadia must not appear in nav3d.html", navHtml.contains("stadiamaps.com", ignoreCase = true))
         assertFalse("Unshaped WebGL road labels must be disabled in map.html", mapHtml.contains("ofm-road-labels"))
         assertFalse("Unshaped WebGL road labels must be disabled in nav3d.html", navHtml.contains("ofm-road-labels"))
+
+        assertTrue("map.html SATELLITE must use sharp Google Hybrid", mapHtml.contains("mt0.google.com/vt/lyrs=y&hl=ar"))
+        assertTrue("map.html must hide orange Esri hybrid-trans-layer", mapHtml.contains("map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none')"))
+        assertTrue("map.html must support NAV_TACTICAL mode", mapHtml.contains("NAV_TACTICAL"))
+
+        assertTrue("nav3d.html SATELLITE must use sharp Google Hybrid", navHtml.contains("mt0.google.com/vt/lyrs=y&hl=ar"))
+        assertTrue("nav3d.html must hide orange Esri hybrid-trans-layer", navHtml.contains("map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none')"))
+        assertTrue("nav3d.html must support NAV_TACTICAL dark navy theme", navHtml.contains("NAV_TACTICAL") && navHtml.contains("#0B1526"))
+        assertTrue("nav3d.html must provide offline tactical roads & parks fallback", navHtml.contains("offline-tactical-roads") && navHtml.contains("offline-tactical-parks"))
+    }
+
+    @Test
+    fun offlineTileInterceptor_supportsGoogleHybridUrls() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertTrue(
+            com.example.ui.screens.map.utils.OfflineTileInterceptor.isSupportedRemoteTileUrl(
+                "https://mt0.google.com/vt/lyrs=y&hl=ar&x=20420&y=14962&z=15",
+                context
+            )
+        )
+        assertTrue(
+            com.example.ui.screens.map.utils.OfflineTileInterceptor.isSupportedRemoteTileUrl(
+                "https://mt2.google.com/vt/lyrs=y&hl=ar&x=20420&y=14962&z=15",
+                context
+            )
+        )
+    }
+
+    @Test
+    fun yemenSearchIntentAndBounds_coverMissingCategoriesAndRejectNonYemenEmulatorGps() {
+        assertEquals("post_office", CategoryIntent.detect("مكتب بريد حدة")?.osmVal)
+        assertEquals("police", CategoryIntent.detect("قسم شرطة الثورة")?.osmVal)
+        assertEquals("park|garden", CategoryIntent.detect("حديقة السبعين")?.osmVal)
+        assertEquals("school|kindergarten|college", CategoryIntent.detect("مدرسة الكويت")?.osmVal)
+        assertEquals("hospital|clinic|doctors", CategoryIntent.detect("مستشفى الثورة")?.osmVal)
+        assertEquals("place_of_worship", CategoryIntent.detect("جامع الصالح")?.osmVal)
+        assertEquals("roundabout", CategoryIntent.detect("جولة الرويشان")?.osmVal)
+
+        assertEquals("حدة", QueryRewriter.extractDistinctiveTerm("مكتب بريد حدة"))
+        assertEquals("الكويت", QueryRewriter.extractDistinctiveTerm("مدرسة الكويت"))
+        assertEquals("السبعين", QueryRewriter.extractDistinctiveTerm("حديقة السبعين"))
+
+        assertTrue(PlaceSearchV2.inYemenBounds(15.3694, 44.1910))
+        assertTrue(PlaceSearchV2.inYemenBounds(12.7855, 45.0187))
+        assertFalse(PlaceSearchV2.inYemenBounds(37.422, -122.084))
     }
 
     @Test

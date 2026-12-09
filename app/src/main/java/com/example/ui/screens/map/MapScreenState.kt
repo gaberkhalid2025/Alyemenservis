@@ -18,6 +18,7 @@ enum class MapMode {
     SATELLITE_CLARITY,
     VELA,
     VELA_3D,
+    NAV_TACTICAL,
     AR_VPS,
     ALEPH_ASSISTANT
 }
@@ -217,7 +218,7 @@ class MapScreenState(
             restore = { list ->
                 try {
                     val rawMode = try { MapMode.valueOf(list.getOrNull(6) as? String ?: "SATELLITE") } catch (_: Throwable) { MapMode.SATELLITE }
-                    val mode = if (rawMode == MapMode.VELA_3D) MapMode.SATELLITE else rawMode
+                    val mode = if (rawMode == MapMode.VELA_3D || rawMode == MapMode.NAV_TACTICAL) MapMode.SATELLITE else rawMode
                     val restoredLayer = try { MapLayer.valueOf(list.getOrNull(9) as? String ?: "STANDARD") } catch (_: Throwable) { MapLayer.STANDARD }
                     val restored3D = (list.getOrNull(10) as? Boolean) ?: false
                     MapScreenState(

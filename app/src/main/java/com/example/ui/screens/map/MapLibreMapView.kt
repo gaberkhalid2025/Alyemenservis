@@ -246,6 +246,7 @@ fun MapLibreMapView(
     }
 
     val modeKey = when (currentMapMode) {
+        MapMode.NAV_TACTICAL -> "NAV_TACTICAL"
         MapMode.CUSTOM_SERVER -> "CUSTOM_SERVER"
         MapMode.OSM -> "OSM"
         MapMode.HOT -> "HOT"
@@ -255,9 +256,18 @@ fun MapLibreMapView(
         MapMode.SATELLITE -> "SATELLITE"
         else -> "SATELLITE"
     }
-    val useDarkCanvas = nightMode || modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
-    val canvasBgColor = if (useDarkCanvas) Color(0xFF0F172A) else Color(0xFFEAE6DF)
-    val canvasBgHex = if (useDarkCanvas) "#0F172A" else "#EAE6DF"
+    val isTacticalCanvas = modeKey == "NAV_TACTICAL"
+    val useDarkCanvas = nightMode || isTacticalCanvas || modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
+    val canvasBgColor = when {
+        isTacticalCanvas -> Color(0xFF0B1526)
+        useDarkCanvas -> Color(0xFF0F172A)
+        else -> Color(0xFFEAE6DF)
+    }
+    val canvasBgHex = when {
+        isTacticalCanvas -> "#0B1526"
+        useDarkCanvas -> "#0F172A"
+        else -> "#EAE6DF"
+    }
 
     val cityFallback = remember(selectedCity) { OfflineMapManager.getCityCoordinates(selectedCity) }
     val initFocus = remember { extractFocusTriple(focusPoint) }

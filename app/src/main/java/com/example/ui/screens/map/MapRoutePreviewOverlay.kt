@@ -32,7 +32,7 @@ internal fun BoxScope.MapRoutePreviewOverlay(
     onSelectAlternative: (Int) -> Unit,
     onScrubPreviewCursor: (Pair<Double, Double>?) -> Unit = {},
     onFocusLandmark: (Double, Double, String) -> Unit = { _, _, _ -> },
-    onStartTrip: (NavPhase.Preview) -> Unit,
+    onStartTrip: (NavPhase.Preview, Boolean) -> Unit,
     onCancel: () -> Unit,
     onRetry: (NavPhase.Failed) -> Unit,
     onUseApproximate: (NavPhase.Failed) -> Unit,
@@ -108,7 +108,7 @@ internal fun BoxScope.MapRoutePreviewOverlay(
                     onSelectAlternative = onSelectAlternative,
                     onScrubPreviewCursor = onScrubPreviewCursor,
                     onFocusLandmark = onFocusLandmark,
-                    onStartTrip = { onStartTrip(phase) },
+                    onStartTrip = { use3D -> onStartTrip(phase, use3D) },
                     onCancel = onCancel
                 )
             }

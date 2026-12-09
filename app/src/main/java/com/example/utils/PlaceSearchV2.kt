@@ -40,6 +40,15 @@ data class PlaceHit(
 }
 
 object QueryRewriter {
+    private val STOP_WORDS = setOf(
+        "مكتب", "مركز", "قسم", "مستشفى", "مشفى", "عيادة", "مستوصف",
+        "مدرسة", "مدرسه", "معهد", "كلية", "كليه", "جامعة", "جامعه",
+        "مسجد", "جامع", "مصلى", "جولة", "جوله", "دوار", "ميدان",
+        "شارع", "طريق", "خط", "صالة", "صاله", "قاعة", "قاعه",
+        "حديقة", "حديقه", "منتزه", "فندق", "بنك", "مصرف", "صرافة", "صرافه",
+        "محطة", "محطه", "شرطة", "شرطه", "بريد", "سوق", "مول", "في", "من", "على"
+    )
+
     fun expand(raw: String): List<String> {
         val q = raw.trim()
         if (q.isEmpty()) return emptyList()
@@ -48,27 +57,45 @@ object QueryRewriter {
         val nq = ArabicNormalizer.normalize(q)
         if (nq.isNotBlank()) out += nq
         DialectSynonyms.expand(q).forEach { if (it.isNotBlank()) out += it }
-        return out.toList().take(8)
+        val distinctive = extractDistinctiveTerm(q)
+        if (distinctive.length >= 2) out += distinctive
+        return out.toList().take(10)
+    }
+
+    fun extractDistinctiveTerm(raw: String): String {
+        val tokens = raw.trim()
+            .replace(Regex("[\\u064B-\\u0652\\u0640]"), "")
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+        if (tokens.size <= 1) return ""
+        val remaining = tokens.filter { t ->
+            val nt = ArabicNormalizer.normalize(t)
+            nt.length >= 2 && nt !in STOP_WORDS
+        }
+        return remaining.joinToString(" ").trim()
     }
 }
 
 object CategoryIntent {
-    data class Tag(val osmKey: String, val osmVal: String, val label: String)
+    data class Tag(val osmKey: String, val osmVal: String, val label: String, val isRegex: Boolean = false)
 
     private val MAP = listOf(
+        listOf("بريد", "مكتب بريد", "بوسطة", "بوسطه", "بوستة") to Tag("amenity", "post_office", "مكتب بريد"),
+        listOf("شرطة", "شرطه", "قسم شرطة", "مركز شرطة", "امن", "أمن", "نجدة", "نجده", "مرور") to Tag("amenity", "police", "قسم شرطة"),
         listOf("جولة", "جوله", "دوار", "ميدان", "تقاطع") to Tag("junction", "roundabout", "جولة"),
-        listOf("صالة", "صاله", "قاعة", "أفراح", "افراح", "أعراس", "اعراس") to Tag("amenity", "events_venue", "صالة أفراح"),
+        listOf("صالة", "صاله", "قاعة", "أفراح", "افراح", "أعراس", "اعراس", "مناسبات") to Tag("amenity", "events_venue|community_centre|conference_centre", "صالة أفراح", true),
         listOf("مسجد", "جامع", "مصلى") to Tag("amenity", "place_of_worship", "مسجد"),
-        listOf("مدرسة", "مدرسه", "مدارس", "ثانوية") to Tag("amenity", "school", "مدرسة"),
-        listOf("جامعة", "جامعه", "كلية") to Tag("amenity", "university", "جامعة"),
-        listOf("مستشفى", "مشفى", "عيادة", "عياده", "مستوصف", "طبي") to Tag("amenity", "hospital", "مستشفى"),
+        listOf("مدرسة", "مدرسه", "مدارس", "ثانوية", "ثانويه", "أساسية", "اساسيه", "ابتدائية", "معهد", "روضة", "روضه") to Tag("amenity", "school|kindergarten|college", "مدرسة", true),
+        listOf("جامعة", "جامعه", "كلية", "كليه") to Tag("amenity", "university|college", "جامعة", true),
+        listOf("مستشفى", "مشفى", "عيادة", "عياده", "مستوصف", "مركز صحي", "طبي", "صحي") to Tag("amenity", "hospital|clinic|doctors", "مستشفى وعيادة", true),
         listOf("صيدلية", "صيدليه", "دواء") to Tag("amenity", "pharmacy", "صيدلية"),
-        listOf("محطة", "بنزين", "بترول", "ديزل", "غاز") to Tag("amenity", "fuel", "محطة وقود"),
-        listOf("مطعم", "مندي", "مظبي", "كافتيريا", "بوفيه") to Tag("amenity", "restaurant", "مطعم"),
-        listOf("صرافة", "صرافه", "بنك", "كريمي", "نجم", "حوالات") to Tag("amenity", "bank", "صرافة وبنك"),
-        listOf("سوق", "مول", "مركز تجاري") to Tag("shop", "mall", "سوق ومول"),
-        listOf("فندق", "لوقندة") to Tag("tourism", "hotel", "فندق"),
-        listOf("شارع", "خط", "طريق", "جادة", "الدائري") to Tag("highway", "primary|secondary|tertiary|trunk|residential", "شارع")
+        listOf("محطة", "محطه", "بنزين", "بترول", "ديزل", "غاز") to Tag("amenity", "fuel", "محطة وقود"),
+        listOf("مطعم", "مندي", "مظبي", "كافتيريا", "بوفيه", "كافيه", "مقهى") to Tag("amenity", "restaurant|fast_food|cafe", "مطعم", true),
+        listOf("صرافة", "صرافه", "بنك", "مصرف", "كريمي", "نجم", "حوالات") to Tag("amenity", "bank|atm", "صرافة وبنك", true),
+        listOf("حديقة", "حديقه", "منتزه", "متنزه") to Tag("leisure", "park|garden", "حديقة", true),
+        listOf("سوق", "مول", "مركز تجاري", "سوبرماركت", "متجر") to Tag("shop", "mall|supermarket|department_store", "سوق ومول", true),
+        listOf("فندق", "لوقندة", "أجنحة", "اجنحه") to Tag("tourism", "hotel|guest_house|motel", "فندق", true),
+        listOf("شارع", "خط", "طريق", "جادة", "الدائري", "الستين", "الخمسين", "السبعين") to Tag("highway", "motorway|trunk|primary|secondary|tertiary|unclassified|residential", "شارع", true)
     )
 
     fun detect(raw: String): Tag? {
@@ -79,37 +106,106 @@ object CategoryIntent {
     }
 }
 
+private fun toFuzzyArabicRegex(clean: String): String {
+    val stripped = clean
+        .replace(Regex("[\\u064B-\\u0652\\u0640]"), "")
+        .replace("\\", "")
+        .replace("\"", "")
+        .replace(Regex("[.*+?^\${}()|\\[\\]]"), "")
+        .trim()
+    val sb = StringBuilder(stripped.length * 4)
+    for (ch in stripped) {
+        when (ch) {
+            'ا', 'أ', 'إ', 'آ', 'ٱ' -> sb.append("[اأإآٱ]")
+            'ه', 'ة' -> sb.append("[هة]")
+            'ي', 'ى', 'ئ' -> sb.append("[يىئ]")
+            'و', 'ؤ' -> sb.append("[وؤ]")
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
 object OverpassClient {
     private val URLS = listOf(
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
     )
+    private const val YEMEN_BBOX = "12.0,41.5,19.0,54.6"
 
-    suspend fun search(query: String, lat: Double, lng: Double, radiusM: Int = 12_000): List<PlaceHit> {
+    private fun tagClause(tag: CategoryIntent.Tag): String = if (tag.isRegex) {
+        """["${tag.osmKey}"~"^(${tag.osmVal})$"]"""
+    } else {
+        """["${tag.osmKey}"="${tag.osmVal}"]"""
+    }
+
+    suspend fun search(query: String, lat: Double, lng: Double, radiusM: Int = 30_000): List<PlaceHit> {
         if (!LandmarkAddress.isValid(lat, lng)) return emptyList()
         val intent = CategoryIntent.detect(query)
-        val ql = buildString {
-            append("[out:json][timeout:8];(")
+        val safeRegex = toFuzzyArabicRegex(query)
+        val distTerm = QueryRewriter.extractDistinctiveTerm(query)
+        val distRegex = if (distTerm.length >= 2) toFuzzyArabicRegex(distTerm) else ""
+
+        val localQl = buildString {
+            append("[out:json][timeout:12];(")
+            if (safeRegex.length >= 2) {
+                append("""nwr["name"~"$safeRegex",i](around:$radiusM,$lat,$lng);""")
+                append("""nwr["name:ar"~"$safeRegex",i](around:$radiusM,$lat,$lng);""")
+                append("""nwr["alt_name"~"$safeRegex",i](around:$radiusM,$lat,$lng);""")
+                append("""nwr["official_name"~"$safeRegex",i](around:$radiusM,$lat,$lng);""")
+                append("""nwr["addr:street"~"$safeRegex",i](around:$radiusM,$lat,$lng);""")
+            }
             if (intent != null) {
+                val tc = tagClause(intent)
+                if (distRegex.length >= 2) {
+                    append("""nwr$tc["name"~"$distRegex",i](around:$radiusM,$lat,$lng);""")
+                    append("""nwr["name"~"$distRegex",i](around:$radiusM,$lat,$lng);""")
+                }
                 if (intent.osmKey == "highway") {
-                    append("""way["highway"~"${intent.osmVal}"]["name"](around:$radiusM,$lat,$lng);""")
+                    append("""way["highway"~"${intent.osmVal}"]["name"](around:${radiusM.coerceAtMost(15_000)},$lat,$lng);""")
                 } else {
-                    append("""nwr["${intent.osmKey}"="${intent.osmVal}"]["name"](around:$radiusM,$lat,$lng);""")
+                    append("""nwr$tc["name"](around:$radiusM,$lat,$lng);""")
                 }
             }
-            val safe = query.replace("\"", "").replace("\\", "").trim()
-            if (safe.length >= 2) {
-                append("""nwr["name"~"$safe",i](around:$radiusM,$lat,$lng);""")
-            }
-            append(");out center 40;")
+            append(");out center 50;")
         }
+
+        val localHits = executeQuery(localQl, lat, lng, intent)
+        if (localHits.size >= 2 || (safeRegex.length < 2 && distRegex.length < 2)) {
+            return localHits
+        }
+
+        // بحث شامل على مستوى الجمهورية اليمنية إذا لم تكفِ نتائج المحيط القريب
+        val activeRegex = if (distRegex.length >= 3 && intent != null) distRegex else safeRegex
+        val yemenQl = buildString {
+            append("[out:json][timeout:12];(")
+            if (activeRegex.length >= 2) {
+                append("""nwr["name"~"$activeRegex",i]($YEMEN_BBOX);""")
+                append("""nwr["name:ar"~"$activeRegex",i]($YEMEN_BBOX);""")
+            }
+            if (intent != null && distRegex.length >= 2) {
+                append("""nwr${tagClause(intent)}["name"~"$distRegex",i]($YEMEN_BBOX);""")
+            }
+            append(");out center 30;")
+        }
+        val yemenHits = executeQuery(yemenQl, lat, lng, intent)
+        return (localHits + yemenHits)
+    }
+
+    private fun executeQuery(
+        ql: String,
+        lat: Double,
+        lng: Double,
+        intent: CategoryIntent.Tag?
+    ): List<PlaceHit> {
         for (ep in URLS) {
             try {
-                val url = "$ep?data=" + URLEncoder.encode(ql, "UTF-8")
+                val formBody = okhttp3.FormBody.Builder().add("data", ql).build()
                 val req = Request.Builder()
-                    .url(url)
+                    .url(ep)
                     .header("User-Agent", "AlYemenServicesApp/1.0 (Android)")
+                    .post(formBody)
                     .build()
                 TileHttp.client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) continue
@@ -120,16 +216,15 @@ object OverpassClient {
                     for (i in 0 until elements.length()) {
                         val el = elements.optJSONObject(i) ?: continue
                         val tags = el.optJSONObject("tags") ?: continue
-                        val name = tags.optString("name:ar").ifBlank { tags.optString("name") }
+                        val name = tags.optString("name:ar")
+                            .ifBlank { tags.optString("name") }
+                            .ifBlank { tags.optString("alt_name") }
                         if (name.isBlank()) continue
                         val center = el.optJSONObject("center")
                         val pLat = center?.optDouble("lat") ?: el.optDouble("lat", Double.NaN)
                         val pLng = center?.optDouble("lon") ?: el.optDouble("lon", Double.NaN)
                         if (!LandmarkAddress.isValid(pLat, pLng)) continue
-                        val cat = intent?.label ?: tags.optString("amenity")
-                            .ifBlank { tags.optString("highway") }
-                            .ifBlank { tags.optString("shop") }
-                            .ifBlank { "معلم" }
+                        val cat = classifyOverpassTag(tags, intent)
                         val dist = HaversinePrecisionNavigator.calculateDistance(lat, lng, pLat, pLng)
                         out.add(
                             PlaceHit(
@@ -153,15 +248,56 @@ object OverpassClient {
         }
         return emptyList()
     }
+
+    private fun classifyOverpassTag(tags: JSONObject, intent: CategoryIntent.Tag?): String {
+        val amenity = tags.optString("amenity")
+        val highway = tags.optString("highway")
+        val junction = tags.optString("junction")
+        val leisure = tags.optString("leisure")
+        val shop = tags.optString("shop")
+        val tourism = tags.optString("tourism")
+        return when {
+            amenity == "post_office" -> "مكتب بريد"
+            amenity == "police" -> "قسم شرطة"
+            junction == "roundabout" -> "جولة"
+            amenity == "place_of_worship" -> "مسجد"
+            amenity in listOf("school", "kindergarten") -> "مدرسة"
+            amenity in listOf("university", "college") -> "جامعة"
+            amenity in listOf("hospital", "clinic", "doctors") -> "مستشفى وعيادة"
+            amenity == "pharmacy" -> "صيدلية"
+            amenity == "fuel" -> "محطة وقود"
+            amenity in listOf("bank", "atm") -> "صرافة وبنك"
+            amenity in listOf("restaurant", "fast_food", "cafe") -> "مطعم"
+            leisure in listOf("park", "garden") -> "حديقة"
+            tourism in listOf("hotel", "guest_house", "motel") -> "فندق"
+            highway.isNotBlank() && amenity.isBlank() -> "شارع"
+            shop.isNotBlank() -> "سوق ومول"
+            else -> intent?.label ?: amenity.ifBlank { "معلم" }
+        }
+    }
 }
 
 object Photon {
     fun search(query: String, lat: Double?, lng: Double?): List<PlaceHit> {
+        val hasValidYemenRef = lat != null && lng != null && LandmarkAddress.isValid(lat, lng) && PlaceSearchV2.inYemenBounds(lat, lng)
+        val variants = buildList {
+            add(query)
+            val dist = QueryRewriter.extractDistinctiveTerm(query)
+            if (dist.length >= 2 && dist != query) add(dist)
+        }
+        for (variant in variants) {
+            val hits = executeSingle(variant, if (hasValidYemenRef) lat else null, if (hasValidYemenRef) lng else null)
+            if (hits.isNotEmpty()) return hits
+        }
+        return emptyList()
+    }
+
+    private fun executeSingle(query: String, lat: Double?, lng: Double?): List<PlaceHit> {
         return try {
             val q = URLEncoder.encode(query, "UTF-8")
             val bias = if (lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) "&lat=$lat&lon=$lng" else ""
             val req = Request.Builder()
-                .url("https://photon.komoot.io/api/?q=$q&limit=15&bbox=41.5,12.0,54.6,19.0$bias")
+                .url("https://photon.komoot.io/api/?q=$q&limit=18&bbox=41.5,12.0,54.6,19.0$bias")
                 .header("User-Agent", "AlYemenServicesApp/1.0 (Android)")
                 .build()
             TileHttp.client.newCall(req).execute().use { resp ->
@@ -197,7 +333,7 @@ object Photon {
                             lng = pLng,
                             source = "photon",
                             distanceM = dist,
-                            icon = "📍"
+                            icon = iconForCategory(cat)
                         )
                     )
                 }
@@ -211,6 +347,22 @@ object Photon {
 
 object NominatimV2 {
     fun search(query: String, lat: Double?, lng: Double?): List<PlaceHit> {
+        val hasValidYemenRef = lat != null && lng != null && LandmarkAddress.isValid(lat, lng) && PlaceSearchV2.inYemenBounds(lat, lng)
+        val variants = buildList {
+            add(query)
+            val norm = ArabicNormalizer.normalize(query)
+            if (norm.isNotBlank() && norm != query) add(norm)
+            val dist = QueryRewriter.extractDistinctiveTerm(query)
+            if (dist.length >= 2 && dist != query) add(dist)
+        }
+        for (variant in variants) {
+            val hits = executeSingle(variant, if (hasValidYemenRef) lat else null, if (hasValidYemenRef) lng else null)
+            if (hits.isNotEmpty()) return hits
+        }
+        return emptyList()
+    }
+
+    private fun executeSingle(query: String, lat: Double?, lng: Double?): List<PlaceHit> {
         return try {
             val q = URLEncoder.encode(query, "UTF-8")
             val viewbox = if (lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) {
@@ -219,7 +371,7 @@ object NominatimV2 {
                 "&viewbox=" + String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f", lng - dLng, lat + dLat, lng + dLng, lat - dLat)
             } else ""
             val req = Request.Builder()
-                .url("https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=ye&limit=15&accept-language=ar&addressdetails=1$viewbox")
+                .url("https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=ye&limit=18&accept-language=ar&addressdetails=1$viewbox")
                 .header("User-Agent", "AlYemenServicesApp/1.0 (Android)")
                 .build()
             TileHttp.client.newCall(req).execute().use { resp ->
@@ -234,6 +386,7 @@ object NominatimV2 {
                     val display = o.optString("display_name")
                     val shortName = o.optString("name").ifBlank { display.substringBefore(",").trim() }
                     if (shortName.isBlank()) continue
+                    val cat = o.optString("type").ifBlank { "عنوان" }
                     val dist = if (lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) {
                         HaversinePrecisionNavigator.calculateDistance(lat, lng, pLat, pLng)
                     } else null
@@ -242,12 +395,12 @@ object NominatimV2 {
                             id = "nom_${o.optLong("osm_id", i.toLong())}",
                             name = shortName,
                             subtitle = display.substringAfter(",", "").trim(),
-                            category = o.optString("type").ifBlank { "عنوان" },
+                            category = cat,
                             lat = pLat,
                             lng = pLng,
                             source = "nominatim",
                             distanceM = dist,
-                            icon = "🗺️"
+                            icon = iconForCategory(cat)
                         )
                     )
                 }
@@ -260,21 +413,28 @@ object NominatimV2 {
 }
 
 private fun iconForCategory(cat: String): String = when {
-    cat.contains("مسجد") || cat.contains("جامع") -> "🕌"
-    cat.contains("صالة") || cat.contains("قاعة") -> "💒"
-    cat.contains("مدرسة") || cat.contains("جامعة") -> "🏫"
-    cat.contains("مستشفى") || cat.contains("عيادة") -> "🏥"
-    cat.contains("صيدلية") -> "💊"
-    cat.contains("مطعم") -> "🍴"
-    cat.contains("صراف") || cat.contains("بنك") -> "🏦"
-    cat.contains("سوق") || cat.contains("مول") -> "🛒"
-    cat.contains("جولة") || cat.contains("دوار") -> "🔄"
-    cat.contains("فندق") -> "🏨"
-    cat.contains("وقود") -> "⛽"
+    cat.contains("بريد") || cat.contains("post_office") -> "📮"
+    cat.contains("شرطة") || cat.contains("شرطه") || cat.contains("police") -> "🚓"
+    cat.contains("حديقة") || cat.contains("حديقه") || cat.contains("park") -> "🌳"
+    cat.contains("مسجد") || cat.contains("جامع") || cat.contains("worship") -> "🕌"
+    cat.contains("صالة") || cat.contains("قاعة") || cat.contains("events") -> "💒"
+    cat.contains("مدرسة") || cat.contains("مدرسه") || cat.contains("جامعة") || cat.contains("school") || cat.contains("university") -> "🏫"
+    cat.contains("مستشفى") || cat.contains("عيادة") || cat.contains("hospital") || cat.contains("clinic") -> "🏥"
+    cat.contains("صيدلية") || cat.contains("pharmacy") -> "💊"
+    cat.contains("مطعم") || cat.contains("restaurant") || cat.contains("cafe") -> "🍴"
+    cat.contains("صراف") || cat.contains("بنك") || cat.contains("bank") -> "🏦"
+    cat.contains("سوق") || cat.contains("مول") || cat.contains("mall") -> "🛒"
+    cat.contains("جولة") || cat.contains("دوار") || cat.contains("roundabout") -> "🔄"
+    cat.contains("شارع") || cat.contains("طريق") || cat.contains("highway") || cat.contains("residential") -> "🛣️"
+    cat.contains("فندق") || cat.contains("hotel") -> "🏨"
+    cat.contains("وقود") || cat.contains("fuel") -> "⛽"
     else -> "📍"
 }
 
 object PlaceSearchV2 {
+    fun inYemenBounds(lat: Double, lng: Double): Boolean =
+        lat in 11.8..19.2 && lng in 41.5..54.7
+
     fun search(
         query: String,
         userLat: Double?,
@@ -282,10 +442,31 @@ object PlaceSearchV2 {
         providers: List<ProviderEntity>,
         stores: List<StoreEntity>,
         properties: List<PropertyEntity> = emptyList(),
-        context: Context? = null
+        context: Context? = null,
+        selectedCity: String = "الكل"
     ): Flow<List<PlaceHit>> = channelFlow {
-        val refLat = if (userLat != null && userLng != null && LandmarkAddress.isValid(userLat, userLng)) userLat else NavConfig.DEFAULT_YEMEN_LAT
-        val refLng = if (userLat != null && userLng != null && LandmarkAddress.isValid(userLat, userLng)) userLng else NavConfig.DEFAULT_YEMEN_LNG
+        val gpsInYemen = userLat != null && userLng != null &&
+            LandmarkAddress.isValid(userLat, userLng) &&
+            inYemenBounds(userLat, userLng)
+        val explicitCity = com.example.ui.screens.map.utils.OfflineMapManager.findCity(query)
+        val selectedCityCoords = if (selectedCity != "الكل") {
+            com.example.ui.screens.map.utils.OfflineMapManager.findCity(selectedCity)
+        } else null
+        val refLat = when {
+            explicitCity != null -> explicitCity.latitude
+            gpsInYemen -> userLat!!
+            selectedCityCoords != null -> selectedCityCoords.latitude
+            else -> NavConfig.DEFAULT_YEMEN_LAT
+        }
+        val refLng = when {
+            explicitCity != null -> explicitCity.longitude
+            gpsInYemen -> userLng!!
+            selectedCityCoords != null -> selectedCityCoords.longitude
+            else -> NavConfig.DEFAULT_YEMEN_LNG
+        }
+        val effectiveUserLat = if (gpsInYemen) userLat else null
+        val effectiveUserLng = if (gpsInYemen) userLng else null
+
         val terms = QueryRewriter.expand(query)
         val nq = ArabicNormalizer.normalize(query)
 
@@ -293,7 +474,7 @@ object PlaceSearchV2 {
         val acc = ArrayList<PlaceHit>()
         fun emitRanked(extra: List<PlaceHit>) {
             acc += extra
-            trySend(dedupeAndRank(acc, terms, userLat, userLng))
+            trySend(dedupeAndRank(acc, terms, effectiveUserLat, effectiveUserLng))
         }
 
         // إحداثيات مباشرة أو Plus Code
@@ -306,7 +487,7 @@ object PlaceSearchV2 {
                 lat = la,
                 lng = lo,
                 source = "coordinates",
-                distanceM = distOrNull(userLat, userLng, la, lo),
+                distanceM = distOrNull(effectiveUserLat, effectiveUserLng, la, lo),
                 icon = "🧭"
             )
         }
@@ -319,7 +500,7 @@ object PlaceSearchV2 {
                 lat = la,
                 lng = lo,
                 source = "plus_code",
-                distanceM = distOrNull(userLat, userLng, la, lo),
+                distanceM = distOrNull(effectiveUserLat, effectiveUserLng, la, lo),
                 icon = "🔢"
             )
         }
@@ -337,7 +518,7 @@ object PlaceSearchV2 {
                     lat = p.latitude,
                     lng = p.longitude,
                     source = "provider",
-                    distanceM = distOrNull(userLat, userLng, p.latitude, p.longitude),
+                    distanceM = distOrNull(effectiveUserLat, effectiveUserLng, p.latitude, p.longitude),
                     icon = "👷"
                 )
             }
@@ -354,7 +535,7 @@ object PlaceSearchV2 {
                     lat = s.latitude,
                     lng = s.longitude,
                     source = "store",
-                    distanceM = distOrNull(userLat, userLng, s.latitude, s.longitude),
+                    distanceM = distOrNull(effectiveUserLat, effectiveUserLng, s.latitude, s.longitude),
                     icon = "🏪"
                 )
             }
@@ -371,7 +552,7 @@ object PlaceSearchV2 {
                     lat = pr.latitude,
                     lng = pr.longitude,
                     source = "property",
-                    distanceM = distOrNull(userLat, userLng, pr.latitude, pr.longitude),
+                    distanceM = distOrNull(effectiveUserLat, effectiveUserLng, pr.latitude, pr.longitude),
                     icon = "🏠"
                 )
             }
@@ -390,7 +571,7 @@ object PlaceSearchV2 {
                             lat = addr.pointLat,
                             lng = addr.pointLng,
                             source = "saved_landmark",
-                            distanceM = distOrNull(userLat, userLng, addr.pointLat, addr.pointLng),
+                            distanceM = distOrNull(effectiveUserLat, effectiveUserLng, addr.pointLat, addr.pointLng),
                             icon = "🏠"
                         )
                     }
@@ -404,7 +585,7 @@ object PlaceSearchV2 {
                     lat = res.latitude,
                     lng = res.longitude,
                     source = "custom",
-                    distanceM = distOrNull(userLat, userLng, res.latitude, res.longitude),
+                    distanceM = distOrNull(effectiveUserLat, effectiveUserLng, res.latitude, res.longitude),
                     icon = res.icon
                 )
             }
@@ -417,7 +598,7 @@ object PlaceSearchV2 {
                     lat = res.latitude,
                     lng = res.longitude,
                     source = "cached",
-                    distanceM = distOrNull(userLat, userLng, res.latitude, res.longitude),
+                    distanceM = distOrNull(effectiveUserLat, effectiveUserLng, res.latitude, res.longitude),
                     icon = res.icon
                 )
             }
@@ -432,7 +613,7 @@ object PlaceSearchV2 {
                 lat = res.latitude,
                 lng = res.longitude,
                 source = "gazetteer",
-                distanceM = distOrNull(userLat, userLng, res.latitude, res.longitude),
+                distanceM = distOrNull(effectiveUserLat, effectiveUserLng, res.latitude, res.longitude),
                 icon = res.icon
             )
         }
@@ -443,20 +624,38 @@ object PlaceSearchV2 {
         if (nq.length >= 2 && onlineOk) {
             coroutineScope {
                 val overpassJob = async(Dispatchers.IO) {
-                    withTimeoutOrNull(4_500L) { OverpassClient.search(query, refLat, refLng) } ?: emptyList()
+                    withTimeoutOrNull(8_000L) { OverpassClient.search(query, refLat, refLng) } ?: emptyList()
                 }
                 val photonJob = async(Dispatchers.IO) {
-                    withTimeoutOrNull(4_000L) { Photon.search(terms.firstOrNull() ?: query, userLat, userLng) } ?: emptyList()
+                    withTimeoutOrNull(5_000L) { Photon.search(query, refLat, refLng) } ?: emptyList()
                 }
                 val nomJob = async(Dispatchers.IO) {
-                    withTimeoutOrNull(4_000L) { NominatimV2.search(terms.firstOrNull() ?: query, userLat, userLng) } ?: emptyList()
+                    withTimeoutOrNull(5_000L) { NominatimV2.search(query, refLat, refLng) } ?: emptyList()
                 }
+                val allOnline = mutableListOf<PlaceHit>()
                 val ov = overpassJob.await()
-                if (ov.isNotEmpty()) emitRanked(ov)
+                if (ov.isNotEmpty()) {
+                    allOnline += ov
+                    emitRanked(ov)
+                }
                 val ph = photonJob.await()
-                if (ph.isNotEmpty()) emitRanked(ph)
+                if (ph.isNotEmpty()) {
+                    allOnline += ph
+                    emitRanked(ph)
+                }
                 val nm = nomJob.await()
-                if (nm.isNotEmpty()) emitRanked(nm)
+                if (nm.isNotEmpty()) {
+                    allOnline += nm
+                    emitRanked(nm)
+                }
+                if (context != null && allOnline.isNotEmpty()) {
+                    runCatching {
+                        OfflineYemenGazetteer.cacheOnlineResults(
+                            context.applicationContext,
+                            allOnline.take(40).map { it.toSearchAddressResult() }
+                        )
+                    }
+                }
             }
         }
     }

@@ -46,7 +46,7 @@ fun RoutePreviewExplorerCard(
     onSelectAlternative: (Int) -> Unit,
     onScrubPreviewCursor: (Pair<Double, Double>?) -> Unit,
     onFocusLandmark: (Double, Double, String) -> Unit,
-    onStartTrip: () -> Unit,
+    onStartTrip: (Boolean) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -331,7 +331,7 @@ fun RoutePreviewExplorerCard(
                 )
             }
 
-            // 5) أزرار الحفظ أوفلاين والمشاركة وبدء الرحلة
+            // 5) أزرار الحفظ أوفلاين والمشاركة + اختيار الملاحة العادية (2D) أو ثلاثية الأبعاد (3D)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -391,20 +391,45 @@ fun RoutePreviewExplorerCard(
                     Spacer(Modifier.width(4.dp))
                     Text("مشاركة", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                 }
+            }
 
-                // زر ابدأ الرحلة (3D)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // زر ابدأ الملاحة العادية (2D)
+                OutlinedButton(
+                    onClick = { onStartTrip(false) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color(0xFF0F2537),
+                        contentColor = Color(0xFF38BDF8)
+                    ),
+                    border = BorderStroke(1.2.dp, Color(0xFF0EA5E9)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("route_preview_start_2d_btn")
+                ) {
+                    Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("ابدأ عادي (2D)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, maxLines = 1)
+                }
+
+                // زر ابدأ الملاحة ثلاثية الأبعاد (3D)
                 Button(
-                    onClick = onStartTrip,
+                    onClick = { onStartTrip(true) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
-                        .weight(1.3f)
+                        .weight(1f)
                         .heightIn(min = 48.dp)
                         .testTag("route_preview_start_btn")
                 ) {
-                    Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("ابدأ (3D)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("ابدأ 3D", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                 }
             }
         }

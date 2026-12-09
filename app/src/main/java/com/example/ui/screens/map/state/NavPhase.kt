@@ -39,6 +39,7 @@ sealed interface NavPhase {
         val waypoints: List<NavWaypoint>,
         val initialRoute: NavRouteResult?,
         val driving: Boolean = true,
-        val travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING
+        val travelMode: NavTravelMode = if (driving) NavTravelMode.CAR else NavTravelMode.WALKING,
+        val use3D: Boolean = true
     ) : NavPhase
 }

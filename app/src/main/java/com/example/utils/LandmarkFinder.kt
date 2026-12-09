@@ -125,6 +125,7 @@ object LandmarkFinder {
         val streetRadius = radiusM.coerceAtMost(1800)
         val q = "[out:json][timeout:14];(" +
             "nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(place_of_worship|school|university|college|kindergarten|hospital|clinic|pharmacy|restaurant|cafe|fast_food|bank|fuel|marketplace|townhall|police|courthouse|post_office|events_venue|community_centre|conference_centre|social_centre|banquet_hall)\$\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"leisure\"~\"^(park|garden)\$\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"shop\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"office\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(mosque|school|hall|events_venue|government|public|residential)\$\"][\"name\"];" +
@@ -236,12 +237,15 @@ object LandmarkFinder {
         val office = tags.optString("office")
         val place = tags.optString("place")
         val tourism = tags.optString("tourism")
+        val leisure = tags.optString("leisure")
         val building = tags.optString("building")
         val junction = tags.optString("junction")
         val houseName = tags.optString("addr:housename")
         val name = tags.optString("name")
         return when {
             amenity == "post_office" || name.contains("بريد") -> "مكتب بريد"
+            amenity == "police" || name.contains("شرطة") || name.contains("شرطه") -> "قسم شرطة"
+            leisure in listOf("park", "garden") -> "حديقة"
             junction == "roundabout" || name.contains("جولة") || name.contains("جوله") -> "جولة"
             tourism in listOf("hotel", "guest_house", "motel") -> "فندق"
             amenity in listOf("events_venue", "community_centre", "conference_centre", "social_centre", "banquet_hall") ||
@@ -256,7 +260,7 @@ object LandmarkFinder {
             amenity == "cafe" -> "كافيه"
             amenity == "bank" || amenity == "atm" -> "بنك/صراف"
             amenity == "fuel" -> "محطة وقود"
-            office.isNotBlank() || amenity in listOf("townhall", "police", "courthouse", "public_building", "embassy") ||
+            office.isNotBlank() || amenity in listOf("townhall", "courthouse", "public_building", "embassy") ||
                 building in listOf("government", "public", "civic", "office") -> "مقر حكومي/مكتب"
             amenity == "marketplace" || shop.isNotBlank() -> "محل/سوق"
             place in listOf("neighbourhood", "suburb", "quarter", "village", "hamlet") -> "حي"

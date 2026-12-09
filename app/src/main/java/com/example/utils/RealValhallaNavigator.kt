@@ -632,7 +632,7 @@ object RealValhallaNavigator {
         val clean = query.trim()
         if (clean.length < 2) return@withContext emptyList()
         val nq = normalizeArabic(clean)
-        val hasUser = !(userLat == 0.0 && userLng == 0.0)
+        val hasUser = !(userLat == 0.0 && userLng == 0.0) && PlaceSearchV2.inYemenBounds(userLat, userLng)
         val validCenter = biasCenter?.takeIf { LandmarkAddress.isValid(it.first, it.second) }
         val hasCenter = validCenter != null
         val hasRef = hasUser || hasCenter
@@ -750,8 +750,8 @@ object RealValhallaNavigator {
                         } ?: emptyList()
                     }
                     val overpassDef = async {
-                        withTimeoutOrNull(4_500L) {
-                            LandmarkFinder.searchByNameOrCategory(clean, refLat, refLng).map { c ->
+                        withTimeoutOrNull(7_500L) {
+                            LandmarkFinder.searchByNameOrCategory(clean, refLat, refLng, radiusM = 30_000).map { c ->
                                 SearchAddressResult(
                                     displayName = "${c.name} (${c.kind})",
                                     shortName = c.name,
@@ -774,10 +774,13 @@ object RealValhallaNavigator {
                     val overpassList = overpassDef.await()
                     val communityList = communityDef.await()
                     if (nomList.isEmpty() && photonList.isEmpty()) {
-                        val altQuery = expansions.firstOrNull { it != clean && it != nq } ?: nq
+                        val distTerm = QueryRewriter.extractDistinctiveTerm(clean)
+                        val altQuery = distTerm.takeIf { it.length >= 2 }
+                            ?: expansions.firstOrNull { it != clean && it != nq }
+                            ?: nq
                         if (altQuery.isNotBlank() && altQuery != clean) {
-                            nomList = withTimeoutOrNull(3_000L) { fetchNominatim(altQuery, refLat, refLng, hasRef) }.orEmpty()
-                            photonList = withTimeoutOrNull(3_000L) { fetchPhoton(altQuery, refLat, refLng, hasRef) }.orEmpty()
+                            nomList = withTimeoutOrNull(3_500L) { fetchNominatim(altQuery, refLat, refLng, hasRef) }.orEmpty()
+                            photonList = withTimeoutOrNull(3_500L) { fetchPhoton(altQuery, refLat, refLng, hasRef) }.orEmpty()
                         }
                     }
                     lastNominatimAt = System.currentTimeMillis()

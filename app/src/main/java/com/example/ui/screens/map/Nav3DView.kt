@@ -86,6 +86,7 @@ fun Nav3DView(
     var fallbackFired by remember { mutableStateOf(false) }
 
     val modeKey = when (mapMode) {
+        MapMode.NAV_TACTICAL -> "NAV_TACTICAL"
         MapMode.CUSTOM_SERVER -> "CUSTOM_SERVER"
         MapMode.SATELLITE -> "SATELLITE"
         MapMode.SATELLITE_CLARITY -> "SATELLITE_CLARITY"
@@ -95,9 +96,18 @@ fun Nav3DView(
         MapMode.OSM -> "OSM"
         else -> "SATELLITE"
     }
+    val isTacticalLayer = modeKey == "NAV_TACTICAL"
     val isSatLayer = modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
-    val containerBgColor = if (isSatLayer) Color(0xFF153252) else Color(0xFFECE9E1)
-    val webBgHex = if (isSatLayer) "#153252" else "#ECE9E1"
+    val containerBgColor = when {
+        isTacticalLayer -> Color(0xFF0B1526)
+        isSatLayer -> Color(0xFF153252)
+        else -> Color(0xFFECE9E1)
+    }
+    val webBgHex = when {
+        isTacticalLayer -> "#0B1526"
+        isSatLayer -> "#153252"
+        else -> "#ECE9E1"
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, webView) {

@@ -90,7 +90,12 @@
       case 'SATELLITE_CLARITY':
         return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
       default:
-        return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+        return [
+          'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
+          'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
+          'https://mt2.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
+          'https://mt3.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
+        ];
     }
   }
 
@@ -111,8 +116,8 @@
           type: 'raster',
           tiles: baseTileUrls(mode),
           tileSize: 256,
-          maxzoom: (mode === 'TOPO') ? 17 : 19,
-          attribution: '© OpenStreetMap / Esri'
+          maxzoom: (mode === 'TOPO') ? 17 : ((mode === 'SATELLITE') ? 20 : 19),
+          attribution: '© OpenStreetMap / Google / Esri'
         }
       },
       layers: [
@@ -377,8 +382,9 @@
 
   window.setHybridLabels3D = function (on) {
     if (!map || !styleReady) { pending.hybrid = !!on; return; }
-    toggleRasterOverlay('labels-3d-trans', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 0.92, on);
-    toggleRasterOverlay('labels-3d', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 0.95, on);
+    var useEsriOverlay = on && currentMode === 'SATELLITE_CLARITY';
+    toggleRasterOverlay('labels-3d-trans', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 0.92, false);
+    toggleRasterOverlay('labels-3d', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 0.95, useEsriOverlay);
   };
 
   window.setEox3D = function (on) {

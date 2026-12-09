@@ -254,19 +254,33 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
     var baseConfigs = {
         SATELLITE: {
-            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-            maxzoom: 19,
-            isSat: true
+            tiles: [
+                'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
+                'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
+                'https://mt2.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
+                'https://mt3.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
+            ],
+            maxzoom: 20,
+            isSat: true,
+            isTactical: false
         },
         SATELLITE_CLARITY: {
             tiles: ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
             maxzoom: 19,
-            isSat: true
+            isSat: true,
+            isTactical: false
+        },
+        NAV_TACTICAL: {
+            tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'],
+            maxzoom: 13,
+            isSat: true,
+            isTactical: true
         },
         VELA: {
             tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
             maxzoom: 19,
-            isSat: false
+            isSat: false,
+            isTactical: false
         },
         OSM: {
             tiles: [
@@ -276,7 +290,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
             ],
             maxzoom: 19,
-            isSat: false
+            isSat: false,
+            isTactical: false
         },
         HOT: {
             tiles: [
@@ -285,7 +300,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 'https://c.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'
             ],
             maxzoom: 19,
-            isSat: false
+            isSat: false,
+            isTactical: false
         },
         TOPO: {
             tiles: [
@@ -294,12 +310,14 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'
             ],
             maxzoom: 17,
-            isSat: false
+            isSat: false,
+            isTactical: false
         },
         CUSTOM_SERVER: {
             tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
             maxzoom: 19,
-            isSat: false
+            isSat: false,
+            isTactical: false
         }
     };
 
@@ -406,14 +424,100 @@ window.MAP_BUILD = '2026-12-04-ML1';
             .replace(/"/g, '&quot;');
     }
 
+    var tacVectorLoaded = false;
+
+    function rebuildTacticalFallback2D() {
+        if (!map || !styleReady) return;
+        var parkSrc = map.getSource('tac-offline-parks');
+        var roadSrc = map.getSource('tac-offline-roads');
+        if (!parkSrc || !roadSrc) return;
+        var anchorLat = (state.routeCoords && state.routeCoords.length >= 1) ? state.routeCoords[0][0] : (state.hasUser ? state.userLat : 15.3694);
+        var anchorLng = (state.routeCoords && state.routeCoords.length >= 1) ? state.routeCoords[0][1] : (state.hasUser ? state.userLng : 44.1910);
+        var roadFeatures = [];
+        var parkFeatures = [];
+        var gOff = [-0.008, -0.004, 0, 0.004, 0.008];
+        for (var i = 0; i < gOff.length; i++) {
+            roadFeatures.push({
+                type: 'Feature',
+                properties: { w: i === 2 ? 12 : 7 },
+                geometry: { type: 'LineString', coordinates: [[anchorLng - 0.012, anchorLat + gOff[i]], [anchorLng + 0.012, anchorLat + gOff[i]]] }
+            });
+            roadFeatures.push({
+                type: 'Feature',
+                properties: { w: i === 2 ? 12 : 7 },
+                geometry: { type: 'LineString', coordinates: [[anchorLng + gOff[i], anchorLat - 0.012], [anchorLng + gOff[i], anchorLat + 0.012]] }
+            });
+        }
+        var pCtrs = [[-0.0032, 0.0028], [0.0034, -0.0026], [-0.0024, -0.0038], [0.0028, 0.0035]];
+        for (var p = 0; p < pCtrs.length; p++) {
+            var cx = anchorLng + pCtrs[p][0], cy = anchorLat + pCtrs[p][1];
+            parkFeatures.push({
+                type: 'Feature',
+                geometry: { type: 'Polygon', coordinates: [[[cx - 0.0009, cy - 0.0007], [cx + 0.0009, cy - 0.0007], [cx + 0.0009, cy + 0.0007], [cx - 0.0009, cy + 0.0007], [cx - 0.0009, cy - 0.0007]]] }
+            });
+        }
+        parkSrc.setData({ type: 'FeatureCollection', features: parkFeatures });
+        roadSrc.setData({ type: 'FeatureCollection', features: roadFeatures });
+    }
+
+    function ensureTacticalLayers2D() {
+        if (!map || !styleReady) return;
+        try {
+            if (!map.getSource('tac-openmaptiles')) {
+                map.addSource('tac-openmaptiles', {
+                    type: 'vector',
+                    tiles: ['https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf'],
+                    minzoom: 0,
+                    maxzoom: 14
+                });
+            }
+            if (!map.getSource('tac-offline-parks')) map.addSource('tac-offline-parks', { type: 'geojson', data: emptyFc() });
+            if (!map.getSource('tac-offline-roads')) map.addSource('tac-offline-roads', { type: 'geojson', data: emptyFc() });
+            var beforeId = map.getLayer('zones-fill') ? 'zones-fill' : undefined;
+            function addTac(def) {
+                if (!map.getLayer(def.id)) {
+                    try { map.addLayer(def, beforeId); } catch (_e) {}
+                }
+            }
+            addTac({ id: 'tac-offline-parks-layer', type: 'fill', source: 'tac-offline-parks', layout: { visibility: 'none' }, paint: { 'fill-color': '#163C2B', 'fill-opacity': 0.85 } });
+            addTac({ id: 'tac-offline-roads-casing', type: 'line', source: 'tac-offline-roads', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#2A3F5F', 'line-width': ['+', ['get', 'w'], 3] } });
+            addTac({ id: 'tac-offline-roads-fill', type: 'line', source: 'tac-offline-roads', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#19293F', 'line-width': ['get', 'w'] } });
+            addTac({ id: 'tac-park', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'park', layout: { visibility: 'none' }, paint: { 'fill-color': '#163C2B', 'fill-opacity': 0.85 } });
+            addTac({ id: 'tac-landuse-green', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', ['park', 'grass', 'cemetery', 'recreation_ground', 'wood']]], layout: { visibility: 'none' }, paint: { 'fill-color': '#184230', 'fill-opacity': 0.78 } });
+            addTac({ id: 'tac-water', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'water', layout: { visibility: 'none' }, paint: { 'fill-color': '#0C2340', 'fill-opacity': 0.92 } });
+            addTac({
+                id: 'tac-roads-casing', type: 'line', source: 'tac-openmaptiles', 'source-layer': 'transportation',
+                layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+                paint: {
+                    'line-color': '#2A3F5F',
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2.8, 15, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 15, ['secondary', 'tertiary'], 10.5, 6.5], 18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 28, ['secondary', 'tertiary'], 20, 12]]
+                }
+            });
+            addTac({
+                id: 'tac-roads-fill', type: 'line', source: 'tac-openmaptiles', 'source-layer': 'transportation',
+                layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+                paint: {
+                    'line-color': ['match', ['get', 'class'], ['motorway', 'trunk'], '#1E314A', ['primary', 'secondary'], '#1B2D45', '#15253A'],
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.6, 15, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 12, ['secondary', 'tertiary'], 8, 4.8], 18, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 23, ['secondary', 'tertiary'], 16, 9.5]]
+                }
+            });
+            addTac({
+                id: 'tac-buildings-2d', type: 'fill', source: 'tac-openmaptiles', 'source-layer': 'building', minzoom: 14,
+                layout: { visibility: 'none' },
+                paint: { 'fill-color': '#182942', 'fill-outline-color': '#253958', 'fill-opacity': 0.9 }
+            });
+        } catch (_te) {}
+    }
+
     function applyNightClass() {
         var cfg = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
         var darkBg = !!(cfg.isSat || state.nightMode);
+        var bgHex = cfg.isTactical ? '#0B1526' : (darkBg ? '#153252' : '#E8E3D9');
         document.body.classList.toggle('sat-mode', darkBg);
-        document.body.classList.toggle('night-sat', !!(state.nightMode && cfg.isSat));
+        document.body.classList.toggle('night-sat', !!(state.nightMode && cfg.isSat && !cfg.isTactical));
         document.body.classList.toggle('night-streets', !!(state.nightMode && !cfg.isSat));
         if (map && styleReady && map.getLayer('bg')) {
-            map.setPaintProperty('bg', 'background-color', darkBg ? '#153252' : '#E8E3D9');
+            map.setPaintProperty('bg', 'background-color', bgHex);
         }
     }
 
@@ -432,16 +536,31 @@ window.MAP_BUILD = '2026-12-04-ML1';
     function updateHybridOverlay() {
         if (!map || !styleReady) return;
         var cfg = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
+        var isTactical = !!cfg.isTactical;
         if (map.getLayer('sat-underlay-layer')) {
-            map.setLayoutProperty('sat-underlay-layer', 'visibility', cfg.isSat ? 'visible' : 'none');
+            map.setLayoutProperty('sat-underlay-layer', 'visibility', (cfg.isSat && !isTactical) ? 'visible' : 'none');
         }
-        var show = (cfg.isSat && state.hybridLabels) ? 'visible' : 'none';
+        if (map.getLayer('base-layer')) {
+            map.setPaintProperty('base-layer', 'raster-opacity', isTactical ? 0 : 1);
+        }
         if (map.getLayer('hybrid-trans-layer')) {
-            map.setLayoutProperty('hybrid-trans-layer', 'visibility', show);
+            map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none');
         }
+        var showClarityLabels = (state.baseMode === 'SATELLITE_CLARITY' && state.hybridLabels) ? 'visible' : 'none';
         if (map.getLayer('hybrid-labels-layer')) {
-            map.setLayoutProperty('hybrid-labels-layer', 'visibility', show);
+            map.setLayoutProperty('hybrid-labels-layer', 'visibility', showClarityLabels);
         }
+        var tacOnline = isTactical ? 'visible' : 'none';
+        var tacVecIds = ['tac-park', 'tac-landuse-green', 'tac-water', 'tac-roads-casing', 'tac-roads-fill', 'tac-buildings-2d'];
+        for (var i = 0; i < tacVecIds.length; i++) {
+            if (map.getLayer(tacVecIds[i])) map.setLayoutProperty(tacVecIds[i], 'visibility', tacOnline);
+        }
+        var tacFallbackVis = (isTactical && !tacVectorLoaded) ? 'visible' : 'none';
+        var tacFallbackIds = ['tac-offline-parks-layer', 'tac-offline-roads-casing', 'tac-offline-roads-fill'];
+        for (var j = 0; j < tacFallbackIds.length; j++) {
+            if (map.getLayer(tacFallbackIds[j])) map.setLayoutProperty(tacFallbackIds[j], 'visibility', tacFallbackVis);
+        }
+        if (isTactical) rebuildTacticalFallback2D();
     }
 
     function reportTileHealth(ok) {
@@ -997,27 +1116,27 @@ window.MAP_BUILD = '2026-12-04-ML1';
                         }
                     },
                     layers: [
-                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isSat ? '#153252' : '#E8E3D9' } },
+                        { id: 'bg', type: 'background', paint: { 'background-color': cfg.isTactical ? '#0B1526' : (cfg.isSat ? '#153252' : '#E8E3D9') } },
                         {
                             id: 'sat-underlay-layer',
                             type: 'raster',
                             source: 'sat-underlay-src',
-                            layout: { visibility: cfg.isSat ? 'visible' : 'none' },
+                            layout: { visibility: (cfg.isSat && !cfg.isTactical) ? 'visible' : 'none' },
                             paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
                         },
-                        { id: 'base-layer', type: 'raster', source: 'base-src', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 } },
+                        { id: 'base-layer', type: 'raster', source: 'base-src', paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 } },
                         {
                             id: 'hybrid-trans-layer',
                             type: 'raster',
                             source: 'hybrid-trans-src',
-                            layout: { visibility: (cfg.isSat && state.hybridLabels) ? 'visible' : 'none' },
+                            layout: { visibility: 'none' },
                             paint: { 'raster-opacity': 0.92, 'raster-fade-duration': 0 }
                         },
                         {
                             id: 'hybrid-labels-layer',
                             type: 'raster',
                             source: 'hybrid-src',
-                            layout: { visibility: (cfg.isSat && state.hybridLabels) ? 'visible' : 'none' },
+                            layout: { visibility: (normalized === 'SATELLITE_CLARITY' && state.hybridLabels) ? 'visible' : 'none' },
                             paint: { 'raster-opacity': 0.95, 'raster-fade-duration': 0 }
                         }
                     ]
@@ -1087,6 +1206,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
             if (e && e.sourceId === 'base-src' && e.isSourceLoaded) {
                 cleanupPrevBaseLayer();
                 reportTileHealth(true);
+            }
+            if (e && e.sourceId === 'tac-openmaptiles' && e.isSourceLoaded && !tacVectorLoaded) {
+                tacVectorLoaded = true;
+                updateHybridOverlay();
             }
         });
         map.on('error', function(e) {
@@ -1353,6 +1476,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 bridge('onMapLongPressed', ev.lngLat.lat, ev.lngLat.lng);
             });
 
+            ensureTacticalLayers2D();
             applyNightClass();
             updateHybridOverlay();
             applySatelliteOverlays();
@@ -1475,7 +1599,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 } catch (_pe) {}
             }
             if (map.getLayer('sat-underlay-layer')) {
-                map.setLayoutProperty('sat-underlay-layer', 'visibility', cfg.isSat ? 'visible' : 'none');
+                map.setLayoutProperty('sat-underlay-layer', 'visibility', (cfg.isSat && !cfg.isTactical) ? 'visible' : 'none');
                 map.setPaintProperty('sat-underlay-layer', 'raster-fade-duration', 0);
             }
             if (map.getLayer('base-layer')) map.removeLayer('base-layer');
@@ -1493,7 +1617,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 id: 'base-layer',
                 type: 'raster',
                 source: 'base-src',
-                paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
+                paint: { 'raster-opacity': cfg.isTactical ? 0 : 1, 'raster-fade-duration': 0 }
             }, beforeId);
             baseSwitchCleanupTimer = setTimeout(cleanupPrevBaseLayer, 900);
         } catch (e) {

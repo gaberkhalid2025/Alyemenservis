@@ -95,7 +95,8 @@ fun NavigationScreen(
     bookingId: String? = null,
     chatBridge: BookingChatBridge? = null,
     hazardZones: List<MapZone> = emptyList(),
-    initialMapMode: MapMode = MapMode.SATELLITE,
+    initialMapMode: MapMode = MapMode.NAV_TACTICAL,
+    initialUse3D: Boolean? = null,
     onArrivedAtWaypoint: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -195,8 +196,8 @@ fun NavigationScreen(
     var followUser by remember { mutableStateOf(true) }
     var mapMode by remember {
         mutableStateOf(
-            if (initialMapMode == MapMode.AR_VPS || initialMapMode == MapMode.ALEPH_ASSISTANT) MapMode.SATELLITE
-            else initialMapMode
+            if (initialMapMode == MapMode.CUSTOM_SERVER) MapMode.CUSTOM_SERVER
+            else MapMode.NAV_TACTICAL
         )
     }
     var pendingStop by remember { mutableStateOf<NavWaypoint?>(null) }
@@ -233,7 +234,15 @@ fun NavigationScreen(
     val navPrefs = remember { context.getSharedPreferences("nav_prefs", Context.MODE_PRIVATE) }
     var simpleMode by remember { mutableStateOf(navPrefs.getBoolean("simple_mode", true)) }
     val canUse3D = remember { Nav3D.isAvailable(context) }
-    var use3DNav by remember { mutableStateOf(canUse3D && navPrefs.getBoolean("use_3d_nav", true)) }
+    var use3DNav by remember {
+        mutableStateOf(canUse3D && (initialUse3D ?: navPrefs.getBoolean("use_3d_nav", true)))
+    }
+    LaunchedEffect(initialUse3D) {
+        if (initialUse3D != null && canUse3D) {
+            use3DNav = initialUse3D
+            navPrefs.edit().putBoolean("use_3d_nav", initialUse3D).apply()
+        }
+    }
     var is3DTiltEnabled by remember { mutableStateOf(navPrefs.getBoolean("nav_3d_tilt", true)) }
     val bearingTracker = remember { BearingTracker() }
     var navBearing by remember { mutableFloatStateOf(0f) }
@@ -621,10 +630,10 @@ fun NavigationScreen(
         }
     }
 
-    val navBgColor = if (mapMode == MapMode.SATELLITE || mapMode == MapMode.SATELLITE_CLARITY) {
-        Color(0xFF0F1A2A)
-    } else {
-        Color(0xFFECE9E1)
+    val navBgColor = when (mapMode) {
+        MapMode.NAV_TACTICAL -> Color(0xFF0B1526)
+        MapMode.SATELLITE, MapMode.SATELLITE_CLARITY -> Color(0xFF0F1A2A)
+        else -> Color(0xFFECE9E1)
     }
     Box(modifier = modifier.fillMaxSize().background(navBgColor)) {
 
@@ -689,30 +698,117 @@ fun NavigationScreen(
             }
         }
 
-        val navPoisJson = remember(nearbyProviders, nearbyStores, activeLat, activeLng) {
+        var remoteNavPois by remember { mutableStateOf<List<LandmarkCandidate>>(emptyList()) }
+        var localCachedNavPois by remember { mutableStateOf<List<Pair<RealValhallaNavigator.SearchAddressResult, Double>>>(emptyList()) }
+        var customNavPois by remember { mutableStateOf<List<LandmarkCandidate>>(emptyList()) }
+        val poiAnchorKey = remember(activeLat, activeLng) {
+            if (isValidCoordinate(activeLat, activeLng)) {
+                String.format(Locale.US, "%.2f_%.2f", activeLat, activeLng)
+            } else ""
+        }
+        LaunchedEffect(poiAnchorKey) {
+            if (poiAnchorKey.isBlank()) return@LaunchedEffect
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                localCachedNavPois = runCatching {
+                    OfflineYemenGazetteer.nearbyCachedResults(context, activeLat, activeLng, radiusM = 3_500.0, limit = 30)
+                }.getOrDefault(emptyList())
+                customNavPois = runCatching {
+                    CustomLandmarkStore.nearby(context, activeLat, activeLng, maxDistanceM = 3_500.0)
+                }.getOrDefault(emptyList())
+                val fetched = runCatching {
+                    LandmarkFinder.fetchViewportPois(activeLat, activeLng, radiusM = 2_500)
+                }.getOrDefault(emptyList())
+                if (fetched.isNotEmpty()) {
+                    remoteNavPois = fetched
+                }
+            }
+        }
+
+        val navPoisJson = remember(
+            nearbyProviders,
+            nearbyStores,
+            remoteNavPois,
+            localCachedNavPois,
+            customNavPois,
+            routeStreets,
+            activeLat,
+            activeLng
+        ) {
+            data class NavPoiEntry(
+                val dist: Double,
+                val name: String,
+                val emoji: String,
+                val color: String,
+                val kind: String,
+                val lat: Double,
+                val lng: Double
+            )
+            fun kindStyle(kind: String, fallback: String): Triple<String, String, String> = when (kind) {
+                "جامع", "مسجد" -> Triple("🕌", "#10B981", "mosque")
+                "مستشفى", "عيادة" -> Triple("🏥", "#EF4444", "hospital")
+                "صيدلية" -> Triple("💊", "#DC2626", "hospital")
+                "مدرسة", "جامعة", "معهد", "كلية" -> Triple("🏫", "#3B82F6", "school")
+                "جولة" -> Triple("🔄", "#F59E0B", "roundabout")
+                "شارع" -> Triple("🛣️", "#38BDF8", "street")
+                "محطة وقود" -> Triple("⛽", "#EAB308", "fuel")
+                "صرافة", "بنك" -> Triple("🏦", "#6366F1", "landmark")
+                "مكتب بريد" -> Triple("📮", "#F97316", "post")
+                "قسم شرطة" -> Triple("🚓", "#2563EB", "police")
+                "حديقة" -> Triple("🌳", "#10B981", "park")
+                "مطعم", "كافيه", "بوفيه" -> Triple("🍽️", "#F97316", "store")
+                "سوق", "مول" -> Triple("🛒", "#0EA5E9", "store")
+                else -> Triple(fallback, "#0EA5E9", "landmark")
+            }
+
+            val seen = HashSet<String>()
+            val items = mutableListOf<NavPoiEntry>()
+            fun addEntry(name: String, emoji: String, color: String, kind: String, lat: Double, lng: Double) {
+                val key = ArabicNormalizer.normalize(name)
+                if (key.isBlank() || !seen.add(key)) return
+                val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, lat, lng)
+                items.add(NavPoiEntry(dist, name, emoji, color, kind, lat, lng))
+            }
+
+            customNavPois.forEach { c ->
+                val (emoji, color, kindKey) = kindStyle(c.kind, "📍")
+                addEntry(c.name, emoji, color, kindKey, c.lat, c.lng)
+            }
+            nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { p ->
+                addEntry(p.name, "🔧", "#0EA5E9", "provider", p.latitude, p.longitude)
+            }
+            nearbyStores.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { s ->
+                val (emoji, color) = when {
+                    s.sectionId.contains("medical", true) || s.name.contains("مستشفى") || s.name.contains("عيادة") -> "🏥" to "#EF4444"
+                    s.sectionId.contains("restaurant", true) || s.name.contains("مطعم") -> "🍽️" to "#F97316"
+                    else -> "🏪" to "#0EA5E9"
+                }
+                addEntry(s.name, emoji, color, "store", s.latitude, s.longitude)
+            }
+            routeStreets.take(12).forEach { st ->
+                addEntry(st.name, st.icon.ifBlank { "🛣️" }, "#38BDF8", "street", st.lat, st.lng)
+            }
+            remoteNavPois.forEach { poi ->
+                val (emoji, color, kindKey) = kindStyle(poi.kind, "📍")
+                addEntry(poi.name, emoji, color, kindKey, poi.lat, poi.lng)
+            }
+            localCachedNavPois.forEach { (res, _) ->
+                val label = res.shortName.ifBlank { res.displayName.substringBefore(" (").trim() }
+                val rawKind = res.displayName.substringAfter("(", "").substringBefore(")")
+                val (emoji, color, kindKey) = kindStyle(rawKind, res.icon.ifBlank { "📍" })
+                addEntry(label, emoji, color, kindKey, res.latitude, res.longitude)
+            }
+
             val arr = org.json.JSONArray()
-            val combined = buildList {
-                nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { p ->
-                    val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, p.latitude, p.longitude)
-                    add(Triple(dist, p.name, Triple("🔧", p.latitude, p.longitude)))
-                }
-                nearbyStores.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { s ->
-                    val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, s.latitude, s.longitude)
-                    val icon = when {
-                        s.sectionId.contains("medical", ignoreCase = true) || s.name.contains("مستشفى") || s.name.contains("عيادة") -> "🏥"
-                        s.sectionId.contains("restaurant", ignoreCase = true) || s.name.contains("مطعم") -> "🍽️"
-                        else -> "🏪"
-                    }
-                    add(Triple(dist, s.name, Triple(icon, s.latitude, s.longitude)))
-                }
-            }.sortedBy { it.first }.take(24)
-            combined.forEach { (_, name, meta) ->
+            items.sortedBy { it.dist }.take(45).forEach { item ->
                 arr.put(
                     org.json.JSONObject()
-                        .put("name", name)
-                        .put("emoji", meta.first)
-                        .put("lat", meta.second)
-                        .put("lng", meta.third)
+                        .put("name", item.name)
+                        .put("emoji", item.emoji)
+                        .put("icon", item.emoji)
+                        .put("color", item.color)
+                        .put("kind", item.kind)
+                        .put("lat", item.lat)
+                        .put("lng", item.lng)
                 )
             }
             arr.toString()
@@ -724,7 +820,7 @@ fun NavigationScreen(
             }
         }
 
-        // ───────── الخريطة (MapLibre 3D مع رجوع تلقائي لـ MapLibre 2D عند الحاجة) ─────────
+        // ───────── الخريطة (MapLibre 3D مع رجوع/تبديل سلس لـ MapLibre 2D) ─────────
         if (use3DNav) {
             Nav3DView(
                 userLat = activeLat,
@@ -774,7 +870,10 @@ fun NavigationScreen(
                 onDeselect = {},
                 onMapTap = handleRouteTap,
                 onMapLongPressed = handleRouteLongPress,
+                hybridLabels = (mapMode == MapMode.SATELLITE_CLARITY),
+                osmPoisJson = navPoisJson,
                 routeCoordinates = result?.coordinates ?: emptyList(),
+                altRouteCoordinatesList = altCoordsList,
                 routeKey = "${routeVersion}_$selectedAltIndex",
                 waypointMarkers = waypoints.mapIndexed { i, w -> Triple("${i + 1}. ${w.name}", w.latitude, w.longitude) },
                 followUser = followUser,
@@ -852,6 +951,83 @@ fun NavigationScreen(
                         currentSpeedKmh = 0
                     }
                 )
+            }
+
+            // أزرار التبديل السريع بضغطة واحدة (قمر صناعي ⇄ خريطة الملاحة الداكنة، و 3D ⇄ 2D عادي)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val isTac = mapMode == MapMode.NAV_TACTICAL
+                Surface(
+                    onClick = {
+                        mapMode = if (isTac) MapMode.SATELLITE else MapMode.NAV_TACTICAL
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isTac) Color(0xEE0B1526) else Color(0xEE0C4A6E),
+                    border = BorderStroke(
+                        1.2.dp,
+                        if (isTac) Color(0xFF38BDF8).copy(alpha = 0.55f) else Color(0xFF00E5FF)
+                    ),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("nav_toggle_sat_tactical_btn")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Text(if (isTac) "🛰️" else "🗺️", fontSize = 14.sp)
+                        Text(
+                            text = if (isTac) "قمر صناعي" else "خريطة الملاحة",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                if (canUse3D) {
+                    Surface(
+                        onClick = {
+                            val next = !use3DNav
+                            use3DNav = next
+                            navPrefs.edit().putBoolean("use_3d_nav", next).apply()
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (use3DNav) Color(0xEE1E3A8A) else Color(0xEE0B1526),
+                        border = BorderStroke(
+                            1.2.dp,
+                            if (use3DNav) Color(0xFF60A5FA) else Color(0xFF38BDF8).copy(alpha = 0.55f)
+                        ),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("nav_toggle_2d_3d_btn")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (use3DNav) Icons.Default.ViewInAr else Icons.Default.Map,
+                                contentDescription = if (use3DNav) "التبديل إلى 2D" else "التبديل إلى 3D",
+                                tint = Color(0xFF00E5FF),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (use3DNav) "3D" else "2D عادي",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -1134,6 +1310,7 @@ fun NavigationScreen(
                     }
                     navPrefs.edit().putBoolean("nav_3d_tilt", enabled).apply()
                 },
+                includeTacticalMode = true,
                 onDismiss = { showNavLayersSheet = false }
             )
         }

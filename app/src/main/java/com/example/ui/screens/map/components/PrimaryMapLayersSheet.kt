@@ -42,6 +42,7 @@ fun PrimaryLayersBottomSheet(
     is3DAvailable: Boolean,
     is3DTerrainEnabled: Boolean,
     onToggle3DTerrain: (Boolean) -> Unit,
+    includeTacticalMode: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -180,15 +181,18 @@ fun PrimaryLayersBottomSheet(
 
             SectionTitle("🗺️ خرائط الأساس والأقمار عالية الدقة", Color(0xFFFBBF24))
 
-            val baseModes = listOf(
-                Triple(MapMode.SATELLITE, "🛰️ أقمار صناعية (Esri عالية الدقة)", "صور جوية عالمية واضحة وسريعة بدون أي مفاتيح"),
-                Triple(MapMode.SATELLITE_CLARITY, "💎 أقمار فائقة الوضوح (Esri Clarity)", "صور فضائية عالية الحدة للمدن والطرق الجبلية"),
-                Triple(MapMode.VELA, "✨ خرائط شوارع Esri VELA", "خريطة شوارع حديثة وسريعة بتفاصيل واضحة"),
-                Triple(MapMode.OSM, "🌐 OpenStreetMap القياسية", "خريطة OSM الكاملة بأسماء الشوارع والمعالم"),
-                Triple(MapMode.HOT, "🗺️ شوارع HOT الميدانية", "نمط ميداني واضح للطرق والأحياء اليمنية"),
-                Triple(MapMode.TOPO, "⛰️ تضاريس OpenTopoMap", "خريطة جغرافية بخطوط الكنتور والارتفاعات"),
-                Triple(MapMode.CUSTOM_SERVER, "🖥️ خادم خاص (Protomaps / TileServer GL)", if (hasCustomUrl) "متصل بالخادم الذاتي المحفوظ ✓" else "استضافة PMTiles أو خادم بلاطات خاص بك")
-            )
+            val baseModes = buildList {
+                if (includeTacticalMode) {
+                    add(Triple(MapMode.NAV_TACTICAL, "🗺️ خريطة الملاحة التكتيكية الداكنة", "خريطة ملاحة عالية التباين تبرز الشوارع والمعالم والمسار المتوهج"))
+                }
+                add(Triple(MapMode.SATELLITE, "🛰️ أقمار هجينة عالية الدقة (Google Hybrid)", "صور جوية فائقة الوضوح مع أسماء الشوارع والمعالم بالعربية"))
+                add(Triple(MapMode.SATELLITE_CLARITY, "💎 أقمار فائقة الوضوح (Esri Clarity)", "صور فضائية عالية الحدة للمدن والطرق الجبلية"))
+                add(Triple(MapMode.VELA, "✨ خرائط شوارع Esri VELA", "خريطة شوارع حديثة وسريعة بتفاصيل واضحة"))
+                add(Triple(MapMode.OSM, "🌐 OpenStreetMap القياسية", "خريطة OSM الكاملة بأسماء الشوارع والمعالم"))
+                add(Triple(MapMode.HOT, "🗺️ شوارع HOT الميدانية", "نمط ميداني واضح للطرق والأحياء اليمنية"))
+                add(Triple(MapMode.TOPO, "⛰️ تضاريس OpenTopoMap", "خريطة جغرافية بخطوط الكنتور والارتفاعات"))
+                add(Triple(MapMode.CUSTOM_SERVER, "🖥️ خادم خاص (Protomaps / TileServer GL)", if (hasCustomUrl) "متصل بالخادم الذاتي المحفوظ ✓" else "استضافة PMTiles أو خادم بلاطات خاص بك"))
+            }
 
             baseModes.forEach { (mode, title, desc) ->
                 val selected = currentMapMode == mode || (currentMapMode == MapMode.VELA_3D && mode == MapMode.SATELLITE)

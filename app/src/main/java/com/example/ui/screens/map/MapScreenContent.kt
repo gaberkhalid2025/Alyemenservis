@@ -319,7 +319,8 @@ fun MapScreenContent(
             providers = providers,
             stores = stores,
             properties = properties,
-            context = context
+            context = context,
+            selectedCity = state.selectedCity
         ).collect { hits ->
             latestResults = hits.map { it.toSearchAddressResult() }
             searchResults = latestResults
@@ -591,7 +592,8 @@ fun MapScreenContent(
             nearbyProviders = filteredProviders,
             nearbyStores = filteredStores,
             hazardZones = hazardZones,
-            initialMapMode = state.currentMapMode
+            initialMapMode = state.currentMapMode,
+            initialUse3D = navPhaseData?.use3D
         )
         return
     }
@@ -1022,13 +1024,14 @@ fun MapScreenContent(
                     onFocusLandmark = { lat, lng, _ ->
                         mapController.flyTo(lat, lng, 16)
                     },
-                    onStartTrip = { p ->
+                    onStartTrip = { p, use3D ->
                         mapController.clearPreviewCursor()
                         navPhase = NavPhase.Navigating(
                             waypoints = p.waypoints,
                             initialRoute = p.activeRoute,
                             driving = p.travelMode.isDriving,
-                            travelMode = p.travelMode
+                            travelMode = p.travelMode,
+                            use3D = use3D
                         )
                     },
                     onCancel = {
