@@ -153,6 +153,19 @@
   var pendingPoisB64 = null;
   var pendingWaypointsB64 = null;
   var lastPoisList = [];
+  window.__flags = window.__flags || {
+    perfHud: false,
+    singleVisibleBase: true,
+    rasterFadeZero: true,
+    capMaxZoomToNative: true,
+    poiAsSymbolLayer: true,
+    allowUnofficialGoogleTiles: true,
+    hideFabricated3dBlocks: true,
+    placesDbSearch: true
+  };
+  var perfLoopStarted = false;
+  var perfStats = { tileSumMs: 0, tileCount: 0, pendingTiles: {}, lastPoiCount: 0 };
+  var lastCamPos = null;
 
   function bridge(fn) {
     try {
@@ -288,7 +301,11 @@
   }
 
   function tileUrlForMode(mode) {
+    var allowGoogle = !(window.__flags && window.__flags.allowUnofficialGoogleTiles === false);
     if (mode === 'NAV_TACTICAL') {
+      if (!allowGoogle) {
+        return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
+      }
       return [
         'https://mt0.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
         'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
@@ -315,10 +332,16 @@
       if (tileProviderConfig.customUrl && !tileProviderConfig.customVector) {
         return [tileProviderConfig.customUrl];
       }
+      if (!allowGoogle) {
+        return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+      }
       return [
         'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
         'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
       ];
+    }
+    if (!allowGoogle) {
+      return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
     }
     return [
       'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
@@ -332,6 +355,14 @@
     if (mode === 'TOPO') return 17;
     if (mode === 'SATELLITE' || mode === 'NAV_TACTICAL') return 20;
     return 19;
+  }
+
+  function effectiveNavMaxZoom(mode) {
+    var baseMax = maxzoomForMode(mode);
+    if (window.__flags && window.__flags.capMaxZoomToNative) {
+      return Math.min(20, baseMax + 1);
+    }
+    return 22;
   }
 
   function isSatMode(mode) {
@@ -416,14 +447,19 @@
       if (map.getLayer('bg')) {
         map.setPaintProperty('bg', 'background-color', isTac ? '#F1F3F4' : (isSat ? '#153252' : '#ECE9E1'));
       }
+      var singleBase = !!(window.__flags && window.__flags.singleVisibleBase);
+      var allowFake = !(window.__flags && window.__flags.hideFabricated3dBlocks);
+      var allowGoogle = !(window.__flags && window.__flags.allowUnofficialGoogleTiles === false);
       if (map.getLayer('sat-underlay-layer')) {
-        map.setLayoutProperty('sat-underlay-layer', 'visibility', isSat ? 'visible' : 'none');
+        var showUnderlay = isSat && (!singleBase || map.getZoom() <= 13.5);
+        map.setLayoutProperty('sat-underlay-layer', 'visibility', showUnderlay ? 'visible' : 'none');
       }
       if (map.getLayer('hybrid-trans-layer')) {
         map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none');
       }
       if (map.getLayer('hybrid-labels-layer')) {
-        map.setLayoutProperty('hybrid-labels-layer', 'visibility', mode === 'SATELLITE_CLARITY' ? 'visible' : 'none');
+        var showEsriLabels = (mode === 'SATELLITE_CLARITY') || (mode === 'SATELLITE' && !allowGoogle);
+        map.setLayoutProperty('hybrid-labels-layer', 'visibility', showEsriLabels ? 'visible' : 'none');
       }
       var preferVectorRoads = (mode === 'CUSTOM_SERVER' && tileProviderConfig.customVector && !!tileProviderConfig.customUrl);
       if (map.getLayer('base-layer')) {
@@ -480,7 +516,7 @@
           : 1.5
         );
       }
-      var showOfflineTacGrid = isTac && !tileLoaded && !vectorLoaded;
+      var showOfflineTacGrid = allowFake && isTac && !tileLoaded && !vectorLoaded;
       if (map.getLayer('offline-tactical-parks')) {
         map.setLayoutProperty('offline-tactical-parks', 'visibility', showOfflineTacGrid ? 'visible' : 'none');
         map.setPaintProperty('offline-tactical-parks', 'fill-color', '#CBEFD4');
@@ -492,11 +528,11 @@
         map.setPaintProperty('offline-tactical-roads', 'line-opacity', 0.96);
       }
       if (map.getLayer('route-corridor-road')) {
-        map.setLayoutProperty('route-corridor-road', 'visibility', tileLoaded ? 'none' : 'visible');
-        map.setPaintProperty('route-corridor-road', 'line-color', isTac ? '#E2E8F0' : '#1B2D47');
-        map.setPaintProperty('route-corridor-road', 'line-opacity', isTac ? 0.45 : 0.72);
+        map.setLayoutProperty('route-corridor-road', 'visibility', (!allowFake || tileLoaded) ? 'none' : 'visible');
+        map.setPaintProperty('route-corridor-road', 'line-color', '#E2E8F0');
+        map.setPaintProperty('route-corridor-road', 'line-opacity', 0.45);
       }
-      var showOfflineBlocks = is3DEnabled && !tileLoaded && !vectorLoaded;
+      var showOfflineBlocks = allowFake && is3DEnabled && !tileLoaded && !vectorLoaded;
       if (map.getLayer('offline-blocks-3d')) {
         map.setLayoutProperty('offline-blocks-3d', 'visibility', showOfflineBlocks ? 'visible' : 'none');
         map.setPaintProperty('offline-blocks-3d', 'fill-extrusion-opacity', isTac ? 0.42 : (isSat ? 0.72 : 0.90));
@@ -516,6 +552,12 @@
     var tacRoadSrc = map.getSource('offline-tactical-roads');
     var tacParkSrc = map.getSource('offline-tactical-parks');
     if (!src) return;
+    if (window.__flags && window.__flags.hideFabricated3dBlocks) {
+      src.setData(emptyFc());
+      if (tacRoadSrc) tacRoadSrc.setData(emptyFc());
+      if (tacParkSrc) tacParkSrc.setData(emptyFc());
+      return;
+    }
     var isTac = isTacticalMode(currentMode);
     var palette = isTac
       ? ['#E2E8F0', '#DCE3EC', '#CBD5E1', '#E5E7EB']
@@ -912,7 +954,7 @@
         center: [lng || 44.1910, lat || 15.3694],
         zoom: 16.8,
         minZoom: 0,
-        maxZoom: 22,
+        maxZoom: effectiveNavMaxZoom(currentMode),
         pitch: is3DEnabled ? 62 : 0,
         bearing: bearing || 0,
         maxPitch: 75,
@@ -921,9 +963,24 @@
         attributionControl: false
       });
 
+      map.on('dataloading', function(e) {
+        if (e && e.sourceId === 'base' && e.tile && e.tile.tileID) {
+          perfStats.pendingTiles[e.tile.tileID.key] = performance.now();
+        }
+      });
+
       map.on('sourcedata', function(e) {
-        if (e.sourceId === 'base' && e.isSourceLoaded) {
-          if (!tileLoaded) {
+        if (e.sourceId === 'base') {
+          if (e.tile && e.tile.tileID) {
+            var tk = e.tile.tileID.key;
+            var t0 = perfStats.pendingTiles[tk];
+            if (typeof t0 === 'number') {
+              perfStats.tileSumMs += Math.max(0, performance.now() - t0);
+              perfStats.tileCount++;
+              delete perfStats.pendingTiles[tk];
+            }
+          }
+          if (e.isSourceLoaded && !tileLoaded) {
             tileLoaded = true;
             applyAtmosphere(currentMode);
           }
@@ -982,6 +1039,7 @@
         safeAddNavSource('alt-routes', { type: 'geojson', data: emptyFc() });
         safeAddNavSource('route-traveled', { type: 'geojson', data: emptyFc() });
         safeAddNavSource('route-main', { type: 'geojson', data: emptyFc() });
+        safeAddNavSource('nav-poi-src', { type: 'geojson', data: emptyFc() });
         safeAddNavSource('user-pos', { type: 'geojson', data: emptyFc() });
 
         safeAddNavLayer({
@@ -1122,6 +1180,20 @@
         attachOpenFreeMap3DLayers();
 
         safeAddNavLayer({
+          id: 'nav-poi-layer',
+          type: 'symbol',
+          source: 'nav-poi-src',
+          layout: {
+            'icon-image': ['get', 'imgId'],
+            'icon-anchor': 'center',
+            'icon-allow-overlap': false,
+            'icon-ignore-placement': false,
+            'icon-padding': 4,
+            'symbol-sort-key': ['get', 'prio']
+          }
+        });
+
+        safeAddNavLayer({
           id: 'user-arrow-layer',
           type: 'symbol',
           source: 'user-pos',
@@ -1248,7 +1320,16 @@
         cancelTap();
         bridge('onMapLongPressed', ev.lngLat.lat, ev.lngLat.lng);
       });
+      map.on('click', 'nav-poi-layer', function(ev) {
+        cancelTap();
+        var f = ev.features && ev.features[0];
+        if (f && f.properties && isFinite(f.properties.lat) && isFinite(f.properties.lng)) {
+          bridge('onMapTap', Number(f.properties.lat), Number(f.properties.lng));
+        }
+      });
       map.on('click', function(ev) {
+        var hits = map.queryRenderedFeatures(ev.point, { layers: ['nav-poi-layer'] });
+        if (hits && hits.length > 0) return;
         if (lpFired) {
           lpFired = false;
           return;
@@ -1265,8 +1346,17 @@
         if (poiTimer) clearTimeout(poiTimer);
         poiTimer = setTimeout(renderNavPois, 140);
       }
+      function updateNavUnderlayForZoom() {
+        if (!map || !styleReady || !map.getLayer('sat-underlay-layer')) return;
+        var singleBase = !!(window.__flags && window.__flags.singleVisibleBase);
+        var showUnderlay = isSatMode(currentMode) && (!singleBase || map.getZoom() <= 13.5);
+        try { map.setLayoutProperty('sat-underlay-layer', 'visibility', showUnderlay ? 'visible' : 'none'); } catch (_ue) {}
+      }
       map.on('moveend', schedulePoiRefresh);
-      map.on('zoomend', schedulePoiRefresh);
+      map.on('zoomend', function() {
+        updateNavUnderlayForZoom();
+        schedulePoiRefresh();
+      });
     } catch (e) {
       fail('init_exception');
     }
@@ -1279,6 +1369,8 @@
     }
     var tac = isTacticalMode(currentMode);
     var sat = isSatMode(currentMode);
+    var fadeDur = (window.__flags && window.__flags.rasterFadeZero === false) ? 300 : 0;
+    try { map.setMaxZoom(effectiveNavMaxZoom(currentMode)); } catch (_mz) {}
     try {
       if (map.getLayer('base-layer')) map.removeLayer('base-layer');
       if (map.getSource('base')) map.removeSource('base');
@@ -1298,7 +1390,7 @@
         type: 'raster',
         source: 'base',
         layout: { visibility: 'visible' },
-        paint: { 'raster-opacity': tac ? 1 : (sat ? 0.98 : 0.96), 'raster-fade-duration': 0 }
+        paint: { 'raster-opacity': tac ? 1 : (sat ? 0.98 : 0.96), 'raster-fade-duration': fadeDur }
       }, beforeId);
     } catch (e) {
       var src = map.getSource('base');
@@ -1312,6 +1404,50 @@
     } catch (_ve) {}
     applyAtmosphere(currentMode);
   }
+
+  function startNavPerfLoop() {
+    if (perfLoopStarted) return;
+    perfLoopStarted = true;
+    var frames = 0;
+    var lastT = performance.now();
+    function tick(now) {
+      frames++;
+      var dt = now - lastT;
+      if (dt >= 1000) {
+        if (window.__flags && window.__flags.perfHud && map) {
+          var fps = Math.round(frames * 1000 / dt);
+          var avgMs = perfStats.tileCount > 0 ? Math.round(perfStats.tileSumMs / perfStats.tileCount) : 0;
+          bridge('onPerfStats', fps, avgMs, baseTileErrors || 0, perfStats.lastPoiCount || 0);
+          perfStats.tileSumMs = 0;
+          perfStats.tileCount = 0;
+        }
+        frames = 0;
+        lastT = now;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.setMapFlagsBase64 = function(b64) {
+    var nextFlags = decodeJsonB64(b64, null);
+    if (!nextFlags) return;
+    var prevAllowGoogle = !window.__flags || window.__flags.allowUnofficialGoogleTiles !== false;
+    window.__flags = Object.assign({}, window.__flags || {}, nextFlags);
+    if (window.__flags.perfHud) {
+      startNavPerfLoop();
+    }
+    if (map && styleReady) {
+      try { map.setMaxZoom(effectiveNavMaxZoom(currentMode)); } catch (_mz2) {}
+      var nowAllowGoogle = window.__flags.allowUnofficialGoogleTiles !== false;
+      if (prevAllowGoogle !== nowAllowGoogle && (currentMode === 'SATELLITE' || currentMode === 'NAV_TACTICAL')) {
+        window.refreshBaseLayer();
+      } else {
+        applyAtmosphere(currentMode);
+        renderNavPois();
+      }
+    }
+  };
 
   window.refreshBaseLayer = function() {
     baseTileErrors = 0;
@@ -1372,11 +1508,20 @@
         }]
       });
     }
-    if (!lastRoutePts || lastRoutePts.length < 2) {
+    if ((!lastRoutePts || lastRoutePts.length < 2) && !(window.__flags && window.__flags.hideFabricated3dBlocks)) {
       rebuild3DCorridorBlocks();
     }
     if (follow) {
-      map.easeTo({ center: [lng, lat], bearing: bearing || 0, pitch: is3DEnabled ? 62 : 0, duration: 450 });
+      var bNow = (typeof bearing === 'number' && isFinite(bearing)) ? bearing : 0;
+      var targetPitch = is3DEnabled ? 62 : 0;
+      var dLatCam = lastCamPos ? Math.abs(lastCamPos.lat - lat) : 1;
+      var dLngCam = lastCamPos ? Math.abs(lastCamPos.lng - lng) : 1;
+      var dBear = lastCamPos ? Math.abs(((bNow - lastCamPos.bearing + 540) % 360) - 180) : 180;
+      var dPitch = lastCamPos ? Math.abs(targetPitch - lastCamPos.pitch) : 90;
+      if (dLatCam >= 0.000015 || dLngCam >= 0.000015 || dBear >= 2.0 || dPitch >= 1.0) {
+        lastCamPos = { lat: lat, lng: lng, bearing: bNow, pitch: targetPitch };
+        map.easeTo({ center: [lng, lat], bearing: bNow, pitch: targetPitch, duration: 420 });
+      }
     }
   };
 
@@ -1396,7 +1541,7 @@
   function stepZoomNav(delta) {
     if (!map) return;
     var baseZ = (typeof targetZoomNav === 'number' && !isNaN(targetZoomNav)) ? targetZoomNav : map.getZoom();
-    var nextZ = Math.max(0, Math.min(22, Math.round((baseZ + delta) * 100) / 100));
+    var nextZ = Math.max(0, Math.min(effectiveNavMaxZoom(currentMode), Math.round((baseZ + delta) * 100) / 100));
     targetZoomNav = nextZ;
     if (zoomNavWatch) { clearTimeout(zoomNavWatch); zoomNavWatch = null; }
     try {
@@ -1528,17 +1673,126 @@
     return 3;
   }
 
+  var navPoiImgCache = {};
+  var navPoiImgOrder = [];
+  var navPoiMeasureCtx = null;
+
+  function ensureNavPoiImg(imgId, icon, name, color, isLight) {
+    if (!map) return false;
+    if (navPoiImgCache[imgId] && map.hasImage(imgId)) return true;
+    try {
+      var scale = 2;
+      var label = String(name || '').trim();
+      if (label.length > 22) label = label.slice(0, 21) + '…';
+      var ico = String(icon || '📍');
+      if (!navPoiMeasureCtx) {
+        navPoiMeasureCtx = document.createElement('canvas').getContext('2d');
+      }
+      navPoiMeasureCtx.font = '700 ' + (11 * scale) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      var txtW = Math.min(220, Math.ceil(navPoiMeasureCtx.measureText(label).width));
+      var padX = 8 * scale;
+      var badgeD = 16 * scale;
+      var gap = 5 * scale;
+      var w = Math.max(48 * scale, Math.min(280, padX + badgeD + gap + txtW + padX));
+      var h = 24 * scale;
+
+      var c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      var ctx = c.getContext('2d');
+      var r = h / 2;
+
+      ctx.beginPath();
+      ctx.moveTo(r, 1);
+      ctx.lineTo(w - r, 1);
+      ctx.arcTo(w - 1, 1, w - 1, h - 1, r - 1);
+      ctx.lineTo(w - r, h - 1);
+      ctx.arcTo(1, h - 1, 1, 1, r - 1);
+      ctx.lineTo(r, 1);
+      ctx.closePath();
+      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(11, 21, 38, 0.92)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isLight ? 'rgba(26, 115, 232, 0.35)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.stroke();
+
+      var bx = w - padX - badgeD / 2;
+      var by = h / 2;
+      ctx.beginPath();
+      ctx.arc(bx, by, badgeD / 2, 0, Math.PI * 2);
+      ctx.fillStyle = color || '#0EA5E9';
+      ctx.fill();
+
+      ctx.font = (10 * scale) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(ico, bx, by + 0.5);
+
+      ctx.font = '700 ' + (10.5 * scale) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isLight ? '#1E293B' : '#F8FAFC';
+      ctx.fillText(label, w - padX - badgeD - gap, by + 0.5, txtW);
+
+      var imgData = ctx.getImageData(0, 0, w, h);
+      if (!map.hasImage(imgId)) {
+        map.addImage(imgId, imgData, { pixelRatio: scale });
+      }
+      navPoiImgCache[imgId] = true;
+      navPoiImgOrder.push(imgId);
+      while (navPoiImgOrder.length > 200) {
+        var oldId = navPoiImgOrder.shift();
+        if (oldId && navPoiImgCache[oldId]) {
+          delete navPoiImgCache[oldId];
+          try { if (map.hasImage(oldId)) map.removeImage(oldId); } catch (_rm) {}
+        }
+      }
+      return true;
+    } catch (_ce) {
+      return false;
+    }
+  }
+
   function renderNavPois() {
     if (!map || !styleReady) return;
     poiMarkers.forEach(function(m) { m.remove(); });
     poiMarkers = [];
-    if (!Array.isArray(lastPoisList) || lastPoisList.length === 0) return;
+    var navPoiSrc = map.getSource('nav-poi-src');
+    if (!Array.isArray(lastPoisList) || lastPoisList.length === 0) {
+      if (navPoiSrc) navPoiSrc.setData(emptyFc());
+      perfStats.lastPoiCount = 0;
+      return;
+    }
     try {
-      var placed = [];
-      var maxCount = 28;
       var sorted = lastPoisList.slice().sort(function(a, b) {
         return poiPriority(a) - poiPriority(b);
       });
+      var useGlPoi = !!(window.__flags && window.__flags.poiAsSymbolLayer && navPoiSrc);
+      if (useGlPoi) {
+        var isLight = isTacticalMode(currentMode);
+        var features = [];
+        var maxGl = Math.min(sorted.length, 80);
+        for (var gi = 0; gi < maxGl; gi++) {
+          var gp = sorted[gi];
+          if (!gp || !isFinite(gp.lat) || !isFinite(gp.lng)) continue;
+          var nm = String(gp.name || '').trim();
+          if (!nm) continue;
+          var imgKey = 'npoi_' + (isLight ? 'L_' : 'D_') + nm.replace(/\s+/g, '_') + '_' + (gp.color || '');
+          if (!ensureNavPoiImg(imgKey, gp.emoji || '📍', nm, gp.color || '#0EA5E9', isLight)) continue;
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [gp.lng, gp.lat] },
+            properties: { imgId: imgKey, prio: poiPriority(gp), lat: gp.lat, lng: gp.lng }
+          });
+        }
+        navPoiSrc.setData({ type: 'FeatureCollection', features: features });
+        perfStats.lastPoiCount = features.length;
+        return;
+      }
+      if (navPoiSrc) navPoiSrc.setData(emptyFc());
+      var placed = [];
+      var maxCount = 28;
       var cw = map.getContainer().clientWidth || 720;
       var ch = map.getContainer().clientHeight || 1280;
       for (var i = 0; i < sorted.length && poiMarkers.length < maxCount; i++) {
@@ -1579,6 +1833,7 @@
         })(p);
         poiMarkers.push(new maplibregl.Marker({ element: pill, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map));
       }
+      perfStats.lastPoiCount = poiMarkers.length;
     } catch (e) {}
   }
 

@@ -124,17 +124,19 @@ object LandmarkFinder {
         val lo = String.format(Locale.US, "%.5f", lng)
         val streetRadius = radiusM.coerceAtMost(1800)
         val q = "[out:json][timeout:14];(" +
-            "nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(place_of_worship|school|university|college|kindergarten|hospital|clinic|pharmacy|restaurant|cafe|fast_food|bank|fuel|marketplace|townhall|police|courthouse|post_office|events_venue|community_centre|conference_centre|social_centre|banquet_hall)\$\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"amenity\"~\"^(place_of_worship|school|university|college|kindergarten|hospital|clinic|doctors|pharmacy|restaurant|cafe|fast_food|bank|fuel|marketplace|townhall|police|courthouse|post_office|events_venue|community_centre|conference_centre|social_centre|banquet_hall)\$\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"tourism\"~\"^(hotel|guest_house|motel)\$\"][\"name\"];" +
+            "nwr(around:$radiusM,$la,$lo)[\"junction\"=\"roundabout\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"leisure\"~\"^(park|garden)\$\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"shop\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"office\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"building\"~\"^(mosque|school|hall|events_venue|government|public|residential)\$\"][\"name\"];" +
             "nwr(around:$radiusM,$la,$lo)[\"place\"~\"^(neighbourhood|suburb|quarter|village|hamlet)\$\"][\"name\"];" +
             "way(around:$streetRadius,$la,$lo)[\"highway\"~\"^(trunk|primary|secondary|tertiary|residential)\$\"][\"name\"];" +
-            ");out center 100;"
+            ");out center 160;"
 
         val result = viewportMutex.withLock {
-            postOverpass(q, lat, lng, maxResults = 70, kindOf = ::classifyOsmTags)
+            postOverpass(q, lat, lng, maxResults = 140, kindOf = ::classifyOsmTags)
         }
         if (result.isNotEmpty()) {
             cache[key] = System.currentTimeMillis() to result

@@ -127,7 +127,10 @@ internal fun rememberViewportOsmPoisJson(
                 }
             }
 
-            OfflineYemenGazetteer.nearbyCachedResults(context, poiLat, poiLng, radiusM = 3_500.0, limit = 60)
+            val localCap = if (com.example.ui.screens.map.utils.MapFlags.poiAsSymbolLayer) 100 else 60
+            val totalCap = if (com.example.ui.screens.map.utils.MapFlags.poiAsSymbolLayer) 140 else 85
+
+            OfflineYemenGazetteer.nearbyCachedResults(context, poiLat, poiLng, radiusM = 3_500.0, limit = localCap)
                 .forEach { (cached, dist) ->
                     val name = cached.shortName.ifBlank { cached.displayName.substringBefore(" (").trim() }
                     val kind = cached.displayName.substringAfter("(", "").substringBefore(")").ifBlank { "معلم" }
@@ -139,7 +142,7 @@ internal fun rememberViewportOsmPoisJson(
                     }
                 }
 
-            val localCapped = candidates.sortedBy { it.distM }.take(60)
+            val localCapped = candidates.sortedBy { it.distM }.take(localCap)
             fun toJsonArray(list: List<PoiCandidate>): String {
                 val arr = JSONArray()
                 list.forEach { item ->
@@ -195,7 +198,7 @@ internal fun rememberViewportOsmPoisJson(
                         if (toCache.isNotEmpty()) {
                             OfflineYemenGazetteer.cacheOnlineResults(context.applicationContext, toCache)
                         }
-                        val finalCapped = merged.sortedBy { it.distM }.take(85)
+                        val finalCapped = merged.sortedBy { it.distM }.take(totalCap)
                         withContext(Dispatchers.Main) {
                             osmPoisJson = toJsonArray(finalCapped)
                         }

@@ -231,6 +231,19 @@ window.MAP_BUILD = '2026-12-04-ML1';
     var zoomWatchTimer = null;
     var unavailableSent = false;
 
+    window.__flags = window.__flags || {
+        perfHud: false,
+        singleVisibleBase: true,
+        rasterFadeZero: true,
+        capMaxZoomToNative: true,
+        poiAsSymbolLayer: true,
+        allowUnofficialGoogleTiles: true,
+        hideFabricated3dBlocks: true,
+        placesDbSearch: true
+    };
+    var perfLoopStarted = false;
+    var perfStats = { fps: 60, tileSumMs: 0, tileCount: 0, pendingTiles: {}, lastReportedCount: 0 };
+
     var state = {
         baseMode: 'SATELLITE',
         switchingFromMode: null,
@@ -343,9 +356,30 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }
     };
 
+    function effectiveMaxZoom(mode) {
+        var cfg = baseConfigs[mode || state.baseMode] || baseConfigs.SATELLITE;
+        var baseMax = cfg.maxzoom || 19;
+        if (window.__flags && window.__flags.capMaxZoomToNative) {
+            return Math.min(20, baseMax + 1);
+        }
+        return 22;
+    }
+
     function resolveModeTiles(mode) {
         if (mode === 'CUSTOM_SERVER' && state.customUrl && !state.customVector) {
             return [state.customUrl.replace('{s}', 'a')];
+        }
+        if (window.__flags && window.__flags.allowUnofficialGoogleTiles === false) {
+            if (mode === 'SATELLITE') {
+                return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+            }
+            if (mode === 'NAV_TACTICAL') {
+                return [
+                    'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'
+                ];
+            }
         }
         return (baseConfigs[mode] || baseConfigs.SATELLITE).tiles;
     }
@@ -559,8 +593,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (!map || !styleReady) return;
         var cfg = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
         var isTactical = !!cfg.isTactical;
+        var zNow = map.getZoom();
+        var showUnderlay = !!(cfg.isSat && !isTactical && (!window.__flags.singleVisibleBase || zNow <= 13.5));
         if (map.getLayer('sat-underlay-layer')) {
-            map.setLayoutProperty('sat-underlay-layer', 'visibility', (cfg.isSat && !isTactical) ? 'visible' : 'none');
+            map.setLayoutProperty('sat-underlay-layer', 'visibility', showUnderlay ? 'visible' : 'none');
         }
         if (map.getLayer('base-layer')) {
             map.setLayoutProperty('base-layer', 'visibility', 'visible');
@@ -569,7 +605,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (map.getLayer('hybrid-trans-layer')) {
             map.setLayoutProperty('hybrid-trans-layer', 'visibility', 'none');
         }
-        var showClarityLabels = (state.baseMode === 'SATELLITE_CLARITY' && state.hybridLabels) ? 'visible' : 'none';
+        var legalSatLabels = (state.baseMode === 'SATELLITE' && window.__flags && window.__flags.allowUnofficialGoogleTiles === false);
+        var showClarityLabels = ((state.baseMode === 'SATELLITE_CLARITY' || legalSatLabels) && state.hybridLabels) ? 'visible' : 'none';
         if (map.getLayer('hybrid-labels-layer')) {
             map.setLayoutProperty('hybrid-labels-layer', 'visibility', showClarityLabels);
         }
@@ -577,7 +614,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
         for (var i = 0; i < tacVecIds.length; i++) {
             if (map.getLayer(tacVecIds[i])) map.setLayoutProperty(tacVecIds[i], 'visibility', 'none');
         }
-        var tacFallbackVis = (isTactical && state.tileLoadOk === 0 && state.tileLoadErr >= 2) ? 'visible' : 'none';
+        var allowTacFallbackGrid = !(window.__flags && window.__flags.hideFabricated3dBlocks);
+        var tacFallbackVis = (allowTacFallbackGrid && isTactical && state.tileLoadOk === 0 && state.tileLoadErr >= 2) ? 'visible' : 'none';
         var tacFallbackIds = ['tac-offline-parks-layer', 'tac-offline-roads-casing', 'tac-offline-roads-fill'];
         for (var j = 0; j < tacFallbackIds.length; j++) {
             if (map.getLayer(tacFallbackIds[j])) map.setLayoutProperty(tacFallbackIds[j], 'visibility', tacFallbackVis);
@@ -725,26 +763,118 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }
     }
 
+    var poiImgOrder = [];
+    var poiImgCache = {};
+    var poiMeasureCtx = null;
+
+    function ensurePoiPillImage(imgId, icon, name, badgeColor, isLight) {
+        if (!map) return false;
+        if (poiImgCache[imgId] && map.hasImage(imgId)) return true;
+        try {
+            var scale = 2;
+            var label = String(name || '').trim();
+            if (label.length > 22) label = label.slice(0, 21) + '…';
+            var ico = String(icon || '📍');
+            if (!poiMeasureCtx) {
+                var mc = document.createElement('canvas');
+                poiMeasureCtx = mc.getContext('2d');
+            }
+            poiMeasureCtx.font = '700 ' + (11 * scale) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            var txtW = Math.min(220, Math.ceil(poiMeasureCtx.measureText(label).width));
+            var padX = 8 * scale;
+            var badgeD = 16 * scale;
+            var gap = 5 * scale;
+            var w = Math.max(48 * scale, Math.min(280, padX + badgeD + gap + txtW + padX));
+            var h = 24 * scale;
+
+            var c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            var ctx = c.getContext('2d');
+            var r = h / 2;
+
+            ctx.beginPath();
+            ctx.moveTo(r, 1);
+            ctx.lineTo(w - r, 1);
+            ctx.arcTo(w - 1, 1, w - 1, h - 1, r - 1);
+            ctx.lineTo(w - r, h - 1);
+            ctx.arcTo(1, h - 1, 1, 1, r - 1);
+            ctx.lineTo(r, 1);
+            ctx.closePath();
+            ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(15, 23, 42, 0.88)';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = isLight ? 'rgba(26, 115, 232, 0.35)' : 'rgba(148, 163, 184, 0.45)';
+            ctx.stroke();
+
+            var bx = w - padX - badgeD / 2;
+            var by = h / 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, badgeD / 2, 0, Math.PI * 2);
+            ctx.fillStyle = badgeColor || '#38BDF8';
+            ctx.fill();
+
+            ctx.font = (10 * scale) + 'px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(ico, bx, by + 0.5);
+
+            ctx.font = '700 ' + (10.5 * scale) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = isLight ? '#0F172A' : '#F8FAFC';
+            ctx.fillText(label, w - padX - badgeD - gap, by + 0.5, txtW);
+
+            var imgData = ctx.getImageData(0, 0, w, h);
+            if (!map.hasImage(imgId)) {
+                map.addImage(imgId, imgData, { pixelRatio: scale });
+            }
+            poiImgCache[imgId] = true;
+            poiImgOrder.push(imgId);
+            while (poiImgOrder.length > 220) {
+                var oldest = poiImgOrder.shift();
+                if (oldest && poiImgCache[oldest]) {
+                    delete poiImgCache[oldest];
+                    try { if (map.hasImage(oldest)) map.removeImage(oldest); } catch (_re) {}
+                }
+            }
+            return true;
+        } catch (_ce) {
+            return false;
+        }
+    }
+
     function renderPois() {
         poiMarkers.forEach(function(m) { m.remove(); });
         poiMarkers = [];
         entityMiniMarkers.forEach(function(m) { m.remove(); });
         entityMiniMarkers = [];
-        if (!map || !styleReady || !state.showLabels) return;
+        var poiSrc = (map && styleReady) ? map.getSource('poi-src') : null;
+        if (!map || !styleReady || !state.showLabels) {
+            if (poiSrc) poiSrc.setData(emptyFc());
+            return;
+        }
         var zoom = map.getZoom();
-        if (zoom < 13.5) return;
+        var useWebGlPoi = !!(window.__flags && window.__flags.poiAsSymbolLayer && poiSrc);
+        if (zoom < (useWebGlPoi ? 12.8 : 13.5)) {
+            if (poiSrc) poiSrc.setData(emptyFc());
+            return;
+        }
 
         var bounds = map.getBounds();
         var center = map.getCenter();
         var grid = createCollisionGrid();
 
-        if (state.hasUser && isValidCoord(state.userLat, state.userLng)) {
-            grid.reservePoint(state.userLat, state.userLng, 20);
-        }
-        for (var k = 0; k < state.markers.length; k++) {
-            var mk = state.markers[k];
-            if (isValidCoord(mk.lat, mk.lng) && bounds.contains([mk.lng, mk.lat])) {
-                grid.reservePoint(mk.lat, mk.lng, 16);
+        if (!useWebGlPoi) {
+            if (state.hasUser && isValidCoord(state.userLat, state.userLng)) {
+                grid.reservePoint(state.userLat, state.userLng, 20);
+            }
+            for (var k = 0; k < state.markers.length; k++) {
+                var mk = state.markers[k];
+                if (isValidCoord(mk.lat, mk.lng) && bounds.contains([mk.lng, mk.lat])) {
+                    grid.reservePoint(mk.lat, mk.lng, 16);
+                }
             }
         }
 
@@ -754,10 +884,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
             for (var i = 0; i < state.pois.length; i++) {
                 var p = state.pois[i];
                 if (!isValidCoord(p.lat, p.lng)) continue;
-                if (!bounds.contains([p.lng, p.lat])) continue;
+                if (!useWebGlPoi && !bounds.contains([p.lng, p.lat])) continue;
                 var prio = poiPriority(p.kind || '');
-                if (zoom < 14.3 && prio > 1) continue;
-                if (zoom < 15.0 && prio > 2) continue;
+                if (zoom < 14.0 && prio > 1) continue;
+                if (zoom < 14.8 && prio > 2) continue;
                 var nKey = normalizeAr(p.name);
                 if (!nKey || seenNames[nKey]) continue;
                 seenNames[nKey] = true;
@@ -775,28 +905,60 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 return a.distSq - b.distSq;
             });
 
-            var placedCount = 0;
-            var maxVisible = zoom >= 16.5 ? 32 : (zoom >= 15.0 ? 22 : 14);
-            for (var j = 0; j < visibleCandidates.length && placedCount < maxVisible; j++) {
-                var item = visibleCandidates[j].poi;
-                var textLen = Math.min(20, (item.name || '').length);
-                var estW = Math.max(60, Math.min(128, textLen * 5.8 + 26));
-                if (!grid.tryPlace(item.lat, item.lng, estW, 20, 6)) continue;
-
-                placedCount++;
-                var badgeCol = item.color || '#38BDF8';
-                var el = document.createElement('div');
-                el.className = 'poi-wrap';
-                el.innerHTML = '<span class="poi-badge" style="background:' + escapeHtml(badgeCol) + ';">' + escapeHtml(item.icon || '📍') + '</span>' +
-                    '<span class="poi-text">' + escapeHtml(item.name) + '</span>';
-                (function(poiObj) {
-                    el.addEventListener('click', function(ev) {
-                        ev.stopPropagation();
-                        bridge('onOsmPoiClicked', poiObj.name || '', poiObj.kind || '', poiObj.lat, poiObj.lng);
+            if (useWebGlPoi) {
+                var cfgNow = baseConfigs[state.baseMode] || baseConfigs.SATELLITE;
+                var isLightTheme = !!cfgNow.isTactical && !state.nightMode;
+                var poiFeatures = [];
+                var maxGlPois = Math.min(visibleCandidates.length, 110);
+                for (var gIdx = 0; gIdx < maxGlPois; gIdx++) {
+                    var gCand = visibleCandidates[gIdx];
+                    var gItem = gCand.poi;
+                    var imgKey = 'poi_' + (isLightTheme ? 'L_' : 'D_') + normalizeAr(gItem.name) + '_' + (gItem.color || '');
+                    if (!ensurePoiPillImage(imgKey, gItem.icon || '📍', gItem.name || '', gItem.color || '#38BDF8', isLightTheme)) continue;
+                    poiFeatures.push({
+                        type: 'Feature',
+                        geometry: { type: 'Point', coordinates: [gItem.lng, gItem.lat] },
+                        properties: {
+                            imgId: imgKey,
+                            prio: gCand.prio,
+                            name: String(gItem.name || ''),
+                            kind: String(gItem.kind || ''),
+                            lat: gItem.lat,
+                            lng: gItem.lng
+                        }
                     });
-                })(item);
-                poiMarkers.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([item.lng, item.lat]).addTo(map));
+                }
+                poiSrc.setData({ type: 'FeatureCollection', features: poiFeatures });
+                perfStats.lastReportedCount = poiFeatures.length;
+            } else {
+                if (poiSrc) poiSrc.setData(emptyFc());
+                var placedCount = 0;
+                var maxVisible = zoom >= 16.5 ? 32 : (zoom >= 15.0 ? 22 : 14);
+                for (var j = 0; j < visibleCandidates.length && placedCount < maxVisible; j++) {
+                    var item = visibleCandidates[j].poi;
+                    var textLen = Math.min(20, (item.name || '').length);
+                    var estW = Math.max(60, Math.min(128, textLen * 5.8 + 26));
+                    if (!grid.tryPlace(item.lat, item.lng, estW, 20, 6)) continue;
+
+                    placedCount++;
+                    var badgeCol = item.color || '#38BDF8';
+                    var el = document.createElement('div');
+                    el.className = 'poi-wrap';
+                    el.innerHTML = '<span class="poi-badge" style="background:' + escapeHtml(badgeCol) + ';">' + escapeHtml(item.icon || '📍') + '</span>' +
+                        '<span class="poi-text">' + escapeHtml(item.name) + '</span>';
+                    (function(poiObj) {
+                        el.addEventListener('click', function(ev) {
+                            ev.stopPropagation();
+                            bridge('onOsmPoiClicked', poiObj.name || '', poiObj.kind || '', poiObj.lat, poiObj.lng);
+                        });
+                    })(item);
+                    poiMarkers.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([item.lng, item.lat]).addTo(map));
+                }
+                perfStats.lastReportedCount = placedCount;
             }
+        } else if (poiSrc) {
+            poiSrc.setData(emptyFc());
+            perfStats.lastReportedCount = 0;
         }
 
         if (zoom >= 15.3 && state.markers && state.markers.length) {
@@ -1179,7 +1341,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 center: [initLng, initLat],
                 zoom: zoom || 15,
                 minZoom: 0,
-                maxZoom: 22,
+                maxZoom: effectiveMaxZoom(normalized),
                 attributionControl: false
             });
         } catch (e) {
@@ -1237,10 +1399,26 @@ window.MAP_BUILD = '2026-12-04-ML1';
         container.addEventListener('touchend', clearLongPress, { passive: true });
         container.addEventListener('touchcancel', clearLongPress, { passive: true });
 
+        map.on('dataloading', function(e) {
+            if (e && e.sourceId === 'base-src' && e.tile && e.tile.tileID) {
+                perfStats.pendingTiles[e.tile.tileID.key] = performance.now();
+            }
+        });
         map.on('sourcedata', function(e) {
-            if (e && e.sourceId === 'base-src' && e.isSourceLoaded) {
-                cleanupPrevBaseLayer();
-                reportTileHealth(true);
+            if (e && e.sourceId === 'base-src') {
+                if (e.tile && e.tile.tileID) {
+                    var tKey = e.tile.tileID.key;
+                    var started = perfStats.pendingTiles[tKey];
+                    if (typeof started === 'number') {
+                        perfStats.tileSumMs += Math.max(0, performance.now() - started);
+                        perfStats.tileCount++;
+                        delete perfStats.pendingTiles[tKey];
+                    }
+                }
+                if (e.isSourceLoaded) {
+                    cleanupPrevBaseLayer();
+                    reportTileHealth(true);
+                }
             }
             if (e && e.sourceId === 'tac-openmaptiles' && e.isSourceLoaded && !tacVectorLoaded) {
                 tacVectorLoaded = true;
@@ -1279,9 +1457,13 @@ window.MAP_BUILD = '2026-12-04-ML1';
         map.on('moveend', function() {
             var c = map.getCenter();
             bridge('onMapCenterChanged', c.lat, c.lng);
+            updateHybridOverlay();
             scheduleLabelRefresh();
         });
-        map.on('zoomend', scheduleLabelRefresh);
+        map.on('zoomend', function() {
+            updateHybridOverlay();
+            scheduleLabelRefresh();
+        });
         map.on('rotate', updateUserMarkerAppearance);
 
         function ensureCustomLayersAndData() {
@@ -1309,6 +1491,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             safeAddSource('alt-routes-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('route-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('quakes-src', { type: 'geojson', data: emptyFc() });
+            safeAddSource('poi-src', { type: 'geojson', data: emptyFc() });
             safeAddSource('entities-src', {
                 type: 'geojson',
                 data: emptyFc(),
@@ -1426,6 +1609,19 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 }
             });
             safeAddLayer({
+                id: 'poi-layer',
+                type: 'symbol',
+                source: 'poi-src',
+                layout: {
+                    'icon-image': ['get', 'imgId'],
+                    'icon-anchor': 'center',
+                    'icon-allow-overlap': false,
+                    'icon-ignore-placement': false,
+                    'icon-padding': 4,
+                    'symbol-sort-key': ['get', 'prio']
+                }
+            });
+            safeAddLayer({
                 id: 'user-dot-halo',
                 type: 'circle',
                 source: 'user-dot-src',
@@ -1487,8 +1683,20 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     .addTo(map);
             });
 
+            map.on('click', 'poi-layer', function(ev) {
+                cancelTap();
+                var f = ev.features && ev.features[0];
+                if (!f || !f.properties) return;
+                bridge('onOsmPoiClicked',
+                    String(f.properties.name || ''),
+                    String(f.properties.kind || ''),
+                    Number(f.properties.lat || 0),
+                    Number(f.properties.lng || 0)
+                );
+            });
+
             map.on('click', function(ev) {
-                var hits = map.queryRenderedFeatures(ev.point, { layers: ['entity-clusters', 'entity-points', 'quakes-layer'] });
+                var hits = map.queryRenderedFeatures(ev.point, { layers: ['poi-layer', 'entity-clusters', 'entity-points', 'quakes-layer'] });
                 if (hits && hits.length > 0) return;
                 if (lpFired) {
                     lpFired = false;
@@ -1587,6 +1795,50 @@ window.MAP_BUILD = '2026-12-04-ML1';
         setTimeout(function() { onStyleReadyOnce(false); }, 250);
     }
 
+    function startPerfLoop() {
+        if (perfLoopStarted) return;
+        perfLoopStarted = true;
+        var frames = 0;
+        var lastT = performance.now();
+        function tick(now) {
+            frames++;
+            var dt = now - lastT;
+            if (dt >= 1000) {
+                if (window.__flags && window.__flags.perfHud && map) {
+                    var fps = Math.round(frames * 1000 / dt);
+                    var avgMs = perfStats.tileCount > 0 ? Math.round(perfStats.tileSumMs / perfStats.tileCount) : 0;
+                    bridge('onPerfStats', fps, avgMs, state.tileLoadErr || 0, perfStats.lastReportedCount || 0);
+                    perfStats.tileSumMs = 0;
+                    perfStats.tileCount = 0;
+                }
+                frames = 0;
+                lastT = now;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    }
+
+    window.setMapFlagsBase64 = function(b64) {
+        var nextFlags = parseB64Json(b64, null);
+        if (!nextFlags) return;
+        var prevAllowGoogle = !window.__flags || window.__flags.allowUnofficialGoogleTiles !== false;
+        window.__flags = Object.assign({}, window.__flags || {}, nextFlags);
+        if (window.__flags.perfHud) {
+            startPerfLoop();
+        }
+        if (map && styleReady) {
+            try { map.setMaxZoom(effectiveMaxZoom(state.baseMode)); } catch (_mz) {}
+            var nowAllowGoogle = window.__flags.allowUnofficialGoogleTiles !== false;
+            if (prevAllowGoogle !== nowAllowGoogle && (state.baseMode === 'SATELLITE' || state.baseMode === 'NAV_TACTICAL')) {
+                window.refreshBaseLayer();
+            } else {
+                updateHybridOverlay();
+                renderPois();
+            }
+        }
+    };
+
     window.setTileProviderConfigBase64 = function(b64) {
         var cfg = parseB64Json(b64, null);
         if (!cfg) return;
@@ -1612,9 +1864,14 @@ window.MAP_BUILD = '2026-12-04-ML1';
         var cfg = baseConfigs[normalized];
         state.tileLoadOk = 0;
         state.tileLoadErr = 0;
+        var singleBase = !!(window.__flags && window.__flags.singleVisibleBase);
+        var fadeDur = (window.__flags && window.__flags.rasterFadeZero === false) ? 300 : 0;
+        try {
+            map.setMaxZoom(effectiveMaxZoom(normalized));
+        } catch (_mz2) {}
         try {
             cleanupPrevBaseLayer();
-            if (!cfg.isTactical && prevMode && prevMode !== normalized && baseConfigs[prevMode]) {
+            if (!singleBase && !cfg.isTactical && prevMode && prevMode !== normalized && baseConfigs[prevMode]) {
                 var prevCfg = baseConfigs[prevMode];
                 try {
                     map.addSource('base-src-prev', {
@@ -1630,13 +1887,14 @@ window.MAP_BUILD = '2026-12-04-ML1';
                         id: 'base-layer-prev',
                         type: 'raster',
                         source: 'base-src-prev',
-                        paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
+                        paint: { 'raster-opacity': 1, 'raster-fade-duration': fadeDur }
                     }, beforePrev);
                 } catch (_pe) {}
             }
             if (map.getLayer('sat-underlay-layer')) {
-                map.setLayoutProperty('sat-underlay-layer', 'visibility', (cfg.isSat && !cfg.isTactical) ? 'visible' : 'none');
-                map.setPaintProperty('sat-underlay-layer', 'raster-fade-duration', 0);
+                var showUnderlay = cfg.isSat && !cfg.isTactical && (!singleBase || map.getZoom() <= 13.5);
+                map.setLayoutProperty('sat-underlay-layer', 'visibility', showUnderlay ? 'visible' : 'none');
+                map.setPaintProperty('sat-underlay-layer', 'raster-fade-duration', fadeDur);
             }
             if (map.getLayer('base-layer')) map.removeLayer('base-layer');
             if (map.getSource('base-src')) map.removeSource('base-src');
@@ -1654,9 +1912,11 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 type: 'raster',
                 source: 'base-src',
                 layout: { visibility: 'visible' },
-                paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 }
+                paint: { 'raster-opacity': 1, 'raster-fade-duration': fadeDur }
             }, beforeId);
-            baseSwitchCleanupTimer = setTimeout(cleanupPrevBaseLayer, 900);
+            if (!singleBase) {
+                baseSwitchCleanupTimer = setTimeout(cleanupPrevBaseLayer, 900);
+            }
         } catch (e) {
             cleanupPrevBaseLayer();
             var src = map.getSource('base-src');
@@ -1664,6 +1924,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }
         applyNightClass();
         updateHybridOverlay();
+        renderPois();
     };
 
     window.refreshBaseLayer = function() {
@@ -1850,7 +2111,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (!map || !isValidCoord(lat, lng)) return;
         window.__userInteracting = false;
         targetZoom = null;
-        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(0, Math.min(22, z)) : Math.max(map.getZoom(), 16);
+        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(0, Math.min(effectiveMaxZoom(state.baseMode), z)) : Math.max(map.getZoom(), 16);
         try {
             map.flyTo({ center: [lng, lat], zoom: targetZ, duration: 480, essential: true });
         } catch (e) {
@@ -1958,7 +2219,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         if (!map || !isValidCoord(lat, lng)) return;
         window.__userInteracting = false;
         targetZoom = null;
-        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(0, Math.min(22, z)) : Math.max(map.getZoom(), 16);
+        var targetZ = (typeof z === 'number' && !isNaN(z)) ? Math.max(0, Math.min(effectiveMaxZoom(state.baseMode), z)) : Math.max(map.getZoom(), 16);
         try {
             map.flyTo({ center: [lng, lat], zoom: targetZ, duration: 420, essential: true });
         } catch (e) {
@@ -1981,10 +2242,12 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
     window.applyNavZoom = function(z) {
         if (!map || window.__userInteracting) return;
-        if (typeof z === 'number' && !isNaN(z) && z >= 0 && z <= 22) {
-            if (Math.abs(map.getZoom() - z) >= 0.5) {
+        var maxZ = effectiveMaxZoom(state.baseMode);
+        if (typeof z === 'number' && !isNaN(z) && z >= 0) {
+            var clampedZ = Math.min(maxZ, z);
+            if (Math.abs(map.getZoom() - clampedZ) >= 0.5) {
                 targetZoom = null;
-                map.easeTo({ zoom: z, duration: 250, essential: true });
+                map.easeTo({ zoom: clampedZ, duration: 250, essential: true });
             }
         }
     };
@@ -1996,7 +2259,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         }
         markInteracting();
         var baseZoom = (typeof targetZoom === 'number' && !isNaN(targetZoom)) ? targetZoom : map.getZoom();
-        var nextZoom = Math.max(0, Math.min(22, Math.round((baseZoom + delta) * 100) / 100));
+        var nextZoom = Math.max(0, Math.min(effectiveMaxZoom(state.baseMode), Math.round((baseZoom + delta) * 100) / 100));
         targetZoom = nextZoom;
         if (zoomWatchTimer) {
             clearTimeout(zoomWatchTimer);

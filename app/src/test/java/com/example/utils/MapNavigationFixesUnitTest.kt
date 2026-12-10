@@ -320,4 +320,48 @@ class MapNavigationFixesUnitTest {
         assertNull(approx.error)
         assertEquals(1, approx.getAllSteps().size)
     }
+
+    @Test
+    fun mapFlagsAndSearchEnhancements_exposeExpectedDefaultsAndWebGlHooks() {
+        assertTrue(com.example.ui.screens.map.utils.MapFlags.singleVisibleBase)
+        assertTrue(com.example.ui.screens.map.utils.MapFlags.rasterFadeZero)
+        assertTrue(com.example.ui.screens.map.utils.MapFlags.capMaxZoomToNative)
+        assertTrue(com.example.ui.screens.map.utils.MapFlags.poiAsSymbolLayer)
+        assertTrue(com.example.ui.screens.map.utils.MapFlags.hideFabricated3dBlocks)
+        assertTrue(com.example.ui.screens.map.utils.MapFlags.placesDbSearch)
+        assertEquals(com.example.BuildConfig.DEBUG, com.example.ui.screens.map.utils.MapFlags.allowUnofficialGoogleTiles)
+
+        val jsonStr = com.example.ui.screens.map.utils.MapFlags.toJsonString()
+        val obj = org.json.JSONObject(jsonStr)
+        assertTrue(obj.has("perfHud"))
+        assertTrue(obj.getBoolean("singleVisibleBase"))
+        assertTrue(obj.getBoolean("rasterFadeZero"))
+        assertTrue(obj.getBoolean("capMaxZoomToNative"))
+        assertTrue(obj.getBoolean("poiAsSymbolLayer"))
+        assertTrue(obj.getBoolean("hideFabricated3dBlocks"))
+
+        val expanded = QueryRewriter.expand("حديقة السبعين")
+        assertTrue("QueryRewriter.expand must add Al-stripped variant 'سبعين'", expanded.contains("سبعين"))
+        assertEquals("السبعين", QueryRewriter.extractDistinctiveTerm("حديقة السبعين"))
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val mapHtml = context.assets.open("map.html").bufferedReader().use { it.readText() }
+        val navHtml = context.assets.open("nav3d.html").bufferedReader().use { it.readText() }
+        assertTrue(mapHtml.contains("setMapFlagsBase64") && mapHtml.contains("poi-src") && mapHtml.contains("poi-layer"))
+        assertTrue(navHtml.contains("setMapFlagsBase64") && navHtml.contains("nav-poi-src") && navHtml.contains("nav-poi-layer") && navHtml.contains("hideFabricated3dBlocks"))
+
+        val prevAllow = com.example.ui.screens.map.utils.MapFlags.allowUnofficialGoogleTiles
+        try {
+            com.example.ui.screens.map.utils.MapFlags.allowUnofficialGoogleTiles = false
+            val offlineResp = com.example.ui.screens.map.utils.OfflineTileInterceptor.intercept(
+                context,
+                "https://mt0.google.com/vt/lyrs=y&hl=ar&x=20420&y=14962&z=15",
+                offlineOnly = true
+            )
+            assertNotNull(offlineResp)
+            assertEquals(404, offlineResp!!.statusCode)
+        } finally {
+            com.example.ui.screens.map.utils.MapFlags.allowUnofficialGoogleTiles = prevAllow
+        }
+    }
 }

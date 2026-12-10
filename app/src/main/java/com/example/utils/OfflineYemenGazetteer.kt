@@ -27,8 +27,10 @@ object OfflineYemenGazetteer {
     )
 
     private const val CACHE_FILE_NAME = "offline_search_cache.json"
-    private const val MAX_PERSISTENT_CACHE = 300
+    private const val MAX_PERSISTENT_CACHE = 1500
     private val cacheLock = Any()
+    @Volatile private var memCacheFilePath: String? = null
+    @Volatile private var memCachedList: List<RealValhallaNavigator.SearchAddressResult>? = null
 
     val PLACES: List<OfflinePlace> = listOf(
         // ───────── صنعاء (العاصمة والمحافظة) ─────────
@@ -718,6 +720,8 @@ object OfflineYemenGazetteer {
                     })
                 }
                 file.writeText(arr.toString())
+                memCacheFilePath = file.absolutePath
+                memCachedList = trimmed
             } catch (_: Throwable) {}
         }
     }
@@ -774,6 +778,10 @@ object OfflineYemenGazetteer {
     }
 
     private fun loadCachedInternal(file: File): List<RealValhallaNavigator.SearchAddressResult> {
+        val path = file.absolutePath
+        memCachedList?.let { cached ->
+            if (memCacheFilePath == path) return cached
+        }
         if (!file.exists()) return emptyList()
         val arr = JSONArray(file.readText())
         val out = ArrayList<RealValhallaNavigator.SearchAddressResult>(arr.length())
@@ -793,6 +801,8 @@ object OfflineYemenGazetteer {
                 )
             )
         }
+        memCacheFilePath = path
+        memCachedList = out
         return out
     }
 }

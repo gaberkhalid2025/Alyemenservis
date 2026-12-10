@@ -55,11 +55,25 @@ object QueryRewriter {
         val out = LinkedHashSet<String>()
         out += q
         val nq = ArabicNormalizer.normalize(q)
-        if (nq.isNotBlank()) out += nq
+        if (nq.isNotBlank()) {
+            out += nq
+            val alStripped = nq.split(Regex("\\s+")).map { tok ->
+                if (tok.startsWith("ال") && tok.length >= 4) tok.substring(2) else tok
+            }.joinToString(" ").trim()
+            if (alStripped.length >= 2 && alStripped != nq) {
+                out += alStripped
+            }
+        }
         DialectSynonyms.expand(q).forEach { if (it.isNotBlank()) out += it }
         val distinctive = extractDistinctiveTerm(q)
-        if (distinctive.length >= 2) out += distinctive
-        return out.toList().take(10)
+        if (distinctive.length >= 2) {
+            out += distinctive
+            val dNorm = ArabicNormalizer.normalize(distinctive)
+            if (dNorm.startsWith("ال") && dNorm.length >= 4) {
+                out += dNorm.substring(2)
+            }
+        }
+        return out.toList().take(12)
     }
 
     fun extractDistinctiveTerm(raw: String): String {
@@ -355,20 +369,38 @@ object NominatimV2 {
             val dist = QueryRewriter.extractDistinctiveTerm(query)
             if (dist.length >= 2 && dist != query) add(dist)
         }
+        val collected = mutableListOf<PlaceHit>()
         for (variant in variants) {
-            val hits = executeSingle(variant, if (hasValidYemenRef) lat else null, if (hasValidYemenRef) lng else null)
-            if (hits.isNotEmpty()) return hits
+            val hits = executeSingle(variant, if (hasValidYemenRef) lat else null, if (hasValidYemenRef) lng else null, lat, lng)
+            if (hits.isNotEmpty()) {
+                collected += hits
+                if (collected.size >= 2) return collected
+                break
+            }
         }
-        return emptyList()
+        if (collected.size < 2 && hasValidYemenRef) {
+            val wideQuery = variants.first()
+            val wideHits = executeSingle(wideQuery, null, null, lat, lng)
+            if (wideHits.isNotEmpty()) {
+                collected += wideHits
+            }
+        }
+        return collected
     }
 
-    private fun executeSingle(query: String, lat: Double?, lng: Double?): List<PlaceHit> {
+    private fun executeSingle(
+        query: String,
+        vbLat: Double?,
+        vbLng: Double?,
+        refLat: Double? = vbLat,
+        refLng: Double? = vbLng
+    ): List<PlaceHit> {
         return try {
             val q = URLEncoder.encode(query, "UTF-8")
-            val viewbox = if (lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) {
-                val dLng = 0.4 / cos(Math.toRadians(lat)).coerceAtLeast(0.1)
+            val viewbox = if (vbLat != null && vbLng != null && LandmarkAddress.isValid(vbLat, vbLng)) {
+                val dLng = 0.4 / cos(Math.toRadians(vbLat)).coerceAtLeast(0.1)
                 val dLat = 0.4
-                "&viewbox=" + String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f", lng - dLng, lat + dLat, lng + dLng, lat - dLat)
+                "&viewbox=" + String.format(Locale.US, "%.4f,%.4f,%.4f,%.4f", vbLng - dLng, vbLat + dLat, vbLng + dLng, vbLat - dLat)
             } else ""
             val req = Request.Builder()
                 .url("https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=ye&limit=18&accept-language=ar&addressdetails=1$viewbox")
@@ -387,8 +419,8 @@ object NominatimV2 {
                     val shortName = o.optString("name").ifBlank { display.substringBefore(",").trim() }
                     if (shortName.isBlank()) continue
                     val cat = o.optString("type").ifBlank { "عنوان" }
-                    val dist = if (lat != null && lng != null && LandmarkAddress.isValid(lat, lng)) {
-                        HaversinePrecisionNavigator.calculateDistance(lat, lng, pLat, pLng)
+                    val dist = if (refLat != null && refLng != null && LandmarkAddress.isValid(refLat, refLng)) {
+                        HaversinePrecisionNavigator.calculateDistance(refLat, refLng, pLat, pLng)
                     } else null
                     out.add(
                         PlaceHit(
@@ -624,13 +656,13 @@ object PlaceSearchV2 {
         if (nq.length >= 2 && onlineOk) {
             coroutineScope {
                 val overpassJob = async(Dispatchers.IO) {
-                    withTimeoutOrNull(8_000L) { OverpassClient.search(query, refLat, refLng) } ?: emptyList()
+                    withTimeoutOrNull(10_000L) { OverpassClient.search(query, refLat, refLng) } ?: emptyList()
                 }
                 val photonJob = async(Dispatchers.IO) {
-                    withTimeoutOrNull(5_000L) { Photon.search(query, refLat, refLng) } ?: emptyList()
+                    withTimeoutOrNull(7_000L) { Photon.search(query, refLat, refLng) } ?: emptyList()
                 }
                 val nomJob = async(Dispatchers.IO) {
-                    withTimeoutOrNull(5_000L) { NominatimV2.search(query, refLat, refLng) } ?: emptyList()
+                    withTimeoutOrNull(7_000L) { NominatimV2.search(query, refLat, refLng) } ?: emptyList()
                 }
                 val allOnline = mutableListOf<PlaceHit>()
                 val ov = overpassJob.await()

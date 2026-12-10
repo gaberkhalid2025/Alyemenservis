@@ -763,6 +763,7 @@ fun NavigationScreen(
                 "مكتب بريد" -> Triple("📮", "#F97316", "post")
                 "قسم شرطة" -> Triple("🚓", "#2563EB", "police")
                 "حديقة" -> Triple("🌳", "#10B981", "park")
+                "فندق" -> Triple("🏨", "#8B5CF6", "landmark")
                 "مطعم", "كافيه", "بوفيه" -> Triple("🍽️", "#F97316", "store")
                 "سوق", "مول" -> Triple("🛒", "#0EA5E9", "store")
                 else -> Triple(fallback, "#0EA5E9", "landmark")
@@ -772,16 +773,18 @@ fun NavigationScreen(
             val items = mutableListOf<NavPoiEntry>()
             val hasArabicRegex = Regex("[\\u0600-\\u06FF]")
             fun addEntry(name: String, emoji: String, color: String, kind: String, lat: Double, lng: Double, requireArabic: Boolean = false) {
-                if (requireArabic && !hasArabicRegex.containsMatchIn(name)) return
-                val key = ArabicNormalizer.normalize(name)
+                val trimmed = name.trim()
+                if (trimmed.length < 2) return
+                if (requireArabic && !hasArabicRegex.containsMatchIn(trimmed)) return
+                val key = ArabicNormalizer.normalize(trimmed)
                 if (key.isBlank() || !seen.add(key)) return
                 val dist = MapDistanceCalculator.calculateDistanceMeters(activeLat, activeLng, lat, lng)
-                items.add(NavPoiEntry(dist, name, emoji, color, kind, lat, lng))
+                items.add(NavPoiEntry(dist, trimmed, emoji, color, kind, lat, lng))
             }
 
             customNavPois.forEach { c ->
                 val (emoji, color, kindKey) = kindStyle(c.kind, "📍")
-                addEntry(c.name, emoji, color, kindKey, c.lat, c.lng, requireArabic = true)
+                addEntry(c.name, emoji, color, kindKey, c.lat, c.lng, requireArabic = false)
             }
             nearbyProviders.filter { isValidCoordinate(it.latitude, it.longitude) }.forEach { p ->
                 addEntry(p.name, "🔧", "#0EA5E9", "provider", p.latitude, p.longitude)
@@ -794,22 +797,23 @@ fun NavigationScreen(
                 }
                 addEntry(s.name, emoji, color, "store", s.latitude, s.longitude)
             }
-            routeStreets.take(12).forEach { st ->
-                addEntry(st.name, st.icon.ifBlank { "🛣️" }, "#38BDF8", "street", st.lat, st.lng, requireArabic = true)
+            routeStreets.take(16).forEach { st ->
+                addEntry(st.name, st.icon.ifBlank { "🛣️" }, "#38BDF8", "street", st.lat, st.lng, requireArabic = false)
             }
             remoteNavPois.forEach { poi ->
                 val (emoji, color, kindKey) = kindStyle(poi.kind, "📍")
-                addEntry(poi.name, emoji, color, kindKey, poi.lat, poi.lng, requireArabic = true)
+                addEntry(poi.name, emoji, color, kindKey, poi.lat, poi.lng, requireArabic = false)
             }
             localCachedNavPois.forEach { (res, _) ->
                 val label = res.shortName.ifBlank { res.displayName.substringBefore(" (").trim() }
                 val rawKind = res.displayName.substringAfter("(", "").substringBefore(")")
                 val (emoji, color, kindKey) = kindStyle(rawKind, res.icon.ifBlank { "📍" })
-                addEntry(label, emoji, color, kindKey, res.latitude, res.longitude, requireArabic = true)
+                addEntry(label, emoji, color, kindKey, res.latitude, res.longitude, requireArabic = false)
             }
 
+            val navPoiLimit = if (com.example.ui.screens.map.utils.MapFlags.poiAsSymbolLayer) 80 else 45
             val arr = org.json.JSONArray()
-            items.sortedBy { it.dist }.take(45).forEach { item ->
+            items.sortedBy { it.dist }.take(navPoiLimit).forEach { item ->
                 arr.put(
                     org.json.JSONObject()
                         .put("name", item.name)

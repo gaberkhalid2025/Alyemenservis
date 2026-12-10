@@ -16,16 +16,25 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.screens.map.utils.MapCustomLayerPrefs
+import com.example.ui.screens.map.utils.MapFlags
 import com.example.ui.screens.map.utils.OfflineTileInterceptor
 import com.example.utils.NavWaypoint
 import org.json.JSONArray
@@ -83,6 +92,7 @@ fun Nav3DView(
 
     var webView by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
+    var perfStatsText by remember { mutableStateOf("") }
     var fallbackFired by remember { mutableStateOf(false) }
 
     val modeKey = when (mapMode) {
@@ -193,6 +203,14 @@ fun Nav3DView(
                         fun onMapLongPressed(lat: Double, lng: Double) {
                             mainHandler.post { longPressedCb(lat, lng) }
                         }
+
+                        @JavascriptInterface
+                        fun onPerfStats(fps: Int, avgTileMs: Int, tileErrors: Int, markerCount: Int) {
+                            if (!MapFlags.perfHud) return
+                            mainHandler.post {
+                                perfStatsText = "3D ${fps} FPS · ${avgTileMs}ms · err:${tileErrors} · poi:${markerCount}"
+                            }
+                        }
                     }, "AndroidBridge")
 
                     webViewClient = object : WebViewClient() {
@@ -223,9 +241,11 @@ fun Nav3DView(
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            val flagsB64 = encodeNavB64(MapFlags.toJsonString())
                             val cfgB64 = encodeNavB64(MapCustomLayerPrefs.buildTileConfigJson(context))
                             view?.evaluateJavascript(
-                                "if (window.setTileProviderConfigBase64) { window.setTileProviderConfigBase64('$cfgB64'); } " +
+                                "if (window.setMapFlagsBase64) { window.setMapFlagsBase64('$flagsB64'); } " +
+                                    "if (window.setTileProviderConfigBase64) { window.setTileProviderConfigBase64('$cfgB64'); } " +
                                     "if (window.initNav3D) { window.initNav3D($userLat, $userLng, $bearing, '$modeKey'); }",
                                 null
                             )
@@ -257,6 +277,27 @@ fun Nav3DView(
                 w.destroy()
             }
         )
+        if (MapFlags.perfHud && perfStatsText.isNotEmpty()) {
+            Text(
+                text = perfStatsText,
+                color = Color(0xFF00E5FF),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(start = 10.dp, top = 4.dp)
+                    .background(Color(0xB80F172A), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+    }
+
+    LaunchedEffect(ready) {
+        if (ready) {
+            val flagsB64 = encodeNavB64(MapFlags.toJsonString())
+            webView?.evaluateJavascript("if (window.setMapFlagsBase64) { window.setMapFlagsBase64('$flagsB64'); }", null)
+        }
     }
 
     LaunchedEffect(ready, modeKey) {

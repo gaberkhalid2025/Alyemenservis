@@ -71,7 +71,7 @@ object OfflineTileInterceptor {
     }
 
     private data class CachedTile(val bytes: ByteArray, val mime: String)
-    private val memoryCache = object : android.util.LruCache<String, CachedTile>(12 * 1024 * 1024) {
+    private val memoryCache = object : android.util.LruCache<String, CachedTile>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: CachedTile): Int = value.bytes.size
     }
     @Volatile private var lastPruneAt = 0L
@@ -523,7 +523,18 @@ object OfflineTileInterceptor {
             return TileStreaming.empty(404)
         }
         migrateCacheIfNeeded(context)
-        val tile = parse(url, context) ?: return null
+        val rawTile = parse(url, context) ?: return null
+        val (tile, effectiveUrl) = if (!MapFlags.allowUnofficialGoogleTiles && rawTile.source.startsWith("gsat_")) {
+            if (rawTile.source == "gsat_m") {
+                Tile("osm", rawTile.z, rawTile.x, rawTile.y, "png", "image/png") to
+                    "https://tile.openstreetmap.org/${rawTile.z}/${rawTile.x}/${rawTile.y}.png"
+            } else {
+                Tile("sat", rawTile.z, rawTile.x, rawTile.y, "jpg", "image/jpeg") to
+                    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${rawTile.z}/${rawTile.y}/${rawTile.x}"
+            }
+        } else {
+            rawTile to url
+        }
 
         memoryCache.get(tile.key)?.let { cached ->
             return tileResponse(cached.bytes, cached.mime)
@@ -544,7 +555,7 @@ object OfflineTileInterceptor {
             val age = System.currentTimeMillis() - cache.lastModified()
             if (offlineOnly || eco || age <= CACHE_TTL_MS) {
                 val bytes = cache.readBytes()
-                if (isValidPayloadForTile(tile, bytes) && !isUniformPlaceholderTile(tile, bytes)) {
+                if (isValidPayloadForTile(tile, bytes) && (bytes.size > 1200 || !isUniformPlaceholderTile(tile, bytes))) {
                     memoryCache.put(tile.key, CachedTile(bytes, tile.mime))
                     return tileResponse(bytes, tile.mime)
                 } else {
@@ -562,11 +573,11 @@ object OfflineTileInterceptor {
         }
 
         // بث HTTP/2 مباشر عبر TileStreaming + HostHealth على المسار الأساسي
-        val primaryHost = try { Uri.parse(url).host.orEmpty() } catch (_: Throwable) { "" }
+        val primaryHost = try { Uri.parse(effectiveUrl).host.orEmpty() } catch (_: Throwable) { "" }
         val uaForPrimary = if (primaryHost.contains("google.com")) GOOGLE_USER_AGENT else USER_AGENT
         if (primaryHost.isNotBlank() && HostHealth.allow(primaryHost)) {
             val streamed = TileStreaming.fetch(
-                url = url,
+                url = effectiveUrl,
                 host = primaryHost,
                 target = cache,
                 userAgent = uaForPrimary,
@@ -665,7 +676,7 @@ object OfflineTileInterceptor {
 
     private fun isUrlRecentlyFailed(url: String): Boolean {
         val failedAt = failedTileUrls[url] ?: return false
-        if (System.currentTimeMillis() - failedAt < 60_000L) return true
+        if (System.currentTimeMillis() - failedAt < 15_000L) return true
         failedTileUrls.remove(url)
         return false
     }
@@ -762,13 +773,13 @@ object OfflineTileInterceptor {
         if (coords.size < 2) return@withContext 0
         val modeUpper = baseMode.uppercase()
         val source = when (modeUpper) {
-            "NAV_TACTICAL" -> "gsat_m"
+            "NAV_TACTICAL" -> if (MapFlags.allowUnofficialGoogleTiles) "gsat_m" else "osm"
             "OSM" -> "osm"
             "HOT" -> "hot"
             "TOPO" -> "topo"
             "VELA" -> "vela_esri"
             "SATELLITE_CLARITY" -> "sat_clarity"
-            else -> "gsat_y"
+            else -> if (MapFlags.allowUnofficialGoogleTiles) "gsat_y" else "sat"
         }
         val ext = if (source in setOf("osm", "hot", "topo")) "png" else "jpg"
         val sampleStep = maxOf(1, coords.size / 36)
@@ -814,11 +825,13 @@ object OfflineTileInterceptor {
                     "topo" -> "https://a.tile.opentopomap.org/$z/$x/$y.png"
                     "vela_esri" -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
                     "sat_clarity" -> "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
+                    "sat" -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
                     "gsat_m" -> "https://mt0.google.com/vt/lyrs=m&hl=ar&x=$x&y=$y&z=$z"
                     else -> "https://mt0.google.com/vt/lyrs=y&hl=ar&x=$x&y=$y&z=$z"
                 }
                 val bytes = download(url) ?: when (source) {
                     "gsat_y" -> download("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
+                    "sat" -> download("https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
                     "gsat_m" -> download("https://tile.openstreetmap.org/$z/$x/$y.png")
                     else -> null
                 }

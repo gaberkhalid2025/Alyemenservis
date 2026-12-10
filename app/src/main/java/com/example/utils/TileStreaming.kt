@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object HostHealth {
     private const val THRESHOLD = 16
-    private const val COOLDOWN_MS = 8_000L
+    private const val COOLDOWN_MS = 6_000L
     private val fails = ConcurrentHashMap<String, AtomicInteger>()
     private val blockedUntil = ConcurrentHashMap<String, Long>()
 
