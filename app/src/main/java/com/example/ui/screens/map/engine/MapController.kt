@@ -28,6 +28,7 @@ interface MapController {
     fun fitRoute()
     fun setPitch(degrees: Float)
     fun setPreviewCursor(lat: Double, lng: Double)
+    fun setPreviewCursorFollow(lat: Double, lng: Double, follow: Boolean = true)
     fun clearPreviewCursor()
     fun setAltRoutes(routes: List<List<Pair<Double, Double>>>)
 }
@@ -176,7 +177,12 @@ class MapLibreMapController : MapController {
 
     override fun setPreviewCursor(lat: Double, lng: Double) {
         if (!isValidCoord(lat, lng)) return
-        evalOrQueue("if (window.setPreviewCursor) { window.setPreviewCursor($lat, $lng); }")
+        evalOrQueue("if (window.setPreviewCursor) { window.setPreviewCursor($lat, $lng, false); }")
+    }
+
+    override fun setPreviewCursorFollow(lat: Double, lng: Double, follow: Boolean) {
+        if (!isValidCoord(lat, lng)) return
+        evalOrQueue("if (window.setPreviewCursor) { window.setPreviewCursor($lat, $lng, $follow); }")
     }
 
     override fun clearPreviewCursor() {

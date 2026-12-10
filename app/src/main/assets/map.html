@@ -196,17 +196,17 @@
             pointer-events: none;
         }
         .preview-cursor-pin {
-            width: 28px;
-            height: 28px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             background: linear-gradient(135deg, #00E5FF, #0284C7);
             border: 3px solid #FFFFFF;
-            box-shadow: 0 0 14px rgba(0, 229, 255, 0.85);
+            box-shadow: 0 0 16px rgba(0, 229, 255, 0.9);
             display: flex;
             align-items: center;
             justify-content: center;
             color: #FFFFFF;
-            font-size: 13px;
+            font-size: 15px;
             font-weight: 900;
             pointer-events: none;
         }
@@ -1149,9 +1149,16 @@ window.MAP_BUILD = '2026-12-04-ML1';
         syncRouteEndpoints();
         if (fitView && !window.__userInteracting) {
             try {
-                map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 68, maxZoom: 17, duration: 450 });
+                map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: safeRoutePadding(), maxZoom: 17, duration: 450 });
             } catch (e) {}
         }
+    }
+
+    function safeRoutePadding() {
+        var h = (map && map.getCanvas && map.getCanvas()) ? map.getCanvas().clientHeight : 720;
+        var topPad = Math.min(104, Math.max(48, Math.round(h * 0.14)));
+        var botPad = Math.min(230, Math.max(72, Math.round(h * 0.30)));
+        return { top: topPad, bottom: botPad, left: 48, right: 48 };
     }
 
     function beforeOverlayId() {
@@ -2028,7 +2035,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         syncAltRoutesLayer();
     };
 
-    window.setPreviewCursor = function(lat, lng) {
+    window.setPreviewCursor = function(lat, lng, pan) {
         if (!map || !styleReady || !isValidCoord(lat, lng)) return;
         if (!previewCursorMarker) {
             var el = document.createElement('div');
@@ -2038,9 +2045,18 @@ window.MAP_BUILD = '2026-12-04-ML1';
         } else {
             previewCursorMarker.setLngLat([lng, lat]);
         }
+        if (pan && typeof map.easeTo === 'function') {
+            var nowT = Date.now();
+            if (!window.__lastPreviewPanTs || (nowT - window.__lastPreviewPanTs) >= 260) {
+                window.__lastPreviewPanTs = nowT;
+                var targetZoom = Math.max(map.getZoom(), 15.8);
+                map.easeTo({ center: [lng, lat], zoom: targetZoom, duration: 280, essential: true });
+            }
+        }
     };
 
     window.clearPreviewCursor = function() {
+        window.__lastPreviewPanTs = 0;
         if (previewCursorMarker) {
             previewCursorMarker.remove();
             previewCursorMarker = null;
@@ -2345,7 +2361,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             if (pt[1] > maxLng) maxLng = pt[1];
         }
         window.__userInteracting = false;
-        map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 72, maxZoom: 17, duration: 500 });
+        map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: safeRoutePadding(), maxZoom: 17, duration: 500 });
     };
 
     window.enablePerfHud = function() {

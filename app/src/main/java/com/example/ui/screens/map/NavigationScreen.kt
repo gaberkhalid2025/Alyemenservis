@@ -257,7 +257,7 @@ fun NavigationScreen(
     }
 
     var isTopCardCollapsed by remember { mutableStateOf(false) }
-    var isBottomCardCollapsed by remember { mutableStateOf(false) }
+    var isBottomCardCollapsed by remember { mutableStateOf(true) }
     var showHud by remember { mutableStateOf(false) }
     var isHudMirrored by remember { mutableStateOf(true) }
     var vehicleProfile by remember { mutableStateOf(NavVehicleProfile.SEDAN) }
@@ -458,7 +458,7 @@ fun NavigationScreen(
             isSimulating = false
             return@LaunchedEffect
         }
-        val stepStride = maxOf(1, coords.size / 140)
+        val stepStride = maxOf(1, coords.size / 180)
         while (isSimulating) {
             if (isSimPaused) {
                 delay(150L)
@@ -482,7 +482,7 @@ fun NavigationScreen(
                 break
             }
             simCoordIndex = nextIdx
-            delay((260L / simSpeedMultiplier).coerceAtLeast(65L))
+            delay((440L / simSpeedMultiplier).coerceAtLeast(95L))
         }
     }
 
@@ -993,12 +993,12 @@ fun NavigationScreen(
             isLightTheme = (mapMode == MapMode.NAV_TACTICAL),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 10.dp)
+                .padding(end = 10.dp, bottom = 52.dp)
         )
 
         SnackbarHost(
             snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 225.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 124.dp)
         )
 
         Column(

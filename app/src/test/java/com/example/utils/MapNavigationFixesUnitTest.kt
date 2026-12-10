@@ -363,5 +363,8 @@ class MapNavigationFixesUnitTest {
         } finally {
             com.example.ui.screens.map.utils.MapFlags.allowUnofficialGoogleTiles = prevAllow
         }
+
+        assertTrue("map.html must frame routes above bottom sheets via safeRoutePadding", mapHtml.contains("safeRoutePadding"))
+        assertTrue("map.html setPreviewCursor must support smooth camera follow", mapHtml.contains("setPreviewCursor = function(lat, lng, pan)") && mapHtml.contains("easeTo"))
     }
 }

@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -634,144 +634,182 @@ internal fun NavigationPreTripBar(
     onSaveOffline: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (!hasRoute) return
-    Column(
+    if (!hasRoute || isSimulating) return
+    var showAltMenu by remember { mutableStateOf(false) }
+    var showToolsMenu by remember { mutableStateOf(false) }
+    val selectedAlt = alternatives.getOrNull(selectedAltIndex) ?: alternatives.firstOrNull()
+
+    Row(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (alternatives.size > 1) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp)
-            ) {
-                itemsIndexed(alternatives) { idx, alt ->
-                    val isSelected = idx == selectedAltIndex
-                    Surface(
-                        onClick = { onSelectAlternative(idx) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) Color(0xF00284C7) else Color(0xF01E293B),
-                        border = BorderStroke(
-                            if (isSelected) 1.5.dp else 1.dp,
-                            if (isSelected) Color(0xFF7DD3FC) else Color(0xFF475569)
-                        ),
-                        modifier = Modifier
-                            .heightIn(min = 42.dp)
-                            .testTag("nav_alt_route_$idx")
+        if (alternatives.size > 1 && selectedAlt != null) {
+            Box {
+                Surface(
+                    onClick = { showAltMenu = true },
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xEB0F172A),
+                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.8f)),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .testTag("nav_alt_dropdown_btn")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.AltRoute,
+                            contentDescription = "تبديل المسار",
+                            tint = Color(0xFF38BDF8),
+                            modifier = Modifier.size(16.dp)
+                        )
                         Text(
-                            text = "${alt.label} · ${alt.route.formattedDuration}",
+                            text = "${selectedAlt.label} (${alternatives.size})",
                             color = Color.White,
                             fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = showAltMenu,
+                    onDismissRequest = { showAltMenu = false },
+                    containerColor = Color(0xFF0F172A),
+                    modifier = Modifier.border(1.dp, Color(0xFF334155), RoundedCornerShape(14.dp))
+                ) {
+                    alternatives.forEachIndexed { idx, alt ->
+                        val isSelected = idx == selectedAltIndex
+                        val altDist = MapDistanceCalculator.formatDistance(alt.route.totalDistanceMeters)
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "${alt.label} · ${alt.route.formattedDuration} ($altDist)",
+                                    color = if (isSelected) Color(0xFF38BDF8) else Color.White,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (isSelected) Icons.Default.Check else Icons.Default.AltRoute,
+                                    contentDescription = null,
+                                    tint = if (isSelected) Color(0xFF38BDF8) else Color(0xFF94A3B8),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            onClick = {
+                                showAltMenu = false
+                                onSelectAlternative(idx)
+                            },
+                            modifier = Modifier.testTag("nav_alt_route_$idx")
                         )
                     }
                 }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Box {
             Surface(
-                onClick = onOverviewClick,
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xF00F172A),
-                border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                onClick = { showToolsMenu = true },
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xEB0F172A),
+                border = BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.7f)),
+                shadowElevation = 6.dp,
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("nav_overview_btn")
+                    .heightIn(min = 40.dp)
+                    .testTag("nav_tools_dropdown_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(Icons.Default.ZoomOutMap, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "عرض المسار",
-                        color = Color.White,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Surface(
-                onClick = onToggleSimulation,
-                shape = RoundedCornerShape(14.dp),
-                color = if (isSimulating) Color(0xF07F1D1D) else Color(0xF00F172A),
-                border = BorderStroke(1.dp, if (isSimulating) Color(0xFFEF4444) else Color(0xFF10B981)),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("nav_simulate_btn")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        if (isSimulating) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = if (isSimulating) Color(0xFFFCA5A5) else Color(0xFF10B981),
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = if (isSimulating) "إيقاف التجربة" else "تجربة المسار",
-                        color = Color.White,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Surface(
-                onClick = { if (!isSavingOffline) onSaveOffline() },
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xF00F172A),
-                border = BorderStroke(1.dp, Color(0xFF00E5FF)),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("nav_save_offline_btn")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     if (isSavingOffline) {
                         CircularProgressIndicator(modifier = Modifier.size(14.dp), color = Color(0xFF00E5FF), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(15.dp))
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "أدوات المسار",
+                            tint = Color(0xFF00E5FF),
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
-                    Spacer(Modifier.width(4.dp))
                     Text(
-                        text = if (isSavingOffline) "جارٍ الحفظ..." else "حفظ أوفلاين",
+                        text = if (isSavingOffline) "جارٍ الحفظ..." else "أدوات المسار",
                         color = Color.White,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false
+                    )
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(16.dp)
                     )
                 }
+            }
+            DropdownMenu(
+                expanded = showToolsMenu,
+                onDismissRequest = { showToolsMenu = false },
+                containerColor = Color(0xFF0F172A),
+                modifier = Modifier.border(1.dp, Color(0xFF334155), RoundedCornerShape(14.dp))
+            ) {
+                DropdownMenuItem(
+                    text = { Text("عرض المسار كاملاً", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
+                    leadingIcon = { Icon(Icons.Default.ZoomOutMap, contentDescription = null, tint = Color(0xFF38BDF8)) },
+                    onClick = {
+                        showToolsMenu = false
+                        onOverviewClick()
+                    },
+                    modifier = Modifier.testTag("nav_overview_btn")
+                )
+                DropdownMenuItem(
+                    text = { Text("تجربة المسار", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
+                    leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF10B981)) },
+                    onClick = {
+                        showToolsMenu = false
+                        onToggleSimulation()
+                    },
+                    modifier = Modifier.testTag("nav_simulate_btn")
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (isSavingOffline) "جارٍ الحفظ أوفلاين..." else "حفظ المسار أوفلاين",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    leadingIcon = {
+                        if (isSavingOffline) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color(0xFF00E5FF), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFF00E5FF))
+                        }
+                    },
+                    onClick = {
+                        showToolsMenu = false
+                        if (!isSavingOffline) onSaveOffline()
+                    },
+                    modifier = Modifier.testTag("nav_save_offline_btn")
+                )
             }
         }
     }

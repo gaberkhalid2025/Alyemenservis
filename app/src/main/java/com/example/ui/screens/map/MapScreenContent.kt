@@ -1017,7 +1017,7 @@ fun MapScreenContent(
                     },
                     onScrubPreviewCursor = { coord ->
                         if (coord != null) {
-                            mapController.setPreviewCursor(coord.first, coord.second)
+                            mapController.setPreviewCursorFollow(coord.first, coord.second, true)
                         } else {
                             mapController.clearPreviewCursor()
                         }
