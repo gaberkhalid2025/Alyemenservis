@@ -481,11 +481,3 @@ fun AdminApiKeysScreenContent(
         )
     }
 }
-
-
-@Composable
-fun AdminApiKeysScreen(
-    viewModel: MainViewModel,
-    themeColors: VisualThemePalette,
-    modifier: Modifier = Modifier
-) = AdminApiKeysScreenContent(viewModel, themeColors, modifier)

@@ -55,6 +55,7 @@ fun UnifiedGlobalSearchScreen(
     val properties by viewModel.properties.collectAsStateWithLifecycle()
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val products by viewModel.products.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
 
     // Server-side search results
     var serverProviders by remember { mutableStateOf<List<ProviderEntity>>(emptyList()) }
@@ -210,6 +211,15 @@ fun UnifiedGlobalSearchScreen(
         }
 
         if (debouncedQuery.isBlank()) {
+            val smartSuggestions = remember(categories) {
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                val topCatNames = categories.mapNotNull { it.name.takeIf(String::isNotBlank) }.take(3)
+                com.example.utils.SuggestionEngine.suggest(
+                    hour = hour,
+                    recent = emptyList(),
+                    topCategories = topCatNames
+                )
+            }
             // Default Empty State Helper Suggestions
             Box(
                 modifier = Modifier
@@ -233,6 +243,27 @@ fun UnifiedGlobalSearchScreen(
                         color = themeColors.textSecondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
+                    if (smartSuggestions.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            smartSuggestions.forEach { suggestion ->
+                                SuggestionChip(
+                                    onClick = { searchQuery = suggestion },
+                                    label = {
+                                        Text(
+                                            text = suggestion,
+                                            fontSize = 12.sp,
+                                            color = themeColors.textPrimary
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         } else if (!hasResults) {

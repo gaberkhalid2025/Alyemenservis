@@ -65,13 +65,12 @@ internal fun parseProviderSnapshot(doc: DocumentSnapshot): ProviderEntity? = try
 }
 
 internal fun applyProvidersPartitioned(appState: AppState, allProviders: List<ProviderEntity>) {
-    val cleanAll = allProviders.filter { !it.name.contains("ماهر") && it.id != "p_maher" }
-    appState._providers.value = cleanAll.filter {
+    appState._providers.value = allProviders.filter {
         !it.isDeleted &&
             !it.isBlocked &&
             (it.subscriptionStatus == "APPROVED" || it.subscriptionStatus == "ACTIVE" || it.subscriptionStatus.isBlank())
     }
-    appState._deletedProviders.value = cleanAll.filter { it.isDeleted }
+    appState._deletedProviders.value = allProviders.filter { it.isDeleted }
 }
 
 internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(

@@ -254,7 +254,16 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         if (snapshot == null) return emptyList()
         return snapshot.documents.mapNotNull { doc ->
             try {
-                doc.toObject(ChatChannelEntity::class.java)?.copy(id = doc.id)?.toCanonicalChannel()
+                doc.toObject(ChatChannelEntity::class.java)?.copy(id = doc.id)?.toCanonicalChannel()?.let { ch ->
+                    if (ch.lastMessage.startsWith("enc::")) {
+                        val dec = try {
+                            com.example.utils.ChatCryptoManager.decrypt(ch.lastMessage, ch.id)
+                        } catch (_: Exception) {
+                            ch.lastMessage
+                        }
+                        ch.copy(lastMessage = dec)
+                    } else ch
+                }
             } catch (e: Exception) {
                 android.util.Log.w("RealtimeCatalog", "ChatChannel parse error: ${e.message}")
                 null

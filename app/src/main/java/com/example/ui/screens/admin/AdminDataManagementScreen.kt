@@ -264,10 +264,3 @@ fun AdminDataManagementScreenContent(
     }
 }
 
-
-@Composable
-fun AdminDataManagementScreen(
-    viewModel: MainViewModel,
-    themeColors: VisualThemePalette,
-    modifier: Modifier = Modifier
-) = AdminDataManagementScreenContent(viewModel, themeColors, modifier)

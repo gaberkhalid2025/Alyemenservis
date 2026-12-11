@@ -19,18 +19,12 @@ object OfflineTileInterceptor {
     private const val TAG = "TileInterceptor"
     private const val MBTILES_PATH = "maps/yemen.mbtiles"      // داخل filesDir
     private const val USER_AGENT = "AlYemenServicesApp/1.0 (+https://alyemenservices.app; Android)"
-    private const val GOOGLE_USER_AGENT = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
     private const val MAX_TILE_BYTES = 2 * 1024 * 1024
     private const val CACHE_TTL_MS = 30L * 24L * 3600L * 1000L // 30 يوماً لتوفير الباقة
     private const val MAX_DISK_CACHE_BYTES = 120L * 1024L * 1024L
     private const val CACHE_VERSION = 9
 
     private val CACHEABLE_HOSTS = setOf(
-        "mt0.google.com",
-        "mt1.google.com",
-        "mt2.google.com",
-        "mt3.google.com",
-        "mt.google.com",
         "tile.openstreetmap.org",
         "tile.openstreetmap.de",
         "tile.openstreetmap.fr",
@@ -52,14 +46,15 @@ object OfflineTileInterceptor {
         if (prefs.getInt("v", 0) < CACHE_VERSION) {
             try {
                 OfflineMapManager.getTileCacheDir(context).deleteRecursively()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.w(TAG, "Tile cache migration delete warning: ${e.message}")
+            }
             prefs.edit().putInt("v", CACHE_VERSION).putBoolean("clear_webview", true).apply()
         }
     }
 
     private fun isCacheable(tile: Tile, host: String, contentType: String?, bytes: ByteArray): Boolean {
         val allowedHost = host in CACHEABLE_HOSTS ||
-            host.endsWith(".google.com") ||
             host.contains("openstreetmap") ||
             host.contains("arcgisonline.com") ||
             tile.isCustomServer
@@ -103,8 +98,6 @@ object OfflineTileInterceptor {
     private val EUMET_WMS = Regex("^https://view\\.eumetsat\\.int/geoserver/wms\\?.*$")
     private val RAINVIEWER = Regex("^https://tilecache\\.rainviewer\\.com/v2/radar/(\\d+)/(\\d+)/(\\d+)/(\\d+)/(\\d+)/\\d+_\\d+\\.png$")
 
-    private val GOOGLE_TILE_HOST = Regex("^mt\\d*\\.google\\.com$")
-
     internal fun isSupportedRemoteTileUrl(url: String, context: Context? = null): Boolean =
         parse(url, context) != null
 
@@ -127,25 +120,6 @@ object OfflineTileInterceptor {
     }
 
     private fun parse(url: String, context: Context? = null): Tile? {
-        runCatching {
-            val uri = Uri.parse(url)
-            val host = uri.host.orEmpty().lowercase(java.util.Locale.ROOT)
-            if (uri.scheme == "https" && GOOGLE_TILE_HOST.matches(host) && uri.path?.startsWith("/vt") == true) {
-                val paramSource = uri.query?.takeIf { it.isNotBlank() }
-                    ?: uri.path?.substringAfter("/vt/", "")?.takeIf { it.contains("=") }.orEmpty()
-                val params = paramSource.split("&").mapNotNull { pair ->
-                    val idx = pair.indexOf('=')
-                    if (idx > 0) pair.substring(0, idx) to Uri.decode(pair.substring(idx + 1)) else null
-                }.toMap()
-                val z = params["z"]?.toIntOrNull()
-                val x = params["x"]?.toIntOrNull()
-                val y = params["y"]?.toIntOrNull()
-                val lyrs = params["lyrs"].orEmpty().replace(Regex("[^A-Za-z0-9_-]"), "").ifBlank { "y" }
-                if (z != null && x != null && y != null && z in 0..22 && x >= 0 && y >= 0) {
-                    return Tile("gsat_$lyrs", z, x, y, "jpg", "image/jpeg")
-                }
-            }
-        }
         OSM.matchEntire(url)?.let { return Tile("osm", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
         OSM_DE.matchEntire(url)?.let { return Tile("osm_de", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
         HOT.matchEntire(url)?.let { return Tile("hot", it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), "png", "image/png") }
@@ -207,12 +181,10 @@ object OfflineTileInterceptor {
             "https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
         "gsat_m" -> listOf(
-            "https://mt1.google.com/vt/lyrs=m&hl=ar&x=${t.x}&y=${t.y}&z=${t.z}" to "image/jpeg",
             "https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png" to "image/png",
             "https://tile.openstreetmap.de/${t.z}/${t.x}/${t.y}.png" to "image/png"
         )
         "gsat_y", "gsat_s", "gsat_h" -> listOf(
-            "https://mt1.google.com/vt/lyrs=y&hl=ar&x=${t.x}&y=${t.y}&z=${t.z}" to "image/jpeg",
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg",
             "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}" to "image/jpeg"
         )
@@ -576,13 +548,12 @@ object OfflineTileInterceptor {
 
         // بث HTTP/2 مباشر عبر TileStreaming + HostHealth على المسار الأساسي
         val primaryHost = try { Uri.parse(effectiveUrl).host.orEmpty() } catch (_: Throwable) { "" }
-        val uaForPrimary = if (primaryHost.contains("google.com")) GOOGLE_USER_AGENT else USER_AGENT
         if (primaryHost.isNotBlank() && HostHealth.allow(primaryHost)) {
             val streamed = TileStreaming.fetch(
                 url = effectiveUrl,
                 host = primaryHost,
                 target = cache,
-                userAgent = uaForPrimary,
+                userAgent = USER_AGENT,
                 allowBinaryPayload = tile.isBinaryPayload,
                 defaultMime = tile.mime,
                 minCacheBytes = if (tile.isBinaryPayload) 16L else 300L,
@@ -686,11 +657,9 @@ object OfflineTileInterceptor {
     private fun download(url: String, tile: Tile? = null): ByteArray? {
         if (isUrlRecentlyFailed(url)) return null
         return try {
-            val host = try { Uri.parse(url).host.orEmpty() } catch (_: Throwable) { "" }
-            val ua = if (host.contains("google.com")) GOOGLE_USER_AGENT else USER_AGENT
             val req = Request.Builder()
                 .url(url)
-                .header("User-Agent", ua)
+                .header("User-Agent", USER_AGENT)
                 .build()
             TileHttp.tileDownloadClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -827,14 +796,12 @@ object OfflineTileInterceptor {
                     "topo" -> "https://a.tile.opentopomap.org/$z/$x/$y.png"
                     "vela_esri" -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$z/$y/$x"
                     "sat_clarity" -> "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
-                    "sat" -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
-                    "gsat_m" -> "https://mt0.google.com/vt/lyrs=m&hl=ar&x=$x&y=$y&z=$z"
-                    else -> "https://mt0.google.com/vt/lyrs=y&hl=ar&x=$x&y=$y&z=$z"
+                    "gsat_m" -> "https://tile.openstreetmap.org/$z/$x/$y.png"
+                    else -> "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x"
                 }
                 val bytes = download(url) ?: when (source) {
-                    "gsat_y" -> download("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
-                    "sat" -> download("https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
-                    "gsat_m" -> download("https://tile.openstreetmap.org/$z/$x/$y.png")
+                    "sat", "gsat_y" -> download("https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/$z/$y/$x")
+                    "gsat_m" -> download("https://tile.openstreetmap.de/$z/$x/$y.png")
                     else -> null
                 }
                 if (bytes != null && !isUniformPlaceholderTile(tile, bytes)) {

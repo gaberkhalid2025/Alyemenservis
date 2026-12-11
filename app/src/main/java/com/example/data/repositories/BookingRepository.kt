@@ -302,7 +302,9 @@ class BookingRepository(
 
                     try {
                         BookingNotificationManager(context, firestore).notifyBookingCreated(finalBooking)
-                    } catch (e: Exception) {}
+                    } catch (e: Exception) {
+                        Log.w("BookingRepository", "BookingNotificationManager notify warning: ${e.message}")
+                    }
 
                     val adminNotifId = "notif_admin_NEW_BOOKING_${finalBooking.id}"
                     val adminNotif = mapOf(

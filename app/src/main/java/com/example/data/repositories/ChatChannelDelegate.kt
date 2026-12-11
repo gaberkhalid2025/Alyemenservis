@@ -33,6 +33,18 @@ internal class ChatChannelDelegate(
     private val localProvider: () -> ChatLocalDataSource?
 ) {
 
+    private fun normalizeChannel(ch: ChatChannel): ChatChannel {
+        val raw = ch.lastMessage
+        if (!raw.startsWith("enc::")) return ch
+        val dec = try {
+            com.example.utils.ChatCryptoManager.decrypt(raw, ch.id)
+        } catch (e: Exception) {
+            Log.w("ChatRepository", "Channel lastMessage decrypt warning (${ch.id}): ${e.message}")
+            raw
+        }
+        return if (dec != raw) ch.copy(lastMessage = dec) else ch
+    }
+
     suspend fun getOrCreateChannel(
         currentUserId: String,
         currentUserName: String,
@@ -103,7 +115,7 @@ internal class ChatChannelDelegate(
             val snapshot = docRef.get().await()
 
             val channelToReturn = if (snapshot.exists()) {
-                val existing = snapshot.toObject(ChatChannel::class.java)?.copy(id = snapshot.id) ?: ChatChannel(id = finalChannelId)
+                val existing = (snapshot.toObject(ChatChannel::class.java)?.copy(id = snapshot.id) ?: ChatChannel(id = finalChannelId)).let(::normalizeChannel)
                 val updatedNames = existing.participantNames.toMutableMap().apply {
                     put(cleanCurrent, currentUserName)
                     if (cleanOther.isNotBlank() && finalOtherName.isNotBlank()) put(cleanOther, finalOtherName)
@@ -197,7 +209,7 @@ internal class ChatChannelDelegate(
             // Remote fallback
             val snapshot = channelsCollection.document(channelId).get().await()
             if (snapshot.exists()) {
-                val channel = snapshot.toObject(ChatChannel::class.java)?.copy(id = snapshot.id)
+                val channel = snapshot.toObject(ChatChannel::class.java)?.copy(id = snapshot.id)?.let(::normalizeChannel)
                 if (channel != null) {
                     local?.saveOrUpdateChannel(channel)
                 }
@@ -252,7 +264,7 @@ internal class ChatChannelDelegate(
                 }
 
                 val allRemoteChannels = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(ChatChannel::class.java)?.copy(id = doc.id)
+                    doc.toObject(ChatChannel::class.java)?.copy(id = doc.id)?.let(::normalizeChannel)
                 }?.sortedByDescending { it.lastMessageTime } ?: emptyList()
 
                 // For ADMIN: see all support channels from all users
@@ -281,7 +293,7 @@ internal class ChatChannelDelegate(
             try {
                 listener.remove()
             } catch (e: Exception) {
-                // تجاهل
+                Log.w("ChatRepository", "Channel listener cleanup warning: ${e.message}")
             }
         }
     }.flowOn(Dispatchers.IO)

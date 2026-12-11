@@ -52,11 +52,17 @@ object WalletRequests {
             if (cleanWalletId.isBlank() || cleanUserId.isBlank()) {
                 return@withContext Result.failure(IllegalArgumentException("معرف المحفظة غير صالح"))
             }
-            if (amount <= 0L) {
-                return@withContext Result.failure(IllegalArgumentException("مبلغ الشحن يجب أن يكون أكبر من الصفر"))
+            val amountCheck = PaymentSecurityGuard.validateAmount(amount.toDouble())
+            if (amountCheck.isFailure) {
+                return@withContext Result.failure(
+                    amountCheck.exceptionOrNull() ?: IllegalArgumentException("مبلغ الشحن غير صالح")
+                )
             }
-            if (cleanRef.length < 3) {
-                return@withContext Result.failure(IllegalArgumentException("يرجى إدخال رقم مرجع أو حوالة صحيح"))
+            val receiptCheck = PaymentSecurityGuard.validateReceiptNumber(cleanRef)
+            if (receiptCheck.isFailure) {
+                return@withContext Result.failure(
+                    receiptCheck.exceptionOrNull() ?: IllegalArgumentException("يرجى إدخال رقم مرجع أو حوالة صحيح")
+                )
             }
 
             val req = WalletTopUpRequest(
@@ -76,6 +82,14 @@ object WalletRequests {
                 .document(req.id)
                 .set(req)
                 .await()
+
+            AuditTrailLogger.logSecurityEvent(
+                userId = cleanUserId,
+                actionType = "PAYMENT_VERIFICATION",
+                targetEntityId = req.id,
+                details = "Wallet top-up request ($amount ${req.currency}) ref=$cleanRef",
+                status = "PENDING"
+            )
 
             Result.success(req)
         } catch (e: Exception) {

@@ -331,10 +331,3 @@ fun AdminSystemSettingsScreenContent(
     }
 }
 
-
-@Composable
-fun AdminSystemSettingsScreen(
-    viewModel: MainViewModel,
-    themeColors: VisualThemePalette,
-    modifier: Modifier = Modifier
-) = AdminSystemSettingsScreenContent(viewModel, themeColors, modifier)

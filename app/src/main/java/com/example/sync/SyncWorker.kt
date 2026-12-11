@@ -86,7 +86,8 @@ class SyncWorker(
                                         .document(docId)
                                         .set(dataMap, com.google.firebase.firestore.SetOptions.merge())
                                         .await()
-                                } catch (_: Exception) {
+                                } catch (e: Exception) {
+                                    Log.w(TAG, "Legacy booking flush failed ($docId): ${e.message}")
                                     allSynced = false
                                 }
                             }
@@ -103,7 +104,9 @@ class SyncWorker(
             // 3. تنظيف الكاش المحلي والرسائل القديمة (>30 يوماً) لتوفير الذاكرة وسعة الجهاز
             try {
                 com.example.data.local.ChatLocalDataSource.getInstance(applicationContext).pruneStaleCache()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                Log.w(TAG, "Chat cache prune warning: ${e.message}")
+            }
 
             if (queueSuccess) {
                 Result.success()

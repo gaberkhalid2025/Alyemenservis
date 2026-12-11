@@ -33,6 +33,36 @@ internal class ChatMessageDelegate(
 
     private val mergeMutex = Mutex()
 
+    private fun encryptForChannel(channelId: String, plain: String): String {
+        if (plain.isBlank() || plain.startsWith("enc::")) return plain
+        return try {
+            com.example.utils.ChatCryptoManager.encrypt(plain, channelId)
+        } catch (e: Exception) {
+            Log.w("ChatRepository", "Cloud message encryption fallback: ${e.message}")
+            plain
+        }
+    }
+
+    private fun decryptForChannel(channelId: String, value: String): String {
+        if (!value.startsWith("enc::")) return value
+        return try {
+            com.example.utils.ChatCryptoManager.decrypt(value, channelId)
+        } catch (e: Exception) {
+            Log.w("ChatRepository", "Cloud message decrypt warning ($channelId): ${e.message}")
+            value
+        }
+    }
+
+    private fun normalizeIncomingMessage(channelId: String, msg: ChatMessage): ChatMessage {
+        val decMsg = decryptForChannel(channelId, msg.message)
+        val decReply = msg.replyToText?.let { decryptForChannel(channelId, it) }
+        return if (decMsg != msg.message || decReply != msg.replyToText) {
+            msg.copy(message = decMsg, replyToText = decReply)
+        } else {
+            msg
+        }
+    }
+
     fun getChannelMessages(channelId: String, currentUserId: String, limit: Int): Flow<List<ChatMessage>> = callbackFlow {
         if (channelId.isBlank()) {
             trySend(emptyList())
@@ -65,7 +95,9 @@ internal class ChatMessageDelegate(
             }
 
             val remoteMessages = snapshot?.documents?.mapNotNull { doc ->
-                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
+                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)?.let {
+                    normalizeIncomingMessage(channelId, it)
+                }
             } ?: emptyList()
 
             launch(Dispatchers.IO) {
@@ -202,8 +234,13 @@ internal class ChatMessageDelegate(
                 MediaType.FILE -> "📎 ${attachment?.fileName.orEmpty().ifBlank { "ملف مرفق" }}"
                 MediaType.LOCATION -> "📍 موقع جغرافي"
                 MediaType.CALL -> "📞 مكالمة صوتية"
-                MediaType.TEXT -> messageText
+                MediaType.TEXT -> encryptForChannel(channelId, messageText)
             }
+
+            val remoteMsg = confirmedMsg.copy(
+                message = encryptForChannel(channelId, messageText),
+                replyToText = replyToText?.let { encryptForChannel(channelId, it) }
+            )
 
             val updates = mutableMapOf<String, Any>(
                 "lastMessage" to displayLast,
@@ -222,7 +259,7 @@ internal class ChatMessageDelegate(
 
             // Write message and update channel atomically in a single batch
             val batch = firestore.batch()
-            batch.set(channelRef.collection("messages").document(messageId), confirmedMsg)
+            batch.set(channelRef.collection("messages").document(messageId), remoteMsg)
             batch.update(channelRef, updates)
             channel?.participants?.forEach { pId ->
                 if (pId != senderId && pId.isNotBlank()) {
@@ -416,10 +453,11 @@ internal class ChatMessageDelegate(
                 return@withContext AppResult.Error(AppError.ValidationError("senderId", "غير مصرح لك بتعديل هذه الرسالة (ليست من إرسالك)"))
             }
             val cleanText = newText.trim()
+            val encryptedText = encryptForChannel(channelId, cleanText)
             val now = System.currentTimeMillis()
             msgRef.update(
                 mapOf(
-                    "message" to cleanText,
+                    "message" to encryptedText,
                     "isEdited" to true,
                     "editTimestamp" to now,
                     "updatedAt" to now
@@ -570,7 +608,9 @@ internal class ChatMessageDelegate(
             }
 
             val newMessages = snapshot.documents.mapNotNull { doc ->
-                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
+                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)?.let {
+                    normalizeIncomingMessage(channelId, it)
+                }
             }
 
             if (newMessages.isNotEmpty()) {
@@ -612,7 +652,9 @@ internal class ChatMessageDelegate(
                 .await()
 
             val olderMessages = snapshot.documents.mapNotNull { doc ->
-                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
+                doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)?.let {
+                    normalizeIncomingMessage(channelId, it)
+                }
             }
 
             if (olderMessages.isEmpty()) {

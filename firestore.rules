@@ -646,6 +646,18 @@ service cloud.firestore {
       );
     }
 
+    function isMessageSender(msgData) {
+      return isSignedIn() && (
+        msgData.senderId == request.auth.uid ||
+        emailMatchesPhoneOrId(msgData.senderId) ||
+        (('email' in request.auth.token) && request.auth.token.email is string && (
+          msgData.senderId == ('prov_' + request.auth.token.email.split('@')[0]) ||
+          msgData.senderId == ('store_' + request.auth.token.email.split('@')[0]) ||
+          msgData.senderId == ('prop_' + request.auth.token.email.split('@')[0])
+        ))
+      );
+    }
+
     match /chat_channels/{channelId} {
       allow read: if isSignedIn() && (
         isStaff() ||
@@ -661,15 +673,18 @@ service cloud.firestore {
       allow update, delete: if isChannelParticipant(resource.data);
 
       match /messages/{msgId} {
-        allow read, create, update: if isChannelParticipant(
+        allow read, create: if isChannelParticipant(
           get(/databases/$(db)/documents/chat_channels/$(channelId)).data
         );
-        allow delete: if isStaff() || (
-          isSignedIn() && (
-            resource.data.senderId == request.auth.uid ||
-            isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data)
+        allow update: if isStaff() || (
+          isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data) && (
+            isMessageSender(resource.data) ||
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'isRead', 'readAt', 'reactions', 'isPinned', 'deletedForUsers', 'updatedAt'
+            ])
           )
         );
+        allow delete: if isStaff() || isMessageSender(resource.data);
       }
     }
     match /chat_rooms/{roomId} {
@@ -677,15 +692,18 @@ service cloud.firestore {
       allow create: if isSignedIn() && (isStaff() || isChannelParticipant(request.resource.data));
       allow update, delete: if isChannelParticipant(resource.data);
       match /messages/{msgId} {
-        allow read, create, update: if isChannelParticipant(
+        allow read, create: if isChannelParticipant(
           get(/databases/$(db)/documents/chat_rooms/$(roomId)).data
         );
-        allow delete: if isStaff() || (
-          isSignedIn() && (
-            resource.data.senderId == request.auth.uid ||
-            isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data)
+        allow update: if isStaff() || (
+          isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data) && (
+            isMessageSender(resource.data) ||
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'isRead', 'readAt', 'reactions', 'isPinned', 'deletedForUsers', 'updatedAt'
+            ])
           )
         );
+        allow delete: if isStaff() || isMessageSender(resource.data);
       }
     }
     match /chats/{chatId} {

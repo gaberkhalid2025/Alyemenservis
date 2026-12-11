@@ -237,7 +237,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
         rasterFadeZero: true,
         capMaxZoomToNative: true,
         poiAsSymbolLayer: true,
-        allowUnofficialGoogleTiles: true,
+        allowUnofficialGoogleTiles: false,
         hideFabricated3dBlocks: true,
         placesDbSearch: true
     };
@@ -284,13 +284,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
 
     var baseConfigs = {
         SATELLITE: {
-            tiles: [
-                'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-                'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-                'https://mt2.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-                'https://mt3.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
-            ],
-            maxzoom: 20,
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            maxzoom: 19,
             isSat: true,
             isTactical: false
         },
@@ -302,12 +297,12 @@ window.MAP_BUILD = '2026-12-04-ML1';
         },
         NAV_TACTICAL: {
             tiles: [
-                'https://mt0.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
-                'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
-                'https://mt2.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
-                'https://mt3.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}'
+                'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
             ],
-            maxzoom: 20,
+            maxzoom: 19,
             isSat: false,
             isTactical: true
         },

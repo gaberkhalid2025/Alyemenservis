@@ -55,7 +55,6 @@ object ChatCryptoManager {
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                     .setKeySize(KEY_SIZE_BITS)
-                    .setRandomizedEncryptionRequired(false)
                     .build()
                 keyGenerator.init(keyGenSpec)
                 keyGenerator.generateKey()

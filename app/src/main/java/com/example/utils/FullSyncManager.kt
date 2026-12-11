@@ -28,8 +28,43 @@ class FullSyncManager @Inject constructor(
 ) {
 
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val prefs: SharedPreferences = context.getSharedPreferences("app_sync_manager_prefs", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = initSecurePrefs(context.applicationContext)
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private fun initSecurePrefs(appCtx: Context): SharedPreferences {
+        val encName = "app_sync_manager_prefs_enc"
+        val encrypted = try {
+            val masterKey = androidx.security.crypto.MasterKey.Builder(appCtx)
+                .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            androidx.security.crypto.EncryptedSharedPreferences.create(
+                appCtx,
+                encName,
+                masterKey,
+                androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "EncryptedSharedPreferences unavailable, using AES-GCM fallback: ${t.message}")
+            SecurityCryptoUtils.createEncryptedFallbackPrefs(appCtx, encName)
+        }
+        try {
+            val legacy = appCtx.getSharedPreferences("app_sync_manager_prefs", Context.MODE_PRIVATE)
+            if (legacy.all.isNotEmpty()) {
+                val ed = encrypted.edit()
+                legacy.getString(KEY_LOCAL_SETTINGS_CACHE, null)?.let {
+                    if (!encrypted.contains(KEY_LOCAL_SETTINGS_CACHE)) ed.putString(KEY_LOCAL_SETTINGS_CACHE, it)
+                }
+                val ts = legacy.getLong(KEY_LAST_SYNC_TS, 0L)
+                if (ts > 0L && !encrypted.contains(KEY_LAST_SYNC_TS)) ed.putLong(KEY_LAST_SYNC_TS, ts)
+                ed.apply()
+                legacy.edit().clear().apply()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Legacy sync prefs migration warning: ${e.message}")
+        }
+        return encrypted
+    }
 
     private val _lastSyncTimestamp = MutableStateFlow(prefs.getLong(KEY_LAST_SYNC_TS, 0L))
     val lastSyncTimestamp: StateFlow<Long> = _lastSyncTimestamp.asStateFlow()

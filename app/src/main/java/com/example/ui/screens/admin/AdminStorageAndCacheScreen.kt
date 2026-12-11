@@ -336,9 +336,3 @@ fun AdminStorageAndCacheScreenContent(
     }
 }
 
-@Composable
-fun AdminStorageAndCacheScreen(
-    viewModel: MainViewModel,
-    themeColors: VisualThemePalette,
-    modifier: Modifier = Modifier
-) = AdminStorageAndCacheScreenContent(viewModel, themeColors, modifier)

@@ -37,8 +37,40 @@ class OfflineQueueManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
 
-    private val prefs: SharedPreferences = context.getSharedPreferences("app_offline_queue_prefs", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = initSecurePrefs(context.applicationContext)
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private fun initSecurePrefs(appCtx: Context): SharedPreferences {
+        val encName = "app_offline_queue_prefs_enc"
+        val encrypted = try {
+            val masterKey = androidx.security.crypto.MasterKey.Builder(appCtx)
+                .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            androidx.security.crypto.EncryptedSharedPreferences.create(
+                appCtx,
+                encName,
+                masterKey,
+                androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "EncryptedSharedPreferences unavailable, using AES-GCM fallback: ${t.message}")
+            SecurityCryptoUtils.createEncryptedFallbackPrefs(appCtx, encName)
+        }
+        try {
+            val legacy = appCtx.getSharedPreferences("app_offline_queue_prefs", Context.MODE_PRIVATE)
+            val legacyJson = legacy.getString(KEY_QUEUE, null)
+            if (!legacyJson.isNullOrBlank() && !encrypted.contains(KEY_QUEUE)) {
+                encrypted.edit().putString(KEY_QUEUE, legacyJson).apply()
+            }
+            if (legacy.all.isNotEmpty()) {
+                legacy.edit().clear().apply()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Legacy offline queue migration warning: ${e.message}")
+        }
+        return encrypted
+    }
 
     private val _pendingRequests = MutableStateFlow<List<OfflineRequest>>(emptyList())
     val pendingRequests: StateFlow<List<OfflineRequest>> = _pendingRequests.asStateFlow()
@@ -302,6 +334,7 @@ class OfflineQueueManager @Inject constructor(
                 }
             } ?: false
         } catch (e: Exception) {
+            Log.w(TAG, "executeRequest failed for ${req.id}: ${e.message}")
             false
         }
     }

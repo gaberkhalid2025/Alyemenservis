@@ -653,11 +653,3 @@ fun RegisterScreen(
         )
     }
 }
-
-/**
- * Backwards compatibility wrapper expected by main router
- */
-@Composable
-fun RegisterScreenLayout() {
-    // Legacy placeholder wrapper
-}

@@ -26,6 +26,8 @@ object SecureAdminStorage {
     private const val KEY_ADMIN_HASH = "admin_pass_hash"
     private const val KEY_VAULT_INITIALIZED = "vault_initialized"
     private const val KEY_VAULT_LAST_SYNC = "vault_last_sync"
+    private const val KEY_FAILED_LOGIN_COUNT = "failed_login_count"
+    private const val KEY_LOCKOUT_UNTIL_MS = "lockout_until_ms"
     
     private const val SALT_PREFIX = "yemen_admin_v2_"
 
@@ -123,8 +125,39 @@ object SecureAdminStorage {
                     editor.apply()
                     oldSp.edit().clear().apply()
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                android.util.Log.w("SecureAdminStorage", "Legacy vault migration warning ($src): ${e.message}")
+            }
         }
+    }
+
+    fun getLockoutRemainingSec(context: Context): Long {
+        val prefs = getSecurePrefs(context) ?: return 0L
+        val now = System.currentTimeMillis()
+        val until = prefs.getLong(KEY_LOCKOUT_UNTIL_MS, 0L)
+        return if (now < until) ((until - now) / 1000L).coerceAtLeast(1L) else 0L
+    }
+
+    fun recordLoginFailure(context: Context): Long {
+        val prefs = getSecurePrefs(context) ?: return 0L
+        val nextCount = prefs.getInt(KEY_FAILED_LOGIN_COUNT, 0) + 1
+        val editor = prefs.edit().putInt(KEY_FAILED_LOGIN_COUNT, nextCount)
+        var delaySec = 0L
+        if (nextCount >= 5) {
+            val factor = (nextCount - 4).coerceIn(1, 5)
+            delaySec = 30L * factor
+            editor.putLong(KEY_LOCKOUT_UNTIL_MS, System.currentTimeMillis() + delaySec * 1000L)
+        }
+        editor.apply()
+        return delaySec
+    }
+
+    fun resetLoginLockout(context: Context) {
+        val prefs = getSecurePrefs(context) ?: return
+        prefs.edit()
+            .putInt(KEY_FAILED_LOGIN_COUNT, 0)
+            .putLong(KEY_LOCKOUT_UNTIL_MS, 0L)
+            .apply()
     }
     
     /**

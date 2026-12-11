@@ -13,7 +13,7 @@ object MapFlags {
     @Volatile var rasterFadeZero: Boolean = true
     @Volatile var capMaxZoomToNative: Boolean = true
     @Volatile var poiAsSymbolLayer: Boolean = true
-    @Volatile var allowUnofficialGoogleTiles: Boolean = BuildConfig.DEBUG
+    @Volatile var allowUnofficialGoogleTiles: Boolean = false
     @Volatile var hideFabricated3dBlocks: Boolean = true
     @Volatile var placesDbSearch: Boolean = true
 

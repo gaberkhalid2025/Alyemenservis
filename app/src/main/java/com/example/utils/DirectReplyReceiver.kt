@@ -57,13 +57,19 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     val channelRef = db.collection("chat_channels").document(channelId)
                     val msgId = UUID.randomUUID().toString()
                     val now = System.currentTimeMillis()
+                    val encryptedReply = try {
+                        ChatCryptoManager.encrypt(replyText, channelId)
+                    } catch (e: Exception) {
+                        android.util.Log.w("DirectReplyReceiver", "Reply encryption fallback: ${e.message}")
+                        replyText
+                    }
                     val msgPayload = hashMapOf(
                         "id" to msgId,
                         "channelId" to channelId,
                         "senderId" to senderId,
                         "senderName" to senderName,
                         "senderPhone" to senderPhone,
-                        "message" to replyText,
+                        "message" to encryptedReply,
                         "mediaType" to "TEXT",
                         "status" to "SENT",
                         "syncStatus" to "SYNCED",
@@ -78,7 +84,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     val targetId = intent.getStringExtra(ChatNotificationHelper.EXTRA_SENDER_ID).orEmpty().trim()
                     if (targetId.isNotBlank() && targetId != senderId) {
                         channelRef.update(
-                            FieldPath.of("lastMessage"), replyText,
+                            FieldPath.of("lastMessage"), encryptedReply,
                             FieldPath.of("lastMessageTime"), now,
                             FieldPath.of("lastMessageSenderId"), senderId,
                             FieldPath.of("updatedAt"), now,
@@ -87,7 +93,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     } else {
                         channelRef.update(
                             mapOf(
-                                "lastMessage" to replyText,
+                                "lastMessage" to encryptedReply,
                                 "lastMessageTime" to now,
                                 "lastMessageSenderId" to senderId,
                                 "updatedAt" to now

@@ -79,11 +79,10 @@
   }
 
   function allowGoogleTiles() {
-    return !!(window.__flags && window.__flags.allowUnofficialGoogleTiles === true);
+    return false;
   }
 
   function baseTileUrls(mode) {
-    var allowGoogle = allowGoogleTiles();
     switch (mode) {
       case 'OSM':
         return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
@@ -96,21 +95,12 @@
       case 'SATELLITE_CLARITY':
         return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
       default:
-        if (!allowGoogle) {
-          return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
-        }
-        return [
-          'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-          'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-          'https://mt2.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-          'https://mt3.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
-        ];
+        return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
     }
   }
 
   function buildInitialStyle(mode) {
     var sat = isSatMode3D(mode);
-    var allowGoogle = allowGoogleTiles();
     document.body.classList.toggle('sat-mode', sat);
     return {
       version: 8,
@@ -126,8 +116,8 @@
           type: 'raster',
           tiles: baseTileUrls(mode),
           tileSize: 256,
-          maxzoom: (mode === 'TOPO') ? 17 : ((mode === 'SATELLITE' && allowGoogle) ? 20 : 19),
-          attribution: allowGoogle ? '© OpenStreetMap / Google / Esri' : '© OpenStreetMap / Esri / EOX'
+          maxzoom: (mode === 'TOPO') ? 17 : 19,
+          attribution: '© OpenStreetMap / Esri / EOX'
         }
       },
       layers: [

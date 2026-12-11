@@ -28,29 +28,14 @@ internal class AdminAuthAndSystemDelegate(
     private val fullAccessRoles = setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")
     private val staffRoles = setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN", "ADMIN", "SUPERVISOR", "AUDITOR", "SUPPORT", "OPERATIONS")
 
-    @Volatile private var failedLoginCount = 0
-    @Volatile private var lockoutUntilMs = 0L
+    private fun checkLockoutRemainingSec(): Long =
+        SecureAdminStorage.getLockoutRemainingSec(vm.application)
 
-    private fun checkLockoutRemainingSec(): Long {
-        val now = System.currentTimeMillis()
-        return if (now < lockoutUntilMs) ((lockoutUntilMs - now) / 1000L).coerceAtLeast(1L) else 0L
-    }
+    private fun recordLoginFailure(): Long =
+        SecureAdminStorage.recordLoginFailure(vm.application)
 
-    private fun recordLoginFailure(): Long {
-        failedLoginCount++
-        if (failedLoginCount >= 5) {
-            val factor = (failedLoginCount - 4).coerceIn(1, 5)
-            val delaySec = 30L * factor
-            lockoutUntilMs = System.currentTimeMillis() + delaySec * 1000L
-            return delaySec
-        }
-        return 0L
-    }
-
-    private fun resetLoginLockout() {
-        failedLoginCount = 0
-        lockoutUntilMs = 0L
-    }
+    private fun resetLoginLockout() =
+        SecureAdminStorage.resetLoginLockout(vm.application)
 
     fun initSessionAndRecoveryListener() {
         try {
@@ -83,7 +68,8 @@ internal class AdminAuthAndSystemDelegate(
                     }
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.w("AdminAuthDelegate", "Session init warning: ${e.message}")
         }
     }
 
@@ -141,7 +127,9 @@ internal class AdminAuthAndSystemDelegate(
                             .putBoolean("role_configured_$cleanRole", true)
                             .apply()
                         AdminPermissionsViewModel.updateCachedRoleOverride(cleanRole, perms.toSet())
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        android.util.Log.w("AdminAuthDelegate", "RBAC cache save warning: ${e.message}")
+                    }
                     val resolved = AdminPermissionResolver.resolve(
                         role = cleanRole,
                         explicit = explicitPerms,
@@ -149,7 +137,9 @@ internal class AdminAuthAndSystemDelegate(
                     ).toList()
                     vm._supervisorPermissions.value = resolved
                 }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            android.util.Log.w("AdminAuthDelegate", "Matrix refresh warning: ${e.message}")
+        }
     }
 
     fun cleanup() {
@@ -164,6 +154,11 @@ internal class AdminAuthAndSystemDelegate(
         onResult: (success: Boolean, errorMessage: String?) -> Unit
     ) {
         vm.viewModelScope.launch {
+            val preLockRemaining = checkLockoutRemainingSec()
+            if (preLockRemaining > 0L) {
+                onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $preLockRemaining ثانية")
+                return@launch
+            }
             try {
                 vm._isLoadingState.value = true
                 val trimmedEmail = email.trim()
@@ -242,6 +237,11 @@ internal class AdminAuthAndSystemDelegate(
         onResult: (success: Boolean, errorMessage: String?) -> Unit
     ) {
         vm.viewModelScope.launch {
+            val preLockRemaining = checkLockoutRemainingSec()
+            if (preLockRemaining > 0L) {
+                onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $preLockRemaining ثانية")
+                return@launch
+            }
             try {
                 vm._isLoadingState.value = true
                 val trimmedEmail = email.trim()

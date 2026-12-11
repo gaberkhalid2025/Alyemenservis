@@ -159,7 +159,7 @@
     rasterFadeZero: true,
     capMaxZoomToNative: true,
     poiAsSymbolLayer: true,
-    allowUnofficialGoogleTiles: true,
+    allowUnofficialGoogleTiles: false,
     hideFabricated3dBlocks: true,
     placesDbSearch: true
   };
@@ -301,17 +301,8 @@
   }
 
   function tileUrlForMode(mode) {
-    var allowGoogle = !(window.__flags && window.__flags.allowUnofficialGoogleTiles === false);
     if (mode === 'NAV_TACTICAL') {
-      if (!allowGoogle) {
-        return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
-      }
-      return [
-        'https://mt0.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
-        'https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
-        'https://mt2.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',
-        'https://mt3.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}'
-      ];
+      return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
     }
     if (mode === 'SATELLITE_CLARITY') {
       return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
@@ -332,23 +323,9 @@
       if (tileProviderConfig.customUrl && !tileProviderConfig.customVector) {
         return [tileProviderConfig.customUrl];
       }
-      if (!allowGoogle) {
-        return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
-      }
-      return [
-        'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-        'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
-      ];
-    }
-    if (!allowGoogle) {
       return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
     }
-    return [
-      'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-      'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-      'https://mt2.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
-      'https://mt3.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}'
-    ];
+    return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
   }
 
   function maxzoomForMode(mode) {
