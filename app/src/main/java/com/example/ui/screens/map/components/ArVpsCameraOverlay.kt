@@ -110,7 +110,7 @@ fun ArVpsCameraOverlay(
     val inView = remember(nearbyProviders, userLat, userLng, heading, hasUserLocation) {
         if (!hasUserLocation) emptyList()
         else nearbyProviders.mapNotNull { p ->
-            if (p.latitude == 0.0 || p.longitude == 0.0) return@mapNotNull null
+            if (!com.example.utils.LandmarkAddress.isValid(p.latitude, p.longitude)) return@mapNotNull null
             val d = MapDistanceCalculator.calculateDistanceMeters(userLat, userLng, p.latitude, p.longitude)
             if (d > 1500.0) return@mapNotNull null // نطاق الرؤية 1.5 كم
             val rel = ((bearingDeg(userLat, userLng, p.latitude, p.longitude) - heading + 540.0) % 360.0) - 180.0

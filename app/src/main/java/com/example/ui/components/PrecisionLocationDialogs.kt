@@ -29,6 +29,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.screens.map.MapMode
 import com.example.ui.screens.map.MapLibreMapView
+import com.example.ui.screens.map.engine.rememberMapController
 import com.example.utils.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -344,7 +345,12 @@ fun InteractiveMapLocationPickerDialog(
     var activeLng by remember { mutableDoubleStateOf(startLng) }
     var mapMode by remember { mutableStateOf(MapMode.SATELLITE) }
     var hybridLabels by remember { mutableStateOf(true) }
-    var focusPoint by remember { mutableStateOf<Triple<String, Double, Double>?>(Triple("الموقع المحدد", startLat, startLng)) }
+    val pickerController = rememberMapController()
+    var focusPoint by remember { mutableStateOf<Triple<String, Double, Double>?>(null) }
+
+    LaunchedEffect(startLat, startLng) {
+        pickerController.flyTo(startLat, startLng, 16)
+    }
 
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<RealValhallaNavigator.SearchAddressResult>>(emptyList()) }
@@ -422,15 +428,18 @@ fun InteractiveMapLocationPickerDialog(
                 pickMode = true,
                 hybridLabels = hybridLabels,
                 ecoMode = MapPowerDataPrefs.isEcoMode(context),
+                controller = pickerController,
                 onMapPicked = { lat, lng ->
                     activeLat = lat
                     activeLng = lng
-                    focusPoint = Triple("الموقع المختار", lat, lng)
+                    focusPoint = null
+                    pickerController.flyTo(lat, lng, 17)
                 },
                 onMapLongPressed = { lat, lng ->
                     activeLat = lat
                     activeLng = lng
-                    focusPoint = Triple("الموقع المختار", lat, lng)
+                    focusPoint = null
+                    pickerController.flyTo(lat, lng, 17)
                 },
                 onMapCenterChanged = { lat, lng ->
                     activeLat = lat
@@ -555,6 +564,7 @@ fun InteractiveMapLocationPickerDialog(
                                             activeLat = res.latitude
                                             activeLng = res.longitude
                                             focusPoint = Triple(res.shortName, res.latitude, res.longitude)
+                                            pickerController.flyTo(res.latitude, res.longitude, 17)
                                             searchResults = emptyList()
                                             searchQuery = ""
                                         }
@@ -612,7 +622,8 @@ fun InteractiveMapLocationPickerDialog(
                                 onClick = {
                                     activeLat = gpsLat
                                     activeLng = gpsLng
-                                    focusPoint = Triple("موقعي الحالي", gpsLat, gpsLng)
+                                    focusPoint = null
+                                    pickerController.flyTo(gpsLat, gpsLng, 17)
                                 },
                                 modifier = Modifier.size(48.dp)
                             ) {
@@ -716,7 +727,8 @@ fun InteractiveMapLocationPickerDialog(
             onConfirm = { lat, lng, _ ->
                 activeLat = lat
                 activeLng = lng
-                focusPoint = Triple("إحداثيات", lat, lng)
+                focusPoint = null
+                pickerController.flyTo(lat, lng, 17)
                 showCoordDialog = false
             }
         )

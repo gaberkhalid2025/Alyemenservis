@@ -402,6 +402,24 @@ fun ProviderDetailsDialog(
                                     label = "المنطقة والحي:",
                                     value = "${provider.area} - ${provider.localNeighborhood.ifBlank { "المركز الرئيسي" }}"
                                 )
+                                if (com.example.utils.LandmarkAddress.isValid(provider.latitude, provider.longitude)) {
+                                    FilledTonalButton(
+                                        onClick = {
+                                            onDismiss()
+                                            viewModel.openInAppMap(provider.latitude, provider.longitude, provider.name, startNavigation = false)
+                                        },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = Color(0xFF0F766E),
+                                            contentColor = Color.White
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.Default.LocationOn, contentDescription = "عرض على الخريطة", modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("عرض الموقع على الخريطة", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                                 DetailRowItem(icon = Icons.Default.Phone, label = "رقم الهاتف المعتمد:", value = provider.phone)
                                 DetailRowItem(
                                     icon = Icons.Default.ShoppingCart,

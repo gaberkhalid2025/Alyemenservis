@@ -344,6 +344,19 @@ fun PropertiesSectionView(
                                             Text("تفاصيل العقار", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                         }
 
+                                        if (com.example.utils.LandmarkAddress.isValid(property.latitude, property.longitude)) {
+                                            IconButton(
+                                                onClick = {
+                                                    viewModel.openInAppMap(property.latitude, property.longitude, property.title, startNavigation = false)
+                                                },
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
+                                            ) {
+                                                Icon(Icons.Default.LocationOn, contentDescription = "موقع على الخريطة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+
                                         IconButton(
                                             onClick = {
                                                 viewModel.openOrCreateChatChannel(

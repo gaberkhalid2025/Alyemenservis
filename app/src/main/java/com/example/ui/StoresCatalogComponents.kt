@@ -745,6 +745,19 @@ fun StoreListItemCard(
                     }
                 }
 
+                // Map View (In-App)
+                if (viewModel != null && com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude)) {
+                    Button(
+                        onClick = { viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                        modifier = Modifier.weight(0.95f).height(32.dp),
+                        contentPadding = PaddingValues(0.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("🗺️ الموقع", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+
                 // Voice Call (In-App) - Controlled strictly by Admin toggle
                 if (settingsState.showVoiceCallButton && !settingsState.disableVoiceCalls) {
                     Button(

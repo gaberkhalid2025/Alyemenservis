@@ -400,6 +400,19 @@ fun StoresSectionView(
                                         }
                                     }
 
+                                    if (com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude)) {
+                                        IconButton(
+                                            onClick = {
+                                                viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false)
+                                            },
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
+                                        ) {
+                                            Icon(Icons.Default.LocationOn, contentDescription = "موقع على الخريطة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+
                                     IconButton(
                                         onClick = {
                                             viewModel.openOrCreateChatChannel(

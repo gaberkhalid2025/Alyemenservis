@@ -85,8 +85,8 @@ class Document63FeaturesTest {
     }
 
     @Test
-    fun `overlay feeds parse usgs geojson and rainviewer is gated off by default`() {
-        assertFalse(NavConfig.ENABLE_RAINVIEWER)
+    fun `overlay feeds parse usgs geojson and rainviewer is configured`() {
+        assertTrue(NavConfig.ENABLE_RAINVIEWER)
         val geoJson = """
             {
               "type": "FeatureCollection",

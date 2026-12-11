@@ -419,6 +419,15 @@ fun MapScreenContent(
         if (targetEntity != null) {
             state.selectedEntity = targetEntity
             state.isRadarMode = false
+            val (tLat, tLng) = when (targetEntity) {
+                is ProviderEntity -> targetEntity.latitude to targetEntity.longitude
+                is StoreEntity -> targetEntity.latitude to targetEntity.longitude
+                is PropertyEntity -> targetEntity.latitude to targetEntity.longitude
+                else -> 0.0 to 0.0
+            }
+            if (LandmarkAddress.isValid(tLat, tLng)) {
+                mapController.flyTo(tLat, tLng, 16)
+            }
         }
     }
 
@@ -919,6 +928,38 @@ fun MapScreenContent(
                             text = { Text("تتبع المجموعة", color = MapUi.TextPrimary) },
                             leadingIcon = { Icon(Icons.Default.Group, null, tint = MapUi.Ok) },
                             onClick = { showToolsMenu = false; showGroupTracking = true }
+                        )
+                        HorizontalDivider(color = MapUi.Border)
+                        DropdownMenuItem(
+                            text = { Text("كاميرا الواقع المعزز (AR)", color = MapUi.TextPrimary) },
+                            leadingIcon = { Icon(Icons.Default.CameraAlt, null, tint = Color(0xFF38BDF8)) },
+                            onClick = {
+                                showToolsMenu = false
+                                state.isRadarMode = false
+                                state.isHeatmapActive = false
+                                state.currentMapMode = MapMode.AR_VPS
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (state.isRadarMode) "إغلاق الرادار المباشر" else "رادار الخدمات المباشر", color = MapUi.TextPrimary) },
+                            leadingIcon = { Icon(Icons.Default.TrackChanges, null, tint = Color(0xFF00E5FF)) },
+                            onClick = {
+                                showToolsMenu = false
+                                val nextRadar = !state.isRadarMode
+                                state.isRadarMode = nextRadar
+                                if (!nextRadar) state.isHeatmapActive = false
+                                else if (state.currentMapMode == MapMode.AR_VPS) state.currentMapMode = MapMode.SATELLITE
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("خريطة الحرارة بالرادار", color = MapUi.TextPrimary) },
+                            leadingIcon = { Icon(Icons.Default.Whatshot, null, tint = Color(0xFFF59E0B)) },
+                            onClick = {
+                                showToolsMenu = false
+                                if (state.currentMapMode == MapMode.AR_VPS) state.currentMapMode = MapMode.SATELLITE
+                                state.isRadarMode = true
+                                state.isHeatmapActive = !state.isHeatmapActive
+                            }
                         )
                     }
                 }

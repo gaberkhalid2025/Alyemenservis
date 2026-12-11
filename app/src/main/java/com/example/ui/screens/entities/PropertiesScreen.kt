@@ -94,7 +94,7 @@ fun PropertiesScreen(
                 else -> prop.type.equals(selectedTypeFilter, ignoreCase = true)
             }
 
-            val matchesCity = selectedCityId == "الكل" || prop.cityId == selectedCityId
+            val matchesCity = com.example.domain.YemenCities.matchesCityFilter(prop.cityId, prop.localNeighborhood, selectedCityId)
 
             val matchesRating = prop.rating >= selectedMinRating
 

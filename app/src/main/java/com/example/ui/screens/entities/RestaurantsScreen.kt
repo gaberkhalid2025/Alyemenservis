@@ -95,7 +95,7 @@ fun RestaurantsScreen(
 
             val matchesCat = com.example.ui.categories.AppCategoryTaxonomy.matchesRestaurantSubCategory(store, selectedCategory)
 
-            val matchesCity = selectedCityId == "الكل" || store.cityId == selectedCityId
+            val matchesCity = com.example.domain.YemenCities.matchesCityFilter(store.cityId, store.localNeighborhood, selectedCityId)
 
             val matchesRating = store.rating >= selectedMinRating
 

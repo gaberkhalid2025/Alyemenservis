@@ -490,6 +490,11 @@ fun UnifiedRegistrationForm(
                             text = { Text(c) },
                             onClick = {
                                 city = c
+                                if (!locationDetected) {
+                                    val cityCoords = com.example.ui.screens.map.utils.OfflineMapManager.getCityCoordinates(c)
+                                    latitude = cityCoords.latitude
+                                    longitude = cityCoords.longitude
+                                }
                                 expandedCity = false
                             }
                         )

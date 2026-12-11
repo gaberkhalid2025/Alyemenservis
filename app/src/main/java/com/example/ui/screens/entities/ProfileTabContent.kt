@@ -472,9 +472,9 @@ fun ProfileTabContent(
                     InfoCard(
                         title = "🗺️ الموقع على الخريطة",
                         lines = listOf(
-                            "• المدينة: ${property?.cityId?.ifBlank { "اليمن" } ?: "اليمن"}",
+                            "• المدينة: ${property?.cityId?.takeIf { it.isNotBlank() }?.let { com.example.domain.YemenCities.getCityNameById(it) } ?: "اليمن"}",
                             "• الحي / المنطقة: ${property?.localNeighborhood?.ifBlank { "غير محدد" } ?: "غير محدد"}",
-                            if (property != null && property.latitude != 0.0 && property.longitude != 0.0) {
+                            if (property != null && com.example.utils.LandmarkAddress.isValid(property.latitude, property.longitude)) {
                                 "📍 الإحداثيات: ${property.latitude}, ${property.longitude}"
                             } else {
                                 "📍 يرجى التواصل مع المعلن لتحديد الموقع الدقيق للمعاينة"

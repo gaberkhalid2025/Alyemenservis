@@ -21,6 +21,9 @@ import com.example.ui.screens.map.MapLayer
 import com.example.ui.screens.map.MapMode
 import com.example.ui.screens.map.utils.MapCustomLayerPrefs
 import com.example.utils.ValhallaTileDownloader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 🗺️ PrimaryLayersBottomSheet
@@ -185,7 +188,7 @@ fun PrimaryLayersBottomSheet(
                 if (includeTacticalMode) {
                     add(Triple(MapMode.NAV_TACTICAL, "🗺️ خريطة الملاحة التكتيكية الداكنة", "خريطة ملاحة عالية التباين تبرز الشوارع والمعالم والمسار المتوهج"))
                 }
-                add(Triple(MapMode.SATELLITE, "🛰️ أقمار هجينة عالية الدقة (Google Hybrid)", "صور جوية فائقة الوضوح مع أسماء الشوارع والمعالم بالعربية"))
+                add(Triple(MapMode.SATELLITE, "🛰️ أقمار هجينة عالية الدقة", "صور جوية فائقة الوضوح مع أسماء الشوارع والمعالم بالعربية"))
                 add(Triple(MapMode.SATELLITE_CLARITY, "💎 أقمار فائقة الوضوح (Esri Clarity)", "صور فضائية عالية الحدة للمدن والطرق الجبلية"))
                 add(Triple(MapMode.VELA, "✨ خرائط شوارع Esri VELA", "خريطة شوارع حديثة وسريعة بتفاصيل واضحة"))
                 add(Triple(MapMode.OSM, "🌐 OpenStreetMap القياسية", "خريطة OSM الكاملة بأسماء الشوارع والمعالم"))
@@ -420,8 +423,10 @@ internal fun UnifiedMapBaseTabContent(
     HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
 
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     var cacheSizeMb by remember { mutableDoubleStateOf(0.0) }
     var hasMbtiles by remember { mutableStateOf(com.example.ui.screens.map.utils.OfflineTileInterceptor.hasMbtiles(ctx)) }
+    var isImportingMbtiles by remember { mutableStateOf(false) }
     var importMsg by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         cacheSizeMb = com.example.ui.screens.map.utils.OfflineMapManager.getCacheSizeMb(ctx)
@@ -430,12 +435,21 @@ internal fun UnifiedMapBaseTabContent(
         contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            val res = com.example.ui.screens.map.utils.OfflineTileInterceptor.importMbtiles(ctx, uri)
-            hasMbtiles = com.example.ui.screens.map.utils.OfflineTileInterceptor.hasMbtiles(ctx)
-            importMsg = res.fold(
-                onSuccess = { "✅ تم استيراد ملف MBTiles بنجاح ويعمل الآن بلا إنترنت" },
-                onFailure = { e -> "❌ فشل استيراد الملف: ${e.message}" }
-            )
+            scope.launch {
+                isImportingMbtiles = true
+                importMsg = null
+                val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.example.ui.screens.map.utils.OfflineTileInterceptor.importMbtiles(ctx, uri)
+                }
+                hasMbtiles = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.example.ui.screens.map.utils.OfflineTileInterceptor.hasMbtiles(ctx)
+                }
+                importMsg = res.fold(
+                    onSuccess = { "✅ تم استيراد ملف MBTiles بنجاح ويعمل الآن بلا إنترنت" },
+                    onFailure = { e -> "❌ فشل استيراد الملف: ${e.message}" }
+                )
+                isImportingMbtiles = false
+            }
         }
     }
     Text(
@@ -447,6 +461,7 @@ internal fun UnifiedMapBaseTabContent(
     )
     OutlinedButton(
         onClick = { mbtilesPicker.launch(arrayOf("application/octet-stream", "*/*")) },
+        enabled = !isImportingMbtiles,
         border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
@@ -454,9 +469,15 @@ internal fun UnifiedMapBaseTabContent(
             .heightIn(min = 48.dp)
             .testTag("import_mbtiles_btn")
     ) {
-        Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("📦 استيراد خريطة محلية (MBTiles)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (isImportingMbtiles) {
+            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color(0xFF38BDF8))
+            Spacer(Modifier.width(8.dp))
+            Text("جارٍ استيراد الخريطة المحلية...", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        } else {
+            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("📦 استيراد خريطة محلية (MBTiles)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
     }
     importMsg?.let { msg ->
         Text(msg, color = if (msg.startsWith("✅")) Color(0xFF10B981) else Color(0xFFEF4444), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))

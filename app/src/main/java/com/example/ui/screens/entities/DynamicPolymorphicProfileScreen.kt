@@ -121,6 +121,8 @@ fun DynamicPolymorphicProfileScreen(
         ?: liveStore?.localNeighborhood?.ifEmpty { liveStore.cityId }
         ?: liveProperty?.localNeighborhood?.ifEmpty { liveProperty.cityId }
         ?: liveJob?.address?.ifEmpty { liveJob.cityId } ?: "اليمن"
+    val entityLat = liveProvider?.latitude ?: liveStore?.latitude ?: liveProperty?.latitude ?: 0.0
+    val entityLng = liveProvider?.longitude ?: liveStore?.longitude ?: liveProperty?.longitude ?: 0.0
     val ratingValue = liveProvider?.rating ?: liveStore?.rating ?: liveProperty?.rating ?: 5.0f
     val reviewsCount = liveProvider?.numReviews ?: liveStore?.numReviews ?: liveProperty?.numReviews ?: 0
     val profileCover = liveProvider?.coverImage?.ifEmpty { liveProvider.profileImage }
@@ -233,6 +235,13 @@ fun DynamicPolymorphicProfileScreen(
                             contentDescription = "المفضلة",
                             tint = if (isFav) Color(0xFFEF4444) else themeColors.textPrimary
                         )
+                    }
+                    if (com.example.utils.LandmarkAddress.isValid(entityLat, entityLng)) {
+                        IconButton(onClick = {
+                            viewModel.openInAppMap(entityLat, entityLng, entityName, startNavigation = false)
+                        }) {
+                            Icon(imageVector = Icons.Default.LocationOn, contentDescription = "عرض على الخريطة", tint = Color(0xFF00E5FF))
+                        }
                     }
                     if (entityPhone.isNotBlank()) {
                         IconButton(onClick = {

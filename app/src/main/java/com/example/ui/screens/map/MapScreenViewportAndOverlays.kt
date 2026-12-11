@@ -1,16 +1,23 @@
 package com.example.ui.screens.map
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,6 +147,59 @@ internal fun BoxScope.MapScreenViewport(
                     .background(Color(0xCC0F172A), RoundedCornerShape(12.dp))
                     .padding(16.dp)
             )
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 86.dp, start = 14.dp, end = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                onClick = { state.isHeatmapActive = !state.isHeatmapActive },
+                shape = RoundedCornerShape(14.dp),
+                color = if (state.isHeatmapActive) Color(0xFFE11D48) else Color(0xE60F172A),
+                border = BorderStroke(1.dp, if (state.isHeatmapActive) Color(0xFFFDA4AF) else Color(0xFF334155)),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("radar_heatmap_toggle")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.Whatshot, contentDescription = "خريطة حرارية", tint = Color(0xFFFBBF24), modifier = Modifier.size(18.dp))
+                    Text(
+                        if (state.isHeatmapActive) "الحرارية: نشطة" else "خريطة حرارية",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Surface(
+                onClick = {
+                    state.isRadarMode = false
+                    state.isHeatmapActive = false
+                },
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xE60F172A),
+                border = BorderStroke(1.dp, Color(0xFFEF4444)),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("radar_close_button")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق الرادار", tint = Color(0xFFFCA5A5), modifier = Modifier.size(18.dp))
+                    Text("إغلاق الرادار", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     } else {
         val waypointTriples = remember(state.selectedWaypoints.toList(), groupMembers) {

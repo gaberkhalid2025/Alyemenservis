@@ -5,9 +5,6 @@ package com.example.ui.screens.admin
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.*
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,9 +69,9 @@ fun AdminMapPanel(
 
     val yemeniCities = com.example.domain.YemenCities.listWithAll
 
-    val totalProvidersWithGps = providers.count { it.latitude != 0.0 && it.longitude != 0.0 }
-    val totalStoresWithGps = stores.count { it.latitude != 0.0 && it.longitude != 0.0 }
-    val totalPropertiesWithGps = properties.count { it.latitude != 0.0 && it.longitude != 0.0 }
+    val totalProvidersWithGps = providers.count { com.example.utils.LandmarkAddress.isValid(it.latitude, it.longitude) }
+    val totalStoresWithGps = stores.count { com.example.utils.LandmarkAddress.isValid(it.latitude, it.longitude) }
+    val totalPropertiesWithGps = properties.count { com.example.utils.LandmarkAddress.isValid(it.latitude, it.longitude) }
     val grandTotalPins = totalProvidersWithGps + totalStoresWithGps + totalPropertiesWithGps
 
     Column(
@@ -205,7 +202,7 @@ fun AdminMapPanel(
         val matchedProviders = remember(providers, selectedCityFilter, selectedTypeFilter, searchQuery) {
             if (selectedTypeFilter != "ALL" && selectedTypeFilter != "PROVIDER") emptyList()
             else providers.filter { p ->
-                (selectedCityFilter == "الكل" || p.cityId.contains(selectedCityFilter) || p.area.contains(selectedCityFilter)) &&
+                com.example.domain.YemenCities.matchesCityFilter(p.cityId, "${p.area} ${p.localNeighborhood}", selectedCityFilter) &&
                 (searchQuery.isEmpty() || p.name.contains(searchQuery, ignoreCase = true) || p.profession.contains(searchQuery, ignoreCase = true))
             }
         }
@@ -222,7 +219,7 @@ fun AdminMapPanel(
                     else -> true
                 }
                 matchesType &&
-                (selectedCityFilter == "الكل" || s.cityId.contains(selectedCityFilter) || s.localNeighborhood.contains(selectedCityFilter)) &&
+                com.example.domain.YemenCities.matchesCityFilter(s.cityId, s.localNeighborhood, selectedCityFilter) &&
                 (searchQuery.isEmpty() || s.name.contains(searchQuery, ignoreCase = true) || s.categoryId.contains(searchQuery, ignoreCase = true))
             }
         }
@@ -230,7 +227,7 @@ fun AdminMapPanel(
         val matchedProperties = remember(properties, selectedCityFilter, selectedTypeFilter, searchQuery) {
             if (selectedTypeFilter != "ALL" && selectedTypeFilter != "PROPERTY") emptyList()
             else properties.filter { pr ->
-                (selectedCityFilter == "الكل" || pr.cityId.contains(selectedCityFilter) || pr.localNeighborhood.contains(selectedCityFilter)) &&
+                com.example.domain.YemenCities.matchesCityFilter(pr.cityId, pr.localNeighborhood, selectedCityFilter) &&
                 (searchQuery.isEmpty() || pr.title.contains(searchQuery, ignoreCase = true))
             }
         }
@@ -251,7 +248,8 @@ fun AdminMapPanel(
                     typeLabel = "فني 👷",
                     typeColor = Color(0xFF00E5FF),
                     phone = p.phone,
-                    themeColors = themeColors
+                    themeColors = themeColors,
+                    onViewInMap = { viewModel.openInAppMap(p.latitude, p.longitude, p.name, startNavigation = false) }
                 )
             }
 
@@ -265,26 +263,28 @@ fun AdminMapPanel(
                 }
                 AdminMapEntityItem(
                     title = s.name,
-                    subtitle = "${s.categoryId.ifEmpty { "قسم تجاري" }} - ${s.cityId.ifEmpty { "صنعاء" }}",
+                    subtitle = "${s.categoryId.ifEmpty { "قسم تجاري" }} - ${com.example.domain.YemenCities.getCityNameById(s.cityId)}",
                     lat = s.latitude,
                     lng = s.longitude,
                     typeLabel = label,
                     typeColor = color,
                     phone = s.phone,
-                    themeColors = themeColors
+                    themeColors = themeColors,
+                    onViewInMap = { viewModel.openInAppMap(s.latitude, s.longitude, s.name, startNavigation = false) }
                 )
             }
 
             items(matchedProperties, key = { "prop_${it.id}" }) { pr ->
                 AdminMapEntityItem(
                     title = pr.title,
-                    subtitle = "عقار - ${pr.cityId.ifEmpty { "صنعاء" }} (${pr.price} ${pr.currency})",
+                    subtitle = "عقار - ${com.example.domain.YemenCities.getCityNameById(pr.cityId)} (${pr.price} ${pr.currency})",
                     lat = pr.latitude,
                     lng = pr.longitude,
                     typeLabel = "عقار 🏠",
                     typeColor = Color(0xFF8B5CF6),
                     phone = pr.phone,
-                    themeColors = themeColors
+                    themeColors = themeColors,
+                    onViewInMap = { viewModel.openInAppMap(pr.latitude, pr.longitude, pr.title, startNavigation = false) }
                 )
             }
         }
@@ -323,10 +323,10 @@ private fun AdminMapEntityItem(
     typeLabel: String,
     typeColor: Color,
     phone: String,
-    themeColors: VisualThemePalette
+    themeColors: VisualThemePalette,
+    onViewInMap: () -> Unit
 ) {
-    val context = LocalContext.current
-    val hasGps = lat != 0.0 && lng != 0.0
+    val hasGps = com.example.utils.LandmarkAddress.isValid(lat, lng)
 
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -375,25 +375,12 @@ private fun AdminMapEntityItem(
                 }
             }
 
-            // Navigation button
             if (hasGps) {
                 IconButton(
-                    onClick = {
-                        try {
-                            val geoUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(title)})")
-                            context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
-                        } catch (e: Exception) {
-                            try {
-                                val fallbackUri = Uri.parse("https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=16/$lat/$lng")
-                                context.startActivity(Intent(Intent.ACTION_VIEW, fallbackUri))
-                            } catch (e2: Exception) {
-                                Toast.makeText(context, "تعذر فتح تطبيق الخرائط على هذا الجهاز", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    },
+                    onClick = onViewInMap,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = "توجيه", tint = Color(0xFF00E5FF))
+                    Icon(Icons.Default.LocationOn, contentDescription = "عرض على الخريطة", tint = Color(0xFF00E5FF))
                 }
             }
         }

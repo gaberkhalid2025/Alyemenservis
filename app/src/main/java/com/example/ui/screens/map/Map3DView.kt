@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.ui.screens.map.utils.MapFlags
 import com.example.ui.screens.map.utils.OfflineMapManager
 import com.example.ui.screens.map.utils.OfflineTileInterceptor
 import org.json.JSONObject
@@ -219,8 +220,9 @@ fun Map3DView(
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            val flagsB64 = Base64.encodeToString(MapFlags.toJsonString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
                             view?.evaluateJavascript(
-                                "if (window.init3D) { window.init3D($centerLat, $centerLng, '$modeKey', $offlineOnlyState); }",
+                                "if (window.setMapFlagsBase64) { window.setMapFlagsBase64('$flagsB64'); } if (window.init3D) { window.init3D($centerLat, $centerLng, '$modeKey', $offlineOnlyState); }",
                                 null
                             )
                         }
@@ -249,6 +251,12 @@ fun Map3DView(
         )
     }
 
+    LaunchedEffect(ready) {
+        if (ready) {
+            val flagsB64 = Base64.encodeToString(MapFlags.toJsonString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            webView?.evaluateJavascript("if (window.setMapFlagsBase64) { window.setMapFlagsBase64('$flagsB64'); }", null)
+        }
+    }
     LaunchedEffect(ready, modeKey) {
         if (ready) {
             webView?.setBackgroundColor(android.graphics.Color.parseColor(bg3dHex))

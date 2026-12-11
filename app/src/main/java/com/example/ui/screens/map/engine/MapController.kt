@@ -120,7 +120,7 @@ class MapLibreMapController : MapController {
         val z = zoom.coerceIn(4, 20)
         evalOrQueue(
             "if (window.flyToPoint) { window.flyToPoint($lat, $lng, $z); }",
-            allowBeforeStyleReady = true
+            allowBeforeStyleReady = false
         )
     }
 

@@ -70,18 +70,23 @@ fun StoreListItemCard(
     val userLat by viewModel.userLatitude.collectAsStateWithLifecycle()
     val userLon by viewModel.userLongitude.collectAsStateWithLifecycle()
 
-    // حساب المسافة
+    // حساب المسافة بأمان فقط عند توفر إحداثيات صحيحة للطرفين
+    val hasStoreCoords = remember(store.latitude, store.longitude) {
+        com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude)
+    }
     val distanceLabel = remember(store.latitude, store.longitude, userLat, userLon) {
         try {
-            if (store.latitude != 0.0 && store.longitude != 0.0) {
+            if (com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude) &&
+                com.example.utils.LandmarkAddress.isValid(userLat, userLon)
+            ) {
                 val meters = com.example.utils.calculateDistanceInMeters(userLat, userLon, store.latitude, store.longitude)
                 val km = meters / 1000.0
                 String.format(Locale.US, "%.1f كم", km)
             } else {
-                "قريب منك"
+                com.example.domain.YemenCities.getCityNameById(store.cityId)
             }
-        } catch (e: Exception) {
-            "قريب منك"
+        } catch (_: Exception) {
+            com.example.domain.YemenCities.getCityNameById(store.cityId)
         }
     }
 
@@ -325,7 +330,17 @@ fun StoreListItemCard(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(
+                                if (hasStoreCoords) {
+                                    Modifier.clickable {
+                                        viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false)
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            )
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,

@@ -90,4 +90,33 @@ object YemenCities {
             else -> defaultCity
         }
     }
+
+    fun matchesCityFilter(entityCityId: String, entityAreaOrNeighborhood: String, selectedCityOrId: String): Boolean {
+        val filter = selectedCityOrId.trim()
+        if (filter.isEmpty() || filter == "الكل") return true
+        val normFilter = com.example.utils.ArabicNormalizer.normalize(filter)
+        val filterCityName = if (filter.startsWith("ye_", ignoreCase = true)) getCityNameById(filter) else filter
+        val normFilterName = com.example.utils.ArabicNormalizer.normalize(filterCityName)
+        val filterResolvedId = if (filter.startsWith("ye_", ignoreCase = true)) filter.lowercase() else resolveCityId(filter)
+
+        val rawCity = entityCityId.trim()
+        val rawArea = entityAreaOrNeighborhood.trim()
+        if (rawCity.isNotEmpty() && (rawCity.equals(filter, ignoreCase = true) || rawCity.equals(filterResolvedId, ignoreCase = true))) {
+            return true
+        }
+        val resolvedEntityCityName = when {
+            rawCity.isEmpty() -> ""
+            rawCity.startsWith("ye_", ignoreCase = true) -> getCityNameById(rawCity)
+            else -> rawCity
+        }
+        val normEntityCityName = com.example.utils.ArabicNormalizer.normalize(resolvedEntityCityName)
+        val normArea = com.example.utils.ArabicNormalizer.normalize(rawArea)
+        if (normEntityCityName.isNotEmpty() && (normEntityCityName == normFilterName || normEntityCityName == normFilter)) {
+            return true
+        }
+        if (normFilterName.length >= 2 && normArea.contains(normFilterName)) {
+            return true
+        }
+        return false
+    }
 }

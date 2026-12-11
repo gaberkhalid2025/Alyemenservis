@@ -28,6 +28,7 @@
   var pickMode = false, currentMode = 'SATELLITE', offlineOnlyMode = false;
   var demAttached = false, demErrorCount = 0, baseTileLoaded = false, baseTileErrorCount = 0;
   var fallbackTriggered = false;
+  window.__flags = window.__flags || { allowUnofficialGoogleTiles: false, capMaxZoomToNative: true };
 
   // طوابير انتظار لمنع ضياع أي بيانات تصل قبل اكتمال تحميل النمط
   var pending = {
@@ -77,7 +78,12 @@
     return mode === 'SATELLITE' || mode === 'SATELLITE_CLARITY';
   }
 
+  function allowGoogleTiles() {
+    return !!(window.__flags && window.__flags.allowUnofficialGoogleTiles === true);
+  }
+
   function baseTileUrls(mode) {
+    var allowGoogle = allowGoogleTiles();
     switch (mode) {
       case 'OSM':
         return ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png', 'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'];
@@ -90,6 +96,9 @@
       case 'SATELLITE_CLARITY':
         return ['https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
       default:
+        if (!allowGoogle) {
+          return ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+        }
         return [
           'https://mt0.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
           'https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',
@@ -101,6 +110,7 @@
 
   function buildInitialStyle(mode) {
     var sat = isSatMode3D(mode);
+    var allowGoogle = allowGoogleTiles();
     document.body.classList.toggle('sat-mode', sat);
     return {
       version: 8,
@@ -116,8 +126,8 @@
           type: 'raster',
           tiles: baseTileUrls(mode),
           tileSize: 256,
-          maxzoom: (mode === 'TOPO') ? 17 : ((mode === 'SATELLITE') ? 20 : 19),
-          attribution: '© OpenStreetMap / Google / Esri'
+          maxzoom: (mode === 'TOPO') ? 17 : ((mode === 'SATELLITE' && allowGoogle) ? 20 : 19),
+          attribution: allowGoogle ? '© OpenStreetMap / Google / Esri' : '© OpenStreetMap / Esri / EOX'
         }
       },
       layers: [
@@ -380,9 +390,31 @@
     } catch (e) { console.error('overlay3d', e); }
   }
 
+  var lastHybridState3d = false;
+  window.setMapFlagsBase64 = function (b64) {
+    try {
+      var prevAllow = allowGoogleTiles();
+      var parsed = b64 ? JSON.parse(decodeURIComponent(escape(window.atob(b64)))) : null;
+      if (parsed && typeof parsed === 'object') {
+        window.__flags = parsed;
+      }
+      var nextAllow = allowGoogleTiles();
+      if (map && styleReady && prevAllow !== nextAllow) {
+        var src = map.getSource('base-raster');
+        if (src && src.setTiles) {
+          baseTileErrorCount = 0;
+          src.setTiles(baseTileUrls(currentMode));
+        }
+        window.setHybridLabels3D(lastHybridState3d);
+      }
+    } catch (e) { console.error('flags3d', e); }
+  };
+
   window.setHybridLabels3D = function (on) {
+    lastHybridState3d = !!on;
     if (!map || !styleReady) { pending.hybrid = !!on; return; }
-    var useEsriOverlay = on && currentMode === 'SATELLITE_CLARITY';
+    var allowGoogle = allowGoogleTiles();
+    var useEsriOverlay = on && (currentMode === 'SATELLITE_CLARITY' || (!allowGoogle && currentMode === 'SATELLITE'));
     toggleRasterOverlay('labels-3d-trans', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 0.92, false);
     toggleRasterOverlay('labels-3d', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 0.95, useEsriOverlay);
   };

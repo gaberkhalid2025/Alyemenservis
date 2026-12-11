@@ -1,13 +1,19 @@
 package com.example.ui.screens.map
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,6 +31,9 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var cooldown by remember { mutableIntStateOf(0) }
+    var mapMode by remember { mutableStateOf(MapMode.SATELLITE) }
+
+    BackHandler { onClose() }
 
     fun load() {
         scope.launch {
@@ -50,7 +59,8 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
             nearbyStores = emptyList(),
             nearbyProperties = emptyList(),
             dynamicOffsets = emptyMap(),
-            currentMapMode = MapMode.OSM,
+            currentMapMode = mapMode,
+            hybridLabels = true,
             selectedCity = "الكل",
             selectedEntity = null,
             onProviderSelected = {},
@@ -61,6 +71,41 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
             focusPoint = s?.let { Triple(it.label.ifBlank { "الموقع" }, it.lat, it.lng) },
             modifier = Modifier.fillMaxSize()
         )
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                onClick = { mapMode = if (mapMode == MapMode.SATELLITE) MapMode.OSM else MapMode.SATELLITE },
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xE60F172A),
+                border = BorderStroke(1.dp, Color(0xFF334155)),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("tracking_viewer_layer_toggle")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.Layers, contentDescription = "تبديل نوع الخريطة", tint = Color(0xFF00E5FF), modifier = Modifier.size(18.dp))
+                    Text(if (mapMode == MapMode.SATELLITE) "شوارع" else "أقمار", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Surface(
+                onClick = onClose,
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xE60F172A),
+                border = BorderStroke(1.dp, Color(0xFF334155)),
+                modifier = Modifier.size(48.dp).testTag("tracking_viewer_top_close")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White)
+                }
+            }
+        }
         Surface(
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
             color = Color(0xFF0F172A).copy(alpha = 0.97f),
@@ -72,15 +117,32 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
                     failed -> Text("الرمز غير صالح أو انتهت المشاركة.", color = Color(0xFFF59E0B), fontSize = 14.sp)
                     s != null -> {
                         val ageMin = ((System.currentTimeMillis() - s.updatedAt) / 60_000L).coerceAtLeast(0)
-                        Text("آخر تحديث: منذ $ageMin دقيقة", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            s.label.ifBlank { "الموقع المشترك" } + " • منذ $ageMin دقيقة",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            com.example.utils.OfflineYemenGazetteer.formatCoordinates(s.lat, s.lng),
+                            color = Color(0xFF00E5FF),
+                            fontSize = 12.sp
+                        )
                         if (ageMin >= 5) Text("الموقع قديم؛ اضغط «تحديث» أو اتصل بالمرسل.", color = Color(0xFFF59E0B), fontSize = 12.sp)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { load() }, enabled = !loading && cooldown == 0, modifier = Modifier.weight(1f)) {
+                    Button(
+                        onClick = { load() },
+                        enabled = !loading && cooldown == 0,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("tracking_viewer_refresh")
+                    ) {
                         Text(if (cooldown > 0) "تحديث ($cooldown)" else "تحديث")
                     }
-                    OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text("إغلاق") }
+                    OutlinedButton(
+                        onClick = onClose,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("tracking_viewer_close")
+                    ) { Text("إغلاق") }
                 }
                 Text("هذه المشاركة مؤقتة وتنتهي تلقائياً.", color = Color(0xFF94A3B8), fontSize = 11.sp)
             }

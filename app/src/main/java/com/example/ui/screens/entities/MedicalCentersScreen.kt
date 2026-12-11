@@ -117,7 +117,7 @@ fun MedicalCentersScreen(
                     provider.specialization.contains(searchQuery, ignoreCase = true)
 
             val matchesCat = com.example.ui.categories.AppCategoryTaxonomy.matchesMedicalSubCategory(provider, selectedCategory)
-            val matchesCity = selectedCityId == "الكل" || provider.cityId == selectedCityId
+            val matchesCity = com.example.domain.YemenCities.matchesCityFilter(provider.cityId, "${provider.area} ${provider.localNeighborhood}", selectedCityId)
             val matchesRating = provider.rating >= selectedMinRating
 
             isApprovedOrOwner && !provider.isDeleted && isMedical && matchesSearch && matchesCat && matchesCity && matchesRating
@@ -144,7 +144,7 @@ fun MedicalCentersScreen(
                     store.name.contains(searchQuery, ignoreCase = true) ||
                     store.description.contains(searchQuery, ignoreCase = true) ||
                     store.localNeighborhood.contains(searchQuery, ignoreCase = true)
-            val matchesCity = selectedCityId == "الكل" || store.cityId == selectedCityId
+            val matchesCity = com.example.domain.YemenCities.matchesCityFilter(store.cityId, store.localNeighborhood, selectedCityId)
             val matchesRating = store.rating >= selectedMinRating
             val matchesCat = selectedCategory == "الكل" ||
                     store.categoryId.contains(selectedCategory, ignoreCase = true) ||

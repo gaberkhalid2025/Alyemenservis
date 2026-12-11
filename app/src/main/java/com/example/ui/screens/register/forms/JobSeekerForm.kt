@@ -31,7 +31,9 @@ fun JobSeekerForm(
             val city = (data["city"] as? String) ?: "صنعاء"
             val address = (data["address"] as? String) ?: ""
             val craftType = (data["craftType"] as? String)?.takeIf { it.isNotBlank() } ?: "باحث عن عمل"
-            val resolvedGps = (data["gpsCoords"] as? String)?.takeIf { it.isNotBlank() } ?: "15.36940,44.19100"
+            val fallbackCoords = com.example.ui.screens.map.utils.OfflineMapManager.getCityCoordinates(city)
+            val resolvedGps = (data["gpsCoords"] as? String)?.takeIf { it.isNotBlank() }
+                ?: "${String.format(java.util.Locale.US, "%.5f", fallbackCoords.latitude)},${String.format(java.util.Locale.US, "%.5f", fallbackCoords.longitude)}"
             val qualification = (data["cvUrlOrQualification"] as? String) ?: ""
             val experience = (data["experienceYears"] as? String) ?: ""
             val notes = (data["description"] as? String) ?: ""

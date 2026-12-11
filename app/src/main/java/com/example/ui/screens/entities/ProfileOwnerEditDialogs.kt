@@ -225,8 +225,11 @@ internal fun ProfileEditDetailsDialog(
         )
     }
     var editDesc by remember { mutableStateOf(provider?.profession ?: store?.description ?: property?.description ?: job?.description?.ifBlank { job.requirements } ?: "") }
-    var editLat by remember { mutableDoubleStateOf(provider?.latitude ?: store?.latitude ?: property?.latitude ?: 15.3694) }
-    var editLng by remember { mutableDoubleStateOf(provider?.longitude ?: store?.longitude ?: property?.longitude ?: 44.1910) }
+    val rawLat = provider?.latitude ?: store?.latitude ?: property?.latitude ?: 0.0
+    val rawLng = provider?.longitude ?: store?.longitude ?: property?.longitude ?: 0.0
+    val hasValidCoords = com.example.utils.LandmarkAddress.isValid(rawLat, rawLng)
+    var editLat by remember { mutableDoubleStateOf(if (hasValidCoords) rawLat else 15.3694) }
+    var editLng by remember { mutableDoubleStateOf(if (hasValidCoords) rawLng else 44.1910) }
     var showEntityMapPicker by remember { mutableStateOf(false) }
     var showEntityCoordDialog by remember { mutableStateOf(false) }
 
