@@ -65,10 +65,8 @@ fun RoutePreviewExplorerCard(
     var isCompactMode by remember { mutableStateOf(false) }
     var simSpeedMultiplier by remember { mutableFloatStateOf(1f) }
     var scrubProgress by remember { mutableFloatStateOf(0f) }
-    var isSavingOffline by remember { mutableStateOf(false) }
     var saveStatusMessage by remember { mutableStateOf<String?>(null) }
     var showShareSheet by remember { mutableStateOf(false) }
-    var showLandmarksMenu by remember { mutableStateOf(false) }
 
     val landmarks = remember(route) {
         val list = mutableListOf<RouteLandmarkItem>()
@@ -149,136 +147,30 @@ fun RoutePreviewExplorerCard(
     }
 
     if (isCompactMode) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MapUi.SurfaceSolid,
-            border = BorderStroke(1.2.dp, Color(0xFF0EA5E9).copy(alpha = 0.75f)),
-            shadowElevation = 14.dp,
+        RoutePreviewCompactCard(
+            destName = destName,
+            distText = distText,
+            etaText = etaText,
+            currDistText = currDistText,
+            isPlayingSimulation = isPlayingSimulation,
+            speedLabel = speedLabel,
+            scrubProgress = scrubProgress,
+            coords = coords,
+            onToggleSimulation = toggleSimulation,
+            onCycleSpeed = cycleSpeed,
+            onExpand = { isCompactMode = false },
+            onCancel = onCancel,
+            onScrubChange = { frac ->
+                isPlayingSimulation = false
+                scrubProgress = frac
+                if (coords.isNotEmpty()) {
+                    val idx = ((coords.size - 1) * frac).toInt().coerceIn(0, coords.lastIndex)
+                    onScrubPreviewCursor(coords[idx])
+                }
+            },
+            onStartTrip = onStartTrip,
             modifier = modifier
-                .fillMaxWidth()
-                .testTag("route_preview_card")
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(
-                        onClick = toggleSimulation,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .testTag("preview_sim_play_btn")
-                    ) {
-                        Icon(
-                            imageVector = if (isPlayingSimulation) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlayingSimulation) "إيقاف المعاينة" else "تشغيل المعاينة",
-                            tint = Color(0xFF38BDF8)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isPlayingSimulation) "تتبع المسار • $currDistText / $distText" else "$distText • $etaText",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = destName,
-                            color = Color(0xFF94A3B8),
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        onClick = cycleSpeed,
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF1E293B),
-                        border = BorderStroke(1.dp, Color(0xFF38BDF8)),
-                        modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .testTag("preview_sim_speed_btn")
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)) {
-                            Text(speedLabel, color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                    IconButton(
-                        onClick = { isCompactMode = false },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .testTag("preview_collapse_btn")
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "توسيع الخيارات", tint = Color(0xFFCBD5E1))
-                    }
-                    IconButton(onClick = onCancel, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8))
-                    }
-                }
-
-                Slider(
-                    value = scrubProgress,
-                    onValueChange = { frac ->
-                        isPlayingSimulation = false
-                        scrubProgress = frac
-                        if (coords.isNotEmpty()) {
-                            val idx = ((coords.size - 1) * frac).toInt().coerceIn(0, coords.lastIndex)
-                            onScrubPreviewCursor(coords[idx])
-                        }
-                    },
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF38BDF8),
-                        activeTrackColor = Color(0xFF2563EB),
-                        inactiveTrackColor = Color(0xFF334155)
-                    ),
-                    modifier = Modifier.height(22.dp)
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedButton(
-                        onClick = { onStartTrip(false) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF0F2537),
-                            contentColor = Color(0xFF38BDF8)
-                        ),
-                        border = BorderStroke(1.dp, Color(0xFF0EA5E9)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .testTag("route_preview_start_2d_btn")
-                    ) {
-                        Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("ابدأ عادي", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1)
-                    }
-                    Button(
-                        onClick = { onStartTrip(true) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .testTag("route_preview_start_btn")
-                    ) {
-                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("ابدأ 3D", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-                    }
-                }
-            }
-        }
+        )
     } else {
         Surface(
             shape = RoundedCornerShape(22.dp),
@@ -492,117 +384,15 @@ fun RoutePreviewExplorerCard(
                 }
 
                 // 4) شريط أدوات مدمج (معالم منسدلة + حفظ أوفلاين + مشاركة)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (landmarks.isNotEmpty()) {
-                        Box {
-                            OutlinedButton(
-                                onClick = { showLandmarksMenu = true },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE2E8F0)),
-                                border = BorderStroke(1.dp, Color(0xFF334155)),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                modifier = Modifier
-                                    .height(40.dp)
-                                    .testTag("preview_landmarks_dropdown_btn")
-                            ) {
-                                Icon(Icons.Default.Place, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(3.dp))
-                                Text("معالم (${landmarks.size})", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(14.dp))
-                            }
-                            DropdownMenu(
-                                expanded = showLandmarksMenu,
-                                onDismissRequest = { showLandmarksMenu = false },
-                                containerColor = MapUi.SurfaceSolid,
-                                modifier = Modifier.border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
-                            ) {
-                                landmarks.forEach { lm ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "${lm.icon} ${lm.name}",
-                                                color = Color.White,
-                                                fontSize = 12.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        },
-                                        onClick = {
-                                            showLandmarksMenu = false
-                                            onFocusLandmark(lm.lat, lm.lng, lm.name)
-                                            onScrubPreviewCursor(lm.lat to lm.lng)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            if (!isSavingOffline) {
-                                isSavingOffline = true
-                                scope.launch {
-                                    val saved = OfflineSavedRouteStore.save(
-                                        context = context,
-                                        title = destName,
-                                        routeResult = route,
-                                        hasOfflineTiles = true
-                                    )
-                                    val tileCount = runCatching {
-                                        OfflineTileInterceptor.prefetchCorridorTiles(
-                                            context = context,
-                                            coords = route.coordinates,
-                                            baseMode = "SATELLITE"
-                                        )
-                                    }.getOrDefault(0)
-                                    isSavingOffline = false
-                                    saveStatusMessage = if (saved != null) {
-                                        "✓ تم حفظ المسار أوفلاين ($tileCount بلاطة)"
-                                    } else {
-                                        "تعذر حفظ المسار أوفلاين"
-                                    }
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
-                        border = BorderStroke(1.dp, Color(0xFF0284C7)),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .testTag("save_offline_btn")
-                    ) {
-                        if (isSavingOffline) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = Color(0xFF38BDF8), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("حفظ أوفلاين", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = { showShareSheet = true },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF34D399)),
-                        border = BorderStroke(1.dp, Color(0xFF059669)),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .testTag("share_route_btn")
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("مشاركة", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                }
+                RoutePreviewToolbarRow(
+                    landmarks = landmarks,
+                    destName = destName,
+                    route = route,
+                    onFocusLandmark = onFocusLandmark,
+                    onScrubPreviewCursor = onScrubPreviewCursor,
+                    onSaveStatusMessage = { saveStatusMessage = it },
+                    onOpenShareSheet = { showShareSheet = true }
+                )
 
                 // 5) أزرار بدء الملاحة
                 Row(
@@ -647,71 +437,10 @@ fun RoutePreviewExplorerCard(
     }
 
     if (showShareSheet) {
-        val shareText = remember(route, phase.travelMode, destName) {
-            RouteShareHelper.buildRouteShareText(route, phase.travelMode, destName)
-        }
-        AlertDialog(
-            onDismissRequest = { showShareSheet = false },
-            title = { Text("مشاركة خط السير مع الأصدقاء", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("اختر التطبيق لمشاركة تفاصيل الوجهة والمسار والخريطة:", fontSize = 12.sp, color = Color(0xFF94A3B8))
-                    Surface(
-                        onClick = {
-                            showShareSheet = false
-                            RouteShareHelper.shareToWhatsApp(context, shareText)
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1E293B),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
-                            Text("💬", fontSize = 18.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Text("واتساب (WhatsApp)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White)
-                        }
-                    }
-                    Surface(
-                        onClick = {
-                            showShareSheet = false
-                            RouteShareHelper.shareToTelegram(context, shareText)
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1E293B),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
-                            Text("✈️", fontSize = 18.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Text("تليجرام (Telegram)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White)
-                        }
-                    }
-                    Surface(
-                        onClick = {
-                            showShareSheet = false
-                            RouteShareHelper.shareGeneral(context, shareText, "مشاركة خط السير")
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1E293B),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
-                            Text("📤", fontSize = 18.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Text("مشاركة عبر تطبيقات أخرى...", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showShareSheet = false }) {
-                    Text("إلغاء", color = Color(0xFF94A3B8))
-                }
-            },
-            containerColor = Color(0xFF0F172A),
-            textContentColor = Color.White,
-            titleContentColor = Color.White,
-            shape = RoundedCornerShape(20.dp)
+        RouteShareSheetDialog(
+            phase = phase,
+            destName = destName,
+            onDismiss = { showShareSheet = false }
         )
     }
 }

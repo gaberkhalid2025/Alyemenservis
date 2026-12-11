@@ -1,0 +1,379 @@
+package com.example.ui.screens.about
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.AdminSettingsEntity
+import com.example.utils.VisualThemePalette
+
+@Composable
+internal fun AboutSupportContactCard(
+    supportWhatsapp: String,
+    supportPhone: String,
+    supportEmail: String,
+    themeColors: VisualThemePalette,
+    openWhatsapp: (String) -> Unit,
+    openDialer: (String) -> Unit,
+    openEmail: (String) -> Unit
+) {
+    if (supportWhatsapp.isNotBlank() || supportPhone.isNotBlank() || supportEmail.isNotBlank()) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "📞 اتصل وتواصل مع إدارة التطبيق والدعم الفني:",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+
+                if (supportWhatsapp.isNotBlank() || supportPhone.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (supportWhatsapp.isNotBlank()) {
+                            Button(
+                                onClick = { openWhatsapp(supportWhatsapp) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("💬 واتساب الدعم", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                            }
+                        }
+
+                        if (supportPhone.isNotBlank()) {
+                            Button(
+                                onClick = { openDialer(supportPhone) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Phone,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("📞 اتصال مباشر", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+
+                if (supportEmail.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = { openEmail(supportEmail) },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Icon(Icons.Default.Email, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("📧 مراسلة عبر البريد: $supportEmail", color = Color.LightGray, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AboutSocialChannelsCard(
+    settingsState: AdminSettingsEntity,
+    themeColors: VisualThemePalette,
+    openUrl: (String) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFF3B82F6).copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Share, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("🌐 تابعنا عبر المنصات وموقعنا الرسمي:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!settingsState.hideTelegram && settingsState.telegramUrl.isNotBlank()) {
+                    AboutSocialLinkRow(
+                        emoji = "✈️",
+                        title = "قناة تيليجرام الرسمية (Telegram)",
+                        actionText = "انضمام ↗",
+                        accentColor = Color(0xFF0088CC),
+                        actionColor = Color(0xFF38BDF8),
+                        onClick = { openUrl(settingsState.telegramUrl) }
+                    )
+                }
+
+                if (!settingsState.hideWebsite && settingsState.websiteUrl.isNotBlank()) {
+                    AboutSocialLinkRow(
+                        emoji = "🌐",
+                        title = "الموقع الإلكتروني الرسمي للمنصة",
+                        actionText = "زيارة ↗",
+                        accentColor = Color(0xFF059669),
+                        actionColor = Color(0xFF34D399),
+                        onClick = { openUrl(settingsState.websiteUrl) }
+                    )
+                }
+
+                if (!settingsState.hideFacebook && settingsState.facebookUrl.isNotBlank()) {
+                    AboutSocialLinkRow(
+                        emoji = "📘",
+                        title = "صفحة فيسبوك الرسمية (Facebook)",
+                        actionText = "متابعة ↗",
+                        accentColor = Color(0xFF1877F2),
+                        actionColor = Color(0xFF60A5FA),
+                        onClick = { openUrl(settingsState.facebookUrl) }
+                    )
+                }
+
+                if (!settingsState.hideTwitter && settingsState.twitterUrl.isNotBlank()) {
+                    AboutSocialLinkRow(
+                        emoji = "𝕏",
+                        title = "حساب إكس / تويتر الرسمي (Twitter/X)",
+                        actionText = "متابعة ↗",
+                        accentColor = Color(0xFF1DA1F2),
+                        actionColor = Color(0xFF38BDF8),
+                        boldEmoji = true,
+                        onClick = { openUrl(settingsState.twitterUrl) }
+                    )
+                }
+
+                if (!settingsState.hideInstagram && settingsState.instagramUrl.isNotBlank()) {
+                    AboutSocialLinkRow(
+                        emoji = "📸",
+                        title = "حساب انستغرام الرسمي (Instagram)",
+                        actionText = "متابعة ↗",
+                        accentColor = Color(0xFFE1306C),
+                        actionColor = Color(0xFFF472B6),
+                        onClick = { openUrl(settingsState.instagramUrl) }
+                    )
+                }
+
+                if (!settingsState.hideYoutube && settingsState.youtubeUrl.isNotBlank()) {
+                    AboutSocialLinkRow(
+                        emoji = "▶️",
+                        title = "قناة يوتيوب الرسمية (YouTube)",
+                        actionText = "اشتراك ↗",
+                        accentColor = Color(0xFFFF0000),
+                        actionColor = Color(0xFFF87171),
+                        onClick = { openUrl(settingsState.youtubeUrl) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutSocialLinkRow(
+    emoji: String,
+    title: String,
+    actionText: String,
+    accentColor: Color,
+    actionColor: Color,
+    boldEmoji: Boolean = false,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = accentColor.copy(alpha = 0.15f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(emoji, fontSize = 16.sp, fontWeight = if (boldEmoji) FontWeight.Bold else FontWeight.Normal)
+                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(actionText, color = actionColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+internal fun AboutSecurityAndLegalCards(
+    settingsState: AdminSettingsEntity,
+    themeColors: VisualThemePalette,
+    isConnected: Boolean,
+    openUrl: (String) -> Unit,
+    onOpenPrivacyPolicy: (() -> Unit)?,
+    onOpenTermsOfService: (() -> Unit)?
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("معلومات النظام والأمان 🛡️", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("مستوى التشفير والحماية:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text("AES-256 Cloud End-to-End", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("الخوادم وقواعد البيانات:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text("Google Cloud & Firestore Enterprise", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("حالة المزامنة والاتصال:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text(
+                    text = if (isConnected) "متصل ومحدث آنياً 🟢" else "وضع العمل المحلي (أوفلاين) 🟡",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isConnected) Color(0xFF10B981) else Color(0xFFF59E0B)
+                )
+            }
+        }
+    }
+
+    if (settingsState.appDownloadUrl.isNotBlank()) {
+        Button(
+            onClick = { openUrl(settingsState.appDownloadUrl) },
+            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = null,
+                tint = Color.Black,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "📥 تحميل وتحديث التطبيق المباشر (APK)",
+                color = Color.Black,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+        }
+    }
+
+    if (onOpenPrivacyPolicy != null || onOpenTermsOfService != null) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "📜 الشروط والسياسات القانونية:",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = themeColors.accent
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (onOpenPrivacyPolicy != null) {
+                        OutlinedButton(
+                            onClick = onOpenPrivacyPolicy,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color(0xFF60A5FA).copy(alpha = 0.5f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("سياسة الخصوصية", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    if (onOpenTermsOfService != null) {
+                        OutlinedButton(
+                            onClick = onOpenTermsOfService,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Info, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("شروط الاستخدام", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

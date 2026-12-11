@@ -76,7 +76,7 @@ enum class NavVehicleProfile(
  * 🧭 NavigationScreen
  * المنسّق الرئيسي للملاحة خطوة بخطوة:
  * يدير محرك الصوت والتنبيهات، المسار وإعادة التوجيه، التقدير المؤقت (Dead Reckoning)، الخريطة،
- * ويفوّض واجهة القيادة إلى [NavigationTopOverlay] و [NavigationBottomOverlay]
+ * ويفوّض واجهة القيادة المبسطة إلى [NavigationCompactWidgets]
  * والحوارات إلى [NavigationDialogsHost].
  */
 @Composable

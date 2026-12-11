@@ -3,7 +3,6 @@ package com.example.ui.components
 import com.example.utils.*
 import com.example.ui.*
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.*
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,15 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.TajawalFontFamily
-import coil.compose.AsyncImage
-import com.example.data.BannerEntity
 import com.example.utils.VisualThemePalette
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 
 @Composable
 fun CustomFilterChip(
@@ -80,7 +69,7 @@ fun Luxury3DNavIcon(
 ) {
     val actualSize = (iconSizeDp * 0.75f).coerceIn(18f, 26f)
     val sizeDp = actualSize.dp
-    
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -91,7 +80,6 @@ fun Luxury3DNavIcon(
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (isSelected) {
-                // Vibrant Glow Backdrop
                 Box(
                     modifier = Modifier
                         .size(sizeDp + 12.dp)
@@ -146,7 +134,7 @@ fun Luxury3DNavIcon(
             if (badgeCount > 0) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFFEF4444), // Vibrant Red for alerts
+                    color = Color(0xFFEF4444),
                     border = BorderStroke(1.dp, Color.White),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -175,237 +163,6 @@ fun Luxury3DNavIcon(
             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
             fontFamily = TajawalFontFamily
         )
-    }
-}
-
-@Composable
-fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalette, onBannerClick: (String) -> Unit) {
-    val effectiveBanners = remember(banners) {
-        if (banners.isNotEmpty()) banners else listOf(
-            BannerEntity(id = "b1", title = "أقوى عروض وتخفيضات المتاجر والمحلات في اليمن 🛍️", redirectCategory = "المحلات والمتاجر", type = "TEXT"),
-            BannerEntity(id = "b2", title = "أشهى وجبات ومطاعم اليمن بتوصيل سريع فوري 🍔", redirectCategory = "المطاعم والكافيهات", type = "TEXT"),
-            BannerEntity(id = "b3", title = "احجز موعدك الطبي لدى أفضل المراكز والعيادات التخصصية 🏥", redirectCategory = "المراكز الطبية", type = "TEXT"),
-            BannerEntity(id = "b4", title = "فرص عقارية وشقق سكنية ومكاتب للإيجار والبيع 🏠", redirectCategory = "العقارات", type = "TEXT")
-        )
-    }
-
-    var currentIndex by remember { mutableStateOf(0) }
-    val activeBanner = effectiveBanners.getOrNull(currentIndex) ?: effectiveBanners.first()
-    
-    LaunchedEffect(currentIndex, effectiveBanners.size) {
-        if (effectiveBanners.isNotEmpty()) {
-            val durationSec = if (activeBanner.duration > 0) activeBanner.duration else 5
-            kotlinx.coroutines.delay(durationSec * 1000L)
-            currentIndex = (currentIndex + 1) % effectiveBanners.size
-        }
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(136.dp)
-            .clickable { onBannerClick(activeBanner.redirectCategory) },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            when (activeBanner.type.uppercase()) {
-                "IMAGE" -> {
-                    if (activeBanner.url.isNotEmpty()) {
-                        if (activeBanner.url.startsWith("data:image") || activeBanner.url.length > 200) {
-                            val bitmap = remember(activeBanner.url) {
-                                try {
-                                    val base64Data = if (activeBanner.url.contains(",")) activeBanner.url.substringAfter(",") else activeBanner.url
-                                    val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                                    BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-                                } catch (e: Exception) {
-                                    null
-                                }
-                            }
-                            if (bitmap != null) {
-                                Image(
-                                    painter = BitmapPainter(bitmap.asImageBitmap()),
-                                    contentDescription = activeBanner.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                )
-                            } else {
-                                SmartAsyncImage(
-                                    model = activeBanner.url,
-                                    contentDescription = activeBanner.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                    fallbackEmoji = "📢"
-                                )
-                            }
-                        } else {
-                            SmartAsyncImage(
-                                model = activeBanner.url,
-                                contentDescription = activeBanner.title,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                fallbackEmoji = "📢"
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color(0xFF0B1120).copy(alpha = 0.85f))
-                                    )
-                                )
-                        )
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = activeBanner.title,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            if (activeBanner.redirectCategory.isNotEmpty()) {
-                                Text(
-                                    text = "اضغط للانتقال: ${activeBanner.redirectCategory} ←",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF00E5FF)
-                                )
-                            }
-                        }
-                    } else {
-                        BannerTextFallback(activeBanner = activeBanner, themeColors = themeColors)
-                    }
-                }
-                "VIDEO" -> {
-                    if (activeBanner.url.isNotEmpty()) {
-                        val context = LocalContext.current
-                        androidx.compose.ui.viewinterop.AndroidView(
-                            factory = { ctx ->
-                                android.widget.VideoView(ctx).apply {
-                                    setVideoURI(android.net.Uri.parse(activeBanner.url))
-                                    setOnPreparedListener { mp ->
-                                        mp.isLooping = true
-                                        mp.setVolume(0f, 0f)
-                                        start()
-                                    }
-                                    setOnErrorListener { _, _, _ -> true }
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color(0xFF0B1120).copy(alpha = 0.85f))
-                                    )
-                                )
-                        )
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("🎬 فيديو مميز", fontSize = 9.sp, color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)
-                            }
-                            Text(
-                                text = activeBanner.title,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    } else {
-                        BannerTextFallback(activeBanner = activeBanner, themeColors = themeColors)
-                    }
-                }
-                else -> {
-                    BannerTextFallback(activeBanner = activeBanner, themeColors = themeColors)
-                }
-            }
-
-            // Animated page indicator dots at bottom center
-            if (effectiveBanners.size > 1) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    effectiveBanners.indices.forEach { index ->
-                        val isSelected = index == currentIndex
-                        Box(
-                            modifier = Modifier
-                                .width(if (isSelected) 16.dp else 5.dp)
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.35f)
-                                )
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun BannerTextFallback(activeBanner: BannerEntity, themeColors: VisualThemePalette) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        themeColors.primary,
-                        themeColors.secondary.copy(alpha = 0.8f)
-                    )
-                )
-            )
-            .padding(16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = Icons.Default.Info, contentDescription = "إعلان ممتاز", tint = themeColors.accent, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "إعلان رسمي دليل خدمات اليمن",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = themeColors.accent
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = activeBanner.title,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (activeBanner.redirectCategory.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "🔗 الانتقال لقسم: ${activeBanner.redirectCategory}",
-                    fontSize = 9.sp,
-                    color = themeColors.accent.copy(alpha = 0.9f),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
     }
 }
 
@@ -468,7 +225,7 @@ fun CategoryChip(name: String, icon: String, isSelected: Boolean, themeColors: V
                 Color(0xFFFFE259)
             )
         )
-        
+
         Box(
             modifier = Modifier
                 .size(56.dp)
@@ -617,98 +374,3 @@ fun OptionCheckboxCard(
         }
     }
 }
-
-@Composable
-fun SkeletonLoader(
-    modifier: Modifier = Modifier,
-    width: androidx.compose.ui.unit.Dp = 100.dp,
-    height: androidx.compose.ui.unit.Dp = 100.dp,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp)
-) {
-    val shimmerBase = MaterialTheme.colorScheme.surfaceVariant
-    val shimmerColors = listOf(
-        shimmerBase.copy(alpha = 0.65f),
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-        shimmerBase.copy(alpha = 0.65f)
-    )
-
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val translateAnim = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 1200,
-                easing = LinearEasing
-            ),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmer_translate"
-    )
-
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = androidx.compose.ui.geometry.Offset.Zero,
-        end = androidx.compose.ui.geometry.Offset(x = translateAnim.value, y = translateAnim.value)
-    )
-
-    Box(
-        modifier = modifier
-            .size(width = width, height = height)
-            .background(brush = brush, shape = shape)
-    )
-}
-
-@Composable
-fun ProviderListSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        repeat(3) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SkeletonLoader(width = 60.dp, height = 60.dp, shape = CircleShape)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        SkeletonLoader(width = 120.dp, height = 16.dp)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        SkeletonLoader(width = 180.dp, height = 12.dp)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun GroupChatListSkeleton(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        repeat(4) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SkeletonLoader(width = 50.dp, height = 50.dp, shape = CircleShape)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    SkeletonLoader(width = 100.dp, height = 14.dp)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    SkeletonLoader(width = 200.dp, height = 12.dp)
-                }
-            }
-        }
-    }
-}
-
-
