@@ -38,12 +38,14 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
 
     if (!isVisible || !settingsState.bannerEnabled) return
 
-    val imageBitmap = remember(settingsState.bannerBase64) {
-        if (!settingsState.bannerBase64.isNullOrEmpty()) {
-            try {
-                val bytes = android.util.Base64.decode(settingsState.bannerBase64, android.util.Base64.DEFAULT)
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-            } catch(e: Exception) { null }
+    val imageBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+        initialValue = null,
+        key1 = settingsState.bannerBase64
+    ) {
+        value = if (!settingsState.bannerBase64.isNullOrEmpty()) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.example.utils.ImageUtils.decodeBase64BitmapSafely(settingsState.bannerBase64, maxDimensionPx = 960)?.asImageBitmap()
+            }
         } else null
     }
 
@@ -163,17 +165,19 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                                     .clip(RoundedCornerShape(8.dp)),
                                 contentScale = ContentScale.Crop
                             )
-                        } else if (imageBitmap != null) {
-                            Image(
-                                bitmap = imageBitmap,
-                                contentDescription = "إعلان بنر",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(130.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Crop
-                            )
                         } else {
+                            val loadedBannerImg = imageBitmap
+                            if (loadedBannerImg != null) {
+                                Image(
+                                    bitmap = loadedBannerImg,
+                                    contentDescription = "إعلان بنر",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(130.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
                             // Load from remote URL or show decorative placeholder
                             Box(
                                 modifier = Modifier
@@ -187,6 +191,7 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(settingsState.bannerContent, fontSize = 11.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
                                 }
+                            }
                             }
                         }
                     }
@@ -213,9 +218,10 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                                 .background(Color.Black),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (imageBitmap != null) {
+                            val loadedVideoImg = imageBitmap
+                            if (loadedVideoImg != null) {
                                 Image(
-                                    bitmap = imageBitmap,
+                                    bitmap = loadedVideoImg,
                                     contentDescription = "فيديو البنر",
                                     modifier = Modifier.fillMaxSize().alpha(0.6f),
                                     contentScale = ContentScale.Crop

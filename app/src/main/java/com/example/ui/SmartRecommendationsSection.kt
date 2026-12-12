@@ -110,7 +110,7 @@ fun SmartRecommendationsSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(recommendedStores) { store ->
+                    items(recommendedStores, key = { "rec_store_${it.id}" }) { store ->
                         RecommendationItemCard(
                             title = store.name,
                             subtitle = store.description,
@@ -123,7 +123,7 @@ fun SmartRecommendationsSection(
                             onClick = { onStoreClick(store) }
                         )
                     }
-                    items(recommendedProps) { prop ->
+                    items(recommendedProps, key = { "rec_prop_${it.id}" }) { prop ->
                         val label = if (prop.type == "rent") "للإيجار" else "للبيع"
                         RecommendationItemCard(
                             title = prop.title,

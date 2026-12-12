@@ -196,14 +196,14 @@ object BookingExportHelper {
                 putExtra(Intent.EXTRA_SUBJECT, title)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, title))
+            context.safeStartActivity(Intent.createChooser(intent, title), "لا يوجد تطبيق متاح لمشاركة التقرير")
         } catch (e: Exception) {
             // Fallback plain share
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, "تم حفظ تقرير الحجوزات: ${file.name}")
             }
-            context.startActivity(Intent.createChooser(intent, title))
+            context.safeStartActivity(Intent.createChooser(intent, title), "لا يوجد تطبيق متاح لمشاركة التقرير")
         }
     }
 }

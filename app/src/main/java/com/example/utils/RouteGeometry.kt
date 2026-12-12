@@ -111,8 +111,8 @@ object PointInfoBuilder {
             HaversinePrecisionNavigator.calculateDistance(userLat, userLng, lat, lng)
         } else null
         val on = snap?.onRoute == true
-        val guidance = if (on && steps.isNotEmpty() && route.size >= 2) {
-            findNextGuidance(snap!!.fromStartM, route, steps)
+        val guidance = if (snap != null && snap.onRoute && steps.isNotEmpty() && route.size >= 2) {
+            findNextGuidance(snap.fromStartM, route, steps)
         } else null
         return PointInfo(
             name = name?.takeIf { it.isNotBlank() } ?: "%.5f, %.5f".format(java.util.Locale.US, lat, lng),

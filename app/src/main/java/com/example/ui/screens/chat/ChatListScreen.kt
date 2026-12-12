@@ -208,7 +208,7 @@ fun ChatListScreen(
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(filters) { (key, title) ->
+            items(filters, key = { it.first }) { (key, title) ->
                 val isSelected = selectedFilter == key
                 Surface(
                     color = if (isSelected) themeColors.primary else themeColors.surface,

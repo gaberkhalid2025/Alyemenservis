@@ -216,6 +216,8 @@ object LocaleManager {
     private val _dynamicTranslations = MutableStateFlow<Map<String, String>>(emptyMap())
     val dynamicTranslations: StateFlow<Map<String, String>> = _dynamicTranslations.asStateFlow()
 
+    private var translationsListener: com.google.firebase.firestore.ListenerRegistration? = null
+
     fun init(context: Context) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val savedLang = sp.getString(KEY_LANG, "ar") ?: "ar"
@@ -275,8 +277,9 @@ object LocaleManager {
 
     private fun listenToFirestoreTranslations() {
         try {
+            translationsListener?.remove()
             val db = FirebaseFirestore.getInstance()
-            db.collection("settings").document("app_translations")
+            translationsListener = db.collection("settings").document("app_translations")
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         android.util.Log.e("AppLocalization", "Snapshot error in app_translations: ${error.message}", error)

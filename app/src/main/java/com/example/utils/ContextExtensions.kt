@@ -13,15 +13,21 @@ fun Context.safeStartActivity(
     fallbackMessage: String = "تعذر فتح التطبيق المطلوب على هذا الجهاز"
 ): Boolean {
     return try {
+        if (this !is android.app.Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) {
+        android.util.Log.w("SafeStartActivity", "ActivityNotFoundException: ${e.message}")
         Toast.makeText(this, fallbackMessage, Toast.LENGTH_SHORT).show()
         false
     } catch (e: SecurityException) {
+        android.util.Log.w("SafeStartActivity", "SecurityException: ${e.message}")
         Toast.makeText(this, "لا تتوفر صلاحية لفتح هذا التطبيق", Toast.LENGTH_SHORT).show()
         false
     } catch (e: Exception) {
+        android.util.Log.w("SafeStartActivity", "Failed to start activity: ${e.message}")
         Toast.makeText(this, fallbackMessage, Toast.LENGTH_SHORT).show()
         false
     }

@@ -75,7 +75,9 @@ internal suspend fun loadOnDemandInitialDataHelper(
                 }
             }
         } else {
-            runCatching { appState._distributionMode.value = BookingDistributionMode.valueOf(cachedDm!!) }
+            cachedDm?.let { dm ->
+                runCatching { appState._distributionMode.value = BookingDistributionMode.valueOf(dm) }
+            }
         }
 
         // 3. Delta-synced core catalogs (0 reads when meta/versions unchanged!)
@@ -231,6 +233,8 @@ internal suspend fun loadOnDemandInitialDataHelper(
                 }.getOrNull()
             }
         )
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+        throw ce
     } catch (e: Exception) {
         android.util.Log.w("RealtimeOnDemand", "Failed initial delta sync: ${e.message}", e)
         appState._isProvidersLoading.value = false
@@ -244,7 +248,9 @@ internal suspend fun loadRegisteredUsersHelper(db: FirebaseFirestore, limit: Lon
             data["id"] = doc.id
             data
         }
-    } catch (_: Exception) { emptyList() }
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
+} catch (_: Exception) { emptyList() }
 
 internal suspend fun loadInternalWalletsHelper(
     db: FirebaseFirestore,
@@ -287,6 +293,8 @@ internal suspend fun loadInternalWalletsHelper(
         }
         resultMap.values.toList()
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadWalletTransactionsHelper(
@@ -313,40 +321,56 @@ internal suspend fun loadWalletTransactionsHelper(
             .limit(limit)
             .get().await().documents.mapNotNull { it.toObject(WalletTransactionEntity::class.java) }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadBannersHelper(db: FirebaseFirestore, limit: Long): List<BannerEntity> = try {
     db.collection("banners").limit(limit).get().await().documents.mapNotNull { doc ->
         try { doc.toObject(BannerEntity::class.java) } catch (_: Exception) { null }
     }.sortedBy { it.order }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadPendingProvidersHelper(db: FirebaseFirestore, limit: Long): List<PendingProviderEntity> = try {
     db.collection("pending_providers").limit(limit).get().await().documents.mapNotNull { doc ->
         try { doc.toObject(PendingProviderEntity::class.java)?.copy(id = doc.id) } catch (_: Exception) { null }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadBookingsHelper(db: FirebaseFirestore, limit: Long): List<BookingEntity> = try {
     db.collection("bookings").orderBy("createdAt", Query.Direction.DESCENDING).limit(limit)
         .get().await().documents.mapNotNull { it.toObject(BookingEntity::class.java) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadReportsHelper(db: FirebaseFirestore, limit: Long): List<ReportEntity> = try {
     db.collection("reports").limit(limit).get().await().documents.mapNotNull { it.toObject(ReportEntity::class.java) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadSupervisorsHelper(db: FirebaseFirestore, limit: Long): List<SupervisorEntity> = try {
     db.collection("supervisors").limit(limit).get().await().documents.mapNotNull { it.toObject(SupervisorEntity::class.java) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadColorThemesHelper(db: FirebaseFirestore): List<ColorPaletteEntity> = try {
     db.collection("color_themes").get().await().documents.mapNotNull { it.toObject(ColorPaletteEntity::class.java) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadCustomProfileTabsHelper(db: FirebaseFirestore): List<CustomProfileTabEntity> = try {
     db.collection("custom_profile_tabs").get().await().documents
         .mapNotNull { it.toObject(CustomProfileTabEntity::class.java) }.sortedBy { it.displayOrder }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadJobsHelper(db: FirebaseFirestore, limit: Long): List<JobEntity> = try {
@@ -361,6 +385,8 @@ internal suspend fun loadJobsHelper(db: FirebaseFirestore, limit: Long): List<Jo
             } else null
         } catch (_: Exception) { null }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadJobListingsHelper(db: FirebaseFirestore, limit: Long): List<JobEntity> = try {
@@ -375,21 +401,29 @@ internal suspend fun loadJobListingsHelper(db: FirebaseFirestore, limit: Long): 
             } else null
         } catch (_: Exception) { null }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadJobApplicationsHelper(db: FirebaseFirestore, limit: Long): List<JobApplicationEntity> = try {
     db.collection("job_applications").limit(limit).get().await().documents
         .mapNotNull { it.toObject(JobApplicationEntity::class.java)?.copy(id = it.id) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadRatingsHelper(db: FirebaseFirestore, limit: Long): List<RatingEntity> = try {
     db.collection("ratings").orderBy("timestamp", Query.Direction.DESCENDING).limit(limit)
         .get().await().documents.mapNotNull { it.toObject(RatingEntity::class.java)?.copy(id = it.id) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadOrdersHelper(db: FirebaseFirestore, limit: Long): List<OrderEntity> = try {
     db.collection("orders").orderBy("timestamp", Query.Direction.DESCENDING).limit(limit)
         .get().await().documents.mapNotNull { it.toObject(OrderEntity::class.java)?.copy(id = it.id) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadOffersHelper(db: FirebaseFirestore, limit: Long): List<Offer> = try {
@@ -400,6 +434,8 @@ internal suspend fun loadOffersHelper(db: FirebaseFirestore, limit: Long): List<
     else db.collection("special_offers").limit(limit).get().await().documents.mapNotNull { doc ->
         try { doc.toObject(Offer::class.java)?.copy(id = doc.id) } catch (_: Exception) { null }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadRequestOffersHelper(db: FirebaseFirestore, limit: Long): List<RequestOfferEntity> = try {
@@ -409,6 +445,8 @@ internal suspend fun loadRequestOffersHelper(db: FirebaseFirestore, limit: Long)
     else db.collectionGroup("offers").limit(limit).get().await().documents
         .mapNotNull { it.toObject(RequestOfferEntity::class.java)?.copy(id = it.id) }
         .sortedByDescending { it.createdAt }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadInstantRequestsHelper(db: FirebaseFirestore, limit: Long): List<InstantRequestEntity> = try {
@@ -420,6 +458,8 @@ internal suspend fun loadInstantRequestsHelper(db: FirebaseFirestore, limit: Lon
             req.copy(status = "EXPIRED")
         } else req
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadPaymentsHelper(
@@ -462,21 +502,29 @@ internal suspend fun loadPaymentsHelper(
         }
         merged.values.sortedByDescending { it.createdAt }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadPaymentWalletsHelper(db: FirebaseFirestore, limit: Long): List<PaymentWalletEntity> = try {
     db.collection("payment_wallets").limit(limit).get().await().documents
         .mapNotNull { it.toObject(PaymentWalletEntity::class.java)?.copy(id = it.id) }
         .sortedBy { it.displayOrder }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadCouponsHelper(db: FirebaseFirestore, limit: Long): List<CouponEntity> = try {
     db.collection("coupons").limit(limit).get().await().documents.mapNotNull { it.toObject(CouponEntity::class.java) }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadCallsHelper(db: FirebaseFirestore, limit: Long): List<CallEntity> = try {
     db.collection("calls").orderBy("timestamp", Query.Direction.DESCENDING).limit(limit)
         .get().await().documents.mapNotNull { it.toObject(CallEntity::class.java) }.sortedByDescending { it.timestamp }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadProductsHelper(db: FirebaseFirestore, limit: Long): List<ProductEntity> = try {
@@ -489,12 +537,16 @@ internal suspend fun loadProductsHelper(db: FirebaseFirestore, limit: Long): Lis
             } else null
         } catch (_: Exception) { null }
     }.filter { !it.isDeleted }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadActivityLogsHelper(db: FirebaseFirestore, limit: Long): List<ActivityLogEntity> = try {
     db.collection("activity_logs").orderBy("timestamp", Query.Direction.DESCENDING).limit(limit)
         .get().await().documents.mapNotNull { it.toObject(ActivityLogEntity::class.java)?.copy(id = it.id) }
         .sortedByDescending { it.timestamp }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadProvidersPageHelper(
@@ -509,6 +561,8 @@ internal suspend fun loadProvidersPageHelper(
         runCatching { doc.toObject(ProviderEntity::class.java)?.copy(id = doc.id) }.getOrNull()
     }.filter { !it.isDeleted && !it.isBlocked }
     Pair(list, snap.documents.lastOrNull())
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (e: Exception) {
     android.util.Log.w("RealtimeOnDemand", "loadProvidersPageHelper failed: ${e.message}")
     Pair(emptyList(), null)
@@ -526,6 +580,8 @@ internal suspend fun loadStoresPageHelper(
         runCatching { doc.toObject(StoreEntity::class.java)?.copy(id = doc.id) }.getOrNull()
     }.filter { !it.isDeleted && !it.isBlocked }
     Pair(list, snap.documents.lastOrNull())
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (e: Exception) {
     android.util.Log.w("RealtimeOnDemand", "loadStoresPageHelper failed: ${e.message}")
     Pair(emptyList(), null)
@@ -543,6 +599,8 @@ internal suspend fun loadPropertiesPageHelper(
         runCatching { doc.toObject(PropertyEntity::class.java)?.copy(id = doc.id) }.getOrNull()
     }.filter { !it.isDeleted && !it.isBlocked }
     Pair(list, snap.documents.lastOrNull())
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (e: Exception) {
     android.util.Log.w("RealtimeOnDemand", "loadPropertiesPageHelper failed: ${e.message}")
     Pair(emptyList(), null)

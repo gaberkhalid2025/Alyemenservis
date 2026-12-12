@@ -182,18 +182,18 @@ fun CategorySectionIconView(iconStr: String, modifier: Modifier = Modifier, size
                 fallbackEmoji = "📁"
             )
         } else {
-            val bitmap = remember(iconStr) {
-                try {
-                    val base64Data = if (iconStr.contains(",")) iconStr.substringAfter(",") else iconStr
-                    val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                    BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-                } catch (e: Exception) {
-                    null
+            val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                initialValue = null,
+                key1 = iconStr
+            ) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.example.utils.ImageUtils.decodeBase64BitmapSafely(iconStr, maxDimensionPx = 256)?.asImageBitmap()
                 }
             }
-            if (bitmap != null) {
+            val loadedIcon = bitmap
+            if (loadedIcon != null) {
                 Image(
-                    painter = BitmapPainter(bitmap.asImageBitmap()),
+                    painter = BitmapPainter(loadedIcon),
                     contentDescription = "أيقونة القسم",
                     modifier = modifier.size(size)
                 )

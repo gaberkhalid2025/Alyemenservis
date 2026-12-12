@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.*
 import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
 
 internal fun LazyListScope.adminBackupAndCleanSection(
     activeSubTab: String,
@@ -338,7 +339,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     putExtra(Intent.EXTRA_SUBJECT, "دليل الفنيين ومقدمي الخدمات (CSV)")
                                     putExtra(Intent.EXTRA_TEXT, csv)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "تصدير ومشاركة دليل الفنيين CSV"))
+                                context.safeStartActivity(
+                                    Intent.createChooser(shareIntent, "تصدير ومشاركة دليل الفنيين CSV"),
+                                    "لا يوجد تطبيق متاح لمشاركة ملف CSV"
+                                )
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -367,7 +371,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     putExtra(Intent.EXTRA_SUBJECT, "سجل الحجوزات النشطة (CSV)")
                                     putExtra(Intent.EXTRA_TEXT, csv)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "تصدير ومشاركة سجل الحجوزات CSV"))
+                                context.safeStartActivity(
+                                    Intent.createChooser(shareIntent, "تصدير ومشاركة سجل الحجوزات CSV"),
+                                    "لا يوجد تطبيق متاح لمشاركة ملف CSV"
+                                )
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -539,7 +546,10 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                         putExtra(Intent.EXTRA_SUBJECT, "نسخة احتياطية - دليل خدمات اليمن")
                                         putExtra(Intent.EXTRA_TEXT, jsonString)
                                     }
-                                    context.startActivity(Intent.createChooser(shareIntent, "تصدير نسخة البيانات الاحتياطية إلى:"))
+                                    context.safeStartActivity(
+                                        Intent.createChooser(shareIntent, "تصدير نسخة البيانات الاحتياطية إلى:"),
+                                        "لا يوجد تطبيق متاح لمشاركة النسخة الاحتياطية"
+                                    )
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),

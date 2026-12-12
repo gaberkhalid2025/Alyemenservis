@@ -86,6 +86,8 @@ class AdminCrudOperations(private val db: FirebaseFirestore) {
                 com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, mappedKey)
             }
             onSuccess()
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.AppErrorLogManager.logFirestoreError("AdminCrudOperations", "Error saving entity in $collection/$id", e)
             onError(e)
@@ -124,6 +126,8 @@ class AdminCrudOperations(private val db: FirebaseFirestore) {
                 includeFullRefresh = !softDelete
             )
             onSuccess()
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.AppErrorLogManager.logFirestoreError("AdminCrudOperations", "Error deleting entity in $collection/$id (softDelete=$softDelete)", e)
             onError(e)
@@ -150,6 +154,8 @@ class AdminCrudOperations(private val db: FirebaseFirestore) {
             }
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(db, collection)
             onSuccess()
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.AppErrorLogManager.logFirestoreError("AdminCrudOperations", "Error toggling $field in $collection/$id", e)
             onError(e)
@@ -175,6 +181,8 @@ class AdminCrudOperations(private val db: FirebaseFirestore) {
             }
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(db, collection)
             onSuccess()
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.AppErrorLogManager.logFirestoreError("AdminCrudOperations", "Error updating fields in $collection/$id", e)
             onError(e)

@@ -518,40 +518,4 @@ internal class AdminAuthAndSystemDelegate(
                 }
             }
     }
-
-    @Suppress("unused")
-    private suspend fun attemptEmergencyFallback(
-        email: String,
-        password: String,
-        rememberMe: Boolean
-    ): Boolean {
-        val secureAdminStorage = SecureAdminStorage
-
-        if (secureAdminStorage.verifyFallbackCredentials(vm.application, email, password, "OWNER")) {
-            handleEmergencyFallbackSuccess("OWNER", email, rememberMe)
-            return true
-        }
-
-        if (secureAdminStorage.verifyFallbackCredentials(vm.application, email, password, "ADMIN")) {
-            handleEmergencyFallbackSuccess("ADMIN", email, rememberMe)
-            return true
-        }
-
-        return false
-    }
-
-    private fun handleEmergencyFallbackSuccess(role: String, email: String, rememberMe: Boolean) {
-        vm._adminRole.value = role
-        if (rememberMe) {
-            vm.secureStorage.saveAdminSession(
-                AdminSession(
-                    uid = "emergency_${role.lowercase()}",
-                    email = email,
-                    loginTime = System.currentTimeMillis(),
-                    refreshToken = "EMERGENCY_SESSION",
-                    role = role
-                )
-            )
-        }
-    }
 }

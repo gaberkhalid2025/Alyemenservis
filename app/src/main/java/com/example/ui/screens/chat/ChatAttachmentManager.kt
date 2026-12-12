@@ -106,6 +106,8 @@ class ChatAttachmentManager(private val context: Context) {
                     ChatValidationUtils.recordUploadToday(context)
                     
                     return@withContext Result.success(url)
+                } catch (ce: kotlinx.coroutines.CancellationException) {
+                    throw ce
                 } catch (e: Exception) {
                     lastException = e
                     android.util.Log.e("ChatAttachmentManager", "Firebase Upload Attempt $uploadAttempt Error", e)

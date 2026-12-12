@@ -67,18 +67,18 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                 "IMAGE" -> {
                     if (activeBanner.url.isNotEmpty()) {
                         if (activeBanner.url.startsWith("data:image") || activeBanner.url.length > 200) {
-                            val bitmap = remember(activeBanner.url) {
-                                try {
-                                    val base64Data = if (activeBanner.url.contains(",")) activeBanner.url.substringAfter(",") else activeBanner.url
-                                    val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                                    BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-                                } catch (e: Exception) {
-                                    null
+                            val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                                initialValue = null,
+                                key1 = activeBanner.url
+                            ) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    com.example.utils.ImageUtils.decodeBase64BitmapSafely(activeBanner.url, maxDimensionPx = 960)?.asImageBitmap()
                                 }
                             }
-                            if (bitmap != null) {
+                            val loadedBanner = bitmap
+                            if (loadedBanner != null) {
                                 Image(
-                                    painter = BitmapPainter(bitmap.asImageBitmap()),
+                                    painter = BitmapPainter(loadedBanner),
                                     contentDescription = activeBanner.title,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop

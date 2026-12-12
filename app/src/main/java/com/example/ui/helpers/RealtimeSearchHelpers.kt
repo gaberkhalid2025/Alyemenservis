@@ -33,6 +33,8 @@ internal suspend fun searchProvidersHelper(
                 .filter { !it.isDeleted && !it.isBlocked }
         } else results
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun searchStoresHelper(
@@ -53,6 +55,8 @@ internal suspend fun searchStoresHelper(
             .mapNotNull { it.toObject(StoreEntity::class.java)?.copy(id = it.id) }
             .filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun searchPropertiesHelper(
@@ -73,6 +77,8 @@ internal suspend fun searchPropertiesHelper(
             .mapNotNull { it.toObject(PropertyEntity::class.java)?.copy(id = it.id) }
             .filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun searchJobsHelper(
@@ -93,4 +99,6 @@ internal suspend fun searchJobsHelper(
             .mapNotNull { it.toObject(JobEntity::class.java)?.copy(id = it.id) }
             .filter { !it.isDeleted && (it.isApproved || it.isActive) }
     }
+} catch (ce: kotlinx.coroutines.CancellationException) {
+    throw ce
 } catch (_: Exception) { emptyList() }

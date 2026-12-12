@@ -541,7 +541,7 @@ fun ChatScreen(
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(smartSuggestions) { suggestion ->
+                        items(smartSuggestions, key = { it }) { suggestion ->
                             Surface(
                                 color = Color(0xFF1E293B),
                                 shape = RoundedCornerShape(16.dp),

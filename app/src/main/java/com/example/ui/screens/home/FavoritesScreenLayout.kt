@@ -4,6 +4,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import android.content.Intent
 import android.net.Uri
+import com.example.utils.safeStartActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -318,11 +319,10 @@ fun FavoritesScreenLayout(
                             onRemoveFavorite = { viewModel.toggleFavorite(provider.id) },
                             onCall = {
                                 if (provider.phone.isNotBlank()) {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${provider.phone}"))
-                                        context.startActivity(intent)
-                                    } catch (e: Exception) {
-                                        android.widget.Toast.makeText(context, "تعذر الاتصال", android.widget.Toast.LENGTH_SHORT).show()
+                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${provider.phone}"))
+                                    val launched = context.safeStartActivity(intent)
+                                    if (!launched) {
+                                        android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             }
@@ -350,11 +350,10 @@ fun FavoritesScreenLayout(
                             onRemoveFavorite = { viewModel.toggleFavorite(store.id) },
                             onCall = {
                                 if (store.phone.isNotEmpty()) {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                        context.startActivity(intent)
-                                    } catch (e: Exception) {
-                                        android.widget.Toast.makeText(context, "تعذر الاتصال", android.widget.Toast.LENGTH_SHORT).show()
+                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
+                                    val launched = context.safeStartActivity(intent)
+                                    if (!launched) {
+                                        android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             }
@@ -381,11 +380,10 @@ fun FavoritesScreenLayout(
                             onRemoveFavorite = { viewModel.toggleFavorite(property.id) },
                             onCall = {
                                 if (property.phone.isNotEmpty()) {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${property.phone}"))
-                                        context.startActivity(intent)
-                                    } catch (e: Exception) {
-                                        android.widget.Toast.makeText(context, "تعذر الاتصال", android.widget.Toast.LENGTH_SHORT).show()
+                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${property.phone}"))
+                                    val launched = context.safeStartActivity(intent)
+                                    if (!launched) {
+                                        android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             }

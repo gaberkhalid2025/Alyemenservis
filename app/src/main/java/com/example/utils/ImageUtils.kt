@@ -104,6 +104,46 @@ object ImageUtils {
             }
         }
     }
+
+    /**
+     * Safely decodes a Base64 (or data URI) image with inSampleSize downsampling and OOM guard.
+     */
+    fun decodeBase64BitmapSafely(raw: String?, maxDimensionPx: Int = 720): Bitmap? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            val cleanBase64 = if (raw.contains(",")) raw.substringAfter(",") else raw
+            val trimmed = cleanBase64.trim()
+            if (trimmed.isEmpty()) return null
+            val bytes = Base64.decode(trimmed, Base64.DEFAULT)
+            if (bytes.isEmpty()) return null
+
+            val boundsOpts = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
+            val srcW = boundsOpts.outWidth
+            val srcH = boundsOpts.outHeight
+            var sampleSize = 1
+            if (srcW > maxDimensionPx || srcH > maxDimensionPx) {
+                val halfW = srcW / 2
+                val halfH = srcH / 2
+                while ((halfW / sampleSize) >= maxDimensionPx || (halfH / sampleSize) >= maxDimensionPx) {
+                    sampleSize *= 2
+                }
+            }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize.coerceAtLeast(1)
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
+        } catch (oom: OutOfMemoryError) {
+            android.util.Log.e("ImageUtils", "OOM decoding Base64 image: ${oom.message}")
+            null
+        } catch (e: Exception) {
+            android.util.Log.d("ImageUtils", "decodeBase64BitmapSafely failed: ${e.message}")
+            null
+        }
+    }
 }
 
 object ImageOptimizationUtils {

@@ -1,15 +1,18 @@
 package com.example.ui.screens.home.sections
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import com.example.ui.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,8 +40,13 @@ fun ProvidersSectionView(
     providersLimit: Int,
     onLoadMore: () -> Unit,
     onChatOpen: (String) -> Unit,
+    searchQuery: String = "",
+    isFilterActive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val hasActiveSearchOrFilter = searchQuery.isNotBlank() || isFilterActive ||
+        (!selectedCategoryId.isNullOrBlank() && selectedCategoryId != "ALL" && selectedCategoryId != "الكل")
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -90,17 +98,91 @@ fun ProvidersSectionView(
             ProviderListSkeleton()
         } else if (displayProviders.isEmpty()) {
             Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("🔍 لا توجد نتائج مطابقة لبحثك", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("جرب تغيير معايير البحث أو اختيار قسم آخر لعرض المتاحين باليمن.", fontSize = 10.5.sp, color = Color.LightGray, textAlign = TextAlign.Center)
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.06f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (hasActiveSearchOrFilter) "🔍" else "🛠️",
+                            fontSize = 24.sp
+                        )
+                    }
+
+                    if (hasActiveSearchOrFilter) {
+                        Text(
+                            text = "لا توجد نتائج مطابقة لبحثك",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = if (searchQuery.isNotBlank()) "لم نجد أي فنيين يطابقون \"$searchQuery\". جرب كلمات أخرى أو تغيير القسم." else "لا توجد نتائج تطابق الفلاتر المحددة حالياً.",
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF94A3B8),
+                            textAlign = TextAlign.Center
+                        )
+                        Button(
+                            onClick = {
+                                viewModel.updateSearchQuery("")
+                                onCategorySelected(null)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("إعادة ضبط البحث والتصنيف 🔄", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Text(
+                            text = "دليل الفنيين ومقدمي الخدمات المعتمدين",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "يجري تحديث واعتماد فنيين جدد في منطقتك. يمكنك التسجيل وتقديم خدماتك كفني معتمد، أو تصفح المحلات والمطاعم المتاحة.",
+                            fontSize = 11.sp,
+                            color = Color(0xFF94A3B8),
+                            textAlign = TextAlign.Center,
+                            lineHeight = 17.sp
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    viewModel.setTargetRegistrationType("provider")
+                                    viewModel.navigateTo(AppScreens.REGISTER_FORM)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37)),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("سجل كفني الآن 🌟", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.setActiveBrowserTab("المحلات والمتاجر") },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("تصفح المتاجر 🏪", fontSize = 11.sp)
+                            }
+                        }
+                    }
                 }
             }
         } else {

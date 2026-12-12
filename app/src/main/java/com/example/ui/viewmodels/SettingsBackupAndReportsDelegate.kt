@@ -16,6 +16,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
 import com.example.utils.DateFormatter
 import com.example.utils.ReportExporter
+import com.example.utils.safeStartActivity
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -148,8 +149,13 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                         putExtra(Intent.EXTRA_SUBJECT, "تقرير البلاغات والشكاوى (PDF)")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(Intent.createChooser(intent, "مشاركة تقرير البلاغات PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    vm.mainViewModel.triggerNotification("📃 تم إنشاء ومشاركة تقرير البلاغات PDF")
+                    val shared = ctx.safeStartActivity(
+                        Intent.createChooser(intent, "مشاركة تقرير البلاغات PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        "لا يوجد تطبيق متاح لمشاركة ملف PDF"
+                    )
+                    if (shared) {
+                        vm.mainViewModel.triggerNotification("📃 تم إنشاء ومشاركة تقرير البلاغات PDF")
+                    }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -215,8 +221,13 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                         putExtra(Intent.EXTRA_SUBJECT, "تقرير أداء المنصة PDF")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(Intent.createChooser(intent, "مشاركة تقرير الأداء PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    vm.mainViewModel.triggerNotification("📊 تم إنشاء ومشاركة تقرير أداء المنصة PDF")
+                    val shared = ctx.safeStartActivity(
+                        Intent.createChooser(intent, "مشاركة تقرير الأداء PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        "لا يوجد تطبيق متاح لمشاركة ملف PDF"
+                    )
+                    if (shared) {
+                        vm.mainViewModel.triggerNotification("📊 تم إنشاء ومشاركة تقرير أداء المنصة PDF")
+                    }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {

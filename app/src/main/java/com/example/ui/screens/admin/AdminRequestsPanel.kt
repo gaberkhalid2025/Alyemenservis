@@ -845,16 +845,18 @@ fun AdminRequestsPanel(
                                         .clip(RoundedCornerShape(8.dp))
                                 )
                             } else {
-                                val decodedBitmap = remember(source) {
-                                    runCatching {
-                                        val cleanB64 = if (source.contains(",")) source.substringAfter(",") else source
-                                        val bytes = android.util.Base64.decode(cleanB64, android.util.Base64.DEFAULT)
-                                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                    }.getOrNull()
+                                val decodedBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                                    initialValue = null,
+                                    key1 = source
+                                ) {
+                                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                        com.example.utils.ImageUtils.decodeBase64BitmapSafely(source, maxDimensionPx = 900)?.asImageBitmap()
+                                    }
                                 }
-                                if (decodedBitmap != null) {
+                                val loadedDocBitmap = decodedBitmap
+                                if (loadedDocBitmap != null) {
                                     Image(
-                                        bitmap = decodedBitmap.asImageBitmap(),
+                                        bitmap = loadedDocBitmap,
                                         contentDescription = label,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier

@@ -59,72 +59,13 @@ fun CategoryGridSection(
 ) {
     val context = LocalContext.current
     var showTechniciansSubGrid by remember { mutableStateOf(false) }
-    var emptyStateSectionName by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // 1. حالة العرض لـ "التوصيل" أو "الخدمات المنزلية" (Empty State الفاخر)
-        if (emptyStateSectionName != null) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (emptyStateSectionName == "التوصيل") "🚗" else "🧹",
-                            fontSize = 32.sp
-                        )
-                    }
-
-                    Text(
-                        text = "خدمات $emptyStateSectionName",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = CairoFontFamily,
-                        color = Color.White
-                    )
-
-                    Text(
-                        text = "سيتم إطلاق هذه الخدمات قريباً بأعلى معايير السرعة والاحترافية في اليمن ✨",
-                        fontSize = 12.5.sp,
-                        fontFamily = TajawalFontFamily,
-                        color = Color(0xFF94A3B8),
-                        textAlign = TextAlign.Center,
-                        lineHeight = 18.sp
-                    )
-
-                    Button(
-                        onClick = { emptyStateSectionName = null },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.padding(top = 6.dp)
-                    ) {
-                        Text("العودة للتصنيفات", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        } else if (showTechniciansSubGrid) {
-            // 2. شبكة التخصصات الفرعية للفنيين (2-column sub-categories)
+        if (showTechniciansSubGrid) {
+            // شبكة التخصصات الفرعية للفنيين (2-column sub-categories)
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
@@ -287,8 +228,8 @@ fun CategoryGridSection(
                                 onClick = {
                                     when (cat.id) {
                                         "technicians" -> showTechniciansSubGrid = true
-                                        "delivery" -> emptyStateSectionName = "التوصيل"
-                                        "home_services" -> emptyStateSectionName = "الخدمات المنزلية"
+                                        "delivery" -> onSelectSection("delivery")
+                                        "home_services" -> onSelectSection("home_services")
                                         else -> onSelectSection(cat.id)
                                     }
                                 },

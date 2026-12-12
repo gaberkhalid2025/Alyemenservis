@@ -1,6 +1,8 @@
 package com.example
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,18 +38,14 @@ internal fun isValidYemeniPhone(phone: String): Boolean {
  */
 @Composable
 fun rememberBase64Bitmap(base64Str: String): ImageBitmap? {
-    return remember(base64Str) {
-        if (base64Str.isNotEmpty() && !base64Str.startsWith("http") && !base64Str.startsWith("content")) {
-            try {
-                val cleanBase64 = if (base64Str.contains(",")) base64Str.substringAfter(",") else base64Str
-                val bytes = android.util.Base64.decode(cleanBase64, android.util.Base64.DEFAULT)
-                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                bitmap?.asImageBitmap()
-            } catch (e: Exception) {
-                null
+    val decoded by produceState<ImageBitmap?>(initialValue = null, key1 = base64Str) {
+        value = if (base64Str.isNotEmpty() && !base64Str.startsWith("http") && !base64Str.startsWith("content")) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.example.utils.ImageUtils.decodeBase64BitmapSafely(base64Str, maxDimensionPx = 720)?.asImageBitmap()
             }
         } else {
             null
         }
     }
+    return decoded
 }

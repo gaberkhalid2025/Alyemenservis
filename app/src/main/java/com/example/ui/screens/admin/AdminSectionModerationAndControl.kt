@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.*
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
 
 internal fun LazyListScope.adminModerationAndControlSection(
     activeSubTab: String,
@@ -416,7 +417,10 @@ internal fun LazyListScope.adminModerationAndControlSection(
                                     putExtra(android.content.Intent.EXTRA_SUBJECT, "تقرير الأرباح والعمولات")
                                     putExtra(android.content.Intent.EXTRA_TEXT, csv)
                                 }
-                                context.startActivity(android.content.Intent.createChooser(shareIntent, "تصدير ومشاركة تقرير الأرباح"))
+                                context.safeStartActivity(
+                                    android.content.Intent.createChooser(shareIntent, "تصدير ومشاركة تقرير الأرباح"),
+                                    "لا يوجد تطبيق متاح لمشاركة التقرير"
+                                )
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

@@ -55,7 +55,7 @@ internal fun AdminPaymentAndWalletDialogs(
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                items(providersList) { prov ->
+                                items(providersList, key = { it.first }) { prov ->
                                     val isSelected = state.walletProviderInput == prov.first
                                     Box(
                                         modifier = Modifier

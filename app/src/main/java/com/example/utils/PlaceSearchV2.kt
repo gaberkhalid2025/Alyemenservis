@@ -486,13 +486,13 @@ object PlaceSearchV2 {
         } else null
         val refLat = when {
             explicitCity != null -> explicitCity.latitude
-            gpsInYemen -> userLat!!
+            gpsInYemen && userLat != null -> userLat
             selectedCityCoords != null -> selectedCityCoords.latitude
             else -> NavConfig.DEFAULT_YEMEN_LAT
         }
         val refLng = when {
             explicitCity != null -> explicitCity.longitude
-            gpsInYemen -> userLng!!
+            gpsInYemen && userLng != null -> userLng
             selectedCityCoords != null -> selectedCityCoords.longitude
             else -> NavConfig.DEFAULT_YEMEN_LNG
         }

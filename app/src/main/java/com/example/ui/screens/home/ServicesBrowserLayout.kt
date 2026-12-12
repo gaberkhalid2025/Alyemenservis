@@ -105,7 +105,22 @@ fun ServicesBrowserLayout(
             // 2. Hero Promotional Banner Carousel (سلايدر العروض والشركاء)
             item {
                 BannerSliderView(banners = bannersList, themeColors = themeColors) { catTarget ->
-                    if (catTarget.isNotEmpty()) viewModel.selectCategory(catTarget)
+                    if (catTarget.isNotBlank()) {
+                        val targetTrim = catTarget.trim()
+                        val knownTabs = setOf("الرئيسية", "المحلات والمتاجر", "المحلات", "المطاعم والكافيهات", "المطاعم", "المراكز الطبية", "المراكز", "العقارات", "إعلانات الوظائف", "الوظائف", "المفضلة")
+                        if (targetTrim in knownTabs) {
+                            val tabName = when (targetTrim) {
+                                "المحلات" -> "المحلات والمتاجر"
+                                "المطاعم" -> "المطاعم والكافيهات"
+                                "المراكز" -> "المراكز الطبية"
+                                "الوظائف" -> "إعلانات الوظائف"
+                                else -> targetTrim
+                            }
+                            viewModel.setActiveBrowserTab(tabName)
+                        } else {
+                            viewModel.selectCategory(targetTrim)
+                        }
+                    }
                 }
             }
 
@@ -147,6 +162,8 @@ fun ServicesBrowserLayout(
                             "medical" -> viewModel.setActiveBrowserTab("المراكز الطبية")
                             "properties" -> viewModel.setActiveBrowserTab("العقارات")
                             "jobs" -> viewModel.setActiveBrowserTab("إعلانات الوظائف")
+                            "delivery" -> viewModel.openComingSoon("التوصيل")
+                            "home_services" -> viewModel.openComingSoon("الخدمات المنزلية")
                             "technicians" -> {
                                 viewModel.selectCategory("")
                             }
@@ -285,6 +302,8 @@ fun ServicesBrowserLayout(
                         filteredProviders
                     }
 
+                    val isFilterActive = phoneOrNameFilter.isNotEmpty() || neighborFilter.isNotEmpty() || isVipOnly || isAvailableOnly
+
                     ServicesBrowserMainContent(
                         viewModel = viewModel,
                         themeColors = themeColors,
@@ -302,7 +321,9 @@ fun ServicesBrowserLayout(
                             viewModel.navigateTo("STORE_DETAILS")
                         },
                         onPropertyClick = { selectedPropertyForDetails = it },
-                        onChatOpen = onChatOpen
+                        onChatOpen = onChatOpen,
+                        searchQuery = searchQuery,
+                        isFilterActive = isFilterActive
                     )
                 }
             }
@@ -311,20 +332,37 @@ fun ServicesBrowserLayout(
 
     // Dialogs & Payment Sheets
     if (showFiltersPanel) {
-        FilterPanelDialog(
-            cities = citiesList,
-            selectedCityId = activeCityId ?: "",
-            onSelectCity = { viewModel.setCityFilter(it) },
-            isVipOnly = isVipOnly,
-            onToggleVip = { viewModel.toggleVipFilter() },
-            isAvailableOnly = isAvailableOnly,
-            onToggleAvailable = { viewModel.toggleAvailableFilter() },
+        val filterByCurrentCityOnly by viewModel.homeViewModel.filterByCurrentCityOnly.collectAsStateWithLifecycle()
+        val currentUserResidence by viewModel.currentUserResidence.collectAsStateWithLifecycle()
+        ServicesFilterBottomSheet(
+            onDismissRequest = { showFiltersPanel = false },
+            phoneOrNameFilter = phoneOrNameFilter,
+            onPhoneOrNameFilterChange = { viewModel.setPhoneOrNameFilter(it) },
+            activeCityId = activeCityId,
+            onCityIdFilterChange = { viewModel.homeViewModel.setCityFilter(it) },
+            citiesList = citiesList,
+            neighborFilter = neighborFilter,
+            onNeighborFilterChange = { viewModel.setNeighborhoodFilter(it) },
             radiusKm = radiusKm,
-            onRadiusChange = { viewModel.setRadiusKm(it) },
-            neighborhood = neighborFilter,
-            onNeighborhoodChange = { viewModel.setNeighborhoodFilter(it) },
-            themeColors = themeColors,
-            onDismiss = { showFiltersPanel = false }
+            onRadiusKmChange = { viewModel.setRadiusKm(it) },
+            isVipOnly = isVipOnly,
+            onVipOnlyChange = { viewModel.toggleVipFilter() },
+            isAvailableOnly = isAvailableOnly,
+            onAvailableOnlyChange = { viewModel.toggleAvailableFilter() },
+            filterByCurrentCityOnly = filterByCurrentCityOnly,
+            onFilterByCurrentCityOnlyChange = { viewModel.homeViewModel.toggleFilterByCurrentCityOnly(it) },
+            currentUserResidence = currentUserResidence,
+            maxSearchRadiusKm = settingsState.maxSearchRadiusKm,
+            onResetFilters = {
+                viewModel.setPhoneOrNameFilter("")
+                viewModel.homeViewModel.setCityFilter(null)
+                viewModel.setNeighborhoodFilter("")
+                viewModel.setRadiusKm(settingsState.maxSearchRadiusKm)
+                if (isVipOnly) viewModel.toggleVipFilter()
+                if (isAvailableOnly) viewModel.toggleAvailableFilter()
+                if (filterByCurrentCityOnly) viewModel.homeViewModel.toggleFilterByCurrentCityOnly(false)
+            },
+            themeColors = themeColors
         )
     }
 

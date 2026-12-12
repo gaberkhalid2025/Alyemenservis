@@ -235,9 +235,7 @@ open class BaseViewModel : ViewModel() {
                 )
                 res.getOrDefault(input)
             } else {
-                val cleanBase64 = if (input.contains(",")) input.substringAfter(",") else input
-                val bytes = android.util.Base64.decode(cleanBase64, android.util.Base64.DEFAULT)
-                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val bitmap = com.example.utils.ImageUtils.decodeBase64BitmapSafely(input, maxDimensionPx = 800)
                 if (bitmap != null) {
                     val res = com.example.utils.FirebaseStorageUploader.uploadBitmap(
                         bitmap, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
@@ -247,6 +245,8 @@ open class BaseViewModel : ViewModel() {
                     input
                 }
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             android.util.Log.w("BaseViewModel", "uploadImageStringOrUri fallback: ${e.message}")
             input

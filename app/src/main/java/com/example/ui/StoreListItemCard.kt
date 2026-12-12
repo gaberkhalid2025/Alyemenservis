@@ -47,23 +47,19 @@ fun StoreListItemCard(
     var editStorePhone by remember(store) { mutableStateOf(store.phone) }
     var editStoreHours by remember(store) { mutableStateOf(store.workingHours) }
 
-    val logoBitmap = remember(store.logoImage) {
-        if (store.logoImage.isNotEmpty() && !store.logoImage.startsWith("http") && !store.logoImage.startsWith("content")) {
-            try {
-                val cleanBase64 = if (store.logoImage.contains(",")) store.logoImage.substringAfter(",") else store.logoImage
-                val bytes = android.util.Base64.decode(cleanBase64, android.util.Base64.DEFAULT)
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            } catch (e: Exception) { null }
+    val logoBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, key1 = store.logoImage) {
+        value = if (store.logoImage.isNotEmpty() && !store.logoImage.startsWith("http") && !store.logoImage.startsWith("content")) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                ImageUtils.decodeBase64BitmapSafely(store.logoImage, maxDimensionPx = 360)?.asImageBitmap()
+            }
         } else null
     }
 
-    val coverBitmap = remember(store.coverImage) {
-        if (store.coverImage.isNotEmpty() && !store.coverImage.startsWith("http") && !store.coverImage.startsWith("content")) {
-            try {
-                val cleanBase64 = if (store.coverImage.contains(",")) store.coverImage.substringAfter(",") else store.coverImage
-                val bytes = android.util.Base64.decode(cleanBase64, android.util.Base64.DEFAULT)
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            } catch (e: Exception) { null }
+    val coverBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, key1 = store.coverImage) {
+        value = if (store.coverImage.isNotEmpty() && !store.coverImage.startsWith("http") && !store.coverImage.startsWith("content")) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                ImageUtils.decodeBase64BitmapSafely(store.coverImage, maxDimensionPx = 720)?.asImageBitmap()
+            }
         } else null
     }
 
@@ -95,9 +91,10 @@ fun StoreListItemCard(
                         )
                     )
             ) {
-                if (coverBitmap != null) {
+                val loadedCover = coverBitmap
+                if (loadedCover != null) {
                     androidx.compose.foundation.Image(
-                        bitmap = coverBitmap.asImageBitmap(),
+                        bitmap = loadedCover,
                         contentDescription = "غلاف المركز",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -187,9 +184,10 @@ fun StoreListItemCard(
                         .border(1.dp, themeColors.accent, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (logoBitmap != null) {
+                    val loadedLogo = logoBitmap
+                    if (loadedLogo != null) {
                         androidx.compose.foundation.Image(
-                            bitmap = logoBitmap.asImageBitmap(),
+                            bitmap = loadedLogo,
                             contentDescription = "شعار المركز",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop

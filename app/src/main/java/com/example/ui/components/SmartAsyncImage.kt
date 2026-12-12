@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,21 +61,19 @@ fun SmartAsyncImage(
     }
 
     if (isBase64) {
-        val base64Bitmap: ImageBitmap? = remember(modelStr) {
-            try {
-                val cleanBase64 = if (modelStr.contains(",")) modelStr.substringAfter(",") else modelStr
-                val bytes = Base64.decode(cleanBase64, Base64.DEFAULT)
-                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                bmp?.asImageBitmap()
-            } catch (e: Exception) {
-                android.util.Log.d("SmartAsyncImage", "Base64 decode failed: ${e.message}")
-                null
+        val base64Bitmap: ImageBitmap? by androidx.compose.runtime.produceState<ImageBitmap?>(
+            initialValue = null,
+            key1 = modelStr
+        ) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.example.utils.ImageUtils.decodeBase64BitmapSafely(modelStr, maxDimensionPx = 720)?.asImageBitmap()
             }
         }
 
-        if (base64Bitmap != null) {
+        val loadedBase64Bitmap = base64Bitmap
+        if (loadedBase64Bitmap != null) {
             Image(
-                bitmap = base64Bitmap,
+                bitmap = loadedBase64Bitmap,
                 contentDescription = contentDescription,
                 modifier = modifier,
                 contentScale = contentScale

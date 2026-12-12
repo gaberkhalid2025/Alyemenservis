@@ -112,7 +112,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                         ) {
-                            items(activatedProviders) { prov ->
+                            items(activatedProviders, key = { it.id }) { prov ->
                                 AssistChip(
                                     onClick = { state.notifTargetValue = prov.phone },
                                     label = { Text(prov.name, fontSize = 10.sp, color = Color.White) },
@@ -128,7 +128,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                         ) {
-                            items(supervisorsList) { sup ->
+                            items(supervisorsList, key = { it.id }) { sup ->
                                 AssistChip(
                                     onClick = { state.notifTargetValue = sup.name },
                                     label = { Text(sup.name, fontSize = 10.sp, color = Color.White) },

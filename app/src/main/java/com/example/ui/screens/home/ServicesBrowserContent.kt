@@ -28,6 +28,8 @@ fun ServicesBrowserMainContent(
     onStoreClick: (StoreEntity) -> Unit,
     onPropertyClick: (PropertyEntity) -> Unit,
     onChatOpen: (String) -> Unit,
+    searchQuery: String = "",
+    isFilterActive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     ProvidersSectionView(
@@ -41,6 +43,8 @@ fun ServicesBrowserMainContent(
         providersLimit = providersLimit,
         onLoadMore = onLoadMore,
         onChatOpen = onChatOpen,
+        searchQuery = searchQuery,
+        isFilterActive = isFilterActive,
         modifier = modifier
     )
 }
