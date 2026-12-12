@@ -387,8 +387,9 @@ class AccountRecoveryHelper(
                 id = "PWD_NOTIF_$cleanPhone",
                 title = "🔑 طلب استعادة كلمة مرور ($safeName)",
                 message = "قدم $safeName ($safeType) ذو الرقم $cleanPhone طلباً لاستعادة وتعيين كلمة المرور عبر قناة ($safeChannel).",
-                targetType = "SUPERVISOR",
-                targetValue = "ALL",
+                targetType = "ADMIN_ONLY",
+                targetValue = "ADMIN",
+                notificationType = "PASSWORD_RECOVERY",
                 timestamp = now,
                 dedupKey = "PWD_RESET_${cleanPhone}"
             )

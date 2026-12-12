@@ -216,11 +216,40 @@ internal fun AuthViewModel.autoSyncProviderCredentialsHelper(
     sp: SharedPreferences
 ) {
     val phoneToLookup = ValidatePhoneUseCase.normalizePhone(
-        savedJoinPhone.ifEmpty { _currentUserPhone.value }
+        _currentUserPhone.value.ifEmpty { savedJoinPhone }
     ).filter { it.isDigit() }
     if (phoneToLookup.length < 7) return
 
-    db.collection("providers").whereEqualTo("phone", phoneToLookup).get().addOnSuccessListener { snapshot ->
+    val isAccountLoggedIn = sp.getBoolean("is_account_logged_in", false)
+    val fbUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+    val fbEmail = fbUser?.email.orEmpty().trim().lowercase()
+    val fbPhone = ValidatePhoneUseCase.normalizePhone(fbUser?.phoneNumber.orEmpty()).filter { it.isDigit() }
+    val hasVerifiedIdentityForPhone = fbUser != null && !fbUser.isAnonymous && (
+        fbEmail == "user_${phoneToLookup}@yemen-services.app" ||
+            fbEmail == "usr_${phoneToLookup}@yemen-services.app" ||
+            fbEmail == "${phoneToLookup}@yemen-services.app" ||
+            (fbPhone.isNotBlank() && fbPhone == phoneToLookup)
+        )
+
+    if (!isAccountLoggedIn && !hasVerifiedIdentityForPhone) {
+        if (savedJoinPhone.isNotBlank()) {
+            val cleanJoin = ValidatePhoneUseCase.normalizePhone(savedJoinPhone).filter { it.isDigit() }
+            if (cleanJoin.length >= 7) {
+                db.collection("pending_providers").whereEqualTo("phone", cleanJoin).limit(1).get()
+                    .addOnSuccessListener { pSnapshot ->
+                        if (pSnapshot != null && !pSnapshot.isEmpty) {
+                            val pend = pSnapshot.documents.first().toObject(PendingProviderEntity::class.java)
+                            if (pend != null && _currentUserName.value.isBlank()) {
+                                _currentUserName.value = pend.name
+                            }
+                        }
+                    }
+            }
+        }
+        return
+    }
+
+    db.collection("providers").whereEqualTo("phone", phoneToLookup).limit(3).get().addOnSuccessListener { snapshot ->
         if (snapshot != null && !snapshot.isEmpty) {
             val candidates = snapshot.documents.mapNotNull { doc ->
                 doc.toObject(ProviderEntity::class.java)?.let { entity ->
@@ -233,7 +262,7 @@ internal fun AuthViewModel.autoSyncProviderCredentialsHelper(
                 _currentUserName.value = prov.name
                 _currentUserPhone.value = prov.phone
                 _currentUserResidence.value = prov.area
-                if (_adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
+                if (_adminRole.value !in listOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")) {
                     _adminRole.value = "PROVIDER"
                 }
                 sp.edit().apply {
@@ -245,7 +274,7 @@ internal fun AuthViewModel.autoSyncProviderCredentialsHelper(
                 }
             }
         } else {
-            db.collection("stores").whereEqualTo("phone", phoneToLookup).get().addOnSuccessListener { sSnap ->
+            db.collection("stores").whereEqualTo("phone", phoneToLookup).limit(3).get().addOnSuccessListener { sSnap ->
                 if (sSnap != null && !sSnap.isEmpty) {
                     val candidates = sSnap.documents.mapNotNull { doc ->
                         doc.toObject(StoreEntity::class.java)?.let { entity ->
@@ -258,7 +287,7 @@ internal fun AuthViewModel.autoSyncProviderCredentialsHelper(
                         _currentUserName.value = st.name
                         _currentUserPhone.value = st.phone
                         _currentUserResidence.value = st.cityId
-                        if (_adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
+                        if (_adminRole.value !in listOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")) {
                             _adminRole.value = "STORE_OWNER"
                         }
                         sp.edit().apply {
@@ -269,8 +298,8 @@ internal fun AuthViewModel.autoSyncProviderCredentialsHelper(
                             apply()
                         }
                     }
-                } else {
-                    db.collection("pending_providers").whereEqualTo("phone", phoneToLookup).get().addOnSuccessListener { pSnapshot ->
+                } else if (savedJoinPhone.isNotBlank()) {
+                    db.collection("pending_providers").whereEqualTo("phone", phoneToLookup).limit(1).get().addOnSuccessListener { pSnapshot ->
                         if (pSnapshot != null && !pSnapshot.isEmpty) {
                             val pend = pSnapshot.documents.first().toObject(PendingProviderEntity::class.java)
                             if (pend != null) {
@@ -310,14 +339,12 @@ internal fun AuthViewModel.setUserSessionDetailsHelper(
     if (_currentUserId.value.isEmpty() || _currentUserId.value == "guest" || _currentUserId.value.startsWith("USR_GUEST_")) {
         _currentUserId.value = "user_" + (if (finalPhone.length >= 6) finalPhone.takeLast(6) else (SecureRandom().nextInt(900_000) + 100_000).toString())
     }
-    _joinRequestPhone.value = finalPhone
     val sp = context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
     sp.edit().apply {
         putString("user_name", SecurityCryptoUtils.encrypt(_currentUserName.value))
         putString("user_phone", SecurityCryptoUtils.encrypt(finalPhone))
         putString("user_residence", SecurityCryptoUtils.encrypt(_currentUserResidence.value))
         putString("user_id", SecurityCryptoUtils.encrypt(_currentUserId.value))
-        putString("join_request_phone", SecurityCryptoUtils.encrypt(finalPhone))
         apply()
     }
     try {

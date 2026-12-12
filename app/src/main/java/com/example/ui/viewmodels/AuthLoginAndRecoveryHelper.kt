@@ -108,6 +108,24 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
 
     viewModelScope.launch {
         try {
+            val auth = FirebaseAuth.getInstance()
+            val primaryEmail = "user_${finalPhone}@yemen-services.app"
+            val legacyEmail = "usr_${finalPhone}@yemen-services.app"
+            val altEmail = "${finalPhone}@yemen-services.app"
+            val expectedEmails = setOf(primaryEmail, legacyEmail, altEmail)
+            val preCurEmail = auth.currentUser?.email.orEmpty()
+            if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
+                expectedEmails.none { it.equals(preCurEmail, ignoreCase = true) }
+            ) {
+                for (candidateEmail in expectedEmails) {
+                    val signedIn = runCatching {
+                        auth.signInWithEmailAndPassword(candidateEmail, cleanPassword).await()
+                        true
+                    }.getOrDefault(false)
+                    if (signedIn) break
+                }
+            }
+
             var matchedDoc: DocumentSnapshot? = null
             var matchedCol = "users"
             val candidateCols = listOf("registered_users", "users", "providers", "stores", "properties", "jobs")
@@ -322,7 +340,8 @@ internal fun AuthViewModel.submitPasswordRecoveryRequestHelper(
                 "title" to "🔑 طلب استعادة حساب جديد",
                 "message" to "ورد طلب استعادة حساب للرقم: $cleanPhone عبر قناة $channel",
                 "targetType" to "ADMIN_ONLY",
-                "targetValue" to "ALL",
+                "targetValue" to "ADMIN",
+                "notificationType" to "PASSWORD_RECOVERY",
                 "timestamp" to currentTime,
                 "dedupKey" to "PWD_RESET_$cleanPhone"
             )
@@ -436,7 +455,8 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
                 "title" to "🔑 طلب استعادة كلمة مرور ($name)",
                 "message" to "ورد طلب استعادة وتعيين كلمة مرور للحساب: $name ($accountType) - الهاتف: $cleanPhone",
                 "targetType" to "ADMIN_ONLY",
-                "targetValue" to "ALL",
+                "targetValue" to "ADMIN",
+                "notificationType" to "PASSWORD_RECOVERY",
                 "timestamp" to currentTime,
                 "dedupKey" to "PWD_RESET_$cleanPhone"
             )

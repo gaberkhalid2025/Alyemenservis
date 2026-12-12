@@ -4,8 +4,13 @@ import com.example.data.InternalWalletEntity
 import com.example.data.PaymentEntity
 import com.example.data.PaymentWalletEntity
 import com.example.data.WalletTransactionEntity
+import com.example.utils.AdminSecurityManager
 
 internal fun saveInternalWalletOp(vm: AdminViewModel, wallet: InternalWalletEntity) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب حفظ بيانات المحفظة صلاحيات الإدارة")
+        return
+    }
     val targetId = if (wallet.id.isEmpty()) vm.db.collection("internal_wallets").document().id else wallet.id
     val finalW = wallet.copy(id = targetId, updatedAt = System.currentTimeMillis())
     vm.db.collection("internal_wallets").document(targetId).set(finalW)
@@ -24,6 +29,10 @@ internal fun performWalletTransactionOp(
     amount: Double,
     note: String
 ) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب إجراء العمليات المالية صلاحيات الإدارة")
+        return
+    }
     val cleanWalletId = walletId.trim()
     if (cleanWalletId.isBlank() || !amount.isFinite() || amount <= 0.0) {
         vm.mainViewModel.triggerNotification("❌ بيانات المعاملة أو المبلغ غير صالحة")
@@ -91,6 +100,10 @@ internal fun performWalletTransactionOp(
 }
 
 internal fun addPaymentWalletOp(vm: AdminViewModel, wallet: PaymentWalletEntity) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب إضافة محفظة دفع صلاحيات الإدارة")
+        return
+    }
     val docRef = vm.db.collection("payment_wallets").document()
     val walletWithId = wallet.copy(
         id = docRef.id,
@@ -115,6 +128,10 @@ internal fun addPaymentWalletOp(vm: AdminViewModel, wallet: PaymentWalletEntity)
 }
 
 internal fun updatePaymentWalletOp(vm: AdminViewModel, wallet: PaymentWalletEntity) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب تعديل محفظة دفع صلاحيات الإدارة")
+        return
+    }
     if (wallet.id.isEmpty()) return
 
     if (wallet.isDefault) {
@@ -137,6 +154,10 @@ internal fun updatePaymentWalletOp(vm: AdminViewModel, wallet: PaymentWalletEnti
 }
 
 internal fun deletePaymentWalletOp(vm: AdminViewModel, walletId: String) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب حذف محفظة دفع صلاحيات الإدارة")
+        return
+    }
     vm.db.collection("payment_wallets").document(walletId).delete().addOnSuccessListener {
         vm.mainViewModel.triggerNotification("🗑️ تم حذف المحفظة بنجاح!")
     }.addOnFailureListener {
@@ -145,6 +166,10 @@ internal fun deletePaymentWalletOp(vm: AdminViewModel, walletId: String) {
 }
 
 internal fun togglePaymentWalletVisibilityOp(vm: AdminViewModel, walletId: String, currentVisible: Boolean) {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب تغيير حالة المحفظة صلاحيات الإدارة أو الإشراف")
+        return
+    }
     val newStatus = !currentVisible
     vm.db.collection("payment_wallets").document(walletId).update("isVisibleToUsers", newStatus)
         .addOnSuccessListener {
@@ -172,6 +197,10 @@ internal fun createPaymentOp(
     transferPhoto: String,
     status: String
 ) {
+    if (!amount.isFinite() || amount <= 0.0) {
+        vm.mainViewModel.triggerNotification("❌ قيمة المبلغ غير صالحة")
+        return
+    }
     val docRef = vm.db.collection("payments").document()
 
     val settingsVal = vm.mainViewModel.settingsViewModel._settings.value
@@ -230,17 +259,22 @@ internal fun confirmPaymentOp(
     walletNumber: String,
     walletAccountName: String
 ) {
+    val cleanId = paymentId.trim()
+    if (cleanId.isBlank()) {
+        vm.mainViewModel.triggerNotification("❌ معرف عملية الدفع غير صالح")
+        return
+    }
     val updates = mapOf(
         "status" to "PROCESSING",
-        "transferId" to transferId,
-        "transferPhoto" to transferPhoto,
-        "walletProvider" to walletProvider,
-        "walletNumber" to walletNumber,
-        "walletAccountName" to walletAccountName,
+        "transferId" to transferId.trim(),
+        "transferPhoto" to transferPhoto.trim(),
+        "walletProvider" to walletProvider.trim(),
+        "walletNumber" to walletNumber.trim(),
+        "walletAccountName" to walletAccountName.trim(),
         "updatedAt" to System.currentTimeMillis()
     )
 
-    vm.db.collection("payments").document(paymentId).update(updates).addOnSuccessListener {
+    vm.db.collection("payments").document(cleanId).update(updates).addOnSuccessListener {
         vm.mainViewModel.triggerNotification("✅ تم تقديم إثبات التحويل بنجاح! بانتظار مراجعة الإدارة.")
     }.addOnFailureListener {
         vm.mainViewModel.triggerNotification("❌ فشل تأكيد الدفع: ${it.message}")
@@ -254,6 +288,10 @@ internal fun verifyPaymentOp(
     note: String,
     adminName: String
 ) {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب التحقق من عمليات الدفع صلاحيات الإدارة أو الإشراف")
+        return
+    }
     val cleanId = paymentId.trim()
     if (cleanId.isBlank()) {
         vm.mainViewModel.triggerNotification("❌ معرف الدفعة غير صالح")
@@ -285,7 +323,7 @@ internal fun verifyPaymentOp(
             if (isVerified) "✅ تم قبول وتأكيد عملية الدفع بنجاح!" else "❌ تم رفض عملية الدفع."
         )
 
-        vm.db.collection("payments").document(paymentId).get().addOnSuccessListener { snapshot ->
+        vm.db.collection("payments").document(cleanId).get().addOnSuccessListener { snapshot ->
             val payment = snapshot.toObject(PaymentEntity::class.java)
             if (payment != null) {
                 if (payment.isLinkedToBooking && payment.bookingId.isNotEmpty()) {
@@ -300,6 +338,15 @@ internal fun verifyPaymentOp(
 }
 
 internal fun refundPaymentOp(vm: AdminViewModel, paymentId: String, reason: String) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب استرداد الدفع صلاحيات الإدارة")
+        return
+    }
+    val cleanId = paymentId.trim()
+    if (cleanId.isBlank()) {
+        vm.mainViewModel.triggerNotification("❌ معرف الدفعة غير صالح")
+        return
+    }
     val updates = mapOf(
         "status" to "REFUNDED",
         "verificationStatus" to "DISPUTED",
@@ -307,7 +354,7 @@ internal fun refundPaymentOp(vm: AdminViewModel, paymentId: String, reason: Stri
         "updatedAt" to System.currentTimeMillis()
     )
 
-    vm.db.collection("payments").document(paymentId).update(updates).addOnSuccessListener {
+    vm.db.collection("payments").document(cleanId).update(updates).addOnSuccessListener {
         vm.mainViewModel.triggerNotification("🔄 تم استرداد المبلغ بنجاح.")
     }.addOnFailureListener {
         vm.mainViewModel.triggerNotification("❌ فشل استرداد الدفع: ${it.message}")

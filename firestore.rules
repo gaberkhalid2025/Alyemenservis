@@ -14,28 +14,32 @@ service cloud.firestore {
       );
     }
 
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[^/\\s\\x00-\\x1F]+$');
+    }
+
     function isOwnerOrAdmin() {
       return isSignedIn() && (
-        request.auth.token.isOwner == true ||
-        request.auth.token.isSuperAdmin == true ||
-        request.auth.token.admin == true ||
-        request.auth.token.isAdmin == true ||
-        request.auth.token.role in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'owner', 'admin', 'super_admin']
+        (('isOwner' in request.auth.token) && request.auth.token.isOwner == true) ||
+        (('isSuperAdmin' in request.auth.token) && request.auth.token.isSuperAdmin == true) ||
+        (('admin' in request.auth.token) && request.auth.token.admin == true) ||
+        (('isAdmin' in request.auth.token) && request.auth.token.isAdmin == true) ||
+        (('role' in request.auth.token) && request.auth.token.role in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'owner', 'admin', 'super_admin'])
       );
     }
 
     function isStaff() {
       return isSignedIn() && (
-        request.auth.token.isOwner == true ||
-        request.auth.token.isSuperAdmin == true ||
-        request.auth.token.admin == true ||
-        request.auth.token.isAdmin == true ||
-        request.auth.token.role in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'SUPERVISOR', 'owner', 'admin', 'supervisor', 'super_admin']
+        (('isOwner' in request.auth.token) && request.auth.token.isOwner == true) ||
+        (('isSuperAdmin' in request.auth.token) && request.auth.token.isSuperAdmin == true) ||
+        (('admin' in request.auth.token) && request.auth.token.admin == true) ||
+        (('isAdmin' in request.auth.token) && request.auth.token.isAdmin == true) ||
+        (('role' in request.auth.token) && request.auth.token.role in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'SUPERVISOR', 'owner', 'admin', 'supervisor', 'super_admin'])
       );
     }
 
     function emailMatchesPhoneOrId(val) {
-      return ('email' in request.auth.token) && request.auth.token.email is string && val is string && (
+      return ('email' in request.auth.token) && request.auth.token.email is string && val is string && val.size() > 0 && (
         request.auth.token.email == (val + '@yemen-services.app') ||
         request.auth.token.email == ('user_' + val + '@yemen-services.app') ||
         request.auth.token.email == ('usr_' + val + '@yemen-services.app')
@@ -43,7 +47,7 @@ service cloud.firestore {
     }
 
     function matchesOwner(data) {
-      return isSignedIn() && (
+      return isSignedIn() && data != null && (
         (('ownerId' in data) && data.ownerId == request.auth.uid) ||
         (('ownerUid' in data) && data.ownerUid == request.auth.uid) ||
         (('providerId' in data) && data.providerId == request.auth.uid) ||
@@ -59,84 +63,139 @@ service cloud.firestore {
       );
     }
 
+    function isProtectedEntityFieldChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'ownerId', 'ownerUid', 'isVerified', 'isApproved', 'isBanned', 'isBlocked',
+        'rating', 'averageRating', 'numReviews', 'reviewsCount',
+        'subscriptionTier', 'balance', 'walletBalance', 'loyaltyPoints',
+        'role', 'isAdmin', 'isOwner', 'isSuperAdmin'
+      ]);
+    }
+
+    function isRestrictedUserRole(roleVal) {
+      return roleVal in [
+        'ADMIN', 'OWNER', 'SUPER_ADMIN', 'MAIN_ADMIN', 'SUPERVISOR', 'AUDITOR',
+        'SUPPORT', 'OPERATIONS', 'STAFF', 'MODERATOR',
+        'PROVIDER', 'STORE_OWNER', 'RESTAURANT_OWNER', 'MEDICAL_OWNER', 'PROPERTY_OWNER',
+        'admin', 'owner', 'super_admin', 'main_admin', 'supervisor', 'auditor',
+        'support', 'operations', 'staff', 'moderator',
+        'provider', 'store_owner', 'restaurant_owner', 'medical_owner', 'property_owner'
+      ];
+    }
+
+    function hasNoPrivilegedUserFieldsOnCreate(data) {
+      return (!('role' in data) || !isRestrictedUserRole(data.role)) &&
+        (!('isAdmin' in data) || data.isAdmin == false) &&
+        (!('isOwner' in data) || data.isOwner == false) &&
+        (!('isSuperAdmin' in data) || data.isSuperAdmin == false) &&
+        (!('isVerified' in data) || data.isVerified == false) &&
+        (!('isApproved' in data) || data.isApproved == false) &&
+        (!('isBanned' in data) || data.isBanned == false) &&
+        (!('isBlocked' in data) || data.isBlocked == false) &&
+        (!('balance' in data) || data.balance == 0) &&
+        (!('walletBalance' in data) || data.walletBalance == 0) &&
+        (!('loyaltyPoints' in data) || data.loyaltyPoints == 0) &&
+        (!('points' in data) || data.points == 0);
+    }
+
     // 1. المتاجر ومزودي الخدمات والعقارات والمنتجات والمعارض والأطباء والعروض والأقسام والمدن والبانرات
     match /stores/{d} {
       allow read: if true;
       allow create, delete: if isStaff();
-      allow update: if isStaff() || matchesOwner(resource.data);
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged());
     }
     match /providers/{d} {
       allow read: if true;
       allow create, delete: if isStaff();
-      allow update: if isStaff() || matchesOwner(resource.data);
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged());
     }
     match /properties/{d} {
       allow read: if true;
       allow create, delete: if isStaff();
-      allow update: if isStaff() || matchesOwner(resource.data);
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged());
     }
     match /products/{productId} {
       allow read: if true;
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(productId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'storeId']));
+      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /galleries/{itemId} {
       allow read: if true;
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(itemId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /doctors/{doctorId} {
       allow read: if true;
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(doctorId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /special_offers/{offerId} {
       allow read: if true;
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(offerId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     function matchesOfferOwner(data) {
-      return matchesOwner(data) ||
+      return data != null && (
+        matchesOwner(data) ||
         (('technicianId' in data) && (data.technicianId == request.auth.uid || emailMatchesPhoneOrId(data.technicianId))) ||
         (('technicianPhone' in data) && emailMatchesPhoneOrId(data.technicianPhone)) ||
-        (('providerPhone' in data) && emailMatchesPhoneOrId(data.providerPhone));
+        (('providerPhone' in data) && emailMatchesPhoneOrId(data.providerPhone))
+      );
     }
 
+    // العروض الترويجية العامة للمتاجر والمزودين (SpecialOfferEntity)
     match /offers/{d} {
       allow read: if true;
       allow create: if isRealUser() && (isStaff() || matchesOfferOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOfferOwner(resource.data);
+      allow update, delete: if isStaff() || (isRealUser() && matchesOfferOwner(resource.data));
     }
+
+    // عروض الأسعار الخاصة بالطلبات الفورية (Collection Group)
     match /{path=**}/offers/{offerId} {
-      allow read: if true;
-      allow create: if isRealUser() && (isStaff() || matchesOfferOwner(request.resource.data));
+      allow get: if isStaff() || (
+        isRealUser() && (
+          matchesOfferOwner(resource.data) ||
+          (('requestId' in resource.data) && resource.data.requestId is string &&
+            matchesOwner(get(/databases/$(db)/documents/instant_requests/$(resource.data.requestId)).data))
+        )
+      );
+      allow list: if isStaff() || (
+        isRealUser() && (
+          matchesOfferOwner(resource.data) ||
+          (('requestOwnerId' in resource.data) && resource.data.requestOwnerId == request.auth.uid)
+        )
+      );
+      allow create: if isRealUser() && isValidId(offerId) && (isStaff() || matchesOfferOwner(request.resource.data));
       allow update: if isSignedIn() && (
         isStaff() ||
         matchesOfferOwner(resource.data) ||
         (('requestId' in resource.data) && resource.data.requestId is string &&
           matchesOwner(get(/databases/$(db)/documents/instant_requests/$(resource.data.requestId)).data))
       );
-      allow delete: if isStaff() || matchesOfferOwner(resource.data);
+      allow delete: if isStaff() || (isRealUser() && matchesOfferOwner(resource.data));
     }
     match /coupons/{couponId} {
       allow read: if true;
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(couponId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /loyalty_programs/{programId} {
       allow read: if true;
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(programId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /inventory/{itemId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow read: if isSignedIn() && (isStaff() || matchesOwner(resource.data));
+      allow create: if isRealUser() && isValidId(itemId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId']));
+      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /staff/{staffId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow read: if isSignedIn() && (isStaff() || matchesOwner(resource.data));
+      allow create: if isRealUser() && isValidId(staffId) && (isStaff() || matchesOwner(request.resource.data));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId']));
+      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /categories/{d} {
       allow read: if true;
@@ -180,34 +239,42 @@ service cloud.firestore {
 
     // 2. طلبات الانضمام المعلقة والوظائف
     match /join_requests/{d} {
-      allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid || matchesOwner(resource.data)));
-      allow create: if isSignedIn() && (isStaff() || !('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW']);
+      allow read: if isStaff() || (isSignedIn() && resource != null && (resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid || matchesOwner(resource.data)));
+      allow create: if isSignedIn() && isValidId(d) && (isStaff() || (
+        (matchesOwner(request.resource.data) || request.resource.data.uid == request.auth.uid || request.resource.data.userId == request.auth.uid) &&
+        (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW'])
+      ));
       allow update, delete: if isStaff();
     }
     match /pending_providers/{d} {
-      allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.ownerId == request.auth.uid || matchesOwner(resource.data)));
-      allow create: if isSignedIn() && (isStaff() || !('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW']);
+      allow read: if isStaff() || (isSignedIn() && resource != null && (resource.data.ownerId == request.auth.uid || matchesOwner(resource.data)));
+      allow create: if isSignedIn() && isValidId(d) && (isStaff() || (
+        (matchesOwner(request.resource.data) || request.resource.data.ownerId == request.auth.uid || request.resource.data.uid == request.auth.uid) &&
+        (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW'])
+      ));
       allow update, delete: if isStaff();
     }
     match /jobs/{d} {
       allow read: if true;
-      allow create: if isRealUser();
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(d) && (isStaff() || matchesOwner(request.resource.data));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'employerId', 'storeId', 'isVerified', 'isApproved']));
+      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /job_listings/{d} {
       allow read: if true;
-      allow create: if isRealUser();
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(d) && (isStaff() || matchesOwner(request.resource.data));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'employerId', 'storeId', 'isVerified', 'isApproved']));
+      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /job_applications/{d} {
       allow read: if isStaff() || (isSignedIn() && matchesOwner(resource.data));
-      allow create: if isRealUser() && matchesOwner(request.resource.data);
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(d) && matchesOwner(request.resource.data);
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /job_seekers/{d} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.isPublic == true || matchesOwner(resource.data)));
-      allow create: if isRealUser() && matchesOwner(request.resource.data);
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow create: if isRealUser() && isValidId(d) && matchesOwner(request.resource.data);
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
 
     // 3. مستخدمي الإدارة والمالك والمشرفين والأسرار (ممنوع الوصول السحابي المباشر منعاً تاماً)
@@ -215,26 +282,24 @@ service cloud.firestore {
     match /admins/{d} { allow read, write: if false; }
     match /supervisors/{d} { allow read, write: if false; }
     match /admin_secrets/{d} { allow read, write: if false; }
+    match /security/{d} { allow read, write: if false; }
 
-    // 4. المستخدمين المسجلين والمفضلة (حماية تصعيد الصلاحيات)
+    // 4. المستخدمين المسجلين والمفضلة (حماية صارمة ضد تصعيد الصلاحيات وتعديل الرصيد/النقاط)
     match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
-      allow create: if isSignedIn() && (
+      allow read: if isSignedIn() && (request.auth.uid == userId || emailMatchesPhoneOrId(userId) || isStaff());
+      allow create: if isSignedIn() && isValidId(userId) && (
         isStaff() || (
-          request.auth.uid == userId &&
-          (!('role' in request.resource.data) || !(request.resource.data.role in [
-            'ADMIN', 'OWNER', 'SUPER_ADMIN', 'MAIN_ADMIN', 'SUPERVISOR', 'AUDITOR', 'SUPPORT', 'OPERATIONS', 'STAFF', 'MODERATOR',
-            'admin', 'owner', 'super_admin', 'main_admin', 'supervisor', 'auditor', 'support', 'operations', 'staff', 'moderator'
-          ]))
+          (request.auth.uid == userId || emailMatchesPhoneOrId(userId)) &&
+          hasNoPrivilegedUserFieldsOnCreate(request.resource.data)
         )
       );
       allow update: if isSignedIn() && (
         isStaff() || (
-          request.auth.uid == userId &&
-          (!('role' in request.resource.data) || request.resource.data.role == resource.data.role) &&
-          !(request.resource.data.role in [
-            'ADMIN', 'OWNER', 'SUPER_ADMIN', 'MAIN_ADMIN', 'SUPERVISOR', 'AUDITOR', 'SUPPORT', 'OPERATIONS', 'STAFF', 'MODERATOR',
-            'admin', 'owner', 'super_admin', 'main_admin', 'supervisor', 'auditor', 'support', 'operations', 'staff', 'moderator'
+          (request.auth.uid == userId || emailMatchesPhoneOrId(userId)) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'isVerified', 'isApproved', 'isBanned', 'isBlocked',
+            'isAdmin', 'isOwner', 'isSuperAdmin',
+            'balance', 'walletBalance', 'loyaltyPoints', 'points', 'uid'
           ])
         )
       );
@@ -249,27 +314,24 @@ service cloud.firestore {
       }
     }
     match /favorites/{favId} {
-      allow create: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isSignedIn() && isValidId(favId) && (isStaff() || matchesOwner(request.resource.data));
       allow read, update, delete: if isSignedIn() && (isStaff() || matchesOwner(resource.data));
     }
     match /registered_users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || (resource != null && matchesOwner(resource.data)) || isStaff());
-      allow create: if isSignedIn() && (
+      allow read: if isSignedIn() && (request.auth.uid == userId || emailMatchesPhoneOrId(userId) || (resource != null && matchesOwner(resource.data)) || isStaff());
+      allow create: if isSignedIn() && isValidId(userId) && (
         isStaff() || (
-          request.auth.uid == userId &&
-          (!('role' in request.resource.data) || !(request.resource.data.role in [
-            'ADMIN', 'OWNER', 'SUPER_ADMIN', 'MAIN_ADMIN', 'SUPERVISOR', 'AUDITOR', 'SUPPORT', 'OPERATIONS', 'STAFF', 'MODERATOR',
-            'admin', 'owner', 'super_admin', 'main_admin', 'supervisor', 'auditor', 'support', 'operations', 'staff', 'moderator'
-          ]))
+          (request.auth.uid == userId || emailMatchesPhoneOrId(userId) || matchesOwner(request.resource.data)) &&
+          hasNoPrivilegedUserFieldsOnCreate(request.resource.data)
         )
       );
       allow update: if isSignedIn() && (
         isStaff() || (
-          (request.auth.uid == userId || matchesOwner(resource.data)) &&
-          (!('role' in request.resource.data) || request.resource.data.role == resource.data.role) &&
-          !(request.resource.data.role in [
-            'ADMIN', 'OWNER', 'SUPER_ADMIN', 'MAIN_ADMIN', 'SUPERVISOR', 'AUDITOR', 'SUPPORT', 'OPERATIONS', 'STAFF', 'MODERATOR',
-            'admin', 'owner', 'super_admin', 'main_admin', 'supervisor', 'auditor', 'support', 'operations', 'staff', 'moderator'
+          (request.auth.uid == userId || emailMatchesPhoneOrId(userId) || matchesOwner(resource.data)) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'isVerified', 'isApproved', 'isBanned', 'isBlocked',
+            'isAdmin', 'isOwner', 'isSuperAdmin',
+            'balance', 'walletBalance', 'loyaltyPoints', 'points', 'uid'
           ])
         )
       );
@@ -282,12 +344,13 @@ service cloud.firestore {
       allow write: if isOwnerOrAdmin();
     }
 
-    // 6. استعادة الحسابات وكلمات المرور (حماية ضد حقن مستندات محلولة مسبقاً أو انتحال UID)
+    // 6. استعادة الحسابات وكلمات المرور (منع فحص وجود طلبات الآخرين عبر resource == null)
     function isValidRecoveryCreate() {
       return isSignedIn() && (
         isStaff() || (
           request.resource.data.phone is string &&
           request.resource.data.phone.size() >= 7 &&
+          request.resource.data.phone.size() <= 20 &&
           (!('status' in request.resource.data) || request.resource.data.status == 'PENDING') &&
           (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid)
         )
@@ -295,82 +358,119 @@ service cloud.firestore {
     }
 
     match /password_resets/{d} {
-      allow read: if isStaff() || (isSignedIn() && (
-        resource == null ||
+      allow read: if isStaff() || (isSignedIn() && resource != null && (
         resource.data.uid == request.auth.uid ||
         matchesOwner(resource.data) ||
         emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
-      allow create: if isValidRecoveryCreate();
+      allow create: if isValidId(d) && isValidRecoveryCreate();
     }
     match /password_recovery_requests/{d} {
-      allow read: if isStaff() || (isSignedIn() && (
-        resource == null ||
+      allow read: if isStaff() || (isSignedIn() && resource != null && (
         resource.data.uid == request.auth.uid ||
         matchesOwner(resource.data) ||
         emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
-      allow create: if isValidRecoveryCreate();
+      allow create: if isValidId(d) && isValidRecoveryCreate();
     }
     match /account_recovery_requests/{d} {
-      allow read: if isStaff() || (isSignedIn() && (
-        resource == null ||
+      allow read: if isStaff() || (isSignedIn() && resource != null && (
         resource.data.uid == request.auth.uid ||
         matchesOwner(resource.data) ||
         emailMatchesPhoneOrId(d)
       ));
       allow update, delete: if isStaff();
-      allow create: if isValidRecoveryCreate();
+      allow create: if isValidId(d) && isValidRecoveryCreate();
     }
 
     // 7. الحجوزات والطلبات والمواعيد والمحافظ والإشعارات
+    function isBookingCustomer(data) {
+      return isSignedIn() && data != null && (
+        (('clientId' in data) && (data.clientId == request.auth.uid || emailMatchesPhoneOrId(data.clientId))) ||
+        (('customerPhone' in data) && (data.customerPhone == request.auth.uid || emailMatchesPhoneOrId(data.customerPhone))) ||
+        (('userId' in data) && data.userId == request.auth.uid)
+      );
+    }
+
+    function isBookingProvider(data) {
+      return isSignedIn() && data != null && (
+        (('providerId' in data) && (data.providerId == request.auth.uid || emailMatchesPhoneOrId(data.providerId))) ||
+        (('storeId' in data) && (data.storeId == request.auth.uid || emailMatchesPhoneOrId(data.storeId))) ||
+        (('ownerId' in data) && (data.ownerId == request.auth.uid || emailMatchesPhoneOrId(data.ownerId))) ||
+        (('providerPhone' in data) && (data.providerPhone == request.auth.uid || emailMatchesPhoneOrId(data.providerPhone)))
+      );
+    }
+
     match /bookings/{bookingId} {
       allow read: if isSignedIn() && (
         isStaff() ||
-        resource.data.clientId == request.auth.uid ||
-        resource.data.providerId == request.auth.uid ||
-        resource.data.customerPhone == request.auth.uid ||
-        resource.data.providerPhone == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.customerPhone) ||
-        emailMatchesPhoneOrId(resource.data.providerPhone) ||
+        isBookingCustomer(resource.data) ||
+        isBookingProvider(resource.data) ||
         matchesOwner(resource.data)
       );
-      allow create: if isRealUser() && (
+      allow create: if isRealUser() && isValidId(bookingId) && (
         isStaff() || (
           request.resource.data.customerPhone is string &&
           request.resource.data.customerPhone.size() >= 7 &&
-          (
-            matchesOwner(request.resource.data) ||
-            emailMatchesPhoneOrId(request.resource.data.customerPhone) ||
-            (('clientId' in request.resource.data) && (
-              request.resource.data.clientId == request.auth.uid ||
-              emailMatchesPhoneOrId(request.resource.data.clientId)
-            ))
-          ) &&
+          request.resource.data.customerPhone.size() <= 24 &&
+          (isBookingCustomer(request.resource.data) || matchesOwner(request.resource.data)) &&
           (!('isLocked' in request.resource.data) || request.resource.data.isLocked == false) &&
-          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW', 'ACCEPTED'])
+          (!('isPaid' in request.resource.data) || request.resource.data.isPaid == false) &&
+          (!('totalAmount' in request.resource.data) || (request.resource.data.totalAmount is number && request.resource.data.totalAmount >= 0)) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW'])
         )
       );
-      allow update, delete: if isSignedIn() && (
-        isStaff() ||
-        resource.data.clientId == request.auth.uid ||
-        resource.data.providerId == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.customerPhone) ||
-        emailMatchesPhoneOrId(resource.data.providerPhone) ||
-        matchesOwner(resource.data)
+      allow update: if isSignedIn() && (
+        isStaff() || (
+          isBookingProvider(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'clientId', 'providerId', 'storeId', 'totalAmount', 'pinCode', 'pinHash', 'createdAt'
+          ]) &&
+          !(resource.data.status in ['CLOSED', 'CANCELLED', 'REJECTED'])
+        ) || (
+          isBookingCustomer(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'clientId', 'providerId', 'storeId', 'totalAmount', 'isPaid', 'paymentStatus', 'isLocked', 'lockedUntil', 'createdAt'
+          ]) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+            (request.resource.data.status == 'CANCELLED' && resource.data.status in ['PENDING', 'UNDER_REVIEW', 'ACCEPTED'])) &&
+          !(resource.data.status in ['COMPLETED', 'PAID', 'CLOSED', 'CANCELLED', 'REJECTED'])
+        )
+      );
+      allow delete: if isStaff() || (
+        isRealUser() &&
+        (isBookingCustomer(resource.data) || isBookingProvider(resource.data)) &&
+        resource.data.status in ['PENDING', 'CANCELLED', 'REJECTED']
       );
     }
+
     match /instant_requests/{d} {
-      allow read: if isRealUser() || isStaff() || matchesOwner(resource.data);
-      allow create: if isRealUser() && (
-        isStaff() ||
-        matchesOwner(request.resource.data) ||
-        (('clientId' in request.resource.data) && (request.resource.data.clientId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.clientId))) ||
-        (('userId' in request.resource.data) && (request.resource.data.userId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.userId))) ||
-        (('userPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.userPhone)) ||
-        (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
+      // يقرأه: الإدارة، صاحب الطلب، الفني المقبول، أو المستخدم الحقيقي فقط للطلبات المفتوحة لاستقبال العروض
+      allow get: if isStaff() || (isSignedIn() && (
+        matchesOwner(resource.data) ||
+        (('acceptedTechnicianId' in resource.data) && (resource.data.acceptedTechnicianId == request.auth.uid || emailMatchesPhoneOrId(resource.data.acceptedTechnicianId))) ||
+        (isRealUser() && resource.data.status in ['WAITING_FOR_OFFERS', 'REVIEWING_OFFERS'])
+      ));
+      allow list: if isStaff() || (isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.clientId == request.auth.uid ||
+        matchesOwner(resource.data) ||
+        (('acceptedTechnicianId' in resource.data) && resource.data.acceptedTechnicianId == request.auth.uid) ||
+        (isRealUser() && resource.data.status == 'WAITING_FOR_OFFERS')
+      ));
+      allow create: if isRealUser() && isValidId(d) && (
+        isStaff() || (
+          (
+            matchesOwner(request.resource.data) ||
+            (('clientId' in request.resource.data) && (request.resource.data.clientId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.clientId))) ||
+            (('userId' in request.resource.data) && (request.resource.data.userId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.userId))) ||
+            (('userPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.userPhone)) ||
+            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
+          ) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['WAITING_FOR_OFFERS', 'PENDING'])
+        )
       );
       allow update: if isSignedIn() && (
         isStaff() ||
@@ -378,6 +478,7 @@ service cloud.firestore {
         (('acceptedTechnicianId' in resource.data) && (resource.data.acceptedTechnicianId == request.auth.uid || emailMatchesPhoneOrId(resource.data.acceptedTechnicianId))) ||
         (
           isRealUser() &&
+          resource.data.status == 'WAITING_FOR_OFFERS' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offersCount', 'updatedAt']) &&
           request.resource.data.offersCount is int &&
           (
@@ -386,102 +487,158 @@ service cloud.firestore {
           )
         )
       );
-      allow delete: if isStaff() || matchesOwner(resource.data);
+      allow delete: if isStaff() || (
+        isRealUser() && matchesOwner(resource.data) &&
+        resource.data.status in ['WAITING_FOR_OFFERS', 'PENDING', 'CANCELLED', 'EXPIRED']
+      );
 
       match /offers/{offerId} {
-        allow read: if isRealUser() || isStaff() || matchesOfferOwner(resource.data) || matchesOwner(get(/databases/$(db)/documents/instant_requests/$(d)).data);
-        allow create: if isRealUser() && (isStaff() || matchesOfferOwner(request.resource.data));
+        allow read: if isStaff() || (isSignedIn() && (
+          matchesOfferOwner(resource.data) ||
+          matchesOwner(get(/databases/$(db)/documents/instant_requests/$(d)).data)
+        ));
+        allow create: if isRealUser() && isValidId(offerId) && (isStaff() || matchesOfferOwner(request.resource.data));
         allow update: if isSignedIn() && (
           isStaff() ||
           matchesOfferOwner(resource.data) ||
           matchesOwner(get(/databases/$(db)/documents/instant_requests/$(d)).data)
         );
-        allow delete: if isStaff() || matchesOfferOwner(resource.data);
+        allow delete: if isStaff() || (isRealUser() && matchesOfferOwner(resource.data));
       }
     }
+
     match /urgent_requests/{d} {
-      allow read: if isRealUser() || isStaff() || matchesOwner(resource.data);
-      allow create: if isRealUser() && (
+      allow read: if isStaff() || (isSignedIn() && (
+        matchesOwner(resource.data) ||
+        (isRealUser() && resource.data.status in ['WAITING_FOR_OFFERS', 'PENDING'])
+      ));
+      allow create: if isRealUser() && isValidId(d) && (
         isStaff() ||
         matchesOwner(request.resource.data) ||
         (('userPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.userPhone)) ||
         (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
       );
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /service_requests/{d} {
-      allow read: if isRealUser() || isStaff() || matchesOwner(resource.data);
-      allow create: if isRealUser() && (
+      allow read: if isStaff() || (isSignedIn() && (
+        matchesOwner(resource.data) ||
+        (isRealUser() && resource.data.status in ['WAITING_FOR_OFFERS', 'PENDING'])
+      ));
+      allow create: if isRealUser() && isValidId(d) && (
         isStaff() ||
         matchesOwner(request.resource.data) ||
         (('userPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.userPhone)) ||
         (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
       );
-      allow update, delete: if isStaff() || matchesOwner(resource.data);
+      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /request_offers/{d} {
-      allow read: if isSignedIn();
-      allow create: if isRealUser() && (isStaff() || matchesOfferOwner(request.resource.data));
+      allow get: if isStaff() || (isRealUser() && (
+        matchesOfferOwner(resource.data) ||
+        (('requestId' in resource.data) && resource.data.requestId is string &&
+          matchesOwner(get(/databases/$(db)/documents/instant_requests/$(resource.data.requestId)).data))
+      ));
+      allow list: if isStaff() || (isRealUser() && (
+        matchesOfferOwner(resource.data) ||
+        (('requestOwnerId' in resource.data) && resource.data.requestOwnerId == request.auth.uid)
+      ));
+      allow create: if isRealUser() && isValidId(d) && (isStaff() || matchesOfferOwner(request.resource.data));
       allow update: if isSignedIn() && (
         isStaff() ||
         matchesOfferOwner(resource.data) ||
         (('requestId' in resource.data) && resource.data.requestId is string &&
           matchesOwner(get(/databases/$(db)/documents/instant_requests/$(resource.data.requestId)).data))
       );
-      allow delete: if isStaff() || matchesOfferOwner(resource.data);
+      allow delete: if isStaff() || (isRealUser() && matchesOfferOwner(resource.data));
     }
+
+    function isOrderCustomer(data) {
+      return isSignedIn() && data != null && (
+        (('userId' in data) && (data.userId == request.auth.uid || emailMatchesPhoneOrId(data.userId))) ||
+        (('customerPhone' in data) && (data.customerPhone == request.auth.uid || emailMatchesPhoneOrId(data.customerPhone)))
+      );
+    }
+    function isOrderStore(data) {
+      return isSignedIn() && data != null && (
+        (('storeId' in data) && (data.storeId == request.auth.uid || emailMatchesPhoneOrId(data.storeId))) ||
+        (('ownerId' in data) && (data.ownerId == request.auth.uid || emailMatchesPhoneOrId(data.ownerId))) ||
+        (('providerId' in data) && (data.providerId == request.auth.uid || emailMatchesPhoneOrId(data.providerId)))
+      );
+    }
+
     match /orders/{orderId} {
       allow read: if isSignedIn() && (
         isStaff() ||
-        resource.data.userId == request.auth.uid ||
-        resource.data.customerPhone == request.auth.uid ||
-        resource.data.storeId == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.customerPhone) ||
+        isOrderCustomer(resource.data) ||
+        isOrderStore(resource.data) ||
         matchesOwner(resource.data)
       );
-      allow create: if isRealUser() && (
+      allow create: if isRealUser() && isValidId(orderId) && (
         isStaff() || (
-          (
-            matchesOwner(request.resource.data) ||
-            (('userId' in request.resource.data) && (request.resource.data.userId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.userId))) ||
-            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
-          ) &&
-          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW'])
+          (isOrderCustomer(request.resource.data) || matchesOwner(request.resource.data)) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW']) &&
+          (!('isPaid' in request.resource.data) || request.resource.data.isPaid == false) &&
+          (!('totalAmount' in request.resource.data) || (request.resource.data.totalAmount is number && request.resource.data.totalAmount >= 0))
         )
       );
-      allow update, delete: if isSignedIn() && (
-        isStaff() ||
-        resource.data.userId == request.auth.uid ||
-        resource.data.storeId == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.customerPhone) ||
-        matchesOwner(resource.data)
+      allow update: if isSignedIn() && (
+        isStaff() || (
+          isOrderStore(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'userId', 'storeId', 'totalAmount', 'subtotal', 'createdAt'
+          ]) &&
+          !(resource.data.status in ['CANCELLED', 'REJECTED', 'CLOSED'])
+        ) || (
+          isOrderCustomer(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'userId', 'storeId', 'totalAmount', 'subtotal', 'deliveryFee', 'isPaid', 'paymentStatus', 'createdAt'
+          ]) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+            (request.resource.data.status == 'CANCELLED' && resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW']))
+        )
+      );
+      allow delete: if isStaff() || (
+        isRealUser() &&
+        (isOrderCustomer(resource.data) || isOrderStore(resource.data)) &&
+        resource.data.status in ['PENDING', 'NEW', 'CANCELLED', 'REJECTED']
       );
     }
     match /store_orders/{orderId} {
       allow read: if isSignedIn() && (
         isStaff() ||
-        resource.data.userId == request.auth.uid ||
-        resource.data.customerPhone == request.auth.uid ||
-        resource.data.storeId == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.customerPhone) ||
+        isOrderCustomer(resource.data) ||
+        isOrderStore(resource.data) ||
         matchesOwner(resource.data)
       );
-      allow create: if isRealUser() && (
+      allow create: if isRealUser() && isValidId(orderId) && (
         isStaff() || (
-          (
-            matchesOwner(request.resource.data) ||
-            (('userId' in request.resource.data) && (request.resource.data.userId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.userId))) ||
-            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))
-          ) &&
-          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW'])
+          (isOrderCustomer(request.resource.data) || matchesOwner(request.resource.data)) &&
+          (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW']) &&
+          (!('isPaid' in request.resource.data) || request.resource.data.isPaid == false) &&
+          (!('totalAmount' in request.resource.data) || (request.resource.data.totalAmount is number && request.resource.data.totalAmount >= 0))
         )
       );
-      allow update, delete: if isSignedIn() && (
-        isStaff() ||
-        resource.data.userId == request.auth.uid ||
-        resource.data.storeId == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.customerPhone) ||
-        matchesOwner(resource.data)
+      allow update: if isSignedIn() && (
+        isStaff() || (
+          isOrderStore(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'userId', 'storeId', 'totalAmount', 'subtotal', 'createdAt'
+          ]) &&
+          !(resource.data.status in ['CANCELLED', 'REJECTED', 'CLOSED'])
+        ) || (
+          isOrderCustomer(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'userId', 'storeId', 'totalAmount', 'subtotal', 'deliveryFee', 'isPaid', 'paymentStatus', 'createdAt'
+          ]) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+            (request.resource.data.status == 'CANCELLED' && resource.data.status in ['PENDING', 'NEW', 'UNDER_REVIEW']))
+        )
+      );
+      allow delete: if isStaff() || (
+        isRealUser() &&
+        (isOrderCustomer(resource.data) || isOrderStore(resource.data)) &&
+        resource.data.status in ['PENDING', 'NEW', 'CANCELLED', 'REJECTED']
       );
     }
     match /appointments/{d} {
@@ -492,7 +649,7 @@ service cloud.firestore {
     }
     match /malls/{mallId} {
       allow read: if true;
-      allow create, update: if isSignedIn() && (isStaff() || matchesOwner(request.resource.data));
+      allow create, update: if isRealUser() && (isStaff() || matchesOwner(request.resource.data));
       allow delete: if isStaff();
     }
     match /public_tracking/{token} {
@@ -503,27 +660,30 @@ service cloud.firestore {
         isStaff()
       );
       allow list: if isStaff();
-      allow create: if isSignedIn() &&
+      allow create: if isSignedIn() && isValidId(token) &&
         request.resource.data.ownerUid == request.auth.uid &&
         request.resource.data.expiresAt is number;
       allow update, delete: if isStaff() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
     }
     match /community_places/{placeId} {
       allow read: if true;
-      allow create: if isSignedIn() &&
+      allow create: if isSignedIn() && isValidId(placeId) &&
         request.resource.data.ownerUid == request.auth.uid &&
-        request.resource.data.name is string &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 120 &&
         request.resource.data.lat is number &&
         request.resource.data.lng is number;
       allow update, delete: if isStaff() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
     }
     match /road_reports/{reportId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() &&
+      allow create: if isSignedIn() && isValidId(reportId) &&
         request.resource.data.reporterId == request.auth.uid &&
         request.resource.data.expiresAt is number;
       allow update: if isSignedIn() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmCount']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmCount']) &&
+        request.resource.data.confirmCount is int &&
+        ((!('confirmCount' in resource.data) && request.resource.data.confirmCount == 1) ||
+          (resource.data.confirmCount is int && request.resource.data.confirmCount == resource.data.confirmCount + 1));
       allow delete: if isStaff() || (isSignedIn() && resource.data.reporterId == request.auth.uid);
     }
     match /notifications/{notifId} {
@@ -535,11 +695,21 @@ service cloud.firestore {
         matchesOwner(resource.data)
       );
       allow create: if isStaff() || (
-        isRealUser() &&
+        isRealUser() && isValidId(notifId) &&
+        request.resource.data.keys().size() <= 20 &&
+        request.resource.data.targetValue is string &&
         request.resource.data.targetValue != 'ALL' &&
-        (!('targetType' in request.resource.data) || !(request.resource.data.targetType in ['ALL', 'USERS', 'PUBLIC', 'BROADCAST']))
+        (!('targetType' in request.resource.data) || !(request.resource.data.targetType in ['ALL', 'USERS', 'PUBLIC', 'BROADCAST'])) &&
+        (
+          (('senderId' in request.resource.data) && (request.resource.data.senderId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.senderId))) ||
+          (('bookingId' in request.resource.data) && request.resource.data.bookingId is string) ||
+          (('requestId' in request.resource.data) && request.resource.data.requestId is string) ||
+          (('orderId' in request.resource.data) && request.resource.data.orderId is string) ||
+          (('targetType' in request.resource.data) && request.resource.data.targetType == 'ADMIN_ONLY')
+        )
       ) || (
-        isSignedIn() &&
+        isSignedIn() && isValidId(notifId) &&
+        request.resource.data.keys().size() <= 20 &&
         ('notificationType' in request.resource.data) &&
         request.resource.data.notificationType in ['JOIN_REQUEST', 'PASSWORD_RECOVERY', 'ACCOUNT_RECOVERY'] &&
         request.resource.data.targetValue != 'ALL' &&
@@ -548,8 +718,7 @@ service cloud.firestore {
       allow update, delete: if isSignedIn() && (
         isStaff() ||
         resource.data.targetValue == request.auth.uid ||
-        emailMatchesPhoneOrId(resource.data.targetValue) ||
-        matchesOwner(resource.data)
+        emailMatchesPhoneOrId(resource.data.targetValue)
       );
     }
     match /payments/{d} {
@@ -559,28 +728,31 @@ service cloud.firestore {
         (('customerId' in resource.data) && resource.data.customerId == request.auth.uid) ||
         (('customerPhone' in resource.data) && emailMatchesPhoneOrId(resource.data.customerPhone))
       );
-      allow create: if isRealUser() && (
+      allow create: if isRealUser() && isValidId(d) && (
         isStaff() || (
           (matchesOwner(request.resource.data) ||
            (('customerId' in request.resource.data) && request.resource.data.customerId == request.auth.uid) ||
            (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))) &&
+          request.resource.data.amount is number && request.resource.data.amount > 0 &&
           (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED', 'NEW'])
         )
       );
       allow update: if isStaff() || (
-        isSignedIn() && matchesOwner(resource.data) &&
+        isRealUser() && matchesOwner(resource.data) &&
+        resource.data.status in ['PENDING', 'INITIATED', 'NEW'] &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['transferId', 'transferPhoto', 'notes', 'updatedAt'])
       );
       allow delete: if isStaff();
     }
     match /payment_transactions/{d} {
       allow read: if isSignedIn() && (isStaff() || matchesOwner(resource.data));
-      allow create: if isRealUser() && (
+      allow create: if isRealUser() && isValidId(d) && (
         isStaff() || (
           (matchesOwner(request.resource.data) ||
            (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))) &&
+          request.resource.data.amount is number && request.resource.data.amount > 0 &&
           (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED'])
         )
       );
@@ -592,7 +764,7 @@ service cloud.firestore {
     }
     match /wallet_topups/{topupId} {
       allow read: if isSignedIn() && (isStaff() || resource.data.userId == request.auth.uid || resource.data.walletId == ('wallet_' + request.auth.uid) || matchesOwner(resource.data));
-      allow create: if isRealUser() && (
+      allow create: if isRealUser() && isValidId(topupId) && (
         isStaff() || (
           (
             matchesOwner(request.resource.data) ||
@@ -608,7 +780,7 @@ service cloud.firestore {
     }
     match /internal_wallets/{d} {
       allow read: if isSignedIn() && (isStaff() || d == request.auth.uid || matchesOwner(resource.data));
-      allow create: if isSignedIn() && (
+      allow create: if isRealUser() && isValidId(d) && (
         isStaff() || (
           (d == request.auth.uid || matchesOwner(request.resource.data)) &&
           (!('balance' in request.resource.data) || request.resource.data.balance == 0)
@@ -627,13 +799,18 @@ service cloud.firestore {
     }
     match /transactions/{d} {
       allow read: if isSignedIn() && (isStaff() || resource.data.userId == request.auth.uid || matchesOwner(resource.data));
-      allow create: if isRealUser() && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isStaff() || (
+        isRealUser() && isValidId(d) &&
+        matchesOwner(request.resource.data) &&
+        request.resource.data.amount is number && request.resource.data.amount > 0 &&
+        (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED'])
+      );
       allow update, delete: if isStaff();
     }
 
     // 8. المحادثات والرسائل والتواجد والإشعارات
     function isChannelParticipant(chData) {
-      return isSignedIn() && (
+      return isSignedIn() && chData != null && (
         isStaff() ||
         (('participants' in chData) && request.auth.uid in chData.participants) ||
         (('participantUids' in chData) && request.auth.uid in chData.participantUids) ||
@@ -647,7 +824,7 @@ service cloud.firestore {
     }
 
     function isMessageSender(msgData) {
-      return isSignedIn() && (
+      return isSignedIn() && msgData != null && (
         msgData.senderId == request.auth.uid ||
         emailMatchesPhoneOrId(msgData.senderId) ||
         (('email' in request.auth.token) && request.auth.token.email is string && (
@@ -665,12 +842,17 @@ service cloud.firestore {
         (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
         isChannelParticipant(resource.data)
       );
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(channelId) && (
         isStaff() ||
         request.auth.uid in request.resource.data.participants ||
         (('participantUids' in request.resource.data) && request.auth.uid in request.resource.data.participantUids)
       );
-      allow update, delete: if isChannelParticipant(resource.data);
+      allow update: if isStaff() || (
+        isChannelParticipant(resource.data) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'createdAt'])
+      );
+      // الحذف الكامل يتم عبر Cloud Function (deleteChatChannel) أو للإدارة، والمستخدم يخفي المحادثة محلياً/عبر deletedForUsers
+      allow delete: if isStaff();
 
       match /messages/{msgId} {
         allow read, create: if isChannelParticipant(
@@ -689,8 +871,9 @@ service cloud.firestore {
     }
     match /chat_rooms/{roomId} {
       allow read: if isSignedIn() && (isStaff() || isChannelParticipant(resource.data));
-      allow create: if isSignedIn() && (isStaff() || isChannelParticipant(request.resource.data));
-      allow update, delete: if isChannelParticipant(resource.data);
+      allow create: if isSignedIn() && isValidId(roomId) && (isStaff() || isChannelParticipant(request.resource.data));
+      allow update: if isStaff() || isChannelParticipant(resource.data);
+      allow delete: if isStaff();
       match /messages/{msgId} {
         allow read, create: if isChannelParticipant(
           get(/databases/$(db)/documents/chat_rooms/$(roomId)).data
@@ -707,7 +890,9 @@ service cloud.firestore {
       }
     }
     match /chats/{chatId} {
-      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow read, update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      allow create: if isSignedIn() && isValidId(chatId) && (request.auth.uid in request.resource.data.participants || isStaff());
+      allow delete: if isStaff();
       match /messages/{msgId} {
         allow read, write: if isSignedIn() && (
           request.auth.uid in get(/databases/$(db)/documents/chats/$(chatId)).data.participants || isStaff()
@@ -739,39 +924,52 @@ service cloud.firestore {
     // 9. التقييمات والمراجعات والبلاغات والخدمات المساندة
     match /reviews/{d} {
       allow read: if true;
-      allow create: if isRealUser() && (
-        isStaff() ||
-        !('userId' in request.resource.data) ||
-        request.resource.data.userId == request.auth.uid ||
-        emailMatchesPhoneOrId(request.resource.data.userId)
+      allow create: if isRealUser() && isValidId(d) && (
+        isStaff() || (
+          ('userId' in request.resource.data) &&
+          (request.resource.data.userId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.userId)) &&
+          request.resource.data.rating is number &&
+          request.resource.data.rating >= 1 &&
+          request.resource.data.rating <= 5
+        )
       );
-      allow update, delete: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isStaff() || (
+        isRealUser() && resource.data.userId == request.auth.uid &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'isApproved'])
+      );
+      allow delete: if isStaff() || (isRealUser() && resource.data.userId == request.auth.uid);
     }
     match /ratings/{d} {
       allow read: if true;
-      allow create: if isRealUser() && (
-        isStaff() ||
-        !('userId' in request.resource.data) ||
-        request.resource.data.userId == request.auth.uid ||
-        emailMatchesPhoneOrId(request.resource.data.userId)
+      allow create: if isRealUser() && isValidId(d) && (
+        isStaff() || (
+          ('userId' in request.resource.data) &&
+          (request.resource.data.userId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.userId)) &&
+          request.resource.data.rating is number &&
+          request.resource.data.rating >= 1 &&
+          request.resource.data.rating <= 5
+        )
       );
-      allow update, delete: if isSignedIn()
-                && (resource.data.userId == request.auth.uid
-                    || isOwnerOrAdmin());
+      allow update: if isStaff() || (
+        isRealUser() && resource.data.userId == request.auth.uid &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'isApproved'])
+      );
+      allow delete: if isStaff() || (isRealUser() && resource.data.userId == request.auth.uid);
     }
     match /reports/{d} {
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
-          (!('status' in request.resource.data) || request.resource.data.status == 'PENDING')
+          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
+          (!('status' in request.resource.data) || request.resource.data.status == 'PENDING') &&
+          request.resource.data.keys().size() <= 20
         )
       );
       allow read, update, delete: if isStaff();
     }
     match /review_reports/{d} {
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          (!('reporterUserId' in request.resource.data) || request.resource.data.reporterUserId == '' || request.resource.data.reporterUserId == request.auth.uid) &&
+          (!('reporterUserId' in request.resource.data) || request.resource.data.reporterUserId == request.auth.uid) &&
           request.resource.data.keys().size() <= 16
         )
       );
@@ -779,10 +977,10 @@ service cloud.firestore {
     }
     match /coming_soon_subscribers/{d} {
       allow read: if isStaff() || (isSignedIn() && matchesOwner(resource.data));
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          request.resource.data.serviceKey is string &&
-          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          request.resource.data.serviceKey is string && request.resource.data.serviceKey.size() <= 64 &&
+          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
           request.resource.data.keys().size() <= 12
         )
       );
@@ -790,7 +988,7 @@ service cloud.firestore {
     }
     match /ai_assistant_sessions/{d} {
       allow read: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isSignedIn() && (isStaff() || request.resource.data.userId == request.auth.uid || matchesOwner(request.resource.data));
+      allow create: if isSignedIn() && isValidId(d) && (isStaff() || request.resource.data.userId == request.auth.uid || matchesOwner(request.resource.data));
       allow update, delete: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
@@ -806,20 +1004,20 @@ service cloud.firestore {
     match /database_backups/{d} { allow read, write: if isStaff(); }
     match /settings_backups/{d} { allow read, write: if isStaff(); }
     match /activity_logs/{d} {
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
-          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid) &&
+          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid) &&
           request.resource.data.keys().size() <= 20
         )
       );
       allow read, update, delete: if isStaff();
     }
     match /user_behavior_logs/{d} {
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
-          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid) &&
+          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid) &&
           request.resource.data.keys().size() <= 20
         )
       );
@@ -827,18 +1025,18 @@ service cloud.firestore {
     }
     match /sos_alerts/{d} {
       allow read: if isStaff() || (isSignedIn() && matchesOwner(resource.data));
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
-          (!('uid' in request.resource.data) || request.resource.data.uid == '' || request.resource.data.uid == request.auth.uid)
+          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
+          (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid)
         )
       );
       allow update, delete: if isStaff();
     }
     match /offline_sync_logs/{d} {
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(d) && (
         isStaff() || (
-          (!('userId' in request.resource.data) || request.resource.data.userId == '' || request.resource.data.userId == request.auth.uid) &&
+          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
           request.resource.data.keys().size() <= 20
         )
       );

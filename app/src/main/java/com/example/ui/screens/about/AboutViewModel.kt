@@ -3,6 +3,7 @@ package com.example.ui.screens.about
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AdminSettingsEntity
+import com.example.domain.isAdmin
 import com.example.ui.viewmodels.AuthViewModel
 import com.example.ui.viewmodels.SettingsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,7 +36,7 @@ class AboutViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AboutUiState>(
         AboutUiState.Success(
             settings = settingsViewModel.settings.value,
-            isAdmin = authViewModel.adminRole.value != "GUEST"
+            isAdmin = authViewModel.adminRole.value.isAdmin()
         )
     )
     val uiState: StateFlow<AboutUiState> = _uiState.asStateFlow()
@@ -50,7 +51,8 @@ class AboutViewModel @Inject constructor(
             ) { settings, adminRole ->
                 settings to adminRole
             }.collectLatest { (settings, adminRole) ->
-                val isAdmin = adminRole != "GUEST"
+                val isAdmin = adminRole.isAdmin()
+                if (!isAdmin) isEditingMode = false
                 if (isEditingMode) {
                     _uiState.value = AboutUiState.Editing(settings)
                 } else {
@@ -71,13 +73,12 @@ class AboutViewModel @Inject constructor(
      * Explicitly sets whether the editor is shown.
      */
     fun setEditingMode(editing: Boolean) {
-        isEditingMode = editing
+        val isAdmin = authViewModel.adminRole.value.isAdmin()
+        isEditingMode = editing && isAdmin
         val settings = settingsViewModel.settings.value
-        if (editing) {
+        if (isEditingMode) {
             _uiState.value = AboutUiState.Editing(settings)
         } else {
-            val adminRole = authViewModel.adminRole.value
-            val isAdmin = adminRole != "GUEST"
             _uiState.value = AboutUiState.Success(settings, isAdmin)
         }
     }

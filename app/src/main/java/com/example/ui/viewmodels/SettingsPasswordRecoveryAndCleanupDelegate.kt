@@ -22,7 +22,17 @@ import java.util.concurrent.TimeUnit
 
 internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: SettingsViewModel) {
 
+    private fun isAdminAuthorized(): Boolean =
+        com.example.utils.AdminSecurityManager.hasAdminPermission(vm.mainViewModel.adminViewModel.adminRole.value)
+
+    private fun isSupervisorAuthorized(): Boolean =
+        com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.mainViewModel.adminViewModel.adminRole.value)
+
     fun resetAccountPassword(entityType: String, phoneOrId: String, newPass: String) {
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: هذه العملية متاحة للإدارة فقط")
+            return
+        }
         val cleanNewPass = newPass.trim()
         if (cleanNewPass.isBlank()) {
             vm.mainViewModel.triggerNotification("❌ كلمة المرور الجديدة غير صالحة")
@@ -109,8 +119,9 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
             id = "reset_" + UUID.randomUUID().toString().take(6),
             title = "🔑 طلب إعادة تعيين كلمة مرور لمستخدم",
             message = "طلب صاحب الهاتف $cleanPhone إعادة تعيين كلمة المرور الخاصة بحسابه الشخصي نظراً لنسيانها أو فقدانها.",
-            targetType = "SUPERVISOR",
-            targetValue = "ALL",
+            targetType = "ADMIN_ONLY",
+            targetValue = "ADMIN",
+            notificationType = "PASSWORD_RECOVERY",
             timestamp = System.currentTimeMillis(),
             dedupKey = "PWD_RESET_$cleanPhone"
         )
@@ -132,6 +143,10 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
     }
 
     fun approvePasswordReset(phone: String, onResult: (Boolean, String) -> Unit) {
+        if (!isAdminAuthorized()) {
+            onResult(false, "غير مصرح: اعتماد الاستعادة متاح للإدارة فقط")
+            return
+        }
         val cleanPhone = ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }
         if (cleanPhone.length < 7) {
             onResult(false, "رقم الهاتف غير صالح")
@@ -207,6 +222,10 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
     }
 
     fun adminResetAccountPassword(phone: String, newPassword: String, notifyAction: String, customerName: String) {
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: هذه العملية متاحة للإدارة فقط")
+            return
+        }
         val cleanPhone = ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }
         val cleanNewPass = newPassword.trim()
         if (cleanPhone.length < 7 || cleanNewPass.isBlank()) {
@@ -358,6 +377,10 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
     }
 
     fun wipeAllMockAndTemporaryData() {
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: تنظيف البيانات متاح للإدارة فقط")
+            return
+        }
         vm.viewModelScope.launch {
             try {
                 val mockPrefixes = listOf("mock_", "test_", "demo_", "temp_", "sample_")
@@ -399,6 +422,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
     }
 
     fun autoCleanupData(daysToKeep: Int = 30) {
+        if (!isSupervisorAuthorized()) return
         vm.viewModelScope.launch {
             try {
                 val safeDays = daysToKeep.coerceAtLeast(1)

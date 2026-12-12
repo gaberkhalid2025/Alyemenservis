@@ -56,7 +56,8 @@ internal class AdminAuthAndSystemDelegate(
                 val user = FirebaseAuth.getInstance().currentUser
                 if (user != null) {
                     user.getIdToken(false).addOnSuccessListener { token ->
-                        val role = (token?.claims?.get("role") as? String)?.trim()?.uppercase()
+                        val role = AdminSecurityManager.resolveRoleFromFirebaseClaims(token?.claims)
+                            ?.trim()?.uppercase()
                         if (role != null && role in staffRoles) {
                             vm._adminRole.value = role
                             vm._supervisorPermissions.value = resolveCachedRolePermissions(role, emptyList())

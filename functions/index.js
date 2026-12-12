@@ -199,17 +199,20 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
  * - Audit logging لكل محاولة
  */
 exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
-    const { email, password } = data;
+    const email = typeof data?.email === 'string' ? data.email : '';
+    const password = typeof data?.password === 'string' ? data.password : '';
     const ip = context.rawRequest?.ip || 'unknown';
     
-    if (!email || !password) {
+    if (!email.trim() || !password) {
         throw new functions.https.HttpsError('invalid-argument', 'Email and password required');
     }
     
     const normalizedEmail = email.trim().toLowerCase();
+    const pairKey = crypto.createHash('sha256').update(`${ip}_${normalizedEmail}`).digest('hex').slice(0, 24);
+    const ipKey = ip !== 'unknown' ? crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24) : null;
 
-    // Rate limiting ذري بالمعاملات: 5 محاولات في 15 دقيقة لمنع سباق التوازي
-    const attemptRef = db.collection('security').doc(`login_${ip}`);
+    // Rate limiting ذري بالمعاملات: 5 محاولات في 15 دقيقة لكل (IP + بريد) لمنع القفل الجماعي أو التخمين
+    const attemptRef = db.collection('security').doc(`login_${pairKey}`);
     const nowMs = Date.now();
     const rateCheck = await db.runTransaction(async (tx) => {
         const attemptDoc = await tx.get(attemptRef);
@@ -221,6 +224,19 @@ exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
         if (currentCount >= 5) {
             const remainingMs = 15 * 60 * 1000 - (nowMs - firstAttempt);
             return { blocked: true, remainingMin: Math.max(1, Math.ceil(remainingMs / 60000)) };
+        }
+        if (ipKey) {
+            const ipRef = db.collection('security').doc(`login_ip_${ipKey}`);
+            const ipDoc = await tx.get(ipRef);
+            const ipExisting = ipDoc.data() || { count: 0, firstAttempt: nowMs };
+            const ipExpired = (nowMs - (ipExisting.firstAttempt || 0)) > 15 * 60 * 1000;
+            const ipCount = ipExpired ? 0 : (ipExisting.count || 0);
+            const ipFirst = ipExpired ? nowMs : (ipExisting.firstAttempt || nowMs);
+            if (ipCount >= 20) {
+                const remainingMs = 15 * 60 * 1000 - (nowMs - ipFirst);
+                return { blocked: true, remainingMin: Math.max(1, Math.ceil(remainingMs / 60000)) };
+            }
+            tx.set(ipRef, { count: ipCount + 1, firstAttempt: ipFirst, lastAttemptAt: nowMs }, { merge: true });
         }
         tx.set(attemptRef, {
             count: currentCount + 1,
@@ -759,35 +775,41 @@ exports.deleteChatChannel = functions.https.onCall(async (data, context) => {
 /**
  * ⭐ 11. تجميع وحساب التقييمات تلقائياً على الخادم عند أي إضافة/تعديل/حذف في ratings أو reviews
  */
+async function collectApprovedRatingsFromCollection(collectionName, targetId, seenMap) {
+    let lastDoc = null;
+    const PAGE_SIZE = 500;
+    for (let page = 0; page < 10; page++) {
+        let query = db.collection(collectionName)
+            .where('targetId', '==', targetId)
+            .limit(PAGE_SIZE);
+        if (lastDoc) {
+            query = query.startAfter(lastDoc);
+        }
+        const snap = await query.get();
+        if (snap.empty) break;
+        snap.docs.forEach(doc => {
+            const d = doc.data() || {};
+            if (d.isApproved !== false && typeof d.rating === 'number' && Number.isFinite(d.rating) && d.rating >= 1 && d.rating <= 5) {
+                const dedupKey = doc.id || `${collectionName}_${seenMap.size}`;
+                if (!seenMap.has(dedupKey)) {
+                    seenMap.set(dedupKey, d.rating);
+                }
+            }
+        });
+        if (snap.size < PAGE_SIZE) break;
+        lastDoc = snap.docs[snap.docs.length - 1];
+    }
+}
+
 async function recalculateEntityRating(targetId, targetTypeRaw) {
     const cleanId = (targetId || '').trim();
     if (!cleanId) return;
 
-    const ratingsSnap = await db.collection('ratings')
-        .where('targetId', '==', cleanId)
-        .limit(500)
-        .get();
+    const seenRatings = new Map();
+    await collectApprovedRatingsFromCollection('ratings', cleanId, seenRatings);
+    await collectApprovedRatingsFromCollection('reviews', cleanId, seenRatings);
 
-    const approvedRatings = [];
-    ratingsSnap.forEach(doc => {
-        const d = doc.data() || {};
-        if (d.isApproved !== false && typeof d.rating === 'number' && Number.isFinite(d.rating)) {
-            approvedRatings.push(d.rating);
-        }
-    });
-    if (approvedRatings.length === 0) {
-        const reviewsSnap = await db.collection('reviews')
-            .where('targetId', '==', cleanId)
-            .limit(500)
-            .get();
-        reviewsSnap.forEach(doc => {
-            const d = doc.data() || {};
-            if (d.isApproved !== false && typeof d.rating === 'number' && Number.isFinite(d.rating)) {
-                approvedRatings.push(d.rating);
-            }
-        });
-    }
-
+    const approvedRatings = Array.from(seenRatings.values());
     const count = approvedRatings.length;
     const avg = count > 0
         ? Math.round((approvedRatings.reduce((acc, v) => acc + v, 0) / count) * 10) / 10
@@ -835,12 +857,64 @@ exports.aggregateReviewRating = functions.firestore
         return null;
     });
 
+function isAnonymousAuth(context) {
+    return !context.auth || context.auth.token?.firebase?.sign_in_provider === 'anonymous';
+}
+
+function roundCurrency(value, currency) {
+    return currency === 'YER' ? Math.round(value) : Math.round(value * 100) / 100;
+}
+
+function verifySinglePinCandidate(rawPin, storedValue) {
+    if (!rawPin || !storedValue || typeof storedValue !== 'string') return false;
+    const cleanInput = rawPin.trim();
+    const cleanStored = storedValue.trim();
+    if (!cleanInput || !cleanStored) return false;
+
+    // 1. Legacy 64-char SHA-256 hex
+    if (/^[0-9a-fA-F]{64}$/.test(cleanStored)) {
+        const candidateHex = crypto.createHash('sha256').update(cleanInput, 'utf8').digest('hex');
+        return crypto.timingSafeEqual(
+            Buffer.from(candidateHex, 'utf8'),
+            Buffer.from(cleanStored.toLowerCase(), 'utf8')
+        );
+    }
+
+    // 2. Android SecureHasher PBKDF2WithHmacSHA256 format: saltBase64:hashBase64 (10000 or 12000 iters, 32 bytes)
+    if (cleanStored.includes(':')) {
+        const parts = cleanStored.split(':');
+        if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+        try {
+            const salt = Buffer.from(parts[0], 'base64');
+            const expected = Buffer.from(parts[1], 'base64');
+            if (salt.length < 8 || expected.length < 16) return false;
+            for (const iterations of [10000, 12000]) {
+                const derived = crypto.pbkdf2Sync(cleanInput, salt, iterations, expected.length, 'sha256');
+                if (crypto.timingSafeEqual(derived, expected)) {
+                    return true;
+                }
+            }
+        } catch (_) {
+            return false;
+        }
+    }
+    return false;
+}
+
+function verifyBookingPin(pinInput, bookingData) {
+    const hasConfiguredPin = Boolean(bookingData?.pinHash || bookingData?.pinCode);
+    if (!hasConfiguredPin) return true;
+    if (!pinInput || typeof pinInput !== 'string' || !pinInput.trim()) return false;
+    return verifySinglePinCandidate(pinInput, bookingData.pinHash) ||
+        verifySinglePinCandidate(pinInput, bookingData.pinCode);
+}
+
 /**
  * 💰 12. معالجة المعاملات المالية للمحفظة ذرياً على الخادم
  */
 exports.processWalletTransaction = functions.https.onCall(async (data, context) => {
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول لإجراء المعاملة المالية.');
+    if (isAnonymousAuth(context)) {
+        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب موثق لإجراء المعاملة المالية.');
     }
 
     const uid = context.auth.uid;
@@ -855,6 +929,10 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     const walletId = String(data?.walletId || `wallet_${uid}`).trim();
     const targetWalletId = String(data?.targetWalletId || '').trim();
     const note = String(data?.note || '').slice(0, 200);
+    if (!walletId || walletId.includes('/') || walletId.length > 128) {
+        throw new functions.https.HttpsError('invalid-argument', 'معرّف المحفظة غير صالح.');
+    }
+
     const rawWalletOwner = walletId.replace(/^wallet_/, '');
     const emailMatchesWallet = !!tokenEmail && (
         tokenEmail === `${rawWalletOwner}@yemen-services.app` ||
@@ -905,21 +983,26 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     if (action === 'FREEZE' || action === 'UNFREEZE') {
         const nextStatus = action === 'FREEZE' ? 'FROZEN' : 'ACTIVE';
         const walletSnap = await walletRef.get();
-        const existing = walletSnap.exists ? (walletSnap.data() || {}) : {
-            id: walletId,
-            userId: rawWalletOwner,
-            balanceYer: 0,
-            balanceUsd: 0,
-            balanceSar: 0,
-            balance: 0,
-            createdAt: now
-        };
-        await walletRef.set({
-            ...existing,
-            status: nextStatus,
-            freezeReason: action === 'FREEZE' ? note : '',
-            updatedAt: now
-        }, { merge: true });
+        if (walletSnap.exists) {
+            await walletRef.update({
+                status: nextStatus,
+                freezeReason: action === 'FREEZE' ? note : '',
+                updatedAt: now
+            });
+        } else {
+            await walletRef.set({
+                id: walletId,
+                userId: rawWalletOwner,
+                balanceYer: 0,
+                balanceUsd: 0,
+                balanceSar: 0,
+                balance: 0,
+                status: nextStatus,
+                freezeReason: action === 'FREEZE' ? note : '',
+                createdAt: now,
+                updatedAt: now
+            }, { merge: true });
+        }
         return {
             success: true,
             walletId,
@@ -930,8 +1013,8 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     if (!['YER', 'USD', 'SAR'].includes(currency)) {
         throw new functions.https.HttpsError('invalid-argument', 'العملة غير مدعومة.');
     }
-    if (!Number.isFinite(amount) || amount <= 0) {
-        throw new functions.https.HttpsError('invalid-argument', 'المبلغ غير صالح.');
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) {
+        throw new functions.https.HttpsError('invalid-argument', 'المبلغ غير صالح أو يتجاوز الحد الأقصى المسموح به.');
     }
     if (currency === 'YER' && !Number.isInteger(amount)) {
         throw new functions.https.HttpsError('invalid-argument', 'الريال اليمني لا يقبل الكسور.');
@@ -945,9 +1028,13 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
 
     const result = await db.runTransaction(async (tx) => {
         const walletSnap = await tx.get(walletRef);
+        if (!walletSnap.exists && (action === 'WITHDRAW' || action === 'TRANSFER')) {
+            throw new functions.https.HttpsError('not-found', 'المحفظة غير موجودة.');
+        }
+
         const walletData = walletSnap.exists ? (walletSnap.data() || {}) : {
             id: walletId,
-            userId: walletId.replace(/^wallet_/, ''),
+            userId: rawWalletOwner || uid,
             balanceYer: 0,
             balanceUsd: 0,
             balanceSar: 0,
@@ -966,43 +1053,48 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
         }
 
         let newBal = currentBal;
-        if (action === 'DEPOSIT') newBal = currentBal + amount;
-        else if (action === 'WITHDRAW' || action === 'TRANSFER') newBal = currentBal - amount;
+        if (action === 'DEPOSIT') newBal = roundCurrency(currentBal + amount, currency);
+        else if (action === 'WITHDRAW' || action === 'TRANSFER') newBal = roundCurrency(currentBal - amount, currency);
         else throw new functions.https.HttpsError('invalid-argument', 'نوع المعاملة غير مدعوم.');
 
-        const updatePayload = {
-            ...walletData,
-            [fieldName]: newBal,
-            updatedAt: now
-        };
-        if (currency === 'YER') updatePayload.balance = newBal;
-
         if (action === 'TRANSFER') {
-            if (!targetWalletId || targetWalletId === walletId) {
+            if (!targetWalletId || targetWalletId === walletId || targetWalletId.includes('/') || targetWalletId.length > 128) {
                 throw new functions.https.HttpsError('invalid-argument', 'محفظة المستلم غير صالحة.');
             }
             const targetRef = db.collection('wallets').doc(targetWalletId);
             const targetSnap = await tx.get(targetRef);
-            const targetData = targetSnap.exists ? (targetSnap.data() || {}) : {
-                id: targetWalletId,
-                userId: targetWalletId.replace(/^wallet_/, ''),
-                balanceYer: 0,
-                balanceUsd: 0,
-                balanceSar: 0,
-                balance: 0,
-                status: 'ACTIVE',
-                createdAt: now
-            };
+            if (!targetSnap.exists) {
+                throw new functions.https.HttpsError('not-found', 'محفظة المستلم غير موجودة. يرجى التأكد من رقم المحفظة قبل التحويل.');
+            }
+            const targetData = targetSnap.data() || {};
             if (targetData.status === 'FROZEN') {
                 throw new functions.https.HttpsError('failed-precondition', 'محفظة المستلم مجمدة حالياً.');
             }
-            const nextTargetBal = Number(targetData[fieldName] || 0) + amount;
-            const targetUpdate = { ...targetData, [fieldName]: nextTargetBal, updatedAt: now };
-            if (currency === 'YER') targetUpdate.balance = nextTargetBal;
-            tx.set(targetRef, targetUpdate, { merge: true });
+            const nextTargetBal = roundCurrency(Number(targetData[fieldName] || 0) + amount, currency);
+            const targetPatch = { [fieldName]: nextTargetBal, updatedAt: now };
+            if (currency === 'YER') targetPatch.balance = nextTargetBal;
+            tx.update(targetRef, targetPatch);
         }
 
-        tx.set(walletRef, updatePayload, { merge: true });
+        if (walletSnap.exists) {
+            const patch = { [fieldName]: newBal, updatedAt: now };
+            if (currency === 'YER') patch.balance = newBal;
+            tx.update(walletRef, patch);
+        } else {
+            const initWallet = {
+                id: walletId,
+                userId: rawWalletOwner || uid,
+                balanceYer: 0,
+                balanceUsd: 0,
+                balanceSar: 0,
+                balance: currency === 'YER' ? newBal : 0,
+                status: 'ACTIVE',
+                createdAt: now,
+                updatedAt: now,
+                [fieldName]: newBal
+            };
+            tx.set(walletRef, initWallet, { merge: true });
+        }
 
         const txRecord = {
             id: txId,
@@ -1034,8 +1126,8 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
  * 💳 تحديث والتحقق من حالة معاملات بوابات الدفع بأمان على الخادم
  */
 exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, context) => {
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول لتحديث حالة الدفع.');
+    if (isAnonymousAuth(context)) {
+        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب موثق لتحديث حالة الدفع.');
     }
 
     const uid = context.auth.uid;
@@ -1048,7 +1140,7 @@ exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, con
     const confirmationCode = String(data?.confirmationCode || '').trim();
     const refundedAmount = Number(data?.refundedAmount || 0);
 
-    if (!transactionId) {
+    if (!transactionId || transactionId.includes('/')) {
         throw new functions.https.HttpsError('invalid-argument', 'رقم المعاملة المالية مطلوب.');
     }
     if (!['CONFIRM', 'CANCEL', 'REFUND'].includes(action)) {
@@ -1056,62 +1148,106 @@ exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, con
     }
 
     const txRef = db.collection('payment_transactions').doc(transactionId);
-    const txSnap = await txRef.get();
-    if (!txSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'المعاملة المالية غير موجودة على الخادم.');
-    }
-
-    const existing = txSnap.data() || {};
-    const tokenEmail = String(token.email || '').toLowerCase();
-    const existingOwner = String(existing.userId || '').trim();
-    const existingPhone = String(existing.customerPhone || '').trim();
-    const matchesTokenEmail = (val) => !!val && !!tokenEmail && (
-        tokenEmail === `${val}@yemen-services.app` ||
-        tokenEmail === `user_${val}@yemen-services.app` ||
-        tokenEmail === `usr_${val}@yemen-services.app`
-    );
-    const isOwner = existingOwner === uid ||
-        existingOwner === `usr_${uid}` ||
-        existingOwner === `user_${uid}` ||
-        matchesTokenEmail(existingOwner) ||
-        matchesTokenEmail(existingPhone);
-
-    if ((action === 'CONFIRM' || action === 'REFUND') && !isStaff) {
-        throw new functions.https.HttpsError('permission-denied', 'اعتماد الدفع أو الاسترداد يتطلب صلاحية الإدارة.');
-    }
-    if (action === 'CANCEL' && !isStaff && !isOwner) {
-        throw new functions.https.HttpsError('permission-denied', 'غير مصرح لك بإلغاء هذه المعاملة.');
-    }
-
     const now = Date.now();
-    const updateData = { updatedAt: now, updatedBy: uid };
-    if (action === 'CONFIRM') {
-        updateData.status = 'CONFIRMED';
-        updateData.confirmationCode = confirmationCode || `CONF-${now.toString(36).toUpperCase()}`;
-        updateData.confirmedAt = now;
-    } else if (action === 'CANCEL') {
-        updateData.status = 'CANCELLED';
-        updateData.cancelledAt = now;
-    } else if (action === 'REFUND') {
-        const origAmount = Number(existing.amount || 0);
-        if (!Number.isFinite(refundedAmount) || refundedAmount <= 0 || (origAmount > 0 && refundedAmount > origAmount)) {
-            throw new functions.https.HttpsError('invalid-argument', 'مبلغ الاسترداد غير صالح.');
-        }
-        updateData.status = (origAmount > 0 && refundedAmount >= origAmount) ? 'REFUNDED' : 'PARTIAL_REFUND';
-        updateData.refundedAmount = refundedAmount;
-        updateData.refundedAt = now;
-    }
 
-    await txRef.set(updateData, { merge: true });
-    return { success: true, transactionId, status: updateData.status };
+    const finalStatus = await db.runTransaction(async (tx) => {
+        const txSnap = await tx.get(txRef);
+        if (!txSnap.exists) {
+            throw new functions.https.HttpsError('not-found', 'المعاملة المالية غير موجودة على الخادم.');
+        }
+
+        const existing = txSnap.data() || {};
+        const tokenEmail = String(token.email || '').toLowerCase();
+        const existingOwner = String(existing.userId || '').trim();
+        const existingPhone = String(existing.customerPhone || '').trim();
+        const matchesTokenEmail = (val) => !!val && !!tokenEmail && (
+            tokenEmail === `${val}@yemen-services.app` ||
+            tokenEmail === `user_${val}@yemen-services.app` ||
+            tokenEmail === `usr_${val}@yemen-services.app`
+        );
+        const isOwner = existingOwner === uid ||
+            existingOwner === `usr_${uid}` ||
+            existingOwner === `user_${uid}` ||
+            matchesTokenEmail(existingOwner) ||
+            matchesTokenEmail(existingPhone);
+
+        if ((action === 'CONFIRM' || action === 'REFUND') && !isStaff) {
+            throw new functions.https.HttpsError('permission-denied', 'اعتماد الدفع أو الاسترداد يتطلب صلاحية الإدارة.');
+        }
+        if (action === 'CANCEL' && !isStaff && !isOwner) {
+            throw new functions.https.HttpsError('permission-denied', 'غير مصرح لك بإلغاء هذه المعاملة.');
+        }
+
+        const updateData = { updatedAt: now, updatedBy: uid };
+        if (action === 'CONFIRM') {
+            updateData.status = 'CONFIRMED';
+            updateData.confirmationCode = confirmationCode || `CONF-${now.toString(36).toUpperCase()}`;
+            updateData.confirmedAt = now;
+        } else if (action === 'CANCEL') {
+            if (['CONFIRMED', 'REFUNDED'].includes(String(existing.status || '').toUpperCase())) {
+                throw new functions.https.HttpsError('failed-precondition', 'لا يمكن إلغاء معاملة مؤكدة أو مستردة.');
+            }
+            updateData.status = 'CANCELLED';
+            updateData.cancelledAt = now;
+        } else if (action === 'REFUND') {
+            if (String(existing.status || '').toUpperCase() === 'REFUNDED') {
+                throw new functions.https.HttpsError('failed-precondition', 'تم استرداد هذه المعاملة مسبقاً.');
+            }
+            const origAmount = Number(existing.amount || 0);
+            const alreadyRefunded = Number(existing.refundedAmount || 0);
+            if (!Number.isFinite(refundedAmount) || refundedAmount <= 0 || (origAmount > 0 && (alreadyRefunded + refundedAmount) > origAmount)) {
+                throw new functions.https.HttpsError('invalid-argument', 'مبلغ الاسترداد غير صالح.');
+            }
+            const totalRefunded = alreadyRefunded + refundedAmount;
+            updateData.status = (origAmount > 0 && totalRefunded >= origAmount) ? 'REFUNDED' : 'PARTIAL_REFUND';
+            updateData.refundedAmount = totalRefunded;
+            updateData.refundedAt = now;
+
+            // إرجاع المبلغ تلقائياً للمحفظة إذا كانت عملية الدفع قد تمت عبر المحفظة
+            const targetWalletId = String(existing.walletId || (existingOwner ? `wallet_${existingOwner}` : '')).trim();
+            if (targetWalletId && (String(existing.paymentMethod || '').toUpperCase().includes('WALLET') || existing.walletId)) {
+                const walletRef = db.collection('wallets').doc(targetWalletId);
+                const wSnap = await tx.get(walletRef);
+                if (wSnap.exists) {
+                    const wData = wSnap.data() || {};
+                    const currency = String(existing.currency || 'YER').toUpperCase();
+                    const fieldName = currency === 'USD' ? 'balanceUsd' : (currency === 'SAR' ? 'balanceSar' : 'balanceYer');
+                    const nextBal = roundCurrency(Number(wData[fieldName] || 0) + refundedAmount, currency);
+                    const patch = { [fieldName]: nextBal, updatedAt: now };
+                    if (currency === 'YER') patch.balance = nextBal;
+                    tx.update(walletRef, patch);
+
+                    const refundTxId = `REF-${now}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+                    tx.set(db.collection('wallet_transactions').doc(refundTxId), {
+                        id: refundTxId,
+                        walletId: targetWalletId,
+                        userId: wData.userId || existingOwner,
+                        type: 'REFUND',
+                        amount: refundedAmount,
+                        balanceAfter: nextBal,
+                        currency,
+                        note: `استرداد معاملة #${transactionId}`,
+                        status: 'COMPLETED',
+                        timestamp: now,
+                        createdAt: now
+                    });
+                }
+            }
+        }
+
+        tx.set(txRef, updateData, { merge: true });
+        return updateData.status;
+    });
+
+    return { success: true, transactionId, status: finalStatus };
 });
 
 /**
- * 📅 13. إدارة الحجوزات بأمان على الخادم (قاعدة الـ 8 ساعات + انتقالات الحالة + رمز الأمان)
+ * 📅 13. إدارة الحجوزات بأمان على الخادم (قاعدة الـ 8 ساعات + انتقالات الحالة + رمز الأمان PBKDF2/SHA-256)
  */
 exports.manageBookingAction = functions.https.onCall(async (data, context) => {
-    if (!context.auth) {
-        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول لإدارة الحجز.');
+    if (isAnonymousAuth(context)) {
+        throw new functions.https.HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب موثق لإدارة الحجز.');
     }
 
     const uid = context.auth.uid;
@@ -1125,10 +1261,10 @@ exports.manageBookingAction = functions.https.onCall(async (data, context) => {
     const newStatusInput = String(data?.newStatus || '').toUpperCase().trim();
     const reason = String(data?.reason || '').slice(0, 300);
     const pinInput = String(data?.pin || '').trim();
-    const newDate = String(data?.newDate || '').trim();
-    const newTime = String(data?.newTime || '').trim();
+    const newDate = String(data?.newDate || data?.date || '').trim();
+    const newTime = String(data?.newTime || data?.time || '').trim();
 
-    if (!bookingId || !['CANCEL', 'UPDATE_STATUS', 'RESCHEDULE'].includes(action)) {
+    if (!bookingId || bookingId.includes('/') || !['CANCEL', 'UPDATE_STATUS', 'RESCHEDULE'].includes(action)) {
         throw new functions.https.HttpsError('invalid-argument', 'بيانات إجراء الحجز غير مكتملة.');
     }
 
@@ -1144,16 +1280,18 @@ exports.manageBookingAction = functions.https.onCall(async (data, context) => {
         tokenEmail === `user_${val}@yemen-services.app` ||
         tokenEmail === `usr_${val}@yemen-services.app`
     );
-    const isParticipant = isStaff ||
-        existing.clientId === uid ||
-        existing.providerId === uid ||
-        existing.ownerId === uid ||
+    const isClient = existing.clientId === uid ||
+        existing.userId === uid ||
         matchesEmail(existing.clientId) ||
+        matchesEmail(existing.customerPhone);
+    const isProvider = existing.providerId === uid ||
+        existing.storeId === uid ||
+        existing.ownerId === uid ||
         matchesEmail(existing.providerId) ||
-        matchesEmail(existing.customerPhone) ||
+        matchesEmail(existing.storeId) ||
         matchesEmail(existing.providerPhone);
 
-    if (!isParticipant) {
+    if (!isStaff && !isClient && !isProvider) {
         throw new functions.https.HttpsError('permission-denied', 'غير مصرح لك بتعديل هذا الحجز.');
     }
 
@@ -1193,16 +1331,14 @@ exports.manageBookingAction = functions.https.onCall(async (data, context) => {
             if (scheduledAt > 0 && (scheduledAt - now) <= EIGHT_HOURS_MS) {
                 throw new functions.https.HttpsError('failed-precondition', 'لا يمكن الإلغاء قبل الموعد بأقل من 8 ساعات.');
             }
-            if (existing.pinHash && pinInput) {
-                const candidateHash = crypto.createHash('sha256').update(pinInput).digest('hex');
-                if (candidateHash !== existing.pinHash) {
-                    throw new functions.https.HttpsError('permission-denied', 'رمز الأمان غير صحيح.');
-                }
+            if (!isProvider && !verifyBookingPin(pinInput, existing)) {
+                throw new functions.https.HttpsError('permission-denied', 'رمز الأمان غير صحيح أو مفقود.');
             }
         }
         await bookingRef.set({
             status: 'CANCELLED',
             cancellationReason: reason,
+            cancelledBy: isStaff ? 'ADMIN' : (isProvider ? 'PROVIDER' : 'USER'),
             cancelledAt: now,
             updatedAt: now
         }, { merge: true });
@@ -1213,8 +1349,16 @@ exports.manageBookingAction = functions.https.onCall(async (data, context) => {
         if (!newDate || !newTime) {
             throw new functions.https.HttpsError('invalid-argument', 'التاريخ والوقت الجديدان مطلوبان.');
         }
-        if (!isStaff && (existing.isLocked === true || (scheduledAt > 0 && (scheduledAt - now) <= EIGHT_HOURS_MS))) {
-            throw new functions.https.HttpsError('failed-precondition', 'تعديل الموعد غير متاح قبل الموعد بأقل من 8 ساعات.');
+        if (['IN_PROGRESS', 'COMPLETED', 'PAID', 'CLOSED', 'CANCELLED', 'REJECTED'].includes(currStatus)) {
+            throw new functions.https.HttpsError('failed-precondition', 'لا يمكن إعادة جدولة حجز منتهٍ أو قيد التنفيذ.');
+        }
+        if (!isStaff) {
+            if (existing.isLocked === true || (scheduledAt > 0 && (scheduledAt - now) <= EIGHT_HOURS_MS)) {
+                throw new functions.https.HttpsError('failed-precondition', 'تعديل الموعد غير متاح قبل الموعد بأقل من 8 ساعات.');
+            }
+            if (!isProvider && !verifyBookingPin(pinInput, existing)) {
+                throw new functions.https.HttpsError('permission-denied', 'رمز الأمان غير صحيح أو مفقود.');
+            }
         }
         await bookingRef.set({
             date: newDate,
@@ -1227,17 +1371,27 @@ exports.manageBookingAction = functions.https.onCall(async (data, context) => {
         return { success: true, bookingId, date: newDate, time: newTime };
     }
 
+    // UPDATE_STATUS: متاح فقط للإدارة أو مزود الخدمة المالك للكيان
+    if (!isStaff && !isProvider) {
+        throw new functions.https.HttpsError('permission-denied', 'تغيير حالة الحجز متاح لمزود الخدمة أو الإدارة فقط.');
+    }
+
     const targetStatus = normalizeStatus(newStatusInput);
     const validTargets = allowedTransitions[currStatus] || [];
     if (!isStaff && currStatus !== targetStatus && !validTargets.includes(targetStatus)) {
         throw new functions.https.HttpsError('failed-precondition', `انتقال غير مسموح من ${currStatus} إلى ${targetStatus}.`);
     }
 
-    await bookingRef.set({
+    const statusUpdate = {
         status: targetStatus,
         notes: reason ? reason : (existing.notes || ''),
         updatedAt: now
-    }, { merge: true });
+    };
+    if (targetStatus === 'COMPLETED' && !existing.completedAt) {
+        statusUpdate.completedAt = now;
+    }
+
+    await bookingRef.set(statusUpdate, { merge: true });
     return { success: true, bookingId, status: targetStatus };
 });
 

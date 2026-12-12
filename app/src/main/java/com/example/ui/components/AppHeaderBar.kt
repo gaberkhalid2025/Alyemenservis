@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.BorderStroke
+import com.example.domain.canManageContent
 import com.example.ui.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +57,8 @@ fun AppHeaderBar(
 
     val cleanUserId = currentUserId.trim()
     val cleanUserPhone = currentUserPhone.trim().replace(" ", "").replace("+", "")
-    val isAdminUser = cleanUserId == "admin" || cleanUserId.startsWith("super_") || adminRoleState != "GUEST"
+    val isStaffRole = adminRoleState.canManageContent() || adminRoleState.uppercase() in setOf("AUDITOR", "SUPPORT")
+    val isAdminUser = cleanUserId == "admin" || isStaffRole
 
     val myChannels = remember(chatChannels, cleanUserId, cleanUserPhone, myProvider, isAdminUser) {
         if (isAdminUser) {
@@ -85,7 +87,7 @@ fun AppHeaderBar(
             // Filter sensitive notifications (password recovery, private orders)
             val isSensitive = notif.title.contains("كلمة مرور") || notif.message.contains("كلمة المرور") || notif.title.contains("استعادة") || notif.title.contains("طلب عاجل")
             if (isSensitive) {
-                val isAdmin = adminRoleState != "GUEST"
+                val isAdmin = isStaffRole
                 val isMyTarget = cleanPhone.isNotEmpty() && notif.targetValue.contains(cleanPhone)
                 if (!isAdmin && !isMyTarget) return@filter false
             }
@@ -93,7 +95,7 @@ fun AppHeaderBar(
             when (notif.targetType) {
                 "ALL" -> notif.targetAudience != "ADMIN_ONLY"
                 "USER", "PROVIDER" -> notif.targetValue.isEmpty() || (cleanPhone.isNotEmpty() && notif.targetValue.contains(cleanPhone))
-                "SUPERVISOR", "ADMIN_ONLY" -> adminRoleState != "GUEST"
+                "SUPERVISOR", "ADMIN_ONLY" -> isStaffRole
                 else -> true
             }
         }
@@ -333,7 +335,7 @@ fun AppHeaderBar(
 
                 // 2. الخرائط (خاضع لإعدادات المالك والإدارة)
                 val showMapsNav = settingsState.isMapFeatureEnabled &&
-                    (settingsState.isMapsIconVisible || adminRoleState != "GUEST")
+                    (settingsState.isMapsIconVisible || isStaffRole)
                 if (showMapsNav) {
                     val isMap = currentScreen == AppScreens.MAP_VIEW
                     Luxury3DNavIcon(

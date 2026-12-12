@@ -465,6 +465,10 @@ class WalletManager(private val context: Context? = null) {
     }
 
     fun freezeWallet(walletId: String, reason: String = ""): Result<Boolean> {
+        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (authUser == null || authUser.isAnonymous) {
+            return Result.failure(IllegalStateException("غير مصرح: يتطلب تجميد المحفظة حساب مسؤول موثق"))
+        }
         return try {
             val now = System.currentTimeMillis()
             val wallet = getOrCreateWallet(walletId)
@@ -473,21 +477,18 @@ class WalletManager(private val context: Context? = null) {
             localWallets[wallet.userId] = updated
             if (context != null) {
                 runCatching {
-                    val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-                    if (authUser != null && !authUser.isAnonymous) {
-                        com.google.firebase.functions.FirebaseFunctions.getInstance()
-                            .getHttpsCallable("processWalletTransaction")
-                            .call(
-                                hashMapOf(
-                                    "action" to "FREEZE",
-                                    "walletId" to wallet.id,
-                                    "currency" to "YER",
-                                    "note" to reason.trim()
-                                )
-                            ).addOnFailureListener { e ->
-                                android.util.Log.w("WalletManager", "FREEZE wallet callable failed: ${e.message}")
-                            }
-                    }
+                    com.google.firebase.functions.FirebaseFunctions.getInstance()
+                        .getHttpsCallable("processWalletTransaction")
+                        .call(
+                            hashMapOf(
+                                "action" to "FREEZE",
+                                "walletId" to wallet.id,
+                                "currency" to "YER",
+                                "note" to reason.trim()
+                            )
+                        ).addOnFailureListener { e ->
+                            android.util.Log.w("WalletManager", "FREEZE wallet callable failed: ${e.message}")
+                        }
                 }
             }
             Result.success(true)
@@ -497,6 +498,10 @@ class WalletManager(private val context: Context? = null) {
     }
 
     fun unfreezeWallet(walletId: String): Result<Boolean> {
+        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (authUser == null || authUser.isAnonymous) {
+            return Result.failure(IllegalStateException("غير مصرح: يتطلب إلغاء تجميد المحفظة حساب مسؤول موثق"))
+        }
         return try {
             val now = System.currentTimeMillis()
             val wallet = getOrCreateWallet(walletId)
@@ -505,21 +510,18 @@ class WalletManager(private val context: Context? = null) {
             localWallets[wallet.userId] = updated
             if (context != null) {
                 runCatching {
-                    val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-                    if (authUser != null && !authUser.isAnonymous) {
-                        com.google.firebase.functions.FirebaseFunctions.getInstance()
-                            .getHttpsCallable("processWalletTransaction")
-                            .call(
-                                hashMapOf(
-                                    "action" to "UNFREEZE",
-                                    "walletId" to wallet.id,
-                                    "currency" to "YER",
-                                    "note" to "Unfrozen by admin"
-                                )
-                            ).addOnFailureListener { e ->
-                                android.util.Log.w("WalletManager", "UNFREEZE wallet callable failed: ${e.message}")
-                            }
-                    }
+                    com.google.firebase.functions.FirebaseFunctions.getInstance()
+                        .getHttpsCallable("processWalletTransaction")
+                        .call(
+                            hashMapOf(
+                                "action" to "UNFREEZE",
+                                "walletId" to wallet.id,
+                                "currency" to "YER",
+                                "note" to "Unfrozen by admin"
+                            )
+                        ).addOnFailureListener { e ->
+                            android.util.Log.w("WalletManager", "UNFREEZE wallet callable failed: ${e.message}")
+                        }
                 }
             }
             Result.success(true)

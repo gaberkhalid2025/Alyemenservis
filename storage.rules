@@ -1,52 +1,50 @@
 rules_version = '2';
 /**
  * ============================================================================
- * Firebase Cloud Storage Security Rules
- * التاريخ: 2026-09-14
- * سبب التعديل: 
- *   1. الاعتماد المباشر على request.auth.uid عبر Anonymous Auth لمنع الرفع العشوائي.
- *   2. ربط مسارات التخزين بهوية المالك مباشرة دون أي قراءات إضافية من Firestore (توفير كامل لحصة Spark Plan).
- *   3. قيود حجم صارمة: 2MB للصور، 5MB للصوتيات ومستندات PDF.
- *   4. حظر صارم للملفات التنفيذية والمشبوهة (.exe, .apk, .sh, .bat, etc.).
- *   5. مبدأ الحظر الافتراضي Deny by default لأي مسار غير مصرح به.
- * الحالة: إصدار أولي قبل النشر النهائي اليدوي على Firebase Console.
+ * Firebase Cloud Storage Security Rules (Hardened Production Edition)
  * ============================================================================
  */
 
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // ========================================================================
-    // الدوال المساعدة السريعة (تعتمد على التوكن مباشرة - صفر تكلفة)
-    // ========================================================================
-
-    // التحقق من تسجيل الدخول
     function isAuthenticated() {
       return request.auth != null && request.auth.uid != null;
     }
 
-    // التحقق من أن المستخدم مسجل بحساب حقيقي وليس مجهولاً
     function isRealUser() {
-      return isAuthenticated() &&
-        request.auth.token.firebase.sign_in_provider != 'anonymous';
+      return isAuthenticated() && (
+        !('firebase' in request.auth.token) ||
+        !('sign_in_provider' in request.auth.token.firebase) ||
+        request.auth.token.firebase.sign_in_provider != 'anonymous'
+      );
     }
 
-    // التحقق من أن المستخدم هو صاحب المعرف
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // التحقق من الأدمن
     function isAdmin() {
       return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        request.auth.token.isAdmin == true ||
-        request.auth.token.isOwner == true ||
-        request.auth.token.role in ['admin', 'owner', 'super_admin', 'ADMIN', 'OWNER', 'SUPER_ADMIN', 'SUPERVISOR', 'supervisor']
+        (('admin' in request.auth.token) && request.auth.token.admin == true) ||
+        (('isAdmin' in request.auth.token) && request.auth.token.isAdmin == true) ||
+        (('isOwner' in request.auth.token) && request.auth.token.isOwner == true) ||
+        (('isSuperAdmin' in request.auth.token) && request.auth.token.isSuperAdmin == true) ||
+        (('role' in request.auth.token) && request.auth.token.role in ['admin', 'owner', 'super_admin', 'ADMIN', 'OWNER', 'SUPER_ADMIN', 'SUPERVISOR', 'supervisor'])
       );
     }
 
-    // التحقق من الملكية عبر البيانات الوصفية المرفقة بالملف (0 قراءات إضافية من Firestore)
+    function emailMatchesId(val) {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        val is string && val.size() > 0 && (
+          request.auth.token.email == (val + '@yemen-services.app') ||
+          request.auth.token.email == ('user_' + val + '@yemen-services.app') ||
+          request.auth.token.email == ('usr_' + val + '@yemen-services.app')
+        );
+    }
+
     function isMetadataOwner() {
       return isRealUser() &&
         resource != null &&
@@ -61,26 +59,55 @@ service firebase.storage {
         request.resource.metadata.ownerUid == request.auth.uid;
     }
 
-    // التحقق من أحجام الملفات (حماية السيرفر ومساحة التخزين المجانية)
+    function isChatParticipant(channelId) {
+      return isAuthenticated() &&
+        firestore.exists(/databases/(default)/documents/chat_channels/$(channelId)) &&
+        isParticipantInDoc(firestore.get(/databases/(default)/documents/chat_channels/$(channelId)).data);
+    }
+
+    function isParticipantInDoc(chData) {
+      return chData != null && (
+        ('participantUids' in chData && request.auth.uid in chData.participantUids) ||
+        ('participants' in chData && request.auth.uid in chData.participants) ||
+        ('email' in request.auth.token && request.auth.token.email is string && 'participants' in chData && (
+          request.auth.token.email.split('@')[0] in chData.participants ||
+          ('prov_' + request.auth.token.email.split('@')[0]) in chData.participants ||
+          ('store_' + request.auth.token.email.split('@')[0]) in chData.participants ||
+          ('prop_' + request.auth.token.email.split('@')[0]) in chData.participants
+        ))
+      );
+    }
+
+    function isFirestoreEntityOwner(col, docId) {
+      return isAuthenticated() &&
+        firestore.exists(/databases/(default)/documents/$(col)/$(docId)) &&
+        matchesEntityDocOwner(firestore.get(/databases/(default)/documents/$(col)/$(docId)).data);
+    }
+
+    function matchesEntityDocOwner(data) {
+      return data != null && (
+        ('ownerId' in data && (data.ownerId == request.auth.uid || emailMatchesId(data.ownerId))) ||
+        ('ownerUid' in data && data.ownerUid == request.auth.uid) ||
+        ('userId' in data && data.userId == request.auth.uid) ||
+        ('uid' in data && data.uid == request.auth.uid) ||
+        ('phone' in data && emailMatchesId(data.phone))
+      );
+    }
+
     function isValidImageSize() {
-      return request.resource.size <= 2 * 1024 * 1024; // 2MB كحد أقصى للصور
+      return request.resource.size <= 2 * 1024 * 1024;
     }
 
     function isValidMediaSize() {
-      return request.resource.size <= 5 * 1024 * 1024; // 5MB كحد أقصى للصوتيات والمستندات
+      return request.resource.size <= 5 * 1024 * 1024;
     }
 
     function isValidChatMediaSize() {
-      return request.resource.size <= 15 * 1024 * 1024; // 15MB للوسائط والفيديو في الشات
+      return request.resource.size <= 15 * 1024 * 1024;
     }
 
-    // التحقق من نوع الملف المسموح به
     function isAllowedImageType() {
       return request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)');
-    }
-
-    function isAllowedAudioType() {
-      return request.resource.contentType.matches('audio/(mpeg|mp4|aac|wav|m4a|ogg)');
     }
 
     function isAllowedVideoType() {
@@ -91,17 +118,12 @@ service firebase.storage {
       return request.resource.contentType.matches('application/pdf');
     }
 
-    // التحقق من عدم احتواء الملف على امتدادات برمجية أو تنفيذية خبيثة أو مسارات عبور
     function isSafeFileName(fileName) {
       return !fileName.matches('.*\\.\\..*') &&
-             !fileName.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)');
+             !fileName.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$');
     }
 
-    // ========================================================================
-    // مسارات تخزين الوسائط في التطبيق
-    // ========================================================================
-
-    // 1. وسائط المستخدمين والصور الشخصية (/users/{userId}/ أو /profiles/{userId}/)
+    // 1. وسائط المستخدمين والصور الشخصية
     match /users/{userId}/{fileName} {
       allow read: if true;
       allow create, update: if (isOwner(userId) || isAdmin()) &&
@@ -122,11 +144,11 @@ service firebase.storage {
       allow delete: if isOwner(userId) || isAdmin();
     }
 
-    // 2. وسائط المحادثات والشات (/chat/{channelId}/{allPaths=**} و /chats/{channelId}/{allPaths=**})
+    // 2. وسائط المحادثات والشات — مقيّدة فقط لأطراف القناة أو الإدارة (لا يُسمح بالقراءة/الكتابة لبقية المستخدمين)
     match /chat/{channelId}/{allPaths=**} {
-      allow read: if isRealUser();
-      allow create: if isRealUser() &&
-                       (isAdmin() || setsOwnerMetadata()) &&
+      allow read: if isAdmin() || isChatParticipant(channelId) || isMetadataOwner();
+      allow create: if isAuthenticated() &&
+                       (isAdmin() || isChatParticipant(channelId)) &&
                        isValidChatMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$') &&
                        (isAllowedImageType() ||
@@ -135,14 +157,13 @@ service firebase.storage {
                         isAllowedDocType() ||
                         request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel)') ||
                         request.resource.contentType.matches('text/plain'));
-      allow update: if isAdmin() || isMetadataOwner();
-      allow delete: if isAdmin() || isMetadataOwner();
+      allow update, delete: if isAdmin() || isMetadataOwner();
     }
 
     match /chats/{channelId}/{allPaths=**} {
-      allow read: if isRealUser();
-      allow create: if isRealUser() &&
-                       (isAdmin() || setsOwnerMetadata()) &&
+      allow read: if isAdmin() || isChatParticipant(channelId) || isMetadataOwner();
+      allow create: if isAuthenticated() &&
+                       (isAdmin() || isChatParticipant(channelId)) &&
                        isValidChatMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$') &&
                        (isAllowedImageType() ||
@@ -151,55 +172,92 @@ service firebase.storage {
                         isAllowedDocType() ||
                         request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel)') ||
                         request.resource.contentType.matches('text/plain'));
-      allow update: if isAdmin() || isMetadataOwner();
-      allow delete: if isAdmin() || isMetadataOwner();
+      allow update, delete: if isAdmin() || isMetadataOwner();
     }
 
-    // 3. وسائط مزودي الخدمات والفنيين (/providers/{providerId}/... بما فيها work_photos و portfolio)
+    // 3. وثائق الهوية للمزودين محمية بالكامل عن العموم
+    match /providers/{providerId}/id_card.webp {
+      allow read: if isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isMetadataOwner() || isFirestoreEntityOwner('providers', providerId);
+      allow create: if (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) ||
+                        isFirestoreEntityOwner('providers', providerId) ||
+                        (!firestore.exists(/databases/(default)/documents/providers/$(providerId)) && setsOwnerMetadata())) &&
+                       isRealUser() &&
+                       isValidMediaSize() &&
+                       (isAllowedImageType() || isAllowedDocType());
+      allow update, delete: if isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isMetadataOwner() || isFirestoreEntityOwner('providers', providerId);
+    }
+
+    // وسائط مزودي الخدمات العامة (الصور الشخصية ومعرض الأعمال)
     match /providers/{providerId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(providerId) || setsOwnerMetadata()) &&
+      allow create: if (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) ||
+                        isFirestoreEntityOwner('providers', providerId) ||
+                        (!firestore.exists(/databases/(default)/documents/providers/$(providerId)) && setsOwnerMetadata())) &&
                        isRealUser() &&
                        isValidMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        (isAllowedImageType() || isAllowedDocType());
-      allow update: if (isAdmin() || isOwner(providerId) || isMetadataOwner()) &&
+      allow update: if (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isFirestoreEntityOwner('providers', providerId) || isMetadataOwner()) &&
                        isValidMediaSize() &&
                        (isAllowedImageType() || isAllowedDocType());
-      allow delete: if isAdmin() || isOwner(providerId) || isMetadataOwner();
+      allow delete: if isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isFirestoreEntityOwner('providers', providerId) || isMetadataOwner();
     }
 
-    // 4. صور المتاجر ومنتجاتها (/stores/{storeId}/... بما فيها products و photos)
+    // 4. صور المتاجر ومنتجاتها (حماية الكتابة داخل مجلدات الغير عبر التحقق من ملكية الكيان في Firestore)
     match /stores/{storeId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(storeId) || setsOwnerMetadata()) &&
+      allow create: if (isAdmin() || isOwner(storeId) || emailMatchesId(storeId) ||
+                        isFirestoreEntityOwner('stores', storeId) ||
+                        (!firestore.exists(/databases/(default)/documents/stores/$(storeId)) && setsOwnerMetadata())) &&
                        isRealUser() &&
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
-      allow update: if (isAdmin() || isOwner(storeId) || isMetadataOwner()) &&
+      allow update: if (isAdmin() || isOwner(storeId) || emailMatchesId(storeId) || isFirestoreEntityOwner('stores', storeId) || isMetadataOwner()) &&
                        isValidImageSize() &&
                        isAllowedImageType();
-      allow delete: if isAdmin() || isOwner(storeId) || isMetadataOwner();
+      allow delete: if isAdmin() || isOwner(storeId) || emailMatchesId(storeId) || isFirestoreEntityOwner('stores', storeId) || isMetadataOwner();
     }
 
-    // 5. صور العقارات المعروضة (/properties/{propertyId}/... بما فيها photos)
+    // 5. صور العقارات المعروضة
     match /properties/{propertyId}/{allPaths=**} {
       allow read: if true;
-      allow create: if (isAdmin() || isOwner(propertyId) || setsOwnerMetadata()) &&
+      allow create: if (isAdmin() || isOwner(propertyId) || emailMatchesId(propertyId) ||
+                        isFirestoreEntityOwner('properties', propertyId) ||
+                        (!firestore.exists(/databases/(default)/documents/properties/$(propertyId)) && setsOwnerMetadata())) &&
                        isRealUser() &&
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
-      allow update: if (isAdmin() || isOwner(propertyId) || isMetadataOwner()) &&
+      allow update: if (isAdmin() || isOwner(propertyId) || emailMatchesId(propertyId) || isFirestoreEntityOwner('properties', propertyId) || isMetadataOwner()) &&
                        isValidImageSize() &&
                        isAllowedImageType();
-      allow delete: if isAdmin() || isOwner(propertyId) || isMetadataOwner();
+      allow delete: if isAdmin() || isOwner(propertyId) || emailMatchesId(propertyId) || isFirestoreEntityOwner('properties', propertyId) || isMetadataOwner();
     }
 
-    // 6. مرفقات وبلاغات النظام العامة والطلبات العاجلة (/reports/{reportId}/{fileName} و /urgent_requests/{allPaths=**})
+    // 6. صور المعارض العامة المرفوعة من لوحة الفني
+    match /galleries/{ownerId}/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isOwner(ownerId) || emailMatchesId(ownerId) || setsOwnerMetadata()) &&
+                               isRealUser() &&
+                               isValidImageSize() &&
+                               isAllowedImageType();
+      allow delete: if isAdmin() || isOwner(ownerId) || emailMatchesId(ownerId) || isMetadataOwner();
+    }
+
+    match /galleries/{fileName} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isOwner(fileName) || emailMatchesId(fileName) || setsOwnerMetadata()) &&
+                               isRealUser() &&
+                               isValidImageSize() &&
+                               isSafeFileName(fileName) &&
+                               isAllowedImageType();
+      allow delete: if isAdmin() || isOwner(fileName) || emailMatchesId(fileName) || isMetadataOwner();
+    }
+
+    // 7. مرفقات الطلبات العاجلة والبلاغات (منع قراءة/استعراض كل ملفات الطلبات العاجلة من بقية المستخدمين)
     match /urgent_requests/{allPaths=**} {
-      allow read: if isRealUser();
+      allow read: if isAdmin() || isMetadataOwner();
       allow create: if (isAdmin() || setsOwnerMetadata()) &&
                        isRealUser() &&
                        isValidImageSize() &&
@@ -223,7 +281,7 @@ service firebase.storage {
       allow delete: if isAdmin() || isMetadataOwner();
     }
 
-    // 7. البانرات الإعلانية الترويجية وأقسام التطبيق العامة
+    // 8. البانرات الإعلانية وأقسام التطبيق العامة
     match /banners/{fileName} {
       allow read: if true;
       allow write: if isAdmin();
@@ -234,7 +292,7 @@ service firebase.storage {
       allow write: if isAdmin();
     }
 
-    // 8. صور الأماكن والمعالم المجتمعية (/community_places/{placeId}/...)
+    // 9. صور الأماكن والمعالم المجتمعية
     match /community_places/{placeId}/{allPaths=**} {
       allow read: if true;
       allow create: if (isAdmin() || setsOwnerMetadata()) &&
@@ -245,7 +303,7 @@ service firebase.storage {
       allow update, delete: if isAdmin() || isMetadataOwner();
     }
 
-    // 9. الحظر الافتراضي لأي مسار آخر غير مصرح به (Deny by default)
+    // 10. الحظر الافتراضي
     match /{allPaths=**} {
       allow read, write: if false;
     }

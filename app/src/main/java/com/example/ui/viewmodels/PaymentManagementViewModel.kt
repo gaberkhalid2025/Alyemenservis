@@ -8,6 +8,7 @@ import com.example.data.PaymentWalletEntity
 import com.example.data.WalletTransactionEntity
 import com.example.ui.helpers.AppState
 import com.example.utils.AnalyticsEventsHelper
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +38,16 @@ class PaymentManagementViewModel @Inject constructor(
 
     var onTriggerNotification: ((String) -> Unit)? = null
 
+    private fun isStaffAuthenticated(): Boolean {
+        val user = FirebaseAuth.getInstance().currentUser
+        return user != null && !user.isAnonymous
+    }
+
     fun saveInternalWallet(wallet: InternalWalletEntity) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب حفظ المحفظة حساباً إدارياً موثقاً")
+            return
+        }
         val targetId = wallet.id.ifBlank { UUID.randomUUID().toString() }
         val finalWallet = if (wallet.id.isBlank()) wallet.copy(id = targetId) else wallet
         viewModelScope.launch {
@@ -55,7 +65,11 @@ class PaymentManagementViewModel @Inject constructor(
         description: String,
         adminName: String = "الأدمن"
     ) {
-        if (walletId.isBlank() || amount <= 0.0) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب إجراء الحركات المالية حساباً موثقاً")
+            return
+        }
+        if (walletId.isBlank() || !amount.isFinite() || amount <= 0.0) {
             onTriggerNotification?.invoke("⚠️ بيانات الحركة المالية غير صالحة")
             return
         }
@@ -134,6 +148,10 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun addPaymentWallet(wallet: PaymentWalletEntity) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب إضافة المحفظة صلاحيات الإدارة")
+            return
+        }
         val targetId = wallet.id.ifBlank { UUID.randomUUID().toString() }
         val finalWallet = if (wallet.id.isBlank()) wallet.copy(id = targetId) else wallet
         viewModelScope.launch {
@@ -145,6 +163,10 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun updatePaymentWallet(wallet: PaymentWalletEntity) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب تعديل المحفظة صلاحيات الإدارة")
+            return
+        }
         val targetId = wallet.id.ifBlank { UUID.randomUUID().toString() }
         val finalWallet = if (wallet.id.isBlank()) wallet.copy(id = targetId) else wallet
         viewModelScope.launch {
@@ -156,20 +178,36 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun deletePaymentWallet(walletId: String) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب حذف المحفظة صلاحيات الإدارة")
+            return
+        }
+        val cleanId = walletId.trim()
+        if (cleanId.isBlank()) return
         viewModelScope.launch {
-            crud.deleteEntity("payment_wallets", walletId, softDelete = false,
+            crud.deleteEntity("payment_wallets", cleanId, softDelete = false,
                 onSuccess = { onTriggerNotification?.invoke("🗑️ تم حذف المحفظة بنجاح") }
             )
         }
     }
 
     fun togglePaymentWalletVisibility(walletId: String, currentVisible: Boolean) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب تعديل حالة المحفظة صلاحيات الإدارة")
+            return
+        }
+        val cleanId = walletId.trim()
+        if (cleanId.isBlank()) return
         viewModelScope.launch {
-            crud.toggleEntityStatus("payment_wallets", walletId, "isVisible", !currentVisible)
+            crud.toggleEntityStatus("payment_wallets", cleanId, "isVisible", !currentVisible)
         }
     }
 
     fun createPayment(payment: PaymentEntity) {
+        if (!payment.amount.isFinite() || payment.amount <= 0.0) {
+            onTriggerNotification?.invoke("❌ قيمة المبلغ غير صالحة")
+            return
+        }
         val targetId = payment.id.ifBlank { UUID.randomUUID().toString() }
         val finalPayment = if (payment.id.isBlank()) payment.copy(id = targetId) else payment
         viewModelScope.launch {
@@ -182,11 +220,16 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun confirmPayment(paymentId: String, receiptNumber: String, adminName: String) {
+        val cleanId = paymentId.trim()
+        if (cleanId.isBlank()) {
+            onTriggerNotification?.invoke("❌ معرف الدفعة غير صالح")
+            return
+        }
         viewModelScope.launch {
-            crud.updateFields("payments", paymentId, mapOf(
+            crud.updateFields("payments", cleanId, mapOf(
                 "status" to "CONFIRMED",
-                "receiptNumber" to receiptNumber,
-                "verifiedBy" to adminName,
+                "receiptNumber" to receiptNumber.trim(),
+                "verifiedBy" to adminName.trim(),
                 "verifiedAt" to System.currentTimeMillis()
             ), onSuccess = {
                 onTriggerNotification?.invoke("✅ تم تأكيد استلام الدفعة")
@@ -195,6 +238,10 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun verifyPayment(paymentId: String, isVerified: Boolean, note: String, adminName: String) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب التحقق من الدفع صلاحيات الإدارة")
+            return
+        }
         val cleanId = paymentId.trim()
         if (cleanId.isBlank()) {
             onTriggerNotification?.invoke("❌ معرف الدفعة غير صالح")
@@ -209,8 +256,8 @@ class PaymentManagementViewModel @Inject constructor(
         viewModelScope.launch {
             crud.updateFields("payments", cleanId, mapOf(
                 "status" to status,
-                "adminNote" to note,
-                "verifiedBy" to adminName,
+                "adminNote" to note.trim(),
+                "verifiedBy" to adminName.trim(),
                 "verifiedAt" to System.currentTimeMillis()
             ), onSuccess = {
                 onTriggerNotification?.invoke("تم مراجعة الدفعة: $status")
@@ -219,10 +266,16 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun refundPayment(paymentId: String, reason: String) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب استرداد الدفع صلاحيات الإدارة")
+            return
+        }
+        val cleanId = paymentId.trim()
+        if (cleanId.isBlank()) return
         viewModelScope.launch {
-            crud.updateFields("payments", paymentId, mapOf(
+            crud.updateFields("payments", cleanId, mapOf(
                 "status" to "REFUNDED",
-                "refundReason" to reason,
+                "refundReason" to reason.trim(),
                 "refundedAt" to System.currentTimeMillis()
             ), onSuccess = {
                 onTriggerNotification?.invoke("تم استرجاع الدفعة بنجاح")

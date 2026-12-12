@@ -222,17 +222,48 @@ internal fun reorderBannersOp(vm: AdminViewModel, newOrderedList: List<BannerEnt
 
 internal fun placeOrderOp(vm: AdminViewModel, order: OrderEntity) {
     val targetId = vm.db.collection("orders").document().id
-    val finalOrder = order.copy(id = targetId)
+    val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(order.customerPhone)
+    if (cleanPhone.isBlank() && order.customerPhone.isBlank()) {
+        vm.mainViewModel.triggerNotification("⚠️ يرجى إدخال رقم الهاتف لإتمام الطلب")
+        return
+    }
+    val finalOrder = order.copy(
+        id = targetId,
+        customerPhone = cleanPhone.ifBlank { order.customerPhone },
+        timestamp = if (order.timestamp > 0L) order.timestamp else System.currentTimeMillis()
+    )
     vm.db.collection("orders").document(targetId).set(finalOrder).addOnSuccessListener {
         vm.mainViewModel.triggerNotification("🛍️ تم تسجيل طلبك بنجاح! رقم الطلب: ${targetId.take(6)}")
+    }.addOnFailureListener {
+        vm.mainViewModel.triggerNotification("❌ تعذر حفظ الطلب، يرجى التحقق من الاتصال")
     }
 }
 
 internal fun updateOrderStatusOp(vm: AdminViewModel, orderId: String, status: String) {
-    vm.db.collection("orders").document(orderId).get().addOnSuccessListener { snap ->
+    val cleanId = orderId.trim()
+    if (cleanId.isBlank()) return
+    val currentRole = vm.adminRole.value.uppercase()
+    val isStaff = currentRole in setOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")
+    val currentUid = vm.firebaseAuth.currentUser?.uid ?: ""
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+        authVm?.currentUserPhone?.value ?: vm.firebaseAuth.currentUser?.phoneNumber ?: ""
+    )
+
+    vm.db.collection("orders").document(cleanId).get().addOnSuccessListener { snap ->
         val order = snap.toObject(OrderEntity::class.java)
         if (order != null) {
-            vm.db.collection("orders").document(orderId).set(order.copy(status = status))
+            val isStoreOwner = currentUid.isNotBlank() && order.storeId == currentUid
+            val isCust = currentPhone.isNotBlank() && currentPhone == com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(order.customerPhone)
+            if (!isStaff && !isStoreOwner) {
+                if (isCust && status.uppercase() == "CANCELLED" && (order.status.isEmpty() || order.status.uppercase() == "PENDING")) {
+                    // allowed customer cancellation
+                } else {
+                    vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل حالة الطلب متاح للمتجر أو الإدارة فقط")
+                    return@addOnSuccessListener
+                }
+            }
+            vm.db.collection("orders").document(cleanId).update("status", status)
                 .addOnSuccessListener {
                     vm.mainViewModel.triggerNotification("📦 تم تحديث حالة الطلب إلى $status")
                 }
@@ -241,14 +272,47 @@ internal fun updateOrderStatusOp(vm: AdminViewModel, orderId: String, status: St
 }
 
 internal fun deleteOrderOp(vm: AdminViewModel, orderId: String) {
-    vm.db.collection("orders").document(orderId).delete().addOnSuccessListener {
-        vm.mainViewModel.triggerNotification("🗑️ تم حذف الطلب بنجاح.")
+    val cleanId = orderId.trim()
+    if (cleanId.isBlank()) return
+    val currentRole = vm.adminRole.value.uppercase()
+    val isStaff = currentRole in setOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+        authVm?.currentUserPhone?.value ?: vm.firebaseAuth.currentUser?.phoneNumber ?: ""
+    )
+
+    vm.db.collection("orders").document(cleanId).get().addOnSuccessListener { snap ->
+        val order = snap.toObject(OrderEntity::class.java)
+        if (order != null) {
+            val orderPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(order.customerPhone)
+            if (!isStaff && (currentPhone.isBlank() || currentPhone != orderPhone)) {
+                vm.mainViewModel.triggerNotification("⛔ غير مصرح: لا تملك صلاحية حذف هذا الطلب")
+                return@addOnSuccessListener
+            }
+        }
+        vm.db.collection("orders").document(cleanId).delete().addOnSuccessListener {
+            vm.mainViewModel.triggerNotification("🗑️ تم حذف الطلب بنجاح.")
+        }.addOnFailureListener {
+            vm.mainViewModel.triggerNotification("❌ تعذر حذف الطلب من السحابة.")
+        }
     }
 }
 
 internal fun deleteAllOrdersOp(vm: AdminViewModel, customerPhone: String) {
+    val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(customerPhone).ifBlank { customerPhone.trim() }
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+        authVm?.currentUserPhone?.value ?: vm.firebaseAuth.currentUser?.phoneNumber ?: ""
+    )
+    val currentRole = vm.adminRole.value.uppercase()
+    val isStaff = currentRole in setOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")
+    if (!isStaff && (currentPhone.isBlank() || currentPhone != cleanPhone)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: لا يمكنك حذف طلبات هاتف آخر.")
+        return
+    }
+
     vm.db.collection("orders")
-        .whereEqualTo("customerPhone", customerPhone)
+        .whereEqualTo("customerPhone", cleanPhone)
         .get()
         .addOnSuccessListener { querySnapshot ->
             val docs = querySnapshot.documents

@@ -25,7 +25,8 @@ internal fun BookingViewModel.createBookingHelper(
     val secureRandom = SecureRandom()
     val bNum = booking.bookingNumber.ifEmpty { "YEM-${10000 + secureRandom.nextInt(90000)}" }
     val bPass = "${1000 + secureRandom.nextInt(9000)}"
-    val hasPreHashedPin = booking.pinCode.isNotBlank()
+    val rawPin = booking.pinCode.trim().ifBlank { bPass }
+    val hasPreHashedPin = com.example.security.BookingSecurityHelper.isSha256Hash(booking.pinCode)
     val effectiveDate = booking.date.ifBlank { booking.dateString }
     val effectiveTime = booking.time.ifBlank { booking.timeString }
     val computedScheduledAt = if (booking.scheduledAt > 0L) {
@@ -33,10 +34,11 @@ internal fun BookingViewModel.createBookingHelper(
     } else {
         com.example.utils.BookingUtils.parseScheduledTimestamp(effectiveDate, effectiveTime)
     }
+    val finalHashedPin = if (hasPreHashedPin) booking.pinCode.trim() else com.example.security.BookingSecurityHelper.hashPin(rawPin)
     val finalized = booking.copy(
         id = bId,
         bookingNumber = bNum,
-        pinCode = if (hasPreHashedPin) booking.pinCode else SecureHasher.hashPin(bPass),
+        pinCode = finalHashedPin,
         scheduledAt = computedScheduledAt,
         createdAt = if (booking.createdAt == 0L) System.currentTimeMillis() else booking.createdAt,
         updatedAt = System.currentTimeMillis()
@@ -257,7 +259,10 @@ internal fun BookingViewModel.addBookingImplHelper(
     val secureRandom = SecureRandom()
     val finalBookingId = if (customBookingId.isNotBlank()) customBookingId else UUID.randomUUID().toString()
     val finalBookingNumber = "B-${100000 + secureRandom.nextInt(900000)}"
-    val generatedPass = if (customPassword.isNotBlank()) customPassword else "${1000 + secureRandom.nextInt(9000)}"
+    val generatedPass = if (customPassword.isNotBlank()) customPassword.trim() else "${1000 + secureRandom.nextInt(9000)}"
+    val rawEffectivePin = pinCode.trim().ifBlank { generatedPass }
+    val isAlreadyHashed = com.example.security.BookingSecurityHelper.isSha256Hash(rawEffectivePin)
+    val finalHashedPin = if (isAlreadyHashed) rawEffectivePin else com.example.security.BookingSecurityHelper.hashPin(rawEffectivePin)
 
     val computedScheduledAt = com.example.utils.BookingUtils.parseScheduledTimestamp(dateString, timeString)
     val newBooking = BookingEntity(
@@ -276,7 +281,7 @@ internal fun BookingViewModel.addBookingImplHelper(
         scheduledAt = computedScheduledAt,
         status = "PENDING",
         bookingNumber = finalBookingNumber,
-        pinCode = if (pinCode.isNotBlank()) pinCode else SecureHasher.hashPin(generatedPass),
+        pinCode = finalHashedPin,
         totalAmount = finalPrice,
         createdAt = System.currentTimeMillis(),
         updatedAt = System.currentTimeMillis()

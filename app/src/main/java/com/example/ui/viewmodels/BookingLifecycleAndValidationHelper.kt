@@ -104,6 +104,21 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
         triggerNotificationCallback?.invoke("⚠️ لا يمكن حذف الحجز إلا إذا كان مكتملاً أو ملغياً")
         return
     }
+
+    val currentPhone = getCurrentUserPhone?.invoke().orEmpty().trim()
+    val normCurrentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentPhone)
+    val normCustPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b?.effectiveCustomerPhone.orEmpty())
+    val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+    val isKnownStaff = fbUser != null && !fbUser.isAnonymous && (
+        fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
+            fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
+        )
+    val isOwnerOrStaff = isKnownStaff || (normCurrentPhone.isNotBlank() && normCurrentPhone == normCustPhone)
+    if (b != null && !isOwnerOrStaff) {
+        triggerNotificationCallback?.invoke("⛔ غير مصرح: لا تملك صلاحية حذف هذا الحجز")
+        return
+    }
+
     db.collection("bookings").document(bookingId).delete()
         .addOnSuccessListener {
             _bookings.value = _bookings.value.filter { it.id != bookingId }
@@ -137,6 +152,18 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
         return
     }
 
+    val currentCustPhone = getCurrentUserPhone?.invoke()?.trim().orEmpty()
+    val currentNormPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentCustPhone).ifBlank { currentCustPhone }
+    val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+    val isKnownStaff = fbUser != null && !fbUser.isAnonymous && (
+        fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
+            fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
+        )
+    if (!isKnownStaff && (currentNormPhone.isBlank() || currentNormPhone != normalizedTarget)) {
+        triggerNotificationCallback?.invoke("⛔ غير مصرح: لا يمكن حذف حجوزات لا تخص رقمك المفعل")
+        return
+    }
+
     val matchingLocalIds = _bookings.value.filter { b ->
         val bCustNorm = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b.customerPhone)
         val bClientNorm = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b.clientPhone)
@@ -147,8 +174,6 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
     }.map { it.id }.toSet()
 
     val previousBookings = _bookings.value
-    _bookings.value = previousBookings.filterNot { it.id in matchingLocalIds }
-    bookingRepository.removeBookingsFromLocalCache(matchingLocalIds)
 
     val queries = buildList {
         add(db.collection("bookings").whereEqualTo("customerPhone", normalizedTarget).get())
@@ -170,7 +195,6 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
                 triggerNotificationCallback?.invoke("🗑️ لا توجد حجوزات لحذفها.")
                 return@addOnSuccessListener
             }
-            bookingRepository.removeBookingsFromLocalCache(docsMap.keys)
             val commitTasks = docsMap.values.toList().chunked(450).map { chunk ->
                 val batch = db.batch()
                 chunk.forEach { ref -> batch.delete(ref) }
@@ -180,19 +204,18 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
                 .addOnSuccessListener { batchTasks ->
                     val failed = batchTasks.any { !it.isSuccessful }
                     if (failed) {
-                        _bookings.value = previousBookings
                         triggerNotificationCallback?.invoke("⚠️ تم حذف بعض الحجوزات فقط، يرجى المحاولة مرة أخرى.")
                     } else {
+                        _bookings.value = previousBookings.filterNot { it.id in matchingLocalIds || it.id in docsMap.keys }
+                        bookingRepository.removeBookingsFromLocalCache(matchingLocalIds + docsMap.keys)
                         triggerNotificationCallback?.invoke("🗑️ تم تصفية وحذف سجل جميع الحجوزات بنجاح.")
                     }
                 }
                 .addOnFailureListener { e ->
-                    _bookings.value = previousBookings
                     triggerNotificationCallback?.invoke("❌ تعذر حذف الحجوزات: ${e.localizedMessage ?: "خطأ في الاتصال"}")
                 }
         }
         .addOnFailureListener { e ->
-            _bookings.value = previousBookings
             triggerNotificationCallback?.invoke("❌ تعذر الاتصال بالخادم لحذف الحجوزات: ${e.localizedMessage ?: "خطأ في الشبكة"}")
         }
 }

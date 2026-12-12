@@ -22,3 +22,5 @@ local.properties
 # Removed ignore for google-services.json as requested
 
 # Batch Sync - Completed
+*-debug.log
+

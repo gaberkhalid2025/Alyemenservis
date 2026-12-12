@@ -18,14 +18,20 @@ import com.example.utils.DateFormatter
 import com.example.utils.ReportExporter
 import com.example.utils.safeStartActivity
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewModel) {
+
+    private fun isAdminAuthorized(): Boolean =
+        com.example.utils.AdminSecurityManager.hasAdminPermission(vm.mainViewModel.adminViewModel.adminRole.value)
 
     fun exportComplaintsToCSV() {
         val ctx = vm.appContext
@@ -238,216 +244,276 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
     }
 
     fun createSystemBackup(onComplete: (Boolean, String) -> Unit) {
-        try {
-            val root = JSONObject()
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: إنشاء النسخ الاحتياطي متاح للإدارة فقط")
+            onComplete(false, "Unauthorized")
+            return
+        }
+        val providersSnap = vm.mainViewModel.homeViewModel._providers.value
+        val bookingsSnap = vm.mainViewModel.bookingViewModel._bookings.value
+        val categoriesSnap = vm.mainViewModel.homeViewModel._categories.value
+        val storesSnap = vm.mainViewModel.adminViewModel._stores.value
+        val propsSnap = vm.mainViewModel.adminViewModel._properties.value
 
-            val provArray = JSONArray()
-            vm.mainViewModel.homeViewModel._providers.value.forEach { prov ->
-                val obj = JSONObject()
-                obj.put("id", prov.id)
-                obj.put("name", prov.name)
-                obj.put("phone", prov.phone)
-                obj.put("customCategoryName", prov.customCategoryName)
-                obj.put("cityId", prov.cityId)
-                obj.put("localNeighborhood", prov.localNeighborhood)
-                obj.put("isAvailable", prov.isAvailable)
-                obj.put("rating", prov.rating.toDouble())
-                obj.put("numReviews", prov.numReviews)
-                provArray.put(obj)
-            }
-            root.put("providers", provArray)
+        vm.viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val root = JSONObject()
 
-            val bookArray = JSONArray()
-            vm.mainViewModel.bookingViewModel._bookings.value.forEach { b ->
-                val obj = JSONObject()
-                obj.put("id", b.id)
-                obj.put("customerPhone", b.customerPhone)
-                obj.put("customerName", b.customerName)
-                obj.put("customerArea", b.customerArea)
-                obj.put("providerId", b.providerId)
-                obj.put("providerName", b.providerName)
-                obj.put("dateString", b.dateString)
-                obj.put("timeString", b.timeString)
-                obj.put("serviceType", b.serviceType)
-                obj.put("status", b.status)
-                bookArray.put(obj)
-            }
-            root.put("bookings", bookArray)
+                val provArray = JSONArray()
+                providersSnap.forEach { prov ->
+                    val obj = JSONObject()
+                    obj.put("id", prov.id)
+                    obj.put("name", prov.name)
+                    obj.put("phone", prov.phone)
+                    obj.put("customCategoryName", prov.customCategoryName)
+                    obj.put("cityId", prov.cityId)
+                    obj.put("localNeighborhood", prov.localNeighborhood)
+                    obj.put("isAvailable", prov.isAvailable)
+                    obj.put("rating", prov.rating.toDouble())
+                    obj.put("numReviews", prov.numReviews)
+                    provArray.put(obj)
+                }
+                root.put("providers", provArray)
 
-            val catArray = JSONArray()
-            vm.mainViewModel.homeViewModel._categories.value.forEach { c ->
-                val obj = JSONObject()
-                obj.put("id", c.id)
-                obj.put("name", c.name)
-                obj.put("icon", c.icon)
-                obj.put("parentId", c.parentId)
-                obj.put("isMainCategory", c.isMainCategory)
-                catArray.put(obj)
-            }
-            root.put("categories", catArray)
+                val bookArray = JSONArray()
+                bookingsSnap.forEach { b ->
+                    val obj = JSONObject()
+                    obj.put("id", b.id)
+                    obj.put("customerPhone", b.customerPhone)
+                    obj.put("customerName", b.customerName)
+                    obj.put("customerArea", b.customerArea)
+                    obj.put("providerId", b.providerId)
+                    obj.put("providerName", b.providerName)
+                    obj.put("dateString", b.dateString)
+                    obj.put("timeString", b.timeString)
+                    obj.put("serviceType", b.serviceType)
+                    obj.put("status", b.status)
+                    bookArray.put(obj)
+                }
+                root.put("bookings", bookArray)
 
-            val storeArray = JSONArray()
-            vm.mainViewModel.adminViewModel._stores.value.forEach { s ->
-                val obj = JSONObject()
-                obj.put("id", s.id)
-                obj.put("name", s.name)
-                obj.put("description", s.description)
-                obj.put("phone", s.phone)
-                obj.put("ownerName", s.ownerName)
-                obj.put("cityId", s.cityId)
-                obj.put("localNeighborhood", s.localNeighborhood)
-                obj.put("isActive", s.isActive)
-                storeArray.put(obj)
-            }
-            root.put("stores", storeArray)
+                val catArray = JSONArray()
+                categoriesSnap.forEach { c ->
+                    val obj = JSONObject()
+                    obj.put("id", c.id)
+                    obj.put("name", c.name)
+                    obj.put("icon", c.icon)
+                    obj.put("parentId", c.parentId)
+                    obj.put("isMainCategory", c.isMainCategory)
+                    catArray.put(obj)
+                }
+                root.put("categories", catArray)
 
-            val propArray = JSONArray()
-            vm.mainViewModel.adminViewModel._properties.value.forEach { p ->
-                val obj = JSONObject()
-                obj.put("id", p.id)
-                obj.put("title", p.title)
-                obj.put("description", p.description)
-                obj.put("price", p.price)
-                obj.put("phone", p.phone)
-                obj.put("cityId", p.cityId)
-                obj.put("ownerName", p.ownerName)
-                obj.put("isActive", p.isActive)
-                propArray.put(obj)
-            }
-            root.put("properties", propArray)
+                val storeArray = JSONArray()
+                storesSnap.forEach { s ->
+                    val obj = JSONObject()
+                    obj.put("id", s.id)
+                    obj.put("name", s.name)
+                    obj.put("description", s.description)
+                    obj.put("phone", s.phone)
+                    obj.put("ownerName", s.ownerName)
+                    obj.put("cityId", s.cityId)
+                    obj.put("localNeighborhood", s.localNeighborhood)
+                    obj.put("isActive", s.isActive)
+                    storeArray.put(obj)
+                }
+                root.put("stores", storeArray)
 
-            val jsonStr = root.toString(2)
+                val propArray = JSONArray()
+                propsSnap.forEach { p ->
+                    val obj = JSONObject()
+                    obj.put("id", p.id)
+                    obj.put("title", p.title)
+                    obj.put("description", p.description)
+                    obj.put("price", p.price)
+                    obj.put("phone", p.phone)
+                    obj.put("cityId", p.cityId)
+                    obj.put("ownerName", p.ownerName)
+                    obj.put("isActive", p.isActive)
+                    propArray.put(obj)
+                }
+                root.put("properties", propArray)
 
-            val backupId = "backup_" + System.currentTimeMillis()
-            val backupData = hashMapOf(
-                "id" to backupId,
-                "timestamp" to Timestamp.now(),
-                "data" to jsonStr,
-                "summary" to "Providers: ${vm.mainViewModel._providers.value.size}, Bookings: ${vm.mainViewModel._bookings.value.size}, Categories: ${vm.mainViewModel._categories.value.size}, Stores: ${vm.mainViewModel._stores.value.size}"
-            )
-            vm.db.collection("database_backups").document(backupId).set(backupData)
-                .addOnSuccessListener {
-                    vm.mainViewModel.triggerNotification("💾 تم إنشاء النسخة الاحتياطية الدورية السحابية الأسبوعية وحفظها بنجاح!")
+                val jsonStr = root.toString()
+                val byteSize = jsonStr.toByteArray(Charsets.UTF_8).size
+                if (byteSize > 850_000) {
+                    withContext(Dispatchers.Main) {
+                        vm.mainViewModel.triggerNotification("⚠️ حجم النسخة يتجاوز حد وثيقة السحابة (850 كيلوبايت)؛ يرجى تصديرها محلياً أو تقسيمها.")
+                        onComplete(false, "Backup payload too large for single Firestore doc ($byteSize bytes)")
+                    }
+                    return@launch
+                }
+
+                val backupId = "backup_" + System.currentTimeMillis()
+                val backupData = hashMapOf(
+                    "id" to backupId,
+                    "timestamp" to Timestamp.now(),
+                    "data" to jsonStr,
+                    "summary" to "Providers: ${providersSnap.size}, Bookings: ${bookingsSnap.size}, Categories: ${categoriesSnap.size}, Stores: ${storesSnap.size}"
+                )
+                vm.db.collection("database_backups").document(backupId).set(backupData).await()
+                withContext(Dispatchers.Main) {
+                    vm.mainViewModel.triggerNotification("💾 تم إنشاء النسخة الاحتياطية السحابية وحفظها بنجاح!")
                     onComplete(true, jsonStr)
                 }
-                .addOnFailureListener {
-                    onComplete(true, jsonStr)
+            } catch (e: Exception) {
+                android.util.Log.w("SettingsBackupDelegate", "Backup creation failed: ${e.message}")
+                withContext(Dispatchers.Main) {
+                    vm.mainViewModel.triggerNotification("❌ فشل حفظ النسخة الاحتياطية: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+                    onComplete(false, e.message ?: "Unknown error")
                 }
-        } catch (e: Exception) {
-            android.util.Log.w("SettingsBackupDelegate", "Backup creation failed: ${e.message}")
-            onComplete(false, e.message ?: "Unknown error")
+            }
         }
     }
 
     fun restoreSystemFromBackup(jsonStr: String, onComplete: (Boolean, String) -> Unit) {
-        try {
-            val root = JSONObject(jsonStr)
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: استعادة النسخ الاحتياطية متاحة للإدارة فقط")
+            onComplete(false, "Unauthorized")
+            return
+        }
+        if (jsonStr.isBlank() || jsonStr.length > 5_000_000) {
+            onComplete(false, "ملف النسخة الاحتياطية فارغ أو يتجاوز الحجم المسموح")
+            return
+        }
+        vm.viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val root = JSONObject(jsonStr)
+                val ops = mutableListOf<Pair<DocumentReference, Map<String, Any>>>()
 
-            if (root.has("providers")) {
-                val array = root.getJSONArray("providers")
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val id = obj.getString("id")
-                    val phone = obj.optString("phone", id)
-                    val data = hashMapOf(
-                        "id" to id,
-                        "name" to obj.optString("name", ""),
-                        "phone" to phone,
-                        "customCategoryName" to obj.optString("customCategoryName", ""),
-                        "cityId" to obj.optString("cityId", ""),
-                        "localNeighborhood" to obj.optString("localNeighborhood", ""),
-                        "isAvailable" to obj.optBoolean("isAvailable", true),
-                        "rating" to obj.optDouble("rating", 4.5).toFloat(),
-                        "numReviews" to obj.optInt("numReviews", 1)
-                    )
-                    vm.db.collection("providers").document(id).set(data)
+                if (root.has("providers")) {
+                    val array = root.getJSONArray("providers")
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val id = obj.optString("id", "").trim()
+                        if (id.isBlank()) continue
+                        val phone = obj.optString("phone", id).trim()
+                        val data = hashMapOf<String, Any>(
+                            "id" to id,
+                            "name" to obj.optString("name", ""),
+                            "phone" to phone,
+                            "customCategoryName" to obj.optString("customCategoryName", ""),
+                            "cityId" to obj.optString("cityId", ""),
+                            "localNeighborhood" to obj.optString("localNeighborhood", ""),
+                            "isAvailable" to obj.optBoolean("isAvailable", true),
+                            "rating" to obj.optDouble("rating", 4.5).toFloat(),
+                            "numReviews" to obj.optInt("numReviews", 1),
+                            "updatedAt" to System.currentTimeMillis()
+                        )
+                        ops.add(vm.db.collection("providers").document(id) to data)
+                    }
+                }
+
+                if (root.has("bookings")) {
+                    val array = root.getJSONArray("bookings")
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val id = obj.optString("id", "").trim()
+                        if (id.isBlank()) continue
+                        val data = hashMapOf<String, Any>(
+                            "id" to id,
+                            "customerPhone" to obj.optString("customerPhone", ""),
+                            "customerName" to obj.optString("customerName", ""),
+                            "customerArea" to obj.optString("customerArea", ""),
+                            "providerId" to obj.optString("providerId", ""),
+                            "providerName" to obj.optString("providerName", ""),
+                            "dateString" to obj.optString("dateString", ""),
+                            "timeString" to obj.optString("timeString", ""),
+                            "serviceType" to obj.optString("serviceType", ""),
+                            "status" to obj.optString("status", "PENDING"),
+                            "updatedAt" to System.currentTimeMillis()
+                        )
+                        ops.add(vm.db.collection("bookings").document(id) to data)
+                    }
+                }
+
+                if (root.has("categories")) {
+                    val array = root.getJSONArray("categories")
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val id = obj.optString("id", "").trim()
+                        if (id.isBlank()) continue
+                        val data = hashMapOf<String, Any>(
+                            "id" to id,
+                            "name" to obj.optString("name", ""),
+                            "icon" to obj.optString("icon", ""),
+                            "parentId" to obj.optString("parentId", ""),
+                            "isMainCategory" to obj.optBoolean("isMainCategory", true)
+                        )
+                        ops.add(vm.db.collection("categories").document(id) to data)
+                    }
+                }
+
+                if (root.has("stores")) {
+                    val array = root.getJSONArray("stores")
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val id = obj.optString("id", "").trim()
+                        if (id.isBlank()) continue
+                        val data = hashMapOf<String, Any>(
+                            "id" to id,
+                            "name" to obj.optString("name", ""),
+                            "description" to obj.optString("description", ""),
+                            "phone" to obj.optString("phone", ""),
+                            "ownerName" to obj.optString("ownerName", ""),
+                            "cityId" to obj.optString("cityId", ""),
+                            "localNeighborhood" to obj.optString("localNeighborhood", ""),
+                            "isActive" to obj.optBoolean("isActive", true),
+                            "updatedAt" to System.currentTimeMillis()
+                        )
+                        ops.add(vm.db.collection("stores").document(id) to data)
+                    }
+                }
+
+                if (root.has("properties")) {
+                    val array = root.getJSONArray("properties")
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val id = obj.optString("id", "").trim()
+                        if (id.isBlank()) continue
+                        val data = hashMapOf<String, Any>(
+                            "id" to id,
+                            "title" to obj.optString("title", ""),
+                            "description" to obj.optString("description", ""),
+                            "price" to obj.optDouble("price", 0.0),
+                            "phone" to obj.optString("phone", ""),
+                            "cityId" to obj.optString("cityId", ""),
+                            "ownerName" to obj.optString("ownerName", ""),
+                            "isActive" to obj.optBoolean("isActive", true),
+                            "updatedAt" to System.currentTimeMillis()
+                        )
+                        ops.add(vm.db.collection("properties").document(id) to data)
+                    }
+                }
+
+                ops.chunked(450).forEach { chunk ->
+                    val batch = vm.db.batch()
+                    chunk.forEach { (ref, payload) ->
+                        batch.set(ref, payload, SetOptions.merge())
+                    }
+                    batch.commit().await()
+                }
+
+                withContext(Dispatchers.Main) {
+                    vm.mainViewModel.triggerNotification("💚 تم استعادة قاعدة البيانات بدمج آمن ومزامنتها سحابياً!")
+                    onComplete(true, "Success")
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("SettingsBackupDelegate", "Backup restore failed: ${e.message}")
+                withContext(Dispatchers.Main) {
+                    vm.mainViewModel.triggerNotification("❌ فشلت عملية الاستعادة: ${e.localizedMessage ?: "بيانات غير صالحة"}")
+                    onComplete(false, e.message ?: "Unknown parsing error")
                 }
             }
-
-            if (root.has("bookings")) {
-                val array = root.getJSONArray("bookings")
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val id = obj.getString("id")
-                    val data = hashMapOf(
-                        "id" to id,
-                        "customerPhone" to obj.optString("customerPhone", ""),
-                        "customerName" to obj.optString("customerName", ""),
-                        "customerArea" to obj.optString("customerArea", ""),
-                        "providerId" to obj.optString("providerId", ""),
-                        "providerName" to obj.optString("providerName", ""),
-                        "dateString" to obj.optString("dateString", ""),
-                        "timeString" to obj.optString("timeString", ""),
-                        "serviceType" to obj.optString("serviceType", ""),
-                        "status" to obj.optString("status", "PENDING")
-                    )
-                    vm.db.collection("bookings").document(id).set(data)
-                }
-            }
-
-            if (root.has("categories")) {
-                val array = root.getJSONArray("categories")
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val id = obj.getString("id")
-                    val data = hashMapOf(
-                        "id" to id,
-                        "name" to obj.optString("name", ""),
-                        "icon" to obj.optString("icon", ""),
-                        "parentId" to obj.optString("parentId", ""),
-                        "isMainCategory" to obj.optBoolean("isMainCategory", true)
-                    )
-                    vm.db.collection("categories").document(id).set(data)
-                }
-            }
-
-            if (root.has("stores")) {
-                val array = root.getJSONArray("stores")
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val id = obj.getString("id")
-                    val data = hashMapOf(
-                        "id" to id,
-                        "name" to obj.optString("name", ""),
-                        "description" to obj.optString("description", ""),
-                        "phone" to obj.optString("phone", ""),
-                        "ownerName" to obj.optString("ownerName", ""),
-                        "cityId" to obj.optString("cityId", ""),
-                        "localNeighborhood" to obj.optString("localNeighborhood", ""),
-                        "isActive" to obj.optBoolean("isActive", true)
-                    )
-                    vm.db.collection("stores").document(id).set(data)
-                }
-            }
-
-            if (root.has("properties")) {
-                val array = root.getJSONArray("properties")
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val id = obj.getString("id")
-                    val data = hashMapOf(
-                        "id" to id,
-                        "title" to obj.optString("title", ""),
-                        "description" to obj.optString("description", ""),
-                        "price" to obj.optDouble("price", 0.0),
-                        "phone" to obj.optString("phone", ""),
-                        "cityId" to obj.optString("cityId", ""),
-                        "ownerName" to obj.optString("ownerName", ""),
-                        "isActive" to obj.optBoolean("isActive", true)
-                    )
-                    vm.db.collection("properties").document(id).set(data)
-                }
-            }
-
-            vm.mainViewModel.triggerNotification("💚 تم استعادة قاعدة البيانات الشاملة بنجاح ومزامنتها سحابياً!")
-            onComplete(true, "Success")
-        } catch (e: Exception) {
-            android.util.Log.w("SettingsBackupDelegate", "Backup restore failed: ${e.message}")
-            onComplete(false, e.message ?: "Unknown parsing error")
         }
     }
 
     fun exportSelectedCollectionsAsJson(selectedCollections: List<String>, onResult: (String) -> Unit) {
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: التصدير متاح للإدارة فقط")
+            onResult("{}")
+            return
+        }
         vm.viewModelScope.launch {
             val rootJson = JSONObject()
             if (selectedCollections.isEmpty()) {
@@ -461,7 +527,7 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                     snapshot?.documents?.forEach { doc ->
                         val obj = JSONObject()
                         doc.data?.forEach { (k, v) ->
-                            if (v != null) {
+                            if (v != null && k != "passwordHash" && k != "password") {
                                 obj.put(k, v.toString())
                             }
                         }
@@ -520,6 +586,10 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
         storageBucket: String,
         isEnabled: Boolean
     ) {
+        if (!isAdminAuthorized()) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل إعدادات الخادم الثانوي متاح للإدارة فقط")
+            return
+        }
         val map = mapOf(
             "secondary_projectId" to projectId,
             "secondary_apiKey" to apiKey,

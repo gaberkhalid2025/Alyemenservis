@@ -20,6 +20,10 @@ internal fun saveSettingsAtomicallyOp(
     onSuccess: () -> Unit = {},
     onError: (String) -> Unit = {}
 ) {
+    if (!com.example.utils.AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        onError("غير مصرح: تعديل الإعدادات متاح للإدارة فقط")
+        return
+    }
     vm.viewModelScope.launch {
         try {
             val settingsRef = vm.db.collection("settings").document("main_settings")
@@ -60,6 +64,10 @@ internal fun saveSettingsAtomicallyOp(
 }
 
 internal fun createSettingsBackupOp(vm: AdminViewModel, onResult: (Boolean) -> Unit = {}) {
+    if (!com.example.utils.AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        onResult(false)
+        return
+    }
     vm.viewModelScope.launch {
         try {
             val settingsDoc = vm.db.collection("settings")

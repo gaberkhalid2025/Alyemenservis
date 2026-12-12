@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.BookingEntity
 import com.example.data.ChatChannelEntity
+import com.example.domain.isAdmin
 import com.example.ui.*
 import com.example.utils.VisualThemePalette
 
@@ -41,7 +42,7 @@ fun BookingsScreenLayout(
     var selectedBookingForStatus by remember { mutableStateOf<BookingEntity?>(null) }
     var selectedBookingForPayment by remember { mutableStateOf<BookingEntity?>(null) }
 
-    val isAdmin = adminRole != "GUEST" && adminRole != "SUPERVISOR"
+    val isAdmin = adminRole.isAdmin()
 
     // Filter relevant bookings for the user or admin
     val relevantBookings = remember(bookings, currentUserPhone, currentUserId, isAdmin, joinRequestPhone) {

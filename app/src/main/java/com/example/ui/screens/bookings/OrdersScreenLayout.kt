@@ -55,15 +55,20 @@ fun OrdersScreenLayout(
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val myInstantRequests = remember(instantRequests, cleanActivePhone, currentUserId) {
-        instantRequests.filter { req ->
-            val reqPhoneClean = AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
-            cleanActivePhone.isBlank() || reqPhoneClean == cleanActivePhone || (currentUserId.isNotBlank() && req.userId == currentUserId)
-        }.sortedByDescending { it.createdAt }
+        if (cleanActivePhone.isBlank() && currentUserId.isBlank()) {
+            emptyList()
+        } else {
+            instantRequests.filter { req ->
+                val reqPhoneClean = AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
+                (cleanActivePhone.isNotBlank() && reqPhoneClean == cleanActivePhone) ||
+                    (currentUserId.isNotBlank() && req.userId == currentUserId)
+            }.sortedByDescending { it.createdAt }
+        }
     }
 
     val myOrders = remember(orders, cleanActivePhone, activePhone) {
         if (activePhone.isBlank()) {
-            orders.sortedByDescending { it.timestamp }
+            emptyList()
         } else {
             orders.filter {
                 val orderPhoneClean = AppPreferenceHelper.normalizePhoneNumber(it.customerPhone)

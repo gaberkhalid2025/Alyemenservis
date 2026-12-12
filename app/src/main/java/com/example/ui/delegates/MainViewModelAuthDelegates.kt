@@ -58,6 +58,10 @@ fun MainViewModel.registerBackdoorInteraction() {
 }
 
 fun MainViewModel.changeAdminCredentials(newPass: String, newOwnerPass: String = "") {
+    if (!AdminSecurityManager.hasAdminPermission(adminRole.value)) {
+        triggerNotification("⛔ غير مصرح: تعديل بيانات الإدارة متاح للمشرفين المخولين فقط")
+        return
+    }
     val current = _settings.value
     val hashedOwnerPass = if (newOwnerPass.isNotBlank()) {
         if (newOwnerPass.contains(":")) newOwnerPass else SecureHasher.hashPassword(newOwnerPass.trim())
@@ -285,31 +289,55 @@ fun MainViewModel.loadUserPoints() {
     }
 }
 
+private var lastShareRewardTimestampMs: Long = 0L
+
 fun MainViewModel.redeemLoyaltyPoints() {
+    val fbUser = auth.currentUser
+    val uid = currentUserId.value
+    if (fbUser == null || fbUser.isAnonymous || uid.isBlank() || uid == "guest" || uid.startsWith("USR_GUEST_")) {
+        triggerNotification("⚠️ يرجى تسجيل الدخول بحساب موثق لاستبدال نقاط الولاء")
+        return
+    }
     val currentPts = _currentUserPoints.value
-    if (currentPts <= 0) {
-        triggerNotification("⚠️ لا يوجد لديك نقاط ولاء كافية للاستبدال حالياً")
+    if (currentPts < 100) {
+        triggerNotification("⚠️ يلزم توفر 100 نقطة ولاء على الأقل للاستبدال حالياً")
         return
     }
     val updated = (currentPts - 100).coerceAtLeast(0)
-    _currentUserPoints.value = updated
-    val uid = currentUserId.value
-    if (uid.isNotBlank() && uid != "guest" && !uid.startsWith("USR_GUEST_")) {
-        db.collection("registered_users").document(uid)
-            .set(mapOf("loyaltyPoints" to updated), com.google.firebase.firestore.SetOptions.merge())
-    }
-    triggerNotification("🎉 تم استبدال نقاطك بنجاح! الرصيد المتبقي: $updated نقطة.")
+    db.collection("registered_users").document(uid)
+        .set(mapOf("loyaltyPoints" to updated), com.google.firebase.firestore.SetOptions.merge())
+        .addOnSuccessListener {
+            _currentUserPoints.value = updated
+            triggerNotification("🎉 تم استبدال نقاطك بنجاح! الرصيد المتبقي: $updated نقطة.")
+        }
+        .addOnFailureListener {
+            triggerNotification("⚠️ تعذر استبدال نقاط الولاء حالياً من الخادم")
+        }
 }
 
 fun MainViewModel.rewardSharePoints() {
-    val updated = _currentUserPoints.value + 20
-    _currentUserPoints.value = updated
+    val fbUser = auth.currentUser
     val uid = currentUserId.value
-    if (uid.isNotBlank() && uid != "guest" && !uid.startsWith("USR_GUEST_")) {
-        db.collection("registered_users").document(uid)
-            .set(mapOf("loyaltyPoints" to updated), com.google.firebase.firestore.SetOptions.merge())
+    if (fbUser == null || fbUser.isAnonymous || uid.isBlank() || uid == "guest" || uid.startsWith("USR_GUEST_")) {
+        triggerNotification("🙏 شكراً لمشاركتك التطبيق!")
+        return
     }
-    triggerNotification("🎁 حصلت على 20 نقطة مشاركة! (الإجمالي: $updated)")
+    val now = System.currentTimeMillis()
+    if (now - lastShareRewardTimestampMs < 60_000L) {
+        triggerNotification("ℹ️ تم احتساب نقاط المشاركة مسبقاً")
+        return
+    }
+    val updated = _currentUserPoints.value + 20
+    db.collection("registered_users").document(uid)
+        .set(mapOf("loyaltyPoints" to updated), com.google.firebase.firestore.SetOptions.merge())
+        .addOnSuccessListener {
+            lastShareRewardTimestampMs = System.currentTimeMillis()
+            _currentUserPoints.value = updated
+            triggerNotification("🎁 حصلت على 20 نقطة مشاركة! (الإجمالي: $updated)")
+        }
+        .addOnFailureListener {
+            triggerNotification("🙏 شكراً لمشاركتك التطبيق!")
+        }
 }
 
 fun MainViewModel.clearSmartAssistantChatHistory() {
@@ -530,29 +558,40 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
                 }
             }
             setUserSessionDetails(context, restoredName.ifBlank { "عميل" }, cleanPhone, restoredCity)
+            context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("is_account_logged_in", true)
+                .apply()
             onResult(true, "تم استعادة الحساب بنجاح!")
         }
     }
 
     val primaryEmail = getAuthEmailForPhone(cleanPhone)
+    val legacyEmail = "usr_$cleanPhone@yemen-services.app"
     val altEmail = "$cleanPhone@yemen-services.app"
     auth.signInWithEmailAndPassword(primaryEmail, cleanPassword)
         .addOnSuccessListener { authResult ->
             finalizeRestore(authResult.user?.uid ?: "")
         }
         .addOnFailureListener {
-            auth.signInWithEmailAndPassword(altEmail, cleanPassword)
+            auth.signInWithEmailAndPassword(legacyEmail, cleanPassword)
                 .addOnSuccessListener { authResult ->
                     finalizeRestore(authResult.user?.uid ?: "")
                 }
-                .addOnFailureListener { authErr ->
-                    accountRecoveryHelper.verifyRestorePassword(cleanPhone, "CLIENT", cleanPassword) { verified ->
-                        if (verified) {
-                            finalizeRestore()
-                        } else {
-                            onResult(false, authErr.localizedMessage ?: "فشل التحقق من كلمة المرور أو رقم الهاتف")
+                .addOnFailureListener {
+                    auth.signInWithEmailAndPassword(altEmail, cleanPassword)
+                        .addOnSuccessListener { authResult ->
+                            finalizeRestore(authResult.user?.uid ?: "")
                         }
-                    }
+                        .addOnFailureListener { authErr ->
+                            accountRecoveryHelper.verifyRestorePassword(cleanPhone, "CLIENT", cleanPassword) { verified ->
+                                if (verified) {
+                                    finalizeRestore()
+                                } else {
+                                    onResult(false, authErr.localizedMessage ?: "فشل التحقق من كلمة المرور أو رقم الهاتف")
+                                }
+                            }
+                        }
                 }
         }
 }
