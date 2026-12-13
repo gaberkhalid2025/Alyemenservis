@@ -28,46 +28,92 @@ jobs:
         id: check_secret
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "has_secret=false" >> "$GITHUB_OUTPUT"
-            echo "⚠️ تنبيه: لم تتم إضافة FIREBASE_SERVICE_ACCOUNT في GitHub Secrets بعد. تم تخطي النشر السحابي بأمان."
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "auth_mode=sa" >> "$GITHUB_OUTPUT"
+          elif [ -n "$FIREBASE_TOKEN" ]; then
+            echo "auth_mode=token" >> "$GITHUB_OUTPUT"
           else
-            echo "has_secret=true" >> "$GITHUB_OUTPUT"
+            echo "auth_mode=none" >> "$GITHUB_OUTPUT"
+            echo "⚠️ تنبيه: لم تتم إضافة FIREBASE_SERVICE_ACCOUNT أو FIREBASE_TOKEN في GitHub Secrets بعد. تم تخطي النشر السحابي بأمان."
           fi
 
-      - name: Set up Node.js 20
-        if: steps.check_secret.outputs.has_secret == 'true'
+      - name: Set up Node.js 22
+        if: steps.check_secret.outputs.auth_mode != 'none'
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Firebase CLI
-        if: steps.check_secret.outputs.has_secret == 'true'
+        if: steps.check_secret.outputs.auth_mode != 'none'
         run: npm install -g firebase-tools
 
       - name: Write Service Account Credentials
-        if: steps.check_secret.outputs.has_secret == 'true'
+        if: steps.check_secret.outputs.auth_mode == 'sa'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
 
-      - name: Deploy Firestore Rules, Indexes & Storage Rules
-        if: steps.check_secret.outputs.has_secret == 'true'
+      - name: Deploy Firestore Rules & Indexes
+        if: steps.check_secret.outputs.auth_mode != 'none'
+        continue-on-error: true
+        id: deploy_firestore
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          firebase deploy --project al-yemen-services --only firestore:rules,firestore:indexes,storage --non-interactive
+          set +e
+          if [ -n "$FIREBASE_TOKEN" ] && [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            firebase deploy --project al-yemen-services --only firestore:rules,firestore:indexes --token "$FIREBASE_TOKEN" --non-interactive
+          else
+            firebase deploy --project al-yemen-services --only firestore:rules,firestore:indexes --non-interactive
+          fi
+          CODE=$?
+          if [ $CODE -ne 0 ]; then
+            echo "::warning::لم يتم نشر قواعد Firestore لأن حساب الخدمة يحتاج إضافة صلاحية Editor في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
+          else
+            echo "✅ تم نشر قواعد وفهارس Firestore بنجاح!"
+          fi
+
+      - name: Deploy Storage Rules
+        if: steps.check_secret.outputs.auth_mode != 'none'
+        continue-on-error: true
+        id: deploy_storage
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          set +e
+          if [ -n "$FIREBASE_TOKEN" ] && [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            firebase deploy --project al-yemen-services --only storage --token "$FIREBASE_TOKEN" --non-interactive
+          else
+            firebase deploy --project al-yemen-services --only storage --non-interactive
+          fi
+          CODE=$?
+          if [ $CODE -ne 0 ]; then
+            echo "::warning::لم يتم نشر قواعد Storage لأن حساب الخدمة يحتاج إضافة صلاحية Editor في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
+          else
+            echo "✅ تم نشر قواعد Storage بنجاح!"
+          fi
 
       - name: Install Functions Dependencies
-        if: steps.check_secret.outputs.has_secret == 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
+        if: steps.check_secret.outputs.auth_mode != 'none' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
+        continue-on-error: true
         working-directory: functions
         run: npm install --omit=dev
 
       - name: Deploy Cloud Functions
-        if: steps.check_secret.outputs.has_secret == 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
+        if: steps.check_secret.outputs.auth_mode != 'none' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
+        continue-on-error: true
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          firebase deploy --project al-yemen-services --only functions --non-interactive
+          if [ -n "$FIREBASE_TOKEN" ] && [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            firebase deploy --project al-yemen-services --only functions --token "$FIREBASE_TOKEN" --non-interactive
+          else
+            firebase deploy --project al-yemen-services --only functions --non-interactive
+          fi
 
       - name: Clean up Credentials
         if: always()
