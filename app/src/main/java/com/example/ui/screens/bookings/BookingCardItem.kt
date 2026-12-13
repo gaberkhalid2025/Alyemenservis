@@ -580,7 +580,7 @@ fun BookingCardItem(
                 onSubmitPaymentClick != null &&
                 (booking.totalAmount > 0.0 || booking.advancePayment > 0.0 || booking.price > 0.0) &&
                 booking.status.uppercase() in listOf("APPROVED", "ACCEPTED", "IN_PROGRESS", "COMPLETED") &&
-                booking.paymentStatus.uppercase() !in listOf("PAID", "CONFIRMED")
+                booking.paymentStatus.uppercase() !in listOf("PAID", "CONFIRMED", "COMPLETED", "VERIFIED")
 
             if (onTrackStatusClick != null || canSubmitPaymentProof) {
                 Row(

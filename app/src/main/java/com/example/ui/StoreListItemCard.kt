@@ -271,7 +271,7 @@ fun StoreListItemCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("⭐", fontSize = 11.sp)
                         Spacer(modifier = Modifier.width(3.dp))
-                        Text(String.format("%.1f", store.rating), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                        Text(String.format(java.util.Locale.US, "%.1f", store.rating), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                     }
                     Text("(${store.numReviews} تقييم)", fontSize = 8.sp, color = themeColors.textSecondary)
                 }
@@ -344,8 +344,8 @@ fun StoreListItemCard(
                     }
                 }
 
-                // Voice Call (In-App) - Controlled strictly by Admin toggle
-                if (settingsState.showVoiceCallButton && !settingsState.disableVoiceCalls) {
+                // Voice Call (In-App) - Controlled strictly by Admin toggle & engine linkage
+                if (com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
                     Button(
                         onClick = {
                             viewModel.startVoiceCall(store.name, "مركز تجاري / متجر")

@@ -220,17 +220,30 @@ class PaymentManagementViewModel @Inject constructor(
     }
 
     fun confirmPayment(paymentId: String, receiptNumber: String, adminName: String) {
+        if (!isStaffAuthenticated()) {
+            onTriggerNotification?.invoke("❌ غير مصرح: يتطلب تأكيد الدفع صلاحيات الإدارة")
+            return
+        }
         val cleanId = paymentId.trim()
         if (cleanId.isBlank()) {
             onTriggerNotification?.invoke("❌ معرف الدفعة غير صالح")
             return
         }
+        val existingPayment = _payments.value.find { it.id == cleanId }
+        if (existingPayment == null && _payments.value.isNotEmpty()) {
+            onTriggerNotification?.invoke("❌ لم يتم العثور على معاملة الدفع المطلوبة: $cleanId")
+            return
+        }
+        val now = System.currentTimeMillis()
         viewModelScope.launch {
             crud.updateFields("payments", cleanId, mapOf(
-                "status" to "CONFIRMED",
+                "status" to "COMPLETED",
+                "verificationStatus" to "VERIFIED",
                 "receiptNumber" to receiptNumber.trim(),
                 "verifiedBy" to adminName.trim(),
-                "verifiedAt" to System.currentTimeMillis()
+                "verifiedAt" to now,
+                "paidAt" to now,
+                "updatedAt" to now
             ), onSuccess = {
                 onTriggerNotification?.invoke("✅ تم تأكيد استلام الدفعة")
             })
@@ -248,19 +261,30 @@ class PaymentManagementViewModel @Inject constructor(
             return
         }
         val existingPayment = _payments.value.find { it.id == cleanId }
-        if (existingPayment == null) {
+        if (existingPayment == null && _payments.value.isNotEmpty()) {
             onTriggerNotification?.invoke("❌ لم يتم العثور على معاملة الدفع المطلوبة: $cleanId")
             return
         }
-        val status = if (isVerified) "VERIFIED" else "REJECTED"
+        val status = if (isVerified) "COMPLETED" else "FAILED"
+        val verificationStatus = if (isVerified) "VERIFIED" else "REJECTED"
+        val now = System.currentTimeMillis()
+        val updates = mutableMapOf<String, Any>(
+            "status" to status,
+            "verificationStatus" to verificationStatus,
+            "verificationNote" to note.trim(),
+            "adminNote" to note.trim(),
+            "verifiedBy" to adminName.trim(),
+            "verifiedAt" to now,
+            "updatedAt" to now
+        )
+        if (isVerified) {
+            updates["paidAt"] = now
+        }
         viewModelScope.launch {
-            crud.updateFields("payments", cleanId, mapOf(
-                "status" to status,
-                "adminNote" to note.trim(),
-                "verifiedBy" to adminName.trim(),
-                "verifiedAt" to System.currentTimeMillis()
-            ), onSuccess = {
-                onTriggerNotification?.invoke("تم مراجعة الدفعة: $status")
+            crud.updateFields("payments", cleanId, updates, onSuccess = {
+                onTriggerNotification?.invoke(
+                    if (isVerified) "✅ تم قبول وتأكيد الدفعة بنجاح" else "❌ تم رفض الدفعة"
+                )
             })
         }
     }

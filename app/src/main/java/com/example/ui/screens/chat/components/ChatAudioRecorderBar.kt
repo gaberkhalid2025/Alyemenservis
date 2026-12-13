@@ -346,7 +346,7 @@ internal fun ChatRecordingBar(
                 Spacer(modifier = Modifier.width(8.dp))
                 val minutes = state.recordingDuration / 60
                 val seconds = state.recordingDuration % 60
-                val timerStr = String.format("%02d:%02d", minutes, seconds)
+                val timerStr = String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
                 Text(
                     text = timerStr,
                     color = Color.White,

@@ -128,7 +128,7 @@ fun LoyaltyManager(
                             }) {
                                 Icon(
                                     if (program.isEnabled) Icons.Default.CheckCircle else Icons.Default.Close,
-                                    contentDescription = null,
+                                    contentDescription = if (program.isEnabled) "تعطيل البرنامج" else "تفعيل البرنامج",
                                     tint = if (program.isEnabled) Color(0xFF10B981) else Color(0xFF94A3B8)
                                 )
                             }
@@ -136,7 +136,7 @@ fun LoyaltyManager(
                                 // ✨ م2-ج2: استخدام ViewModel
                                 viewModel.deleteLoyaltyProgram(program.id)
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFEF4444))
+                                Icon(Icons.Default.Delete, contentDescription = "حذف البرنامج", tint = Color(0xFFEF4444))
                             }
                         }
                     }

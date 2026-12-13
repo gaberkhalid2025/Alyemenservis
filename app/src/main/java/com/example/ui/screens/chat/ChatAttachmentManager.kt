@@ -30,17 +30,31 @@ class ChatAttachmentManager(private val context: Context) {
             return Result.failure(Exception(validation.message))
         }
 
-        // 2. معالجة البيانات وضغط الصور في خلفية النظام (Dispatchers.IO)
+        // 2. معالجة البيانات وضغط الصور في خلفية النظام (Dispatchers.IO) مع قراءة مقيدة السعة لمنع OOM
+        var sizeExceededError: String? = null
         val finalData = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             if (isImage) {
                 ChatValidationUtils.compressImage(context, uri)
             } else {
+                val maxAllowed = if (isVideo) ChatValidationUtils.MAX_VIDEO_SIZE else ChatValidationUtils.MAX_FILE_SIZE
                 try {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: byteArrayOf()
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        val bounded = ChatValidationUtils.readStreamBounded(stream, maxAllowed)
+                        if (bounded == null) {
+                            val limitMb = String.format(java.util.Locale.US, "%.1f", maxAllowed.toDouble() / (1024 * 1024))
+                            sizeExceededError = "⚠️ حجم الملف يتجاوز الحد الأقصى المسموح ($limitMb MB)."
+                            byteArrayOf()
+                        } else {
+                            bounded
+                        }
+                    } ?: byteArrayOf()
                 } catch (e: Exception) {
                     byteArrayOf()
                 }
             }
+        }
+        if (sizeExceededError != null) {
+            return Result.failure(Exception(sizeExceededError))
         }
 
         // 3. التحقق النهائي من الحجم بعد عملية الضغط أو القراءة

@@ -302,7 +302,6 @@ internal class ChatChannelDelegate(
         if (channelId.isBlank()) return@withContext AppResult.Success(Unit)
         val local = localProvider()
         try {
-            local?.deleteChannel(channelId)
             val channelDocRef = channelsCollection.document(channelId)
             try {
                 // Bulk recursive delete via Cloud Function (avoids reading/deleting messages one-by-one on client)
@@ -314,6 +313,7 @@ internal class ChatChannelDelegate(
                 // Deleting the channel document directly also triggers server-side onChatChannelDeleted (db.recursiveDelete)
                 channelDocRef.delete().await()
             }
+            local?.deleteChannel(channelId)
             AppResult.Success(Unit)
         } catch (e: Exception) {
             Log.e("ChatRepository", "deleteChannel error: ${e.message}")
@@ -325,11 +325,6 @@ internal class ChatChannelDelegate(
         if (channelsList.isEmpty()) return@withContext AppResult.Success(Unit)
         val local = localProvider()
         try {
-            channelsList.forEach { ch ->
-                if (ch.id.isNotBlank()) {
-                    local?.deleteChannel(ch.id)
-                }
-            }
             channelsList.chunked(400).forEach { chunk ->
                 val batch = firestore.batch()
                 chunk.forEach { ch ->
@@ -339,6 +334,11 @@ internal class ChatChannelDelegate(
                     }
                 }
                 batch.commit().await()
+            }
+            channelsList.forEach { ch ->
+                if (ch.id.isNotBlank()) {
+                    local?.deleteChannel(ch.id)
+                }
             }
             AppResult.Success(Unit)
         } catch (e: Exception) {

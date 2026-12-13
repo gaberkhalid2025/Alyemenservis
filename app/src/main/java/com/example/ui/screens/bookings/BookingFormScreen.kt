@@ -252,7 +252,7 @@ fun BookingFormScreen(
                         label = { Text("المدينة *") },
                         trailingIcon = {
                             IconButton(onClick = { showCityDropdown = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار المدينة")
                             }
                         },
                         modifier = Modifier.fillMaxWidth().clickable { showCityDropdown = true },
@@ -296,7 +296,7 @@ fun BookingFormScreen(
                         label = { Text("القسم الرئيسي *") },
                         trailingIcon = {
                             IconButton(onClick = { showDeptDropdown = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار القسم")
                             }
                         },
                         modifier = Modifier.fillMaxWidth().clickable { showDeptDropdown = true },
@@ -326,7 +326,7 @@ fun BookingFormScreen(
                         label = { Text("نوع الخدمة الفرعية *") },
                         trailingIcon = {
                             IconButton(onClick = { showCategoryDropdown = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار نوع الخدمة")
                             }
                         },
                         modifier = Modifier.fillMaxWidth().clickable { showCategoryDropdown = true },

@@ -45,6 +45,33 @@ class AgoraVoiceManager(private val context: Context) {
             Manifest.permission.INTERNET,
             Manifest.permission.MODIFY_AUDIO_SETTINGS
         )
+
+        fun hasAgoraRtcSdkAvailable(): Boolean {
+            return try {
+                Class.forName("io.agora.rtc2.RtcEngine")
+                true
+            } catch (_: ClassNotFoundException) {
+                try {
+                    Class.forName("io.agora.rtc.RtcEngine")
+                    true
+                } catch (_: ClassNotFoundException) {
+                    false
+                }
+            }
+        }
+
+        fun isEngineLinked(): Boolean = AGORA_APP_ID.isNotBlank() && hasAgoraRtcSdkAvailable()
+
+        /**
+         * يضمن إخفاء زر المكالمات الصوتية عن المستخدمين نهائياً ما لم يفعّله الأدمن
+         * ويكون محرك Agora ومعرّفه مدمجين فعلياً في البناء.
+         */
+        fun isVoiceCallAvailableToUsers(settings: com.example.data.AdminSettingsEntity): Boolean {
+            return settings.voiceCallsEnabled &&
+                !settings.disableVoiceCalls &&
+                settings.showVoiceCallButton &&
+                isEngineLinked()
+        }
     }
 
     private val _callState = MutableStateFlow(CallState.IDLE)
@@ -74,24 +101,12 @@ class AgoraVoiceManager(private val context: Context) {
         initializeRtcEngine()
     }
 
-    private fun hasAgoraRtcSdk(): Boolean {
-        return try {
-            Class.forName("io.agora.rtc2.RtcEngine")
-            true
-        } catch (_: ClassNotFoundException) {
-            try {
-                Class.forName("io.agora.rtc.RtcEngine")
-                true
-            } catch (_: ClassNotFoundException) {
-                false
-            }
-        }
-    }
+    private fun hasAgoraRtcSdk(): Boolean = hasAgoraRtcSdkAvailable()
 
     /**
      * Checks whether Agora App ID and Agora RTC SDK are configured.
      */
-    fun isConfigured(): Boolean = AGORA_APP_ID.isNotBlank() && hasAgoraRtcSdk()
+    fun isConfigured(): Boolean = isEngineLinked()
 
     private fun initializeRtcEngine() {
         if (AGORA_APP_ID.isBlank()) {

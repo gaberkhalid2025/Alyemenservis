@@ -84,11 +84,7 @@ object BookingReminderService {
                 intent24h,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            try {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder24h, pendingIntent24h)
-            } catch (e: SecurityException) {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, reminder24h, pendingIntent24h)
-            }
+            scheduleAlarmSafely(alarmManager, reminder24h, pendingIntent24h)
         }
 
         // 2. Reminder 1 hour before
@@ -106,11 +102,24 @@ object BookingReminderService {
                 intent1h,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            try {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder1h, pendingIntent1h)
-            } catch (e: SecurityException) {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, reminder1h, pendingIntent1h)
+            scheduleAlarmSafely(alarmManager, reminder1h, pendingIntent1h)
+        }
+    }
+
+    private fun scheduleAlarmSafely(
+        alarmManager: AlarmManager,
+        triggerAtMillis: Long,
+        pendingIntent: PendingIntent
+    ) {
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        try {
+            if (canExact) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
             }
+        } catch (_: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
     }
 

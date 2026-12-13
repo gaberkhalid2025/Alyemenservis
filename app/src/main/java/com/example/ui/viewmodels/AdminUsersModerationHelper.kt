@@ -2,18 +2,26 @@ package com.example.ui.viewmodels
 
 import com.example.data.PendingProviderEntity
 import com.example.data.models.JoinRequestEntity
+import com.example.utils.AdminSecurityManager
 
 internal fun approveRegisteredUserOp(vm: AdminViewModel, userId: String, userName: String) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب اعتماد الحسابات صلاحيات الإدارة")
+        return
+    }
+    val cleanId = userId.trim()
+    if (cleanId.isBlank()) return
+
     vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
-        if (u["id"]?.toString() == userId) {
+        if (u["id"]?.toString() == cleanId) {
             u.toMutableMap().apply { put("isApproved", true) }
         } else u
     }
-    vm.db.collection("registered_users").document(userId).update("isApproved", true)
+    vm.db.collection("registered_users").document(cleanId).update("isApproved", true)
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("✅ تم قبول وتأكيد طلب انضمام المستخدم $userName بنجاح من قبل الأدمن!")
         }
-    vm.db.collection("users").document(userId).update("isApproved", true)
+    vm.db.collection("users").document(cleanId).update("isApproved", true)
 }
 
 internal fun toggleBlockRegisteredUserOp(
@@ -22,27 +30,41 @@ internal fun toggleBlockRegisteredUserOp(
     currentBlocked: Boolean,
     userName: String
 ) {
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب حظر أو إلغاء حظر الحسابات صلاحيات الإدارة")
+        return
+    }
+    val cleanId = userId.trim()
+    if (cleanId.isBlank()) return
+
     val newBlockedState = !currentBlocked
     vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
-        if (u["id"]?.toString() == userId) {
+        if (u["id"]?.toString() == cleanId) {
             u.toMutableMap().apply { put("isBlocked", newBlockedState) }
         } else u
     }
-    vm.db.collection("registered_users").document(userId).update("isBlocked", newBlockedState)
+    vm.db.collection("registered_users").document(cleanId).update("isBlocked", newBlockedState)
         .addOnSuccessListener {
             val actionText = if (newBlockedState) "حظر" else "إلغاء حظر"
             vm.mainViewModel.triggerNotification("🛡️ تم $actionText حساب المستخدم $userName بنجاح.")
         }
-    vm.db.collection("users").document(userId).update("isBlocked", newBlockedState)
+    vm.db.collection("users").document(cleanId).update("isBlocked", newBlockedState)
 }
 
 internal fun deleteRegisteredUserOp(vm: AdminViewModel, userId: String, userName: String) {
-    vm._registeredUsersList.value = vm._registeredUsersList.value.filter { u -> u["id"]?.toString() != userId }
-    vm.db.collection("registered_users").document(userId).delete()
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب حذف الحسابات صلاحيات الإدارة")
+        return
+    }
+    val cleanId = userId.trim()
+    if (cleanId.isBlank()) return
+
+    vm._registeredUsersList.value = vm._registeredUsersList.value.filter { u -> u["id"]?.toString() != cleanId }
+    vm.db.collection("registered_users").document(cleanId).delete()
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("🗑️ تم حذف حساب المستخدم $userName من القاعدة بنجاح.")
         }
-    vm.db.collection("users").document(userId).delete()
+    vm.db.collection("users").document(cleanId).delete()
 }
 
 internal fun checkAndGetDuplicateAccountTypeOp(
@@ -187,31 +209,102 @@ internal fun rejectProviderRequestOp(
 }
 
 internal fun blockUserOp(vm: AdminViewModel, userId: String, onResult: ((Boolean) -> Unit)?) {
-    vm.db.collection("users").document(userId).update("isBlocked", true)
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب حظر المستخدم صلاحيات الإدارة")
+        onResult?.invoke(false)
+        return
+    }
+    val cleanId = userId.trim()
+    if (cleanId.isBlank()) {
+        onResult?.invoke(false)
+        return
+    }
+    vm.db.collection("registered_users").document(cleanId).update("isBlocked", true)
         .addOnSuccessListener {
-            vm.recordAuditLog("BLOCK_USER", "حظر المستخدم $userId")
+            vm.db.collection("users").document(cleanId).update("isBlocked", true)
+            vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
+                if (u["id"]?.toString() == cleanId) u.toMutableMap().apply { put("isBlocked", true) } else u
+            }
+            vm.recordAuditLog("BLOCK_USER", "حظر المستخدم $cleanId")
             vm.mainViewModel.triggerNotification("🚫 تم حظر المستخدم بنجاح.")
             onResult?.invoke(true)
         }
-        .addOnFailureListener { onResult?.invoke(false) }
+        .addOnFailureListener {
+            vm.db.collection("users").document(cleanId).update("isBlocked", true)
+                .addOnSuccessListener {
+                    vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
+                        if (u["id"]?.toString() == cleanId) u.toMutableMap().apply { put("isBlocked", true) } else u
+                    }
+                    vm.recordAuditLog("BLOCK_USER", "حظر المستخدم $cleanId")
+                    vm.mainViewModel.triggerNotification("🚫 تم حظر المستخدم بنجاح.")
+                    onResult?.invoke(true)
+                }
+                .addOnFailureListener { onResult?.invoke(false) }
+        }
 }
 
 internal fun unblockUserOp(vm: AdminViewModel, userId: String, onResult: ((Boolean) -> Unit)?) {
-    vm.db.collection("users").document(userId).update("isBlocked", false)
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب إلغاء حظر المستخدم صلاحيات الإدارة")
+        onResult?.invoke(false)
+        return
+    }
+    val cleanId = userId.trim()
+    if (cleanId.isBlank()) {
+        onResult?.invoke(false)
+        return
+    }
+    vm.db.collection("registered_users").document(cleanId).update("isBlocked", false)
         .addOnSuccessListener {
-            vm.recordAuditLog("UNBLOCK_USER", "إلغاء حظر المستخدم $userId")
+            vm.db.collection("users").document(cleanId).update("isBlocked", false)
+            vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
+                if (u["id"]?.toString() == cleanId) u.toMutableMap().apply { put("isBlocked", false) } else u
+            }
+            vm.recordAuditLog("UNBLOCK_USER", "إلغاء حظر المستخدم $cleanId")
             vm.mainViewModel.triggerNotification("✅ تم إلغاء حظر المستخدم.")
             onResult?.invoke(true)
         }
-        .addOnFailureListener { onResult?.invoke(false) }
+        .addOnFailureListener {
+            vm.db.collection("users").document(cleanId).update("isBlocked", false)
+                .addOnSuccessListener {
+                    vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
+                        if (u["id"]?.toString() == cleanId) u.toMutableMap().apply { put("isBlocked", false) } else u
+                    }
+                    vm.recordAuditLog("UNBLOCK_USER", "إلغاء حظر المستخدم $cleanId")
+                    vm.mainViewModel.triggerNotification("✅ تم إلغاء حظر المستخدم.")
+                    onResult?.invoke(true)
+                }
+                .addOnFailureListener { onResult?.invoke(false) }
+        }
 }
 
 internal fun deleteUserOp(vm: AdminViewModel, userId: String, onResult: ((Boolean) -> Unit)?) {
-    vm.db.collection("users").document(userId).delete()
+    if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("❌ غير مصرح: يتطلب حذف المستخدم صلاحيات الإدارة")
+        onResult?.invoke(false)
+        return
+    }
+    val cleanId = userId.trim()
+    if (cleanId.isBlank()) {
+        onResult?.invoke(false)
+        return
+    }
+    vm.db.collection("registered_users").document(cleanId).delete()
         .addOnSuccessListener {
-            vm.recordAuditLog("DELETE_USER", "حذف المستخدم $userId")
+            vm.db.collection("users").document(cleanId).delete()
+            vm._registeredUsersList.value = vm._registeredUsersList.value.filter { u -> u["id"]?.toString() != cleanId }
+            vm.recordAuditLog("DELETE_USER", "حذف المستخدم $cleanId")
             vm.mainViewModel.triggerNotification("🗑️ تم حذف حساب المستخدم بنجاح.")
             onResult?.invoke(true)
         }
-        .addOnFailureListener { onResult?.invoke(false) }
+        .addOnFailureListener {
+            vm.db.collection("users").document(cleanId).delete()
+                .addOnSuccessListener {
+                    vm._registeredUsersList.value = vm._registeredUsersList.value.filter { u -> u["id"]?.toString() != cleanId }
+                    vm.recordAuditLog("DELETE_USER", "حذف المستخدم $cleanId")
+                    vm.mainViewModel.triggerNotification("🗑️ تم حذف حساب المستخدم بنجاح.")
+                    onResult?.invoke(true)
+                }
+                .addOnFailureListener { onResult?.invoke(false) }
+        }
 }

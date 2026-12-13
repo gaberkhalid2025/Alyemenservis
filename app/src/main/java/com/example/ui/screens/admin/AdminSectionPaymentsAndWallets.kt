@@ -160,7 +160,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
 
                 OptionCheckboxCard(
                     title = "تفعيل نظام المكالمات الصوتية داخل التطبيق",
-                    subtitle = "السماح بإجراء مكالمات صوتية مباشرة وفورية بجودة عالية بين الأطراف",
+                    subtitle = "السماح بإجراء مكالمات صوتية مباشرة عبر Agora عند ربط الحزمة والمفتاح لاحقاً",
                     isChecked = state.voiceCallsEnabledInput && !state.disableVoiceCallsInput,
                     onCheckedChange = { enabled ->
                         state.voiceCallsEnabledInput = enabled
@@ -168,6 +168,14 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     },
                     themeColors = themeColors
                 )
+
+                if (!com.example.utils.AgoraVoiceManager.isEngineLinked()) {
+                    Text(
+                        text = "ℹ️ ملاحظة: زر المكالمات الصوتية مخفي حالياً عن المستخدمين للحفاظ على حجم التطبيق الخفيف، ولن يظهر إلا بعد ربط مكتبة Agora ومفتاح AGORA_APP_ID وتفعيله من الإدارة.",
+                        fontSize = 11.sp,
+                        color = Color(0xFFFBBF24)
+                    )
+                }
 
                 if (state.voiceCallsEnabledInput) {
                     OutlinedTextField(
@@ -334,6 +342,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
 
                 Button(
                     onClick = {
+                        val isVoiceActive = state.voiceCallsEnabledInput && !state.disableVoiceCallsInput
                         val updatedSettings = settingsState.copy(
                             isPaymentEnabled = state.isPaymentEnabledInput,
                             isBookingPaymentRequired = state.isBookingPaymentRequiredInput,
@@ -347,11 +356,12 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                             linkedCategoriesForInstantBooking = state.linkedCategoriesForInstantBookingInput,
                             linkedProvidersForDeposit = state.linkedProvidersForDepositInput,
                             exemptUsersFromDeposit = state.exemptUsersFromDepositInput,
-                            voiceCallsEnabled = state.voiceCallsEnabledInput && !state.disableVoiceCallsInput,
+                            voiceCallsEnabled = isVoiceActive,
+                            showVoiceCallButton = isVoiceActive,
                             voiceCallsAllowedCategories = state.voiceCallsAllowedCategoriesInput,
                             voiceCallsAllowedProviders = state.voiceCallsAllowedProvidersInput,
                             voiceCallsAllowedUsers = state.voiceCallsAllowedUsersInput,
-                            disableVoiceCalls = state.disableVoiceCallsInput || !state.voiceCallsEnabledInput,
+                            disableVoiceCalls = !isVoiceActive,
                             hideTopHeaderBar = state.hideTopHeaderBarInput,
                             customAppName = state.customAppNameInput
                         )
@@ -362,6 +372,8 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                                 .set(
                                     mapOf(
                                         "voiceCallsEnabled" to updatedSettings.voiceCallsEnabled,
+                                        "disableVoiceCalls" to updatedSettings.disableVoiceCalls,
+                                        "showVoiceCallButton" to updatedSettings.showVoiceCallButton,
                                         "updatedAt" to System.currentTimeMillis()
                                     ),
                                     com.google.firebase.firestore.SetOptions.merge()

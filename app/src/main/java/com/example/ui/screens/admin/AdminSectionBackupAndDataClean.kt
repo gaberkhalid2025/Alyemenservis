@@ -64,7 +64,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("حجم البيانات النشطة:", fontSize = 11.sp, color = Color.White)
                             val sizeEst = (activatedProviders.size + categories.size + bookings.size + reports.size) * 1.5f
-                            Text(String.format("%.2f KB", sizeEst), fontSize = 11.sp, color = Color.White)
+                            Text(String.format(java.util.Locale.US, "%.2f KB", sizeEst), fontSize = 11.sp, color = Color.White)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("تردد نبض الاتصال:", fontSize = 11.sp, color = Color.White)
@@ -257,7 +257,12 @@ internal fun LazyListScope.adminBackupAndCleanSection(
 
                         HorizontalDivider(color = Color.Gray.copy(alpha = 0.5f), thickness = 1.dp)
 
-                        Text("🔥 ربط وإدارة المزامنة المزدوجة مع حساب Firebase ثانوي", fontSize = 12.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
+                        Text("🔥 إعدادات الربط الاحتياطي مع حساب Firebase ثانوي", fontSize = 12.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
+                        Text(
+                            "ℹ️ ملاحظة: هذا القسم يحفظ بيانات المشروع الثانوي في الإعدادات الإدارية فقط حالياً، ولا يقوم بنسخ تلقائي حي للبيانات في الخلفية.",
+                            fontSize = 10.sp,
+                            color = Color(0xFFFBBF24)
+                        )
 
                         var secProjId by remember { mutableStateOf("") }
                         var secApiKey by remember { mutableStateOf("") }
@@ -289,7 +294,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                 colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF10B981))
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("تفعيل المزامنة المزدوجة التلقائية مع Firebase الثانوي ⚡", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("حفظ تفعيل بيانات الحساب الثانوي في الإعدادات ⚡", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -299,12 +304,12 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     return@Button
                                 }
                                 viewModel.setSecondaryFirebaseConfig(secProjId, secApiKey, secAppId, secBucket, secEnabled)
-                                Toast.makeText(context, "⚡ تم حفظ إعدادات المزامنة الثانوية لـ Firebase بنجاح!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "⚡ تم حفظ إعدادات الحساب الثانوي في Firestore!", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Text("حفظ وتحديث إعدادات المزامنة المزدوجة 💾", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("حفظ وتحديث إعدادات الحساب الثانوي 💾", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

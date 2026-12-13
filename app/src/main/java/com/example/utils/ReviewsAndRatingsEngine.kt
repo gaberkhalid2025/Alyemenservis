@@ -15,7 +15,8 @@ import com.google.firebase.firestore.SetOptions
  */
 object ReviewsAndRatingsEngine {
 
-    private val db = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore
+        get() = FirebaseFirestore.getInstance()
 
     // Local In-Memory Cache to minimize Firestore reads on Free Tier
     private val reviewsCache = java.util.concurrent.ConcurrentHashMap<String, List<RatingEntity>>()

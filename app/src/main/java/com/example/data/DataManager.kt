@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 object DataManager {
-    private val firestore = FirebaseFirestore.getInstance()
+    private val firestore: FirebaseFirestore
+        get() = FirebaseFirestore.getInstance()
 
     /**
      * Mapper converting a Firestore document (including legacy Review fields if present) into the unified RatingEntity.

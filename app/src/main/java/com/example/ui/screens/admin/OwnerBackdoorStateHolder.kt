@@ -12,8 +12,10 @@ import androidx.compose.runtime.*
 import com.example.data.AdminSettingsEntity
 import com.example.ui.*
 import com.example.utils.AdminSession
+import com.example.utils.ChatValidationUtils
 import com.example.utils.SecureStorage
 import com.example.utils.compressAndResizeImageUri
+import kotlinx.coroutines.launch
 
 @Stable
 internal class OwnerBackdoorState(
@@ -225,6 +227,7 @@ internal class OwnerBackdoorState(
 @Composable
 internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): OwnerBackdoorState {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val secureStorage = remember { SecureStorage(context) }
     val state = remember { OwnerBackdoorState(settingsState, context, secureStorage) }
 
@@ -232,29 +235,36 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         uri?.let {
-            try {
-                val mimeType = context.contentResolver.getType(it)
-                if (mimeType != null && mimeType.startsWith("video/")) {
-                    val bytes = context.contentResolver.openInputStream(it)?.use { stream -> stream.readBytes() }
-                    if (bytes != null) {
-                        if (bytes.size > 2_000_000) {
-                            Toast.makeText(context, "⚠️ حجم الفيديو كبير جداً (الحد الأقصى 2 ميجابايت)", Toast.LENGTH_LONG).show()
+            coroutineScope.launch {
+                try {
+                    val mimeType = context.contentResolver.getType(it)
+                    if (mimeType != null && mimeType.startsWith("video/")) {
+                        val encoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val bytes = context.contentResolver.openInputStream(it)?.use { stream ->
+                                ChatValidationUtils.readStreamBounded(stream, 2_000_000L)
+                            }
+                            if (bytes == null) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        }
+                        if (encoded == null) {
+                            Toast.makeText(context, "⚠️ حجم الفيديو كبير جداً أو تعذرت قراءته (الحد الأقصى 2 ميجابايت)", Toast.LENGTH_LONG).show()
                         } else {
-                            state.bannerBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                            state.bannerBase64 = encoded
                             state.bannerType = "VIDEO"
                             Toast.makeText(context, "📹 تم تحميل الفيديو القصير للبنر بنجاح!", Toast.LENGTH_SHORT).show()
                         }
+                    } else {
+                        val base64Str = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            compressAndResizeImageUri(context, it, 800, 70)
+                        }
+                        if (base64Str.isNotEmpty()) {
+                            state.bannerBase64 = base64Str
+                            state.bannerType = "IMAGE"
+                            Toast.makeText(context, "📸 تم تحميل صورة البنر الإعلاني من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                } else {
-                    val base64Str = compressAndResizeImageUri(context, it, 800, 70)
-                    if (base64Str.isNotEmpty()) {
-                        state.bannerBase64 = base64Str
-                        state.bannerType = "IMAGE"
-                        Toast.makeText(context, "📸 تم تحميل صورة البنر الإعلاني من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
-                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("OwnerBackdoorState", "Banner media selection failed: ${e.message}")
                 }
-            } catch (e: Exception) {
-                android.util.Log.w("OwnerBackdoorState", "Banner media selection failed: ${e.message}")
             }
         }
     }
@@ -263,15 +273,19 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         uri?.let {
-            try {
-                val base64Str = compressAndResizeImageUri(context, it, 800, 70)
-                if (base64Str.isNotEmpty()) {
-                    state.aboutCoverBase64 = base64Str
-                    state.aboutCoverType = "IMAGE"
-                    Toast.makeText(context, "📸 تم تحميل صورة الغلاف من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
+            coroutineScope.launch {
+                try {
+                    val base64Str = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        compressAndResizeImageUri(context, it, 800, 70)
+                    }
+                    if (base64Str.isNotEmpty()) {
+                        state.aboutCoverBase64 = base64Str
+                        state.aboutCoverType = "IMAGE"
+                        Toast.makeText(context, "📸 تم تحميل صورة الغلاف من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("OwnerBackdoorState", "Cover media selection failed: ${e.message}")
                 }
-            } catch (e: Exception) {
-                android.util.Log.w("OwnerBackdoorState", "Cover media selection failed: ${e.message}")
             }
         }
     }

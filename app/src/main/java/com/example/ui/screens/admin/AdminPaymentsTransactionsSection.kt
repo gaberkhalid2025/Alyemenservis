@@ -1,19 +1,31 @@
 package com.example.ui.screens.admin
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import coil.compose.AsyncImage
+import com.example.utils.CompatBase64
 import com.example.utils.VisualThemePalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal fun LazyListScope.adminPaymentsTransactionsSection(
     state: AdminPanelState,
@@ -120,21 +132,11 @@ internal fun LazyListScope.adminPaymentsTransactionsSection(
 
                             if (payment.transferPhoto.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("📸 صورة إثبات التحويل المرفقة:", fontSize = 10.sp, color = Color.LightGray)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(100.dp)
-                                        .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
-                                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(6.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (payment.transferPhoto.startsWith("http")) {
-                                        Text("🔗 رابط الصورة: ${payment.transferPhoto.take(35)}...", fontSize = 10.sp, color = themeColors.accent)
-                                    } else {
-                                        Text("🖼️ صورة مشفرة Base64 جاهزة للتحقق", fontSize = 11.sp, color = Color.White)
-                                    }
-                                }
+                                Text("📸 صورة إثبات التحويل المرفقة (اضغط للتكبير):", fontSize = 10.sp, color = Color.LightGray)
+                                AdminPaymentProofThumbnail(
+                                    photoSource = payment.transferPhoto,
+                                    accentColor = themeColors.accent
+                                )
                             }
 
                             if (payment.verificationNote.isNotEmpty()) {
@@ -184,6 +186,99 @@ internal fun LazyListScope.adminPaymentsTransactionsSection(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminPaymentProofThumbnail(
+    photoSource: String,
+    accentColor: Color
+) {
+    var showFullImage by remember(photoSource) { mutableStateOf(false) }
+    val isRemoteOrLocalUri = photoSource.startsWith("http://", ignoreCase = true) ||
+        photoSource.startsWith("https://", ignoreCase = true) ||
+        photoSource.startsWith("content://", ignoreCase = true)
+    val isDeadLocalFile = photoSource.startsWith("file://", ignoreCase = true) ||
+        photoSource.startsWith("/data/", ignoreCase = true)
+
+    val decodedBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, photoSource) {
+        value = if (!isRemoteOrLocalUri && !isDeadLocalFile) {
+            withContext(Dispatchers.Default) {
+                runCatching {
+                    val b64 = if (photoSource.contains(",")) photoSource.substringAfter(",") else photoSource
+                    val bytes = CompatBase64.decode(b64)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+        } else null
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(120.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.35f))
+            .border(1.dp, accentColor.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+            .clickable(enabled = !isDeadLocalFile) { showFullImage = true },
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            isRemoteOrLocalUri -> {
+                AsyncImage(
+                    model = photoSource,
+                    contentDescription = "صورة إثبات التحويل المرفقة",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            decodedBitmap != null -> {
+                Image(
+                    bitmap = decodedBitmap!!.asImageBitmap(),
+                    contentDescription = "صورة إثبات التحويل المرفقة",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            isDeadLocalFile -> {
+                Text("⚠️ مسار محلي قديم غير متاح للعرض عن بُعد", fontSize = 10.sp, color = Color(0xFFF59E0B))
+            }
+            else -> {
+                Text("⏳ جاري تحميل معاينة الإيصال...", fontSize = 10.sp, color = Color.LightGray)
+            }
+        }
+    }
+
+    if (showFullImage) {
+        Dialog(onDismissRequest = { showFullImage = false }) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.Black,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (isRemoteOrLocalUri) {
+                        AsyncImage(
+                            model = photoSource,
+                            contentDescription = "معاينة كاملة لإثبات التحويل",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 460.dp)
+                        )
+                    } else if (decodedBitmap != null) {
+                        Image(
+                            bitmap = decodedBitmap!!.asImageBitmap(),
+                            contentDescription = "معاينة كاملة لإثبات التحويل",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 460.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = { showFullImage = false }) {
+                        Text("إغلاق", color = accentColor, fontWeight = FontWeight.Bold)
                     }
                 }
             }

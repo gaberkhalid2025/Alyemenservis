@@ -432,6 +432,7 @@ class AdminViewModelSplitTest {
     @Test
     fun `rejectRequest and registered user moderation update state flows properly`() {
         val vm = createViewModel()
+        vm._adminRole.value = "OWNER"
         val pending = PendingProviderEntity(id = "r1", name = "خالد", phone = "771234000", status = "PENDING")
         appState._pendingProviders.value = listOf(pending)
 
@@ -571,6 +572,7 @@ class AdminViewModelSplitTest {
     @Test
     fun `wallet transactions payment verification product pricing offers and ratings behave identically`() {
         val vm = createViewModel()
+        vm._adminRole.value = "OWNER"
 
         // Wallet deposit & withdrawal clamping
         appState._internalWallets.value = listOf(

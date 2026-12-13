@@ -357,17 +357,25 @@ fun UserItem(
                         onClick = {
                             if (isBlocked) {
                                 adminViewModel.unblockUser(userId) { success ->
-                                    scope.launch { snackbarHostState.showSnackbar("تم إلغاء حظر المستخدم") }
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            if (success) "تم إلغاء حظر المستخدم" else "تعذر إلغاء حظر المستخدم"
+                                        )
+                                    }
                                 }
                             } else {
                                 adminViewModel.blockUser(userId) { success ->
-                                    scope.launch { snackbarHostState.showSnackbar("تم حظر المستخدم") }
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            if (success) "تم حظر المستخدم" else "تعذر حظر المستخدم"
+                                        )
+                                    }
                                 }
                             }
                         },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, if (isBlocked) Color(0xFF10B981) else Color(0xFFEF5350)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
                     ) {
                         Text(if (isBlocked) "إلغاء الحظر" else "حظر 🚫", fontSize = 10.5.sp, color = if (isBlocked) Color(0xFF10B981) else Color(0xFFEF5350))
                     }
@@ -379,7 +387,7 @@ fun UserItem(
                         },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, Color(0xFF3B82F6)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
                     ) {
                         Text("تغيير السر 🔑", fontSize = 10.5.sp, color = Color(0xFF3B82F6), fontWeight = FontWeight.Bold)
                     }
@@ -387,12 +395,18 @@ fun UserItem(
                     IconButton(
                         onClick = {
                             adminViewModel.deleteUser(userId) { success ->
-                                scope.launch { snackbarHostState.showSnackbar("🗑️ تم حذف حساب المستخدم") }
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (success) "🗑️ تم حذف حساب المستخدم" else "تعذر حذف حساب المستخدم"
+                                    )
+                                }
                             }
                         },
-                        modifier = Modifier.background(Color(0xFFEF5350).copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Color(0xFFEF5350).copy(alpha = 0.15f), RoundedCornerShape(8.dp))
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = "حذف", tint = Color(0xFFEF5350), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Delete, contentDescription = "حذف المستخدم", tint = Color(0xFFEF5350), modifier = Modifier.size(20.dp))
                     }
                 }
 

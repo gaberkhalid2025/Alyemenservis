@@ -467,7 +467,7 @@ internal fun AdminOperationsAndBookingDialogs(
                                 modifier = Modifier.fillMaxWidth().clickable { selectedTargetType = "NEAREST" }
                             ) {
                                 RadioButton(selected = (selectedTargetType == "NEAREST"), onClick = { selectedTargetType = "NEAREST" })
-                                Text("الفني الأقرب للمستخدم: ${np.name} (يبعد ${String.format("%.1f", distance)} كم) 📍", fontSize = 12.sp, color = Color.White)
+                                Text("الفني الأقرب للمستخدم: ${np.name} (يبعد ${String.format(java.util.Locale.US, "%.1f", distance)} كم) 📍", fontSize = 12.sp, color = Color.White)
                             }
                         }
 

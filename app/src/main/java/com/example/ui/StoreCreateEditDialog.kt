@@ -39,6 +39,7 @@ import com.example.data.*
 import com.example.ui.*
 import com.example.ui.MainViewModel
 import com.example.utils.*
+import kotlinx.coroutines.launch
 
 // --------------------------------------------------------
 // STORE CREATE/EDIT DIALOG
@@ -59,6 +60,7 @@ fun StoreCreateEditDialog(
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     var name by remember { mutableStateOf(store?.name ?: "") }
     var description by remember { mutableStateOf(store?.description ?: "") }
@@ -133,13 +135,17 @@ fun StoreCreateEditDialog(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            try {
-                val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
-                if (base64.isNotEmpty()) {
-                    logoImageBase64 = base64
+            coroutineScope.launch {
+                try {
+                    val base64 = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
+                    }
+                    if (base64.isNotEmpty()) {
+                        logoImageBase64 = base64
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("StoreCreateEdit", "Logo image pick failed: ${e.message}")
                 }
-            } catch (e: Exception) {
-                android.util.Log.w("StoreCreateEdit", "Logo image pick failed: ${e.message}")
             }
         }
     }
@@ -148,13 +154,17 @@ fun StoreCreateEditDialog(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            try {
-                val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
-                if (base64.isNotEmpty()) {
-                    coverImageBase64 = base64
+            coroutineScope.launch {
+                try {
+                    val base64 = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
+                    }
+                    if (base64.isNotEmpty()) {
+                        coverImageBase64 = base64
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("StoreCreateEdit", "Cover image pick failed: ${e.message}")
                 }
-            } catch (e: Exception) {
-                android.util.Log.w("StoreCreateEdit", "Cover image pick failed: ${e.message}")
             }
         }
     }
@@ -166,18 +176,23 @@ fun StoreCreateEditDialog(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes != null) {
-                    if (bytes.size > 700_000) {
-                        android.widget.Toast.makeText(context, "⚠️ حجم ملف PDF كبير جداً (الحد الأقصى 700 كيلوبايت)", android.widget.Toast.LENGTH_LONG).show()
+            coroutineScope.launch {
+                try {
+                    val encoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                            ChatValidationUtils.readStreamBounded(stream, 700_000L)
+                        }
+                        if (bytes == null) null else android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                    }
+                    if (encoded == null) {
+                        android.widget.Toast.makeText(context, "⚠️ حجم ملف PDF كبير جداً أو تعذرت قراءته (الحد الأقصى 700 كيلوبايت)", android.widget.Toast.LENGTH_LONG).show()
                     } else {
                         pdfUriText = uri.toString()
-                        pdfBase64Text = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                        pdfBase64Text = encoded
                     }
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(context, "تعذر قراءة الملف المحدد", android.widget.Toast.LENGTH_SHORT).show()
                 }
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(context, "تعذر قراءة الملف المحدد", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -191,16 +206,22 @@ fun StoreCreateEditDialog(
     val storePhotosUriPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
-        val converted = uris.mapNotNull { uri ->
-            val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
-            if (base64.isNotEmpty()) "data:image/jpeg;base64,$base64" else null
+        if (uris.isNotEmpty()) {
+            coroutineScope.launch {
+                val converted = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    uris.mapNotNull { uri ->
+                        val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
+                        if (base64.isNotEmpty()) "data:image/jpeg;base64,$base64" else null
+                    }
+                }
+                val combined = if (isUnlimited) {
+                    storePhotosList + converted
+                } else {
+                    (storePhotosList + converted).take(currentMaxPhotos)
+                }
+                storePhotosList = combined
+            }
         }
-        val combined = if (isUnlimited) {
-            storePhotosList + converted
-        } else {
-            (storePhotosList + converted).take(currentMaxPhotos)
-        }
-        storePhotosList = combined
     }
 
     Dialog(onDismissRequest = onDismiss) {

@@ -1090,6 +1090,15 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
+    match /calls/{callId} {
+      allow read: if isStaff();
+      allow create: if isRealUser() &&
+        isValidId(callId) &&
+        request.resource.data.keys().hasAll(['id', 'providerId', 'timestamp']) &&
+        request.resource.data.keys().size() <= 15;
+      allow update, delete: if isStaff();
+    }
+
     // 11. الحظر والرفض الافتراضي العام لجميع المجموعات الأخرى (Deny by default)
     match /{document=**} {
       allow read, write: if false;

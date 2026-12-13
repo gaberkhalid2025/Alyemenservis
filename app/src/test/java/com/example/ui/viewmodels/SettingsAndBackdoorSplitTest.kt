@@ -91,12 +91,33 @@ class SettingsAndBackdoorSplitTest {
         mockQuery = mockk(relaxed = true)
         mockQueryTask = mockk(relaxed = true)
 
+        every { mockVoidTask.isComplete } returns true
+        every { mockVoidTask.isSuccessful } returns true
+        every { mockVoidTask.isCanceled } returns false
+        every { mockVoidTask.exception } returns null
+        every { mockVoidTask.result } returns null
         every { mockVoidTask.addOnSuccessListener(any()) } answers {
             @Suppress("UNCHECKED_CAST")
             (firstArg<OnSuccessListener<Void>>()).onSuccess(null)
             mockVoidTask
         }
+        every { mockVoidTask.addOnSuccessListener(any<java.util.concurrent.Executor>(), any()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            (secondArg<OnSuccessListener<Void>>()).onSuccess(null)
+            mockVoidTask
+        }
+        every { mockVoidTask.addOnCompleteListener(any()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            (firstArg<com.google.android.gms.tasks.OnCompleteListener<Void>>()).onComplete(mockVoidTask)
+            mockVoidTask
+        }
+        every { mockVoidTask.addOnCompleteListener(any<java.util.concurrent.Executor>(), any()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            (secondArg<com.google.android.gms.tasks.OnCompleteListener<Void>>()).onComplete(mockVoidTask)
+            mockVoidTask
+        }
         every { mockVoidTask.addOnFailureListener(any()) } returns mockVoidTask
+        every { mockVoidTask.addOnFailureListener(any<java.util.concurrent.Executor>(), any()) } returns mockVoidTask
 
         every { mockDb.collection(any()) } returns mockCollection
         every { mockDb.batch() } returns mockBatch
@@ -249,24 +270,30 @@ class SettingsAndBackdoorSplitTest {
         appState._properties.value = listOf(PropertyEntity(id = "pr1", title = "شقة للإيجار", price = 50000.0, phone = "771223344", isActive = true))
 
         val vm = createSettingsViewModel()
+        val backupLatch = java.util.concurrent.CountDownLatch(1)
         var backupSuccess = false
         var backupJson = ""
         vm.createSystemBackup { ok, json ->
             backupSuccess = ok
             backupJson = json
+            backupLatch.countDown()
         }
+        assertTrue(backupLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
 
         assertTrue(backupSuccess)
         assertTrue(backupJson.contains("فني كهرباء"))
         assertTrue(backupJson.contains("متجر النور"))
         assertTrue(backupJson.contains("شقة للإيجار"))
 
+        val restoreLatch = java.util.concurrent.CountDownLatch(1)
         var restoreSuccess = false
         var restoreMessage = ""
         vm.restoreSystemFromBackup(backupJson) { ok, msg ->
             restoreSuccess = ok
             restoreMessage = msg
+            restoreLatch.countDown()
         }
+        assertTrue(restoreLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
         assertTrue(restoreSuccess)
         assertEquals("Success", restoreMessage)
         verify { mockDb.collection("providers") }

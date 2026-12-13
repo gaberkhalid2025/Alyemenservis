@@ -13,6 +13,11 @@
     <string name="favorites_tab">Favorites</string>
     <string name="profile_tab">Profile</string>
 
+    <!-- Location Legacy -->
+    <string name="location_permission_granted">Location permission granted</string>
+    <string name="location_permission_denied">Location permission denied</string>
+    <string name="location_fetched_successfully">Location coordinates fetched successfully</string>
+
     <!-- GENERAL ACTIONS -->
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>

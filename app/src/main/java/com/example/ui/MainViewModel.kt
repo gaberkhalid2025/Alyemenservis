@@ -24,6 +24,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -434,7 +435,7 @@ class MainViewModel @Inject constructor(
     fun setupRealtimeFirestoreListeners(forceCatalogRefresh: Boolean = false) {
         realtimeSyncHelper.clearListeners()
         realtimeSyncHelper.setupRealtimeFirestoreListeners(appState)
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             realtimeSyncHelper.loadOnDemandInitialData(appState, forceMetaRefresh = forceCatalogRefresh)
         }
     }

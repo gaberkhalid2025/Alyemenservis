@@ -112,15 +112,15 @@ fun BookingDialog(
         val year = currentCalendar.get(java.util.Calendar.YEAR)
         val month = currentCalendar.get(java.util.Calendar.MONTH) + 1
         val day = currentCalendar.get(java.util.Calendar.DAY_OF_MONTH)
-        val monthFormatted = String.format("%02d", month)
-        val dayFormatted = String.format("%02d", day)
+        val monthFormatted = String.format(java.util.Locale.US, "%02d", month)
+        val dayFormatted = String.format(java.util.Locale.US, "%02d", day)
         bookingDateInput = "$year-$monthFormatted-$dayFormatted"
 
         val hourOfDay = currentCalendar.get(java.util.Calendar.HOUR_OF_DAY)
         val minute = currentCalendar.get(java.util.Calendar.MINUTE)
         val amPm = if (hourOfDay < 12) "ص" else "م"
         val hour = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
-        val formattedMin = String.format("%02d", minute)
+        val formattedMin = String.format(java.util.Locale.US, "%02d", minute)
         bookingTimeInput = "$hour:$formattedMin $amPm"
     }
 

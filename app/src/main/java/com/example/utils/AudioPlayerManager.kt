@@ -12,18 +12,23 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 🎵 AudioPlayerManager
- * مشغل صوتيات احترافي لإدارة تشغيل الرسائل الصوتية الحقيقية مع متابعة التقدم لحظياً
+ * مشغل صوتيات احترافي غير محجوب (Async) لإدارة تشغيل الرسائل الصوتية الحقيقية مع متابعة التقدم لحظياً
  */
 object AudioPlayerManager {
 
     private const val TAG = "AudioPlayerManager"
 
     private var mediaPlayer: MediaPlayer? = null
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private var prepareJob: Job? = null
     private var progressJob: Job? = null
+    private val playbackSessionCounter = AtomicLong(0L)
+    @Volatile
+    private var isPrepared = false
 
     private val _currentPlayingId = MutableStateFlow<String?>(null)
     val currentPlayingId: StateFlow<String?> = _currentPlayingId.asStateFlow()
@@ -37,12 +42,20 @@ object AudioPlayerManager {
     private val _playbackSpeed = MutableStateFlow(1.0f)
     val playbackSpeed: StateFlow<Float> = _playbackSpeed.asStateFlow()
 
-    private var lastContext: Context? = null
+    private var appCacheDir: File? = null
 
     var onAudioFinished: ((completedMessageId: String) -> Unit)? = null
 
+    private sealed interface PreparedSource {
+        data class FilePath(val path: String) : PreparedSource
+        data class RemoteUrl(val url: String) : PreparedSource
+        data class ContentUri(val uri: Uri) : PreparedSource
+    }
+
     fun play(messageId: String, audioSource: String, context: Context) {
-        lastContext = context.applicationContext
+        val appCtx = context.applicationContext
+        appCacheDir = appCtx.cacheDir
+
         if (_currentPlayingId.value == messageId && _isPlaying.value) {
             pause()
             return
@@ -55,75 +68,101 @@ object AudioPlayerManager {
             return
         }
 
-        try {
-            val player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .build()
-                )
-            }
+        val sessionId = playbackSessionCounter.incrementAndGet()
+        _currentPlayingId.value = messageId
+        _isPlaying.value = false
+        _playbackProgress.value = 0f
 
-            if (audioSource.startsWith("data:audio") || isLikelyBase64(audioSource)) {
-                val base64Data = if (audioSource.contains(",")) {
-                    audioSource.substringAfter(",")
-                } else {
-                    audioSource
+        prepareJob = scope.launch {
+            try {
+                val preparedSource = withContext(Dispatchers.IO) {
+                    resolvePreparedSource(audioSource, sessionId, appCtx.cacheDir)
                 }
-                val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                val tempFile = File(context.cacheDir, "temp_voice_play.m4a")
-                FileOutputStream(tempFile).use { it.write(decodedBytes) }
-                player.setDataSource(tempFile.absolutePath)
-            } else if (audioSource.startsWith("http://", ignoreCase = true) || audioSource.startsWith("https://", ignoreCase = true)) {
-                val safeUrl = if (audioSource.startsWith("http://", ignoreCase = true)) {
-                    "https://" + audioSource.substring(7)
-                } else {
-                    audioSource
+
+                if (!isActive || playbackSessionCounter.get() != sessionId) return@launch
+
+                val player = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .build()
+                    )
+                    when (preparedSource) {
+                        is PreparedSource.FilePath -> setDataSource(preparedSource.path)
+                        is PreparedSource.RemoteUrl -> setDataSource(preparedSource.url)
+                        is PreparedSource.ContentUri -> setDataSource(appCtx, preparedSource.uri)
+                    }
+                    setOnPreparedListener { mp ->
+                        if (playbackSessionCounter.get() != sessionId) {
+                            runCatching { mp.release() }
+                            return@setOnPreparedListener
+                        }
+                        isPrepared = true
+                        applySpeedToPlayer(mp, _playbackSpeed.value)
+                        mp.start()
+                        _isPlaying.value = true
+                        startProgressTicker()
+                    }
+                    setOnCompletionListener {
+                        if (playbackSessionCounter.get() != sessionId) return@setOnCompletionListener
+                        val finishedId = _currentPlayingId.value
+                        stop()
+                        if (finishedId != null) {
+                            onAudioFinished?.invoke(finishedId)
+                        }
+                    }
+                    setOnErrorListener { _, what, extra ->
+                        if (playbackSessionCounter.get() != sessionId) return@setOnErrorListener true
+                        Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")
+                        stop()
+                        true
+                    }
                 }
-                player.setDataSource(safeUrl)
-            } else if (audioSource.startsWith("content://") || audioSource.startsWith("file://")) {
-                player.setDataSource(context, Uri.parse(audioSource))
+
+                mediaPlayer = player
+                player.prepareAsync()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (playbackSessionCounter.get() == sessionId) {
+                    Log.e(TAG, "Failed to start audio playback: ${e.message}", e)
+                    stop()
+                }
+            }
+        }
+    }
+
+    private fun resolvePreparedSource(audioSource: String, sessionId: Long, cacheDir: File): PreparedSource {
+        return if (audioSource.startsWith("data:audio") || isLikelyBase64(audioSource)) {
+            val base64Data = if (audioSource.contains(",")) {
+                audioSource.substringAfter(",")
             } else {
-                val localFile = File(audioSource)
-                if (localFile.exists()) {
-                    player.setDataSource(localFile.absolutePath)
-                } else {
-                    val decodedBytes = Base64.decode(audioSource, Base64.DEFAULT)
-                    val tempFile = File(context.cacheDir, "temp_voice_play.m4a")
-                    FileOutputStream(tempFile).use { it.write(decodedBytes) }
-                    player.setDataSource(tempFile.absolutePath)
-                }
+                audioSource
             }
-
-            player.prepare()
-            applySpeedToPlayer(player, _playbackSpeed.value)
-            player.start()
-
-            mediaPlayer = player
-            _currentPlayingId.value = messageId
-            _isPlaying.value = true
-            _playbackProgress.value = 0f
-
-            player.setOnCompletionListener {
-                val finishedId = _currentPlayingId.value
-                stop()
-                if (finishedId != null) {
-                    onAudioFinished?.invoke(finishedId)
-                }
+            val decodedBytes = Base64.decode(base64Data, Base64.DEFAULT)
+            val tempFile = File(cacheDir, "temp_voice_play_${sessionId}.m4a")
+            FileOutputStream(tempFile).use { it.write(decodedBytes) }
+            PreparedSource.FilePath(tempFile.absolutePath)
+        } else if (audioSource.startsWith("http://", ignoreCase = true) || audioSource.startsWith("https://", ignoreCase = true)) {
+            val safeUrl = if (audioSource.startsWith("http://", ignoreCase = true)) {
+                "https://" + audioSource.substring(7)
+            } else {
+                audioSource
             }
-
-            player.setOnErrorListener { _, what, extra ->
-                Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")
-                stop()
-                true
+            PreparedSource.RemoteUrl(safeUrl)
+        } else if (audioSource.startsWith("content://") || audioSource.startsWith("file://")) {
+            PreparedSource.ContentUri(Uri.parse(audioSource))
+        } else {
+            val localFile = File(audioSource)
+            if (localFile.exists()) {
+                PreparedSource.FilePath(localFile.absolutePath)
+            } else {
+                val decodedBytes = Base64.decode(audioSource, Base64.DEFAULT)
+                val tempFile = File(cacheDir, "temp_voice_play_${sessionId}.m4a")
+                FileOutputStream(tempFile).use { it.write(decodedBytes) }
+                PreparedSource.FilePath(tempFile.absolutePath)
             }
-
-            startProgressTicker()
-
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start audio playback: ${e.message}", e)
-            stop()
         }
     }
 
@@ -133,7 +172,7 @@ object AudioPlayerManager {
 
     fun pause() {
         try {
-            if (mediaPlayer?.isPlaying == true) {
+            if (isPrepared && mediaPlayer?.isPlaying == true) {
                 mediaPlayer?.pause()
                 _isPlaying.value = false
             }
@@ -145,7 +184,7 @@ object AudioPlayerManager {
 
     fun resume() {
         try {
-            if (mediaPlayer != null && !_isPlaying.value) {
+            if (isPrepared && mediaPlayer != null && !_isPlaying.value) {
                 mediaPlayer?.start()
                 _isPlaying.value = true
                 startProgressTicker()
@@ -162,46 +201,57 @@ object AudioPlayerManager {
             else -> 1.0f
         }
         _playbackSpeed.value = next
-        mediaPlayer?.let { applySpeedToPlayer(it, next) }
+        if (isPrepared) {
+            mediaPlayer?.let { applySpeedToPlayer(it, next) }
+        }
         return next
     }
 
     private fun applySpeedToPlayer(player: MediaPlayer, speed: Float) {
         try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                val params = player.playbackParams
-                params.speed = speed
-                player.playbackParams = params
-            }
+            val params = player.playbackParams
+            params.speed = speed
+            player.playbackParams = params
         } catch (e: Exception) {
             Log.w(TAG, "Unable to set playback speed: ${e.message}")
         }
     }
 
     fun stop() {
+        playbackSessionCounter.incrementAndGet()
+        prepareJob?.cancel()
+        prepareJob = null
         progressJob?.cancel()
         progressJob = null
+        val wasPrepared = isPrepared
+        isPrepared = false
+
+        val playerToRelease = mediaPlayer
+        mediaPlayer = null
+        _currentPlayingId.value = null
+        _isPlaying.value = false
+        _playbackProgress.value = 0f
+
         try {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
+            if (wasPrepared) {
+                runCatching { playerToRelease?.stop() }
+            }
+            playerToRelease?.release()
         } catch (e: Exception) {
             Log.e(TAG, "Error releasing MediaPlayer: ${e.message}")
         } finally {
-            mediaPlayer = null
-            _currentPlayingId.value = null
-            _isPlaying.value = false
-            _playbackProgress.value = 0f
-
-            // 🧹 حذف الملفات المؤقتة
-            try {
-                val cacheDir = lastContext?.cacheDir
-                cacheDir?.listFiles()?.forEach { file ->
-                    if (file.name.startsWith("temp_voice_") && file.exists()) {
-                        file.delete()
+            val cacheDir = appCacheDir
+            if (cacheDir != null) {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        cacheDir.listFiles()?.forEach { file ->
+                            if (file.name.startsWith("temp_voice_") && file.exists()) {
+                                file.delete()
+                            }
+                        }
+                    } catch (_: Exception) {
                     }
                 }
-            } catch (e: Exception) {
-                // تجاهل
             }
         }
     }
@@ -209,7 +259,7 @@ object AudioPlayerManager {
     private fun startProgressTicker() {
         progressJob?.cancel()
         progressJob = scope.launch {
-            while (_isPlaying.value && mediaPlayer != null) {
+            while (_isPlaying.value && mediaPlayer != null && isPrepared) {
                 try {
                     val current = mediaPlayer?.currentPosition ?: 0
                     val total = mediaPlayer?.duration ?: 1

@@ -2,7 +2,6 @@ package com.example.utils
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Base64
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -201,22 +200,9 @@ object ChatCryptoManager {
         }
     }
 
-    private fun base64Encode(bytes: ByteArray): String {
-        return try {
-            Base64.encodeToString(bytes, Base64.NO_WRAP)
-        } catch (e: Throwable) {
-            java.util.Base64.getEncoder().encodeToString(bytes)
-        }
-    }
+    private fun base64Encode(bytes: ByteArray): String = CompatBase64.encodeNoWrap(bytes)
 
-    private fun base64Decode(str: String): ByteArray {
-        val clean = str.trim()
-        return try {
-            Base64.decode(clean, Base64.DEFAULT)
-        } catch (e: Throwable) {
-            java.util.Base64.getMimeDecoder().decode(clean)
-        }
-    }
+    private fun base64Decode(str: String): ByteArray = CompatBase64.decode(str)
 
     /**
      * تشفير النص العادي إلى Base64 باستخدام AES/GCM/NoPadding و IV عشوائي 12 بايت (مع ملح 16 بايت عند استخدام roomKey)

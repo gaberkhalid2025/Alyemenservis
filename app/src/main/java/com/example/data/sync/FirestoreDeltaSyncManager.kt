@@ -190,7 +190,7 @@ object FirestoreDeltaSyncManager {
         parser: (DocumentSnapshot) -> T?,
         sortAndFilter: (List<T>) -> List<T> = { it },
         forceFull: Boolean = false
-    ): List<T> {
+    ): List<T> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val cachedItems = cache?.readTypedCache(cacheKey, clazz) ?: emptyList()
         val localMeta = cache?.getVersionMeta(cacheKey) ?: LocalAppCacheManager.VersionMeta()
         val remoteMeta = extractRemoteVersion(metaVersions, cacheKey)
@@ -206,10 +206,10 @@ object FirestoreDeltaSyncManager {
         )
 
         if (strategy == SyncStrategy.SKIP) {
-            return sortAndFilter(cachedItems)
+            return@withContext sortAndFilter(cachedItems)
         }
 
-        return try {
+        try {
             val now = System.currentTimeMillis()
             val finalList: List<T> = if (strategy == SyncStrategy.DELTA) {
                 val threshold = (localMeta.lastSyncAt - CLOCK_SKEW_MARGIN_MS).coerceAtLeast(0L)

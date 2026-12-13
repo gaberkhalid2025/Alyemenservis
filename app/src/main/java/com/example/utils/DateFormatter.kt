@@ -1,152 +1,94 @@
 package com.example.utils
 
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
- * ✨ م2: موحد لتنسيق التواريخ (thread-safe)
- * يستبدل جميع استخدامات SimpleDateFormat
+ * ✨ م2: موحد لتنسيق التواريخ (thread-safe ومتوافق مع API 24+)
+ * يعتمد على ThreadLocal<SimpleDateFormat> بدون أي اعتماد على java.time
  */
 object DateFormatter {
-    
+
     private val LOCALE_AR = Locale.forLanguageTag("ar-YE")
-    
-    // ============ الأنماط الأساسية ============
-    private val DISPLAY_FORMAT = DateTimeFormatter.ofPattern(
-        "yyyy/MM/dd - hh:mm a", LOCALE_AR
-    )
-    
-    private val SHORT_DATE_FORMAT = DateTimeFormatter.ofPattern(
-        "yyyy/MM/dd", LOCALE_AR
-    )
-    
-    private val TIME_FORMAT = DateTimeFormatter.ofPattern(
-        "hh:mm a", LOCALE_AR
-    )
-    
-    private val FULL_FORMAT = DateTimeFormatter.ofPattern(
-        "EEEE، d MMMM yyyy - hh:mm a", LOCALE_AR
-    )
-    
-    // ============ أنماط إضافية ============
-    private val DATE_DASH_FORMAT = DateTimeFormatter.ofPattern(
-        "yyyy-MM-dd", LOCALE_AR
-    )
-    
-    private val DATETIME_FORMAT = DateTimeFormatter.ofPattern(
-        "yyyy-MM-dd HH:mm:ss", LOCALE_AR
-    )
-    
-    private val ISO_FORMAT = DateTimeFormatter.ofPattern(
-        "yyyy-MM-dd'T'HH:mm:ss", LOCALE_AR
-    )
-    
-    private val NUMERIC_TIME_FORMAT = DateTimeFormatter.ofPattern(
-        "HH:mm", LOCALE_AR
-    )
-    
-    private val formatterCache = java.util.concurrent.ConcurrentHashMap<String, DateTimeFormatter>()
-    
-    private fun getOrCreateFormatter(pattern: String, locale: Locale = LOCALE_AR): DateTimeFormatter {
-        val cacheKey = "$pattern-${locale.toLanguageTag()}"
-        return formatterCache.getOrPut(cacheKey) {
-            DateTimeFormatter.ofPattern(pattern, locale)
+    private val UTC_TZ: TimeZone = TimeZone.getTimeZone("UTC")
+
+    private val threadLocalFormatters = object : ThreadLocal<MutableMap<String, SimpleDateFormat>>() {
+        override fun initialValue(): MutableMap<String, SimpleDateFormat> = HashMap()
+    }
+
+    private fun getFormatter(
+        pattern: String,
+        locale: Locale = LOCALE_AR,
+        utc: Boolean = false
+    ): SimpleDateFormat {
+        val tz = if (utc) UTC_TZ else TimeZone.getDefault()
+        val cacheKey = "$pattern|${locale.toLanguageTag()}|${tz.id}"
+        val map = threadLocalFormatters.get() ?: HashMap<String, SimpleDateFormat>().also {
+            threadLocalFormatters.set(it)
+        }
+        return map.getOrPut(cacheKey) {
+            SimpleDateFormat(pattern, locale).apply {
+                timeZone = tz
+                isLenient = false
+            }
         }
     }
-    
+
     // ============ دوال التنسيق ============
-    
+
     /** 2026/01/15 - 03:30 م */
-    fun formatDisplay(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(DISPLAY_FORMAT)
-    }
-    
+    fun formatDisplay(timestamp: Long): String =
+        getFormatter("yyyy/MM/dd - hh:mm a", LOCALE_AR).format(Date(timestamp))
+
     /** 2026/01/15 */
-    fun formatShort(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(SHORT_DATE_FORMAT)
-    }
-    
+    fun formatShort(timestamp: Long): String =
+        getFormatter("yyyy/MM/dd", LOCALE_AR).format(Date(timestamp))
+
     /** 2026/01/15 */
     fun formatDate(timestamp: Long): String = formatShort(timestamp)
-    
+
     /** 2026-01-15 */
-    fun formatDateDash(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(DATE_DASH_FORMAT)
-    }
-    
+    fun formatDateDash(timestamp: Long): String =
+        getFormatter("yyyy-MM-dd", LOCALE_AR).format(Date(timestamp))
+
     /** 03:30 م */
-    fun formatTime(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(TIME_FORMAT)
-    }
-    
+    fun formatTime(timestamp: Long): String =
+        getFormatter("hh:mm a", LOCALE_AR).format(Date(timestamp))
+
     /** 15:30 (24-hour) */
-    fun formatTime24(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(NUMERIC_TIME_FORMAT)
-    }
-    
+    fun formatTime24(timestamp: Long): String =
+        getFormatter("HH:mm", LOCALE_AR).format(Date(timestamp))
+
     /** 2026-01-15 15:30:45 */
-    fun formatDateTime(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(DATETIME_FORMAT)
-    }
-    
+    fun formatDateTime(timestamp: Long): String =
+        getFormatter("yyyy-MM-dd HH:mm:ss", LOCALE_AR).format(Date(timestamp))
+
     /** 2026-01-15T15:30:45 */
-    fun formatIso(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(ISO_FORMAT)
-    }
-    
+    fun formatIso(timestamp: Long): String =
+        getFormatter("yyyy-MM-dd'T'HH:mm:ss", LOCALE_AR).format(Date(timestamp))
+
     /** الأربعاء، 15 يناير 2026 - 03:30 م */
-    fun formatFull(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(FULL_FORMAT)
-    }
-    
-    private val US_DATE_DASH_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
-    private val US_DATE_KEY_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd", Locale.US)
-    private val UTC_ISO_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
-        .withZone(ZoneId.of("UTC"))
+    fun formatFull(timestamp: Long): String =
+        getFormatter("EEEE، d MMMM yyyy - hh:mm a", LOCALE_AR).format(Date(timestamp))
 
     /** 2026-01-15 (ASCII Locale.US) */
-    fun formatDateDashUs(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(US_DATE_DASH_FORMAT)
-    }
+    fun formatDateDashUs(timestamp: Long): String =
+        getFormatter("yyyy-MM-dd", Locale.US).format(Date(timestamp))
 
     /** 20260115 (ASCII Locale.US for prefs/counters) */
-    fun formatDateKeyUs(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(US_DATE_KEY_FORMAT)
-    }
+    fun formatDateKeyUs(timestamp: Long): String =
+        getFormatter("yyyyMMdd", Locale.US).format(Date(timestamp))
 
     /** 2026-01-15T15:30:45Z (UTC ISO-8601) */
-    fun formatIsoUtc(timestamp: Long): String {
-        return UTC_ISO_FORMAT.format(Instant.ofEpochMilli(timestamp))
-    }
+    fun formatIsoUtc(timestamp: Long): String =
+        getFormatter("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US, utc = true).format(Date(timestamp))
 
     /** تنسيق مخصص */
     fun formatCustom(timestamp: Long, pattern: String): String {
         return try {
-            Instant.ofEpochMilli(timestamp)
-                .atZone(ZoneId.systemDefault())
-                .format(getOrCreateFormatter(pattern))
+            getFormatter(pattern, LOCALE_AR).format(Date(timestamp))
         } catch (e: Exception) {
             ""
         }
@@ -155,18 +97,9 @@ object DateFormatter {
     /** تحليل تاريخ مخصص آمن */
     fun parseCustom(text: String, pattern: String): Long? {
         return try {
-            val formatter = getOrCreateFormatter(pattern, Locale.US)
-            if (pattern.contains("HH:mm") || pattern.contains("HH:mm:ss") || pattern.contains("hh:mm")) {
-                java.time.LocalDateTime.parse(text, formatter)
-                    .atZone(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
-            } else {
-                java.time.LocalDate.parse(text, formatter)
-                    .atStartOfDay(ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
-            }
+            val trimmed = text.trim()
+            if (trimmed.isEmpty()) return null
+            getFormatter(pattern, Locale.US).parse(trimmed)?.time
         } catch (e: Exception) {
             null
         }

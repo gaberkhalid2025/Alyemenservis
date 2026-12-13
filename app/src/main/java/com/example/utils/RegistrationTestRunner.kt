@@ -349,10 +349,10 @@ class RegistrationTestRunner(private val context: Context) {
             sb.append("التاريخ والوقت: ${report.timestamp}\n")
             sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n")
 
-            sb.append(String.format("%-4s %-22s %-12s %-10s %-12s %-10s\n", "رقم", "القسم المهني", "رقم الهاتف", "التقديم", "الاعتماد", "حالة النتيجة"))
+            sb.append(String.format(java.util.Locale.US, "%-4s %-22s %-12s %-10s %-12s %-10s\n", "رقم", "القسم المهني", "رقم الهاتف", "التقديم", "الاعتماد", "حالة النتيجة"))
             report.steps.forEachIndexed { idx, s ->
                 val outcome = if (s.groupVerified) "✅ ناجح" else "❌ فشل"
-                sb.append(String.format("%-4d %-22s %-12s %-10s %-12s %-10s\n", idx + 1, s.section, s.phone, "✅ ناجح", if (s.approved) "✅ قبول" else "🛑 رفض", outcome))
+                sb.append(String.format(java.util.Locale.US, "%-4d %-22s %-12s %-10s %-12s %-10s\n", idx + 1, s.section, s.phone, "✅ ناجح", if (s.approved) "✅ قبول" else "🛑 رفض", outcome))
             }
 
             sb.append("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n")

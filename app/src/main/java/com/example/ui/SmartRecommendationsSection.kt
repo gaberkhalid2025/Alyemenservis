@@ -237,7 +237,7 @@ fun RecommendationItemCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("⭐", fontSize = 8.sp)
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text(String.format("%.1f", rating), fontSize = 9.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                        Text(String.format(java.util.Locale.US, "%.1f", rating), fontSize = 9.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     }
                 }
 

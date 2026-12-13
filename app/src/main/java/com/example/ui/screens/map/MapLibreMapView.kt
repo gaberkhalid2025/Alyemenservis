@@ -490,7 +490,8 @@ fun MapLibreMapView(
                         }
 
                         override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
-                            android.util.Log.w("MapLibreMapView", "WebView render process exited (didCrash=${detail?.didCrash()})")
+                            val crashed = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) detail?.didCrash() else null
+                            android.util.Log.w("MapLibreMapView", "WebView render process exited (didCrash=$crashed)")
                             view?.let {
                                 (it.parent as? android.view.ViewGroup)?.removeView(it)
                                 it.destroy()
@@ -518,8 +519,12 @@ fun MapLibreMapView(
             onRelease = { w ->
                 controller?.detach(w)
                 w.stopLoading()
+                runCatching { w.loadUrl("about:blank") }
+                w.clearHistory()
                 w.removeJavascriptInterface("AndroidBridge")
+                w.removeAllViews()
                 w.destroy()
+                if (webView === w) webView = null
             }
         )
         if (MapFlags.perfHud && perfStatsText.isNotEmpty()) {

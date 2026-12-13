@@ -483,7 +483,7 @@ fun PropertyListItemCard(
                             Text("📞 اتصال مباشر", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (settingsState.showVoiceCallButton && !settingsState.disableVoiceCalls) {
+                    if (com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
                         Button(
                             onClick = {
                                 if (viewModel != null) {

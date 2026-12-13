@@ -5,6 +5,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
     val obj = doc.toObject(StoreEntity::class.java)
@@ -174,6 +178,8 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         ?.let { AppPreferenceHelper.normalizePhoneNumber(it) }
         .orEmpty()
 
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
     // 7. Notifications (Staff gets full stream; regular/guest users query only permitted broadcast & personal targets)
     fun parseNotifications(snapshot: com.google.firebase.firestore.QuerySnapshot?): List<NotificationEntity> {
         if (snapshot == null) return emptyList()
@@ -199,9 +205,12 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 return@registerQueryListener
             }
             if (snapshot != null) {
-                appState._notifications.value = parseNotifications(snapshot)
-                    .distinctBy { it.id.ifBlank { "${it.title}_${it.timestamp}" } }
-                    .sortedByDescending { it.timestamp }
+                ioScope.launch {
+                    val notifs = parseNotifications(snapshot)
+                        .distinctBy { it.id.ifBlank { "${it.title}_${it.timestamp}" } }
+                        .sortedByDescending { it.timestamp }
+                    appState._notifications.value = notifs
+                }
             }
         }
     } else if (fbUser != null) {
@@ -220,10 +229,13 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 .limit(40)
         ) { snapshot, error ->
             if (error == null && snapshot != null) {
-                synchronized(publicNotifs) {
-                    publicNotifs.clear()
-                    publicNotifs.addAll(parseNotifications(snapshot))
-                    publishMergedNotifs()
+                ioScope.launch {
+                    val notifs = parseNotifications(snapshot)
+                    synchronized(publicNotifs) {
+                        publicNotifs.clear()
+                        publicNotifs.addAll(notifs)
+                        publishMergedNotifs()
+                    }
                 }
             }
         }
@@ -241,10 +253,13 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                     .limit(40)
             ) { snapshot, error ->
                 if (error == null && snapshot != null) {
-                    synchronized(personalNotifs) {
-                        personalNotifs.clear()
-                        personalNotifs.addAll(parseNotifications(snapshot))
-                        publishMergedNotifs()
+                    ioScope.launch {
+                        val notifs = parseNotifications(snapshot)
+                        synchronized(personalNotifs) {
+                            personalNotifs.clear()
+                            personalNotifs.addAll(notifs)
+                            publishMergedNotifs()
+                        }
                     }
                 }
             }
@@ -284,8 +299,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 return@registerQueryListener
             }
             if (snapshot != null) {
-                appState._chatChannels.value = parseChatChannels(snapshot)
-                    .sortedByDescending { it.lastMessageTime.coerceAtLeast(it.timestamp) }
+                ioScope.launch {
+                    val channels = parseChatChannels(snapshot)
+                        .sortedByDescending { it.lastMessageTime.coerceAtLeast(it.timestamp) }
+                    appState._chatChannels.value = channels
+                }
             }
         }
     } else if (fbUser != null) {
@@ -317,10 +335,13 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             ) { snapshot, error ->
                 appState._isChatChannelsLoading.value = false
                 if (error == null && snapshot != null) {
-                    synchronized(byParticipant) {
-                        byParticipant.clear()
-                        byParticipant.addAll(parseChatChannels(snapshot))
-                        publishMergedChannels()
+                    ioScope.launch {
+                        val parsed = parseChatChannels(snapshot)
+                        synchronized(byParticipant) {
+                            byParticipant.clear()
+                            byParticipant.addAll(parsed)
+                            publishMergedChannels()
+                        }
                     }
                 }
             }
@@ -334,10 +355,13 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             ) { snapshot, error ->
                 appState._isChatChannelsLoading.value = false
                 if (error == null && snapshot != null) {
-                    synchronized(byUid) {
-                        byUid.clear()
-                        byUid.addAll(parseChatChannels(snapshot))
-                        publishMergedChannels()
+                    ioScope.launch {
+                        val parsed = parseChatChannels(snapshot)
+                        synchronized(byUid) {
+                            byUid.clear()
+                            byUid.addAll(parsed)
+                            publishMergedChannels()
+                        }
                     }
                 }
             }

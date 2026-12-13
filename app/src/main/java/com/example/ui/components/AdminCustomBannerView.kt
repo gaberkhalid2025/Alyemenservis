@@ -196,99 +196,43 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                         }
                     }
                     "VIDEO" -> {
-                        // Simulated high-fidelity Video Player card as requested
-                        var isPlaying by remember { mutableStateOf(true) }
-                        var simulatedProgress by remember { mutableStateOf(0.4f) }
-                        
-                        LaunchedEffect(isPlaying) {
-                            if (isPlaying) {
-                                while (true) {
-                                    delay(1000L)
-                                    simulatedProgress = (simulatedProgress + 0.05f)
-                                    if (simulatedProgress >= 1.0f) simulatedProgress = 0.0f
-                                }
-                            }
-                        }
-
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(150.dp)
+                                .height(140.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Black),
+                                .background(Color(0xFF0F172A)),
                             contentAlignment = Alignment.Center
                         ) {
                             val loadedVideoImg = imageBitmap
                             if (loadedVideoImg != null) {
                                 Image(
                                     bitmap = loadedVideoImg,
-                                    contentDescription = "فيديو البنر",
-                                    modifier = Modifier.fillMaxSize().alpha(0.6f),
+                                    contentDescription = "عرض مرئي للبنر",
+                                    modifier = Modifier.fillMaxSize().alpha(0.75f),
                                     contentScale = ContentScale.Crop
                                 )
-                            } else {
-                                Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0F172A)).alpha(0.5f))
                             }
-                            
-                            // REC Indicator
-                            Row(
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .background(Color.Red, CircleShape)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("LIVE", fontSize = 9.sp, color = Color.Red, fontWeight = FontWeight.Bold)
-                            }
-
-                            // Play/Pause Overlay Button
-                            IconButton(
-                                onClick = { isPlaying = !isPlaying },
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                            ) {
-                                Text(if (isPlaying) "⏸️" else "▶️", fontSize = 18.sp)
-                            }
-
-                            // Video Controls Overlay at Bottom
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
-                                    .background(Color.Black.copy(alpha = 0.6f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    .background(Color.Black.copy(alpha = 0.65f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Text(
+                                    text = "🎬 عرض إعلاني مرئي",
+                                    fontSize = 10.sp,
+                                    color = themeColors.accent,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (settingsState.bannerContent.isNotBlank()) {
                                     Text(
-                                        text = if (settingsState.bannerContent.length > 30) settingsState.bannerContent.take(30) + "..." else settingsState.bannerContent,
-                                        fontSize = 10.sp,
-                                        color = Color.White
-                                    )
-                                    Text("00:0${(simulatedProgress * 15).toInt()} / 00:15", fontSize = 9.sp, color = Color.LightGray)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                // Custom progress bar
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(3.dp)
-                                        .background(Color.Gray)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(simulatedProgress)
-                                            .fillMaxHeight()
-                                            .background(themeColors.accent)
+                                        text = settingsState.bannerContent,
+                                        fontSize = 11.sp,
+                                        color = Color.White,
+                                        maxLines = 2
                                     )
                                 }
                             }

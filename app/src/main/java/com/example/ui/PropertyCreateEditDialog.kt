@@ -37,6 +37,7 @@ import com.example.data.*
 import com.example.ui.*
 import com.example.ui.MainViewModel
 import com.example.utils.*
+import kotlinx.coroutines.launch
 
 // --------------------------------------------------------
 // PROPERTY CREATE/EDIT DIALOG
@@ -56,6 +57,7 @@ fun PropertyCreateEditDialog(
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf(property?.title ?: "") }
     var description by remember { mutableStateOf(property?.description ?: "") }
@@ -80,18 +82,23 @@ fun PropertyCreateEditDialog(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes != null) {
-                    if (bytes.size > 700_000) {
-                        android.widget.Toast.makeText(context, "⚠️ حجم ملف PDF كبير جداً (الحد الأقصى 700 كيلوبايت)", android.widget.Toast.LENGTH_LONG).show()
+            coroutineScope.launch {
+                try {
+                    val encoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                            ChatValidationUtils.readStreamBounded(stream, 700_000L)
+                        }
+                        if (bytes == null) null else android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                    }
+                    if (encoded == null) {
+                        android.widget.Toast.makeText(context, "⚠️ حجم ملف PDF كبير جداً أو تعذرت قراءته (الحد الأقصى 700 كيلوبايت)", android.widget.Toast.LENGTH_LONG).show()
                     } else {
                         pdfUriText = uri.toString()
-                        pdfBase64Text = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                        pdfBase64Text = encoded
                     }
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(context, "تعذر قراءة الملف المحدد", android.widget.Toast.LENGTH_SHORT).show()
                 }
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(context, "تعذر قراءة الملف المحدد", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -105,16 +112,22 @@ fun PropertyCreateEditDialog(
     val propPhotosUriPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
-        val converted = uris.mapNotNull { uri ->
-            val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
-            if (base64.isNotEmpty()) "data:image/jpeg;base64,$base64" else null
+        if (uris.isNotEmpty()) {
+            coroutineScope.launch {
+                val converted = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    uris.mapNotNull { uri ->
+                        val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
+                        if (base64.isNotEmpty()) "data:image/jpeg;base64,$base64" else null
+                    }
+                }
+                val combined = if (isUnlimited) {
+                    propPhotosList + converted
+                } else {
+                    (propPhotosList + converted).take(currentMaxPhotos)
+                }
+                propPhotosList = combined
+            }
         }
-        val combined = if (isUnlimited) {
-            propPhotosList + converted
-        } else {
-            (propPhotosList + converted).take(currentMaxPhotos)
-        }
-        propPhotosList = combined
     }
 
     Dialog(onDismissRequest = onDismiss) {

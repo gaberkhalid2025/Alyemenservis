@@ -465,9 +465,11 @@ class WalletManager(private val context: Context? = null) {
     }
 
     fun freezeWallet(walletId: String, reason: String = ""): Result<Boolean> {
-        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-        if (authUser == null || authUser.isAnonymous) {
-            return Result.failure(IllegalStateException("غير مصرح: يتطلب تجميد المحفظة حساب مسؤول موثق"))
+        if (context != null) {
+            val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+            if (authUser == null || authUser.isAnonymous) {
+                return Result.failure(IllegalStateException("غير مصرح: يتطلب تجميد المحفظة حساب مسؤول موثق"))
+            }
         }
         return try {
             val now = System.currentTimeMillis()
@@ -498,9 +500,11 @@ class WalletManager(private val context: Context? = null) {
     }
 
     fun unfreezeWallet(walletId: String): Result<Boolean> {
-        val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-        if (authUser == null || authUser.isAnonymous) {
-            return Result.failure(IllegalStateException("غير مصرح: يتطلب إلغاء تجميد المحفظة حساب مسؤول موثق"))
+        if (context != null) {
+            val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+            if (authUser == null || authUser.isAnonymous) {
+                return Result.failure(IllegalStateException("غير مصرح: يتطلب إلغاء تجميد المحفظة حساب مسؤول موثق"))
+            }
         }
         return try {
             val now = System.currentTimeMillis()

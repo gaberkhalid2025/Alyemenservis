@@ -73,10 +73,15 @@ object MapDiagnostics {
             // 3) الاتصال بخادم التوجيه
             val netOk = try {
                 val hostUrl = NavConfig.OSRM_BASE_URL.substringBefore("/route")
-                (URL(hostUrl).openConnection() as HttpURLConnection).run {
-                    connectTimeout = 4000; readTimeout = 4000; requestMethod = "HEAD"
-                    setRequestProperty("User-Agent", "AlYemenServicesApp/1.0")
-                    val code = responseCode; disconnect(); code < 500
+                val conn = (URL(hostUrl).openConnection() as HttpURLConnection)
+                try {
+                    conn.connectTimeout = 4000
+                    conn.readTimeout = 4000
+                    conn.requestMethod = "HEAD"
+                    conn.setRequestProperty("User-Agent", "AlYemenServicesApp/1.0")
+                    conn.responseCode < 500
+                } finally {
+                    runCatching { conn.disconnect() }
                 }
             } catch (t: Throwable) { false }
             out += DiagnosticItem("الاتصال بخادم التوجيه", if (netOk) DiagStatus.OK else DiagStatus.WARN,

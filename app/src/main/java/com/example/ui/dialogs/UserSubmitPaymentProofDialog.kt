@@ -295,6 +295,19 @@ fun UserSubmitPaymentProofDialog(
                     )
                 }
 
+                if (photoInput.isNotBlank()) {
+                    AsyncImage(
+                        model = photoInput,
+                        contentDescription = "معاينة صورة إثبات السداد",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(110.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, themeColors.accent.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -356,42 +369,96 @@ fun UserSubmitPaymentProofDialog(
                         val currentWallet = selectedWallet ?: return@Button
                         isSubmitting = true
                         val paymentId = "pay_" + java.util.UUID.randomUUID().toString().take(12)
-                        val payment = com.example.data.PaymentEntity(
-                            id = paymentId,
-                            userId = booking.customerPhone,
-                            providerId = booking.providerId,
-                            bookingId = booking.id,
-                            type = "service",
-                            method = "mobileWallet",
-                            status = "PROCESSING",
-                            amount = requiredAmount,
-                            advanceAmount = if (booking.advancePayment > 0.0) booking.advancePayment else 0.0,
-                            remainingAmount = if (booking.totalAmount > requiredAmount) booking.totalAmount - requiredAmount else 0.0,
-                            commission = 0.0,
-                            providerShare = requiredAmount,
-                            currency = "YER",
-                            isLinkedToBooking = true,
-                            transferId = transferIdInput.trim(),
-                            transferPhoto = photoInput,
-                            walletProvider = currentWallet.provider,
-                            verificationNote = "بانتظار مراجعة وتأكيد الإدارة"
-                        )
-                        viewModel.paymentManagementViewModel.createPayment(payment)
-                        viewModel.addNotification(
-                            title = "💳 إثبات سداد جديد بانتظار المراجعة",
-                            message = "أرسل ${accountNameInput.trim()} حوالة بقيمة ${requiredAmount.toInt()} ريال للحجز #${booking.bookingNumber.ifBlank { booking.id.take(8) }} (مرجع: ${transferIdInput.trim()}).",
-                            targetType = "ADMIN_ONLY",
-                            targetValue = "ADMIN",
-                            targetAudience = "ADMIN_ONLY",
-                            notificationType = "ADMIN"
-                        )
-                        viewModel.triggerNotification("✅ تم إرسال إثبات التحويل بنجاح! جاري مراجعته من الإدارة.")
-                        showConfirmSubmitDialog = false
-                        onDismiss()
+                        scope.launch {
+                            var resolvedPhoto = ""
+                            if (photoInput.isNotBlank()) {
+                                resolvedPhoto = if (
+                                    photoInput.startsWith("https://", ignoreCase = true) ||
+                                    photoInput.startsWith("http://", ignoreCase = true) ||
+                                    photoInput.startsWith("data:image", ignoreCase = true)
+                                ) {
+                                    photoInput
+                                } else {
+                                    val parsedUri = runCatching { Uri.parse(photoInput) }.getOrNull()
+                                    val storageUrl = if (parsedUri != null) {
+                                        kotlinx.coroutines.withTimeoutOrNull(18_000L) {
+                                            FirebaseStorageUploader.uploadImageUri(
+                                                context = context,
+                                                uri = parsedUri,
+                                                storagePath = "payment_proofs/$paymentId/proof.webp",
+                                                maxDimension = 800,
+                                                maxSizeBytes = 300 * 1024L,
+                                                userType = "USER"
+                                            ).getOrNull()
+                                        }
+                                    } else null
+
+                                    if (!storageUrl.isNullOrBlank()) {
+                                        storageUrl
+                                    } else {
+                                        // Fallback مضغوط (< 90 KB) عبر Base64 عند تعذر الرفع السحابي حتى لا يُحفظ مسار محلي ميت
+                                        val compactBytes = if (parsedUri != null) {
+                                            FirebaseStorageUploader.compressImageToBytes(
+                                                context = context,
+                                                imageUri = parsedUri,
+                                                maxDimension = 640,
+                                                maxSizeBytes = 90 * 1024L
+                                            )
+                                        } else null
+                                        if (compactBytes != null && compactBytes.size <= 110 * 1024) {
+                                            "data:image/webp;base64," + CompatBase64.encodeNoWrap(compactBytes)
+                                        } else ""
+                                    }
+                                }
+                            }
+
+                            if (settingsState.requirePaymentProofImage && resolvedPhoto.isBlank()) {
+                                isSubmitting = false
+                                viewModel.triggerNotification("❌ تعذر رفع صورة الإثبات حالياً، يرجى التحقق من الإنترنت والمحاولة مرة أخرى.")
+                                return@launch
+                            }
+
+                            val walletNum = currentWallet.walletNumber.ifBlank { currentWallet.bankAccountNumber }
+                            val payment = com.example.data.PaymentEntity(
+                                id = paymentId,
+                                userId = booking.customerPhone,
+                                providerId = booking.providerId,
+                                bookingId = booking.id,
+                                type = "service",
+                                method = "mobileWallet",
+                                status = "PROCESSING",
+                                amount = requiredAmount,
+                                advanceAmount = if (booking.advancePayment > 0.0) booking.advancePayment else 0.0,
+                                remainingAmount = if (booking.totalAmount > requiredAmount) booking.totalAmount - requiredAmount else 0.0,
+                                commission = 0.0,
+                                providerShare = requiredAmount,
+                                currency = "YER",
+                                isLinkedToBooking = true,
+                                transferId = transferIdInput.trim(),
+                                transferPhoto = resolvedPhoto,
+                                walletProvider = currentWallet.provider,
+                                walletNumber = walletNum,
+                                walletAccountName = accountNameInput.trim(),
+                                verificationNote = "بانتظار مراجعة وتأكيد الإدارة"
+                            )
+                            viewModel.paymentManagementViewModel.createPayment(payment)
+                            viewModel.addNotification(
+                                title = "💳 إثبات سداد جديد بانتظار المراجعة",
+                                message = "أرسل ${accountNameInput.trim()} حوالة بقيمة ${requiredAmount.toInt()} ريال للحجز #${booking.bookingNumber.ifBlank { booking.id.take(8) }} (مرجع: ${transferIdInput.trim()}).",
+                                targetType = "ADMIN_ONLY",
+                                targetValue = "ADMIN",
+                                targetAudience = "ADMIN_ONLY",
+                                notificationType = "ADMIN"
+                            )
+                            viewModel.triggerNotification("✅ تم إرسال إثبات التحويل بنجاح! جاري مراجعته من الإدارة.")
+                            isSubmitting = false
+                            showConfirmSubmitDialog = false
+                            onDismiss()
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text(if (isSubmitting) "جاري الإرسال..." else "تأكيد وإرسال", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(if (isSubmitting) "جاري الرفع والإرسال..." else "تأكيد وإرسال", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

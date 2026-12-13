@@ -89,8 +89,15 @@ class InstantRequestViewModel @Inject constructor(
         var query: Query = firestore.collection("instant_requests")
         if (isProvider) {
             query = query.whereIn("status", listOf("WAITING_FOR_OFFERS", "REVIEWING_OFFERS", "PENDING"))
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(50)
         } else if (currentUserId.isNotBlank()) {
             query = query.whereEqualTo("userId", currentUserId)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(50)
+        } else {
+            _instantRequests.value = emptyList()
+            return
         }
 
         requestsListener = query.addSnapshotListener { snapshot, error ->

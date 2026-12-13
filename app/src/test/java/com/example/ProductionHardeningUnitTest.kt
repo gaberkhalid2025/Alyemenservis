@@ -234,4 +234,45 @@ class ProductionHardeningUnitTest {
         val msg = "بيانات محمية ١٢٣"
         assertEquals(msg, SecurityCryptoUtils.decrypt(SecurityCryptoUtils.encrypt(msg)))
     }
+
+    @Test
+    fun `AgoraVoiceManager hides voice calls from users when unlinked or disabled by admin`() {
+        val defaultSettings = AdminSettingsEntity()
+        assertFalse(com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(defaultSettings))
+
+        // Even if Firestore toggles flags on, VoIP stays hidden if Agora SDK / AGORA_APP_ID are not linked
+        val enabledSettings = defaultSettings.copy(
+            voiceCallsEnabled = true,
+            disableVoiceCalls = false,
+            showVoiceCallButton = true
+        )
+        assertFalse(com.example.utils.AgoraVoiceManager.isEngineLinked())
+        assertFalse(com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(enabledSettings))
+    }
+
+    @Test
+    fun `DateFormatter and BookingUtils handle formatting and Arabic digits without java time`() {
+        val ts = com.example.utils.DateFormatter.parseCustom("2026-12-20 14:30", "yyyy-MM-dd HH:mm")
+        assertTrue(ts != null && ts > 0L)
+        assertEquals("2026-12-20", com.example.utils.DateFormatter.formatDateDashUs(ts!!))
+        assertEquals("20261220", com.example.utils.DateFormatter.formatDateKeyUs(ts))
+        assertTrue(com.example.utils.DateFormatter.formatIsoUtc(ts).endsWith("Z"))
+
+        val formattedArDate = com.example.utils.BookingUtils.formatBookingDate("٢٠٢٦/١٢/٢٠")
+        assertTrue(formattedArDate.contains("2026") || formattedArDate.contains("٢٠٢٦"))
+
+        val parsedArabicTime = com.example.utils.BookingUtils.parseScheduledTimestamp("٢٠٢٦-١٢-٢٠", "١٤:٣٠")
+        assertEquals(ts, parsedArabicTime)
+    }
+
+    @Test
+    fun `CompatBase64 and SecureHasher work reliably without API 26 Base64`() {
+        val sample = byteArrayOf(0, 1, 2, -1, 42, 99, 127, -128)
+        val encoded = com.example.utils.CompatBase64.encodeNoWrap(sample)
+        org.junit.Assert.assertArrayEquals(sample, com.example.utils.CompatBase64.decode(encoded))
+
+        val hash = com.example.utils.SecureHasher.hashPassword("YemenPass#2026")
+        assertTrue(com.example.utils.SecureHasher.verifyPassword("YemenPass#2026", hash))
+        assertFalse(com.example.utils.SecureHasher.verifyPassword("wrong", hash))
+    }
 }

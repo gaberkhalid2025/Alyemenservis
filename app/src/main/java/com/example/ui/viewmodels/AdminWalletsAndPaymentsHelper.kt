@@ -325,11 +325,15 @@ internal fun verifyPaymentOp(
 
         vm.db.collection("payments").document(cleanId).get().addOnSuccessListener { snapshot ->
             val payment = snapshot.toObject(PaymentEntity::class.java)
-            if (payment != null) {
-                if (payment.isLinkedToBooking && payment.bookingId.isNotEmpty()) {
-                    vm.db.collection("bookings").document(payment.bookingId)
-                        .update("status", if (isVerified) "APPROVED" else "PENDING")
+            if (payment != null && payment.isLinkedToBooking && payment.bookingId.isNotEmpty()) {
+                val bookingUpdates = mutableMapOf<String, Any>(
+                    "paymentStatus" to if (isVerified) "PAID" else "FAILED",
+                    "updatedAt" to System.currentTimeMillis()
+                )
+                if (isVerified) {
+                    bookingUpdates["status"] = "ACCEPTED"
                 }
+                vm.db.collection("bookings").document(payment.bookingId).update(bookingUpdates)
             }
         }
     }.addOnFailureListener {

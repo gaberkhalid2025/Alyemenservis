@@ -20,7 +20,8 @@ import java.io.FileOutputStream
 // ==========================================
 object AuditTrailLogger {
 
-    private val db = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore
+        get() = FirebaseFirestore.getInstance()
 
     fun logSecurityEvent(
         userId: String,

@@ -1,30 +1,58 @@
 package com.example.utils
 
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.random.Random
 
 object BookingUtils {
     private const val CANCELLATION_HOURS = 8
     private val CANCELLATION_WINDOW_MS = CANCELLATION_HOURS * 60 * 60 * 1000L
 
-    // ✨ م2-ج3: أنماط تنسيق التواريخ آمنة الخيوط (Thread-Safe)
-    private val BOOKING_NUM_FORMATTER = DateTimeFormatter.ofPattern("yyMMddHHmmss", Locale.US)
-    private val ARABIC_DATE_FORMATTER = DateTimeFormatter.ofPattern("EEEE، d MMMM yyyy", Locale.forLanguageTag("ar-YE"))
-    private val PARSE_FORMATTERS = listOf(
-        DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a", Locale.US),
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US),
-        DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
+    private val LOCALE_AR = Locale.forLanguageTag("ar-YE")
+    private val threadLocalFormatters = object : ThreadLocal<MutableMap<String, SimpleDateFormat>>() {
+        override fun initialValue(): MutableMap<String, SimpleDateFormat> = HashMap()
+    }
+
+    private fun formatter(pattern: String, locale: Locale): SimpleDateFormat {
+        val tz = TimeZone.getDefault()
+        val key = "$pattern|${locale.toLanguageTag()}|${tz.id}"
+        val map = threadLocalFormatters.get() ?: HashMap<String, SimpleDateFormat>().also {
+            threadLocalFormatters.set(it)
+        }
+        return map.getOrPut(key) {
+            SimpleDateFormat(pattern, locale).apply {
+                timeZone = tz
+                isLenient = false
+            }
+        }
+    }
+
+    private fun normalizeDigits(input: String): String {
+        val sb = StringBuilder(input.length)
+        for (ch in input) {
+            when (ch) {
+                in '٠'..'٩' -> sb.append(('0'.code + (ch.code - '٠'.code)).toChar())
+                in '۰'..'۹' -> sb.append(('0'.code + (ch.code - '۰'.code)).toChar())
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    private val PARSE_DATETIME_PATTERNS = listOf(
+        "yyyy-MM-dd hh:mm a",
+        "yyyy-MM-dd h:mm a",
+        "yyyy-MM-dd HH:mm",
+        "yyyy-MM-dd H:mm"
     )
 
     private val counter = java.util.concurrent.atomic.AtomicInteger(Random.nextInt(1000, 5000))
 
     fun generateBookingNumber(prefix: String = "BK"): String {
-        // ✨ م2-ج3: استخدام DateTimeFormatter آمن الخيوط
-        val datePart = LocalDateTime.now().format(BOOKING_NUM_FORMATTER)
+        val datePart = formatter("yyMMddHHmmss", Locale.US).format(Date())
         val seq = (counter.getAndIncrement() % 9000) + 1000
         val randomPart = String.format(Locale.US, "%04d", seq)
         return "$prefix-$datePart-$randomPart"
@@ -48,20 +76,23 @@ object BookingUtils {
      */
     fun parseScheduledTimestamp(dateString: String, timeString: String): Long {
         return try {
-            val cleanDate = dateString.trim().replace("/", "-")
-            val cleanTime = timeString.trim().replace("م", "PM").replace("ص", "AM")
-            val combined = "$cleanDate $cleanTime"
-            for (fmt in PARSE_FORMATTERS) {
-                try {
-                    val ldt = try {
-                        LocalDateTime.parse(combined, fmt)
-                    } catch (e: Exception) {
-                        java.time.LocalDate.parse(cleanDate, fmt).atStartOfDay()
+            val cleanDate = normalizeDigits(dateString).trim().replace("/", "-")
+            if (cleanDate.isEmpty()) return 0L
+            val cleanTime = normalizeDigits(timeString).trim().replace("م", "PM").replace("ص", "AM")
+
+            if (cleanTime.isNotEmpty()) {
+                val combined = "$cleanDate $cleanTime"
+                for (pattern in PARSE_DATETIME_PATTERNS) {
+                    val parsed = try {
+                        formatter(pattern, Locale.US).parse(combined)
+                    } catch (_: Exception) {
+                        null
                     }
-                    return ldt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                } catch (e: Exception) {}
+                    if (parsed != null) return parsed.time
+                }
             }
-            0L
+
+            formatter("yyyy-MM-dd", Locale.US).parse(cleanDate)?.time ?: 0L
         } catch (e: Exception) {
             0L
         }
@@ -130,18 +161,21 @@ object BookingUtils {
     fun formatBookingDate(date: String): String {
         if (date.isBlank()) return ""
         return try {
-            val cleanDate = date.trim().replace("/", "-")
+            val cleanDate = normalizeDigits(date).trim().replace("/", "-")
             val parts = cleanDate.split("-")
-            if (parts.size == 3) {
+            val parsedDate = if (parts.size == 3) {
                 val year = parts[0].toIntOrNull() ?: 2026
-                val month = parts[1].toIntOrNull() ?: 1
-                val day = parts[2].toIntOrNull() ?: 1
-                val localDate = java.time.LocalDate.of(year, month, day)
-                localDate.format(ARABIC_DATE_FORMATTER)
+                val month = (parts[1].toIntOrNull() ?: 1).coerceIn(1, 12)
+                val day = (parts[2].toIntOrNull() ?: 1).coerceIn(1, 31)
+                Calendar.getInstance().apply {
+                    isLenient = false
+                    clear()
+                    set(year, month - 1, day, 0, 0, 0)
+                }.time
             } else {
-                val localDate = java.time.LocalDate.parse(cleanDate)
-                localDate.format(ARABIC_DATE_FORMATTER)
+                formatter("yyyy-MM-dd", Locale.US).parse(cleanDate) ?: return date
             }
+            formatter("EEEE، d MMMM yyyy", LOCALE_AR).format(parsedDate)
         } catch (e: Exception) {
             date
         }

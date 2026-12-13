@@ -2,7 +2,6 @@ package com.example.utils
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Base64
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -220,26 +219,9 @@ object SecurityCryptoUtils {
                PasswordHasher.verifyPassword(trimmedInput, trimmedStored)
     }
 
-    private fun base64Encode(bytes: ByteArray): String {
-        return try {
-            Base64.encodeToString(bytes, Base64.NO_WRAP)
-        } catch (e: Throwable) {
-            java.util.Base64.getEncoder().encodeToString(bytes)
-        }
-    }
+    private fun base64Encode(bytes: ByteArray): String = CompatBase64.encodeNoWrap(bytes)
 
-    private fun base64Decode(str: String): ByteArray {
-        val clean = str.trim()
-        return try {
-            Base64.decode(clean, Base64.NO_WRAP)
-        } catch (_: Throwable) {
-            try {
-                Base64.decode(clean, Base64.DEFAULT)
-            } catch (_: Throwable) {
-                java.util.Base64.getDecoder().decode(clean)
-            }
-        }
-    }
+    private fun base64Decode(str: String): ByteArray = CompatBase64.decode(str)
 
     /**
      * Encrypts sensitive fields (such as FCM tokens or local credentials) into Base64 encoded AES-GCM cipher text.

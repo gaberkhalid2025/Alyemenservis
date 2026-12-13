@@ -298,9 +298,10 @@ internal fun AboutSecurityAndLegalCards(
         }
     }
 
-    if (settingsState.appDownloadUrl.isNotBlank()) {
+    val validDownloadUrl = settingsState.appDownloadUrl.trim()
+    if (validDownloadUrl.isNotBlank() && !validDownloadUrl.contains("example.com", ignoreCase = true)) {
         Button(
-            onClick = { openUrl(settingsState.appDownloadUrl) },
+            onClick = { openUrl(validDownloadUrl) },
             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier

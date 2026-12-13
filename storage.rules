@@ -303,6 +303,16 @@ service firebase.storage {
       allow update, delete: if isAdmin() || isMetadataOwner();
     }
 
+    // 9.5 إثباتات السداد والتحويلات المالية (محصورة بالإدارة أو مالك الإيصال)
+    match /payment_proofs/{allPaths=**} {
+      allow read: if isAdmin() || isMetadataOwner();
+      allow create: if (isAdmin() || setsOwnerMetadata()) &&
+                       isRealUser() &&
+                       isValidMediaSize() &&
+                       isAllowedImageType();
+      allow update, delete: if isAdmin() || isMetadataOwner();
+    }
+
     // 10. الحظر الافتراضي
     match /{allPaths=**} {
       allow read, write: if false;

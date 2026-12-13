@@ -73,6 +73,7 @@ class SettingsViewModel @Inject constructor(
 
     val mainViewModel = MainViewModelDelegate()
 
+    @androidx.annotation.Keep
     data class CardSettings(
         val cardHeight: Int = 180,
         val cardWidth: Int = 360,

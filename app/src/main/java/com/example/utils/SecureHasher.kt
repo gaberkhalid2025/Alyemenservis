@@ -1,6 +1,5 @@
 package com.example.utils
 
-import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -27,26 +26,9 @@ object SecureHasher {
         return salt
     }
 
-    private fun base64Encode(bytes: ByteArray): String {
-        return try {
-            Base64.encodeToString(bytes, Base64.NO_WRAP)
-        } catch (e: Throwable) {
-            java.util.Base64.getEncoder().encodeToString(bytes)
-        }
-    }
+    private fun base64Encode(bytes: ByteArray): String = CompatBase64.encodeNoWrap(bytes)
 
-    private fun base64Decode(str: String): ByteArray {
-        val clean = str.trim()
-        return try {
-            Base64.decode(clean, Base64.NO_WRAP)
-        } catch (e: Throwable) {
-            try {
-                Base64.decode(clean, Base64.DEFAULT)
-            } catch (_: Throwable) {
-                java.util.Base64.getDecoder().decode(clean)
-            }
-        }
-    }
+    private fun base64Decode(str: String): ByteArray = CompatBase64.decode(str)
 
     fun hashPassword(password: String, salt: ByteArray = generateSalt()): String {
         val cleanPassword = password.trim()

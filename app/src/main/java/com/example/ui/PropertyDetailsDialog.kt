@@ -172,7 +172,7 @@ fun PropertyDetailsDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("⭐", fontSize = 12.sp)
                             Spacer(modifier = Modifier.width(3.dp))
-                            Text(String.format("%.1f", property.rating), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                            Text(String.format(java.util.Locale.US, "%.1f", property.rating), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                         }
                     }
 

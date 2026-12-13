@@ -49,9 +49,16 @@ fun AdminVoiceCallPanel(
     val textColor = themeColors.textPrimary
     val primaryColor = themeColors.primary
 
+    val currentSettingsState by viewModel.settings.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val db = remember { com.google.firebase.firestore.FirebaseFirestore.getInstance() }
-    var voiceCallsEnabled by remember { mutableStateOf(false) }
+    val isEngineLinked = remember { com.example.utils.AgoraVoiceManager.isEngineLinked() }
+    val hasAgoraSdk = remember { com.example.utils.AgoraVoiceManager.hasAgoraRtcSdkAvailable() }
+    val hasAgoraAppId = remember { com.example.utils.AgoraVoiceManager.AGORA_APP_ID.isNotBlank() }
+
+    var voiceCallsEnabled by remember {
+        mutableStateOf(currentSettingsState.voiceCallsEnabled && !currentSettingsState.disableVoiceCalls)
+    }
     var highQualityAudio by remember { mutableStateOf(false) }
     var recordCallsEnabled by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
@@ -60,7 +67,9 @@ fun AdminVoiceCallPanel(
         db.collection("settings").document("voice_calls").get()
             .addOnSuccessListener { doc ->
                 if (doc != null && doc.exists()) {
-                    voiceCallsEnabled = doc.getBoolean("voiceCallsEnabled") ?: false
+                    val docEnabled = doc.getBoolean("voiceCallsEnabled") ?: false
+                    val docDisabled = doc.getBoolean("disableVoiceCalls") ?: !docEnabled
+                    voiceCallsEnabled = docEnabled && !docDisabled
                     highQualityAudio = doc.getBoolean("highQualityAudio") ?: false
                     recordCallsEnabled = doc.getBoolean("recordCallsEnabled") ?: false
                 }
@@ -72,18 +81,22 @@ fun AdminVoiceCallPanel(
         val now = System.currentTimeMillis()
         val payload = mapOf(
             "voiceCallsEnabled" to enabled,
+            "disableVoiceCalls" to !enabled,
+            "showVoiceCallButton" to enabled,
             "highQualityAudio" to hq,
             "recordCallsEnabled" to rec,
             "updatedAt" to now
         )
         val mainSettingsPatch = mapOf(
             "voiceCallsEnabled" to enabled,
-            "disableVoiceCalls" to !enabled
+            "disableVoiceCalls" to !enabled,
+            "showVoiceCallButton" to enabled
         )
         val currentSettings = viewModel.settings.value
         viewModel.settingsViewModel._settings.value = currentSettings.copy(
             voiceCallsEnabled = enabled,
-            disableVoiceCalls = !enabled
+            disableVoiceCalls = !enabled,
+            showVoiceCallButton = enabled
         )
         db.collection("settings").document("voice_calls").set(payload)
             .addOnSuccessListener {
@@ -125,7 +138,7 @@ fun AdminVoiceCallPanel(
                         color = textColor
                     )
                     Text(
-                        "التحكم بمحرك الاتصال الصوتي المباشر بين العملاء والفنيين",
+                        "التحكم الإداري بربط وتفعيل الاتصال الصوتي المباشر (مخفي افتراضياً لتوفير الحجم)",
                         style = MaterialTheme.typography.bodySmall,
                         color = textColor.copy(alpha = 0.7f)
                     )
@@ -138,7 +151,9 @@ fun AdminVoiceCallPanel(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -150,7 +165,7 @@ fun AdminVoiceCallPanel(
                         color = textColor
                     )
                     Text(
-                        "إتاحة زر الاتصال الصوتي عبر الإنترنت بالدردشة والطلبات",
+                        "صلاحية إدارية لإتاحة أو إخفاء زر المكالمات الصوتية في البطاقات والمحادثات",
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -172,7 +187,9 @@ fun AdminVoiceCallPanel(
             if (voiceCallsEnabled) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -194,8 +211,27 @@ fun AdminVoiceCallPanel(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            val statusContainerColor = when {
+                voiceCallsEnabled && isEngineLinked -> Color(0xFF10B981).copy(alpha = 0.15f)
+                voiceCallsEnabled -> Color(0xFFF59E0B).copy(alpha = 0.15f)
+                else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+            }
+            val statusTintColor = when {
+                voiceCallsEnabled && isEngineLinked -> Color(0xFF10B981)
+                voiceCallsEnabled -> Color(0xFFF59E0B)
+                else -> MaterialTheme.colorScheme.error
+            }
+            val statusText = when {
+                voiceCallsEnabled && isEngineLinked ->
+                    "المكالمات الصوتية مفعلة ومرتبطة بمحرك Agora وتظهر للمستخدمين."
+                voiceCallsEnabled ->
+                    "تم تفعيل الصلاحية في الإعدادات، لكن الزر يظل مخفياً عن المستخدمين تلقائياً لأن حزمة Agora (${if (hasAgoraSdk) "موجودة" else "غير مضافة لتوفير الحجم"}) أو AGORA_APP_ID (${if (hasAgoraAppId) "مربوط" else "غير مضاف"}) غير مكتمل في هذا البناء."
+                else ->
+                    "المكالمات الصوتية مخفية ومعطلة عن جميع المستخدمين حالياً للحفاظ على خفة وحجم التطبيق (~25MB في نسخة Release). يمكنك تفعيلها وربطها لاحقاً من هذه اللوحة."
+            }
+
             Surface(
-                color = if (voiceCallsEnabled) Color(0xFF10B981).copy(alpha = 0.15f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
+                color = statusContainerColor,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -207,15 +243,11 @@ fun AdminVoiceCallPanel(
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
-                        tint = if (voiceCallsEnabled) Color(0xFF10B981) else MaterialTheme.colorScheme.error,
+                        tint = statusTintColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = if (voiceCallsEnabled) {
-                            "المكالمات الصوتية مفعلة حالياً ومحفوظة على الخادم."
-                        } else {
-                            "ملاحظة: الميزة معطلة حالياً لتوفير مساحة وحجم التطبيق وسرعة التحميل على شبكات الإنترنت اليمنية."
-                        },
+                        text = statusText,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (voiceCallsEnabled) textColor else MaterialTheme.colorScheme.onErrorContainer
                     )

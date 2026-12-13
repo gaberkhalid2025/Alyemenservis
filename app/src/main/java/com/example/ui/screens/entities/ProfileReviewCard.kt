@@ -129,11 +129,11 @@ fun EnhancedReviewInput(
             (1..5).forEach { star ->
                 IconButton(
                     onClick = { rating = star },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = if (star <= rating) Icons.Default.Star else Icons.Default.StarBorder,
-                        contentDescription = null,
+                        contentDescription = "تقييم $star من 5 نجوم",
                         tint = if (star <= rating) Color(0xFFFFD700) else Color.Gray,
                         modifier = Modifier.size(28.dp)
                     )

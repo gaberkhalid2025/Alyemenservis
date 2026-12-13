@@ -19,6 +19,7 @@ import javax.inject.Inject
  * 📌 Architectural Note: UI-focused BookingStatus enum providing UI labels and hex colors
  * for state rendering in Compose views.
  */
+@androidx.annotation.Keep
 data class BookingFormFields(
     val tripleName: Boolean = true,
     val phoneNumber: Boolean = true,

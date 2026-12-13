@@ -61,8 +61,8 @@ object ChatValidationUtils {
 
         // 2. فحص الحجم الخام
         val fileSize = try {
-            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
-        } catch (_: Exception) { 0L }
+            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        } catch (_: Exception) { -1L }
 
         if (isVideo && fileSize > MAX_VIDEO_SIZE) {
             val sizeMb = String.format(java.util.Locale.US, "%.1f", fileSize.toDouble() / (1024 * 1024))
@@ -72,7 +72,7 @@ object ChatValidationUtils {
             )
         }
 
-        // للملفات الصوتية: نطبق فحص الحجم الأقصى فوراً قبل الرفع لتوفير الباندويث
+        // للملفات الصوتية: نطبق فحص الحجم الأقصى فوراً قبل القراءة لتوفير الباندويث
         if (!isImage && !isVideo && fileSize > MAX_FILE_SIZE) {
             val sizeMb = String.format(java.util.Locale.US, "%.1f", fileSize.toDouble() / (1024 * 1024))
             return ValidationResult(
@@ -90,6 +90,25 @@ object ChatValidationUtils {
         }
 
         return ValidationResult(isValid = true, message = "")
+    }
+
+    /**
+     * قراءة آمنة ومحدودة السعة من Stream لمنع استهلاك الذاكرة (OOM) عند تحديد ملف ضخم أو مجهول الطول
+     */
+    fun readStreamBounded(inputStream: java.io.InputStream, maxBytes: Long): ByteArray? {
+        val buffer = ByteArray(8192)
+        val output = ByteArrayOutputStream()
+        var totalRead = 0L
+        while (true) {
+            val read = inputStream.read(buffer)
+            if (read == -1) break
+            totalRead += read
+            if (totalRead > maxBytes) {
+                return null
+            }
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
     }
 
     /**
