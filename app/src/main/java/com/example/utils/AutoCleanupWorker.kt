@@ -16,7 +16,7 @@ class AutoCleanupWorker(
         return try {
             val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 ?: return Result.success()
-            val claims = runCatching { currentUser.getIdToken(false).await().claims }.getOrNull().orEmpty()
+            val claims = runCatching { currentUser.getIdToken(true).await().claims }.getOrNull().orEmpty()
             val isStaff = (claims["admin"] == true) ||
                 (claims["isAdmin"] == true) ||
                 (claims["isOwner"] == true) ||
@@ -56,12 +56,20 @@ class AutoCleanupWorker(
             }
             Result.success()
         } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
-            if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                Log.w("AutoCleanupWorker", "Skipping cleanup without admin permissions")
-                Result.success()
-            } else {
-                Log.e("AutoCleanupWorker", "Firestore error cleaning expired notifications", e)
-                Result.retry()
+            when (e.code) {
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED -> {
+                    Log.w("AutoCleanupWorker", "Skipping cleanup without admin permissions")
+                    Result.success()
+                }
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION,
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.INVALID_ARGUMENT -> {
+                    Log.e("AutoCleanupWorker", "Non-retryable Firestore cleanup error: ${e.code}", e)
+                    Result.failure()
+                }
+                else -> {
+                    Log.e("AutoCleanupWorker", "Firestore error cleaning expired notifications", e)
+                    Result.retry()
+                }
             }
         } catch (e: Exception) {
             Log.e("AutoCleanupWorker", "Error cleaning expired notifications", e)

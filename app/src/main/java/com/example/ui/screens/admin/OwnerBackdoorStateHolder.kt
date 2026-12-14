@@ -127,6 +127,10 @@ internal class OwnerBackdoorState(
     lateinit var galleryLauncherForCover: ActivityResultLauncher<PickVisualMediaRequest>
 
     fun saveAllSettings(viewModel: MainViewModel) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(viewModel.adminRole.value)) {
+            Toast.makeText(context, "⛔ غير مصرح: تعديل إعدادات المالك محصور بالإدارة العليا", Toast.LENGTH_SHORT).show()
+            return
+        }
         val currentSettings = settingsState.copy(
             appName = appName,
             welcomeMessage = welcomeMessage,
@@ -207,14 +211,16 @@ internal class OwnerBackdoorState(
         viewModel.saveCustomSettingsState(currentSettings)
 
         if (rememberLoginInput) {
-            val currentAdminEmail = currentSettings.ownerEmail.ifBlank { "owner" }
+            val currentAdminEmail = currentSettings.ownerEmail.ifBlank {
+                com.example.utils.AdminSecurityManager.OWNER_EMAIL
+            }
             secureStorage.saveAdminSession(
                 AdminSession(
                     uid = "owner_backdoor",
                     email = currentAdminEmail,
                     loginTime = System.currentTimeMillis(),
                     refreshToken = "",
-                    role = "OWNER"
+                    role = viewModel.adminRole.value.ifBlank { "OWNER" }
                 )
             )
         } else {

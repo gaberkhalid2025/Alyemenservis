@@ -6,6 +6,7 @@ import com.example.data.CityEntity
 import com.example.data.CustomProfileTabEntity
 import com.example.data.ProviderEntity
 import com.example.data.sync.FirestoreDeltaSyncManager
+import com.example.utils.AdminSecurityManager
 import com.example.utils.FirebaseStorageUploader
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -18,6 +19,28 @@ import java.util.UUID
 internal class AdminProvidersAndCatalogDelegate(
     private val vm: AdminViewModel
 ) {
+    private fun requireStaff(actionLabel: String): Boolean {
+        if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: $actionLabel متاح للإدارة أو الإشراف فقط")
+            return false
+        }
+        return true
+    }
+
+    private fun canEditProviderSelfOrStaff(providerId: String, providerPhone: String = ""): Boolean {
+        if (AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) return true
+        val fbUser = vm.firebaseAuth.currentUser
+        if (fbUser == null || fbUser.isAnonymous) return false
+        val authVm = vm.getAuthViewModel?.invoke()
+        val currentUid = authVm?.currentUserId?.value ?: fbUser.uid
+        val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+            authVm?.currentUserPhone?.value ?: fbUser.phoneNumber ?: ""
+        )
+        val targetPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(providerPhone)
+        return (currentUid.isNotBlank() && (currentUid == providerId || providerId.contains(currentUid))) ||
+            (currentPhone.isNotBlank() && (currentPhone == targetPhone || providerId.endsWith(currentPhone)))
+    }
+
     // ==========================================
     // 🗂️ الأقسام والتصنيفات (Categories)
     // ==========================================
@@ -47,6 +70,7 @@ internal class AdminProvidersAndCatalogDelegate(
         parentId: String = "",
         isMainCategory: Boolean = true
     ) {
+        if (!requireStaff("تعديل الأقسام")) return
         vm.db.collection("categories").document(categoryId).get().addOnSuccessListener { snapshot ->
             val cat = snapshot.toObject(CategoryEntity::class.java)
             if (cat != null) {
@@ -71,6 +95,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun togglePinCategory(categoryId: String) {
+        if (!requireStaff("تثبيت الأقسام")) return
         vm.db.collection("categories").document(categoryId).get().addOnSuccessListener { snapshot ->
             val cat = snapshot.toObject(CategoryEntity::class.java)
             if (cat != null) {
@@ -87,6 +112,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun mergeCategories(sourceCategoryId: String, targetCategoryId: String) {
+        if (!requireStaff("دمج الأقسام")) return
         if (sourceCategoryId == targetCategoryId) {
             vm.mainViewModel.triggerNotification("⚠️ لا يمكن دمج القسم مع نفسه!")
             return
@@ -124,6 +150,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun saveCategoryEntity(cat: CategoryEntity) {
+        if (!requireStaff("حفظ الأقسام")) return
         val catId = cat.id.ifEmpty { UUID.randomUUID().toString().take(6) }
         val updated = cat.copy(id = catId, updatedAt = System.currentTimeMillis())
         vm.db.collection("categories").document(catId).set(updated)
@@ -134,6 +161,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun addSubCategory(parentId: String, nameAr: String, icon: String) {
+        if (!requireStaff("إضافة الأقسام الفرعية")) return
         val nextId = UUID.randomUUID().toString().take(6)
         val subCat = CategoryEntity(
             id = nextId,
@@ -151,6 +179,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun convertCategoryType(catId: String, newParentId: String, isMain: Boolean) {
+        if (!requireStaff("تعديل تصنيف القسم")) return
         val cat = vm.mainViewModel.homeViewModel._categories.value.find { it.id == catId }
         if (cat != null) {
             val updated = cat.copy(parentId = newParentId, isMainCategory = isMain, updatedAt = System.currentTimeMillis())
@@ -163,6 +192,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun reorderCategories(newOrderedList: List<CategoryEntity>) {
+        if (!requireStaff("ترتيب الأقسام")) return
         val now = System.currentTimeMillis()
         newOrderedList.forEachIndexed { index, cat ->
             val updated = cat.copy(order = index + 1, updatedAt = now)
@@ -185,6 +215,7 @@ internal class AdminProvidersAndCatalogDelegate(
         photoUrl: String = "",
         sortOrder: Int = 0
     ) {
+        if (!requireStaff("إضافة المدن")) return
         val nextId = "city_" + UUID.randomUUID().toString().take(4)
         val city = CityEntity(nextId, nameAr, nameEn, icon.ifEmpty { "📍" }, photoUrl, sortOrder, updatedAt = System.currentTimeMillis())
         vm.db.collection("cities").document(nextId).set(city)
@@ -194,6 +225,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun updateCity(city: CityEntity) {
+        if (!requireStaff("تعديل المدن")) return
         if (city.id.isEmpty()) return
         val updated = city.copy(updatedAt = System.currentTimeMillis())
         vm.db.collection("cities").document(updated.id).set(updated)
@@ -203,6 +235,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun removeCity(cityId: String) {
+        if (!requireStaff("حذف المدن")) return
         vm.db.collection("cities").document(cityId).delete()
         vm.appState._cities.value = vm.appState._cities.value.filter { it.id != cityId }
         FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities", includeFullRefresh = true)
@@ -214,6 +247,7 @@ internal class AdminProvidersAndCatalogDelegate(
     // ==========================================
 
     fun saveCustomProfileTab(tab: CustomProfileTabEntity) {
+        if (!requireStaff("حفظ التبويبات المخصصة")) return
         val targetId = if (tab.id.isEmpty()) UUID.randomUUID().toString().take(6) else tab.id
         val finalTab = tab.copy(id = targetId, updatedAt = System.currentTimeMillis())
         vm.db.collection("custom_profile_tabs").document(targetId).set(finalTab)
@@ -223,6 +257,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun deleteCustomProfileTab(tabId: String) {
+        if (!requireStaff("حذف التبويبات المخصصة")) return
         vm.db.collection("custom_profile_tabs").document(tabId).delete()
         vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != tabId }
         FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs", includeFullRefresh = true)
@@ -230,6 +265,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleCustomProfileTab(tabId: String) {
+        if (!requireStaff("تبديل حالة التبويب")) return
         val current = vm._customProfileTabs.value.find { it.id == tabId }
         if (current != null) {
             val updated = current.copy(isEnabled = !current.isEnabled, updatedAt = System.currentTimeMillis())
@@ -247,6 +283,7 @@ internal class AdminProvidersAndCatalogDelegate(
     // ==========================================
 
     fun removeProvider(providerId: String) {
+        if (!requireStaff("حذف الفني")) return
         vm.viewModelScope.launch {
             vm.runSafeFirestoreCall(
                 operation = {
@@ -263,6 +300,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun removeProviderPermanently(providerId: String) {
+        if (!requireStaff("الحذف النهائي للفني")) return
         vm.viewModelScope.launch {
             vm.runSafeFirestoreCall(
                 operation = {
@@ -279,6 +317,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun restoreProvider(providerId: String) {
+        if (!requireStaff("استعادة الفني")) return
         vm.viewModelScope.launch {
             vm.runSafeFirestoreCall(
                 operation = {
@@ -299,6 +338,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun pinProvider(providerId: String, isPinned: Boolean) {
+        if (!requireStaff("تثبيت الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -313,6 +353,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun recommendProvider(providerId: String, isRecommended: Boolean) {
+        if (!requireStaff("توصية الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -327,6 +368,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun verifyProviderBadge(providerId: String, isVerified: Boolean) {
+        if (!requireStaff("توثيق الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -347,6 +389,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderSubscription(providerId: String, status: String) {
+        if (!requireStaff("تعديل اشتراك الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -363,6 +406,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderSubscription(providerId: String) {
+        if (!requireStaff("تبديل اشتراك الفني")) return
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
             val updated = it.copy(
@@ -379,6 +423,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun setProviderChatDisabled(providerId: String, disabled: Boolean) {
+        if (!requireStaff("إيقاف دردشة الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -395,6 +440,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun setProviderNotificationsDisabled(providerId: String, disabled: Boolean) {
+        if (!requireStaff("إيقاف إشعارات الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -411,6 +457,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun setProviderPaymentRequired(providerId: String, required: Boolean) {
+        if (!requireStaff("تعديل اشتراط الدفع للفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -431,6 +478,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun extendProviderSubscription(providerId: String, extraMs: Long) {
+        if (!requireStaff("تمديد اشتراك الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -454,6 +502,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderBlock(providerId: String) {
+        if (!requireStaff("حظر أو إلغاء حظر الفني")) return
         vm.viewModelScope.launch {
             val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
             if (provider != null) {
@@ -479,6 +528,10 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderStatus(provider: ProviderEntity) {
+        if (!canEditProviderSelfOrStaff(provider.id, provider.phone)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل حالة التوفر متاح لصاحب الحساب أو الإدارة فقط")
+            return
+        }
         val updated = provider.copy(isAvailable = !provider.isAvailable, updatedAt = System.currentTimeMillis())
         vm.mainViewModel.homeViewModel._providers.value =
             vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == updated.id) updated else it }
@@ -488,6 +541,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderPin(providerId: String) {
+        if (!requireStaff("تثبيت الفني")) return
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
             val updated = it.copy(isVip = !it.isVip, updatedAt = System.currentTimeMillis())
@@ -501,6 +555,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderVerification(providerId: String) {
+        if (!requireStaff("توثيق الفني")) return
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
             val updated = it.copy(isVerified = !it.isVerified, updatedAt = System.currentTimeMillis())
@@ -514,6 +569,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun toggleProviderRecommendation(providerId: String) {
+        if (!requireStaff("توصية الفني")) return
         val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
         provider?.let {
             val updated = it.copy(isRecommended = !it.isRecommended, updatedAt = System.currentTimeMillis())
@@ -527,7 +583,23 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun updateProviderEntity(provider: ProviderEntity) {
-        val updated = provider.copy(updatedAt = System.currentTimeMillis())
+        if (!canEditProviderSelfOrStaff(provider.id, provider.phone)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل بيانات الفني متاح لصاحب الحساب أو الإدارة فقط")
+            return
+        }
+        val existing = vm.mainViewModel.homeViewModel._providers.value.find { it.id == provider.id }
+        val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
+        val safeProvider = if (!isStaff && existing != null) {
+            provider.copy(
+                isVip = existing.isVip,
+                isVerified = existing.isVerified,
+                isRecommended = existing.isRecommended,
+                isBlocked = existing.isBlocked,
+                subscriptionStatus = existing.subscriptionStatus,
+                subscriptionExpiry = existing.subscriptionExpiry
+            )
+        } else provider
+        val updated = safeProvider.copy(updatedAt = System.currentTimeMillis())
         vm.mainViewModel.homeViewModel._providers.value =
             vm.mainViewModel.homeViewModel._providers.value.map { item ->
                 if (item.id == updated.id) updated else item
@@ -544,6 +616,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun editProviderPhoneAndCategory(providerId: String, newPhone: String, newCategoryId: String) {
+        if (!requireStaff("تعديل هاتف وتصنيف الفني")) return
         vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
             val p = snapshot.toObject(ProviderEntity::class.java)
             if (p != null) {
@@ -565,6 +638,7 @@ internal class AdminProvidersAndCatalogDelegate(
         price: Double,
         isVip: Boolean
     ) {
+        if (!requireStaff("إضافة الفني يدوياً")) return
         val providerId = "prov_" + phone.trim().replace(" ", "").replace("+", "")
         val newP = ProviderEntity(
             id = providerId,
@@ -599,6 +673,7 @@ internal class AdminProvidersAndCatalogDelegate(
         price: Double,
         isVip: Boolean
     ) {
+        if (!requireStaff("إضافة فني مخصص")) return
         val provId = "prov_" + UUID.randomUUID().toString().take(6)
         val initialForensic = listOfNotNull(forensicImage.takeIf { it.isNotBlank() && it.length < 300_000 })
         val newP = ProviderEntity(
@@ -649,6 +724,7 @@ internal class AdminProvidersAndCatalogDelegate(
     // ==========================================
 
     fun updateProviderPortfolio(providerId: String, images: List<String>) {
+        if (!canEditProviderSelfOrStaff(providerId)) return
         try {
             vm.db.collection("providers").document(providerId)
                 .update(mapOf("portfolioImages" to images, "updatedAt" to System.currentTimeMillis()))
@@ -658,6 +734,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun addPortfolioImage(providerId: String, imageBase64: String) {
+        if (!canEditProviderSelfOrStaff(providerId)) return
         vm.viewModelScope.launch {
             try {
                 val uploadedUrl = FirebaseStorageUploader.resolveBase64ToStorageUrl(
@@ -682,6 +759,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun removePortfolioImage(providerId: String, index: Int) {
+        if (!canEditProviderSelfOrStaff(providerId)) return
         try {
             vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
                 if (snapshot != null && snapshot.exists()) {
@@ -700,6 +778,7 @@ internal class AdminProvidersAndCatalogDelegate(
     }
 
     fun clearPortfolio(providerId: String) {
+        if (!canEditProviderSelfOrStaff(providerId)) return
         try {
             vm.db.collection("providers").document(providerId)
                 .update(mapOf("portfolioImages" to emptyList<String>(), "updatedAt" to System.currentTimeMillis()))

@@ -109,10 +109,11 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
     val normCurrentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentPhone)
     val normCustPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b?.effectiveCustomerPhone.orEmpty())
     val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-    val isKnownStaff = fbUser != null && !fbUser.isAnonymous && (
-        fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
-            fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
-        )
+    val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value) ||
+        (fbUser != null && !fbUser.isAnonymous && (
+            fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
+                fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
+            ))
     val isOwnerOrStaff = isKnownStaff || (normCurrentPhone.isNotBlank() && normCurrentPhone == normCustPhone)
     if (b != null && !isOwnerOrStaff) {
         triggerNotificationCallback?.invoke("⛔ غير مصرح: لا تملك صلاحية حذف هذا الحجز")
@@ -155,10 +156,11 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
     val currentCustPhone = getCurrentUserPhone?.invoke()?.trim().orEmpty()
     val currentNormPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentCustPhone).ifBlank { currentCustPhone }
     val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-    val isKnownStaff = fbUser != null && !fbUser.isAnonymous && (
-        fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
-            fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
-        )
+    val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value) ||
+        (fbUser != null && !fbUser.isAnonymous && (
+            fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
+                fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
+            ))
     if (!isKnownStaff && (currentNormPhone.isBlank() || currentNormPhone != normalizedTarget)) {
         triggerNotificationCallback?.invoke("⛔ غير مصرح: لا يمكن حذف حجوزات لا تخص رقمك المفعل")
         return
@@ -176,9 +178,9 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
     val previousBookings = _bookings.value
 
     val queries = buildList {
-        add(db.collection("bookings").whereEqualTo("customerPhone", normalizedTarget).get())
+        add(db.collection("bookings").whereEqualTo("customerPhone", normalizedTarget).limit(450).get())
         if (cleanInput.isNotBlank() && cleanInput != normalizedTarget) {
-            add(db.collection("bookings").whereEqualTo("customerPhone", cleanInput).get())
+            add(db.collection("bookings").whereEqualTo("customerPhone", cleanInput).limit(450).get())
         }
     }
 

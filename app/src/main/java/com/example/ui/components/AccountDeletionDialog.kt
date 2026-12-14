@@ -140,11 +140,17 @@ object AccountDeletionHelper {
                     }
                 }
 
-                runCatching {
+                var requiresRecentLogin = false
+                try {
                     currentUser.delete().await()
                     cloudSynced = true
-                }.onFailure {
-                    Log.w(TAG, "Auth user immediate delete skipped (requires recent auth): ${it.message}")
+                } catch (_: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+                    requiresRecentLogin = true
+                } catch (e: Exception) {
+                    Log.w(TAG, "Auth user immediate delete skipped: ${e.message}")
+                }
+                if (requiresRecentLogin) {
+                    return false to "⚠️ لحذف حساب المصادقة نهائياً، يرجى تسجيل الخروج ثم إعادة تسجيل الدخول حديثاً قبل تأكيد الحذف."
                 }
             }
         } catch (e: Exception) {

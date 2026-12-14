@@ -99,15 +99,14 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                 Text("حالة الاشتراك الفني: ${p.subscriptionStatus}", fontSize = 11.sp, color = themeColors.accent)
 
                 Text("🔒 كلمة المرور محمية ومشفرة (لا تُعرض)", fontSize = 11.sp, color = themeColors.textSecondary)
-                val issuedTempMap = remember { mutableStateMapOf<String, String>() }
-                val issuedTemp = issuedTempMap[p.id]
+                val issuedTemp = state.issuedVipTempPasswords[p.id]
 
                 Button(
                     onClick = {
                         val tempPass = SecurityCryptoUtils.generateStrongTempPassword(10)
                         viewModel.adminResolvePasswordReset(context, p.phone, tempPass) { ok ->
                             if (ok) {
-                                issuedTempMap[p.id] = tempPass
+                                state.issuedVipTempPasswords[p.id] = tempPass
                                 Toast.makeText(context, "✅ تم إصدار كلمة مرور مؤقتة آمنة لـ ${p.name}", Toast.LENGTH_SHORT).show()
                             } else {
                                 Toast.makeText(context, "❌ تعذر تحديث كلمة المرور المؤقتة", Toast.LENGTH_SHORT).show()
@@ -115,8 +114,8 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                    modifier = Modifier.fillMaxWidth().height(34.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text("🔄 إصدار كلمة مرور مؤقتة جديدة", color = themeColors.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
@@ -138,10 +137,10 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                            modifier = Modifier.height(28.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("🟢 واتساب", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Text("🟢 واتساب", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -157,10 +156,10 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
-                            modifier = Modifier.height(28.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("💬 SMS", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Text("💬 SMS", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -174,10 +173,10 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                                 Toast.makeText(context, "تم إرسال إشعار آمن للفني دون كشف كلمة المرور", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
-                            modifier = Modifier.height(28.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("📱 إشعار", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Text("📱 إشعار", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -139,9 +139,9 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                     // Dismiss button
                     IconButton(
                         onClick = { isVisible = false },
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Text("✕", fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+                        Text("✕", fontSize = 14.sp, color = Color.White.copy(alpha = 0.75f))
                     }
                 }
                 
@@ -241,11 +241,7 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                     else -> {
                         // Text Banner
                         val welcomeMsg = "أهلاً بكم في دليل خدمات اليمن! المنصة الأولى لربط مقدمي الخدمات والمهنيين والمراكز التجارية مع المستخدمين، وانتظروا الإضافات القادمة! ✨"
-                        val displayText = if (settingsState.bannerContent.contains("خصومات") || settingsState.bannerContent.contains("الصيانة الكهربائية") || settingsState.bannerContent.isBlank()) {
-                            welcomeMsg
-                        } else {
-                            settingsState.bannerContent
-                        }
+                        val displayText = settingsState.bannerContent.ifBlank { welcomeMsg }
                         Card(
                             colors = CardDefaults.cardColors(containerColor = themeColors.accent.copy(alpha = 0.15f)),
                             border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.4f)),

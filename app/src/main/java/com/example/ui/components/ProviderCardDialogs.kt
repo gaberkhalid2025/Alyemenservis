@@ -335,7 +335,7 @@ fun ProviderDetailsDialog(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(44.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -353,7 +353,7 @@ fun ProviderDetailsDialog(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(44.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
                                 Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -369,7 +369,7 @@ fun ProviderDetailsDialog(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(44.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
                                 Text("حجز موعد 📅", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.Black)
@@ -450,7 +450,7 @@ fun ProviderDetailsDialog(
                         Button(
                             onClick = onDismiss,
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF334155)),
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Text("رجوع للقائمة 🔙", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)

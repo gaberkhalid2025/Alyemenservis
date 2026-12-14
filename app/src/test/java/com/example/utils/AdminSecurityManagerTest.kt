@@ -116,4 +116,19 @@ class AdminSecurityManagerTest {
         )
         assertNull(wrongPass)
     }
+
+    @Test
+    fun `isStaffRole recognizes staff roles and rejects guest blank or unknown roles`() {
+        assertTrue(AdminSecurityManager.isStaffRole("OWNER"))
+        assertTrue(AdminSecurityManager.isStaffRole("SUPER_ADMIN"))
+        assertTrue(AdminSecurityManager.isStaffRole("MAIN_ADMIN"))
+        assertTrue(AdminSecurityManager.isStaffRole("ADMIN"))
+        assertTrue(AdminSecurityManager.isStaffRole("SUPERVISOR"))
+        assertTrue(AdminSecurityManager.isStaffRole("SUPPORT"))
+        assertTrue(AdminSecurityManager.isStaffRole("AUDITOR"))
+        assertFalse(AdminSecurityManager.isStaffRole("GUEST"))
+        assertFalse(AdminSecurityManager.isStaffRole(""))
+        assertFalse(AdminSecurityManager.isStaffRole("   "))
+        assertFalse(AdminSecurityManager.isStaffRole("USER"))
+    }
 }

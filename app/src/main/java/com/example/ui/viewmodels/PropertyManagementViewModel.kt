@@ -23,23 +23,71 @@ class PropertyManagementViewModel @Inject constructor(
 
     var onTriggerNotification: ((String) -> Unit)? = null
 
+    private fun isStaff(): Boolean =
+        com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)
+
+    private fun requireStaff(label: String): Boolean {
+        if (!isStaff()) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: $label متاح للإدارة أو الإشراف فقط")
+            return false
+        }
+        return true
+    }
+
+    private fun canManageOwnPropertyOrStaff(propertyId: String): Boolean {
+        if (isStaff()) return true
+        val fbUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            ?: return false
+        if (fbUser.isAnonymous) return false
+        val existing = _properties.value.find { it.id == propertyId } ?: return false
+        val uid = fbUser.uid
+        val fbPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(fbUser.phoneNumber.orEmpty())
+        val emailPhone = fbUser.email.orEmpty().substringBefore("@")
+            .removePrefix("user_").removePrefix("usr_")
+        val ownerPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(existing.phone)
+        return (uid.isNotBlank() && (existing.ownerId == uid || existing.id == uid)) ||
+            (fbPhone.isNotBlank() && fbPhone == ownerPhone) ||
+            (emailPhone.isNotBlank() && (emailPhone == ownerPhone || emailPhone == existing.ownerId))
+    }
+
     fun saveProperty(property: PropertyEntity) {
+        val staff = isStaff()
+        val existing = if (property.id.isNotBlank()) _properties.value.find { it.id == property.id } else null
+        if (!staff && existing != null && !canManageOwnPropertyOrStaff(property.id)) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: لا يمكنك تعديل عقار لا تملكه")
+            return
+        }
+        val safeProp = if (staff) {
+            property
+        } else {
+            property.copy(
+                isActive = existing?.isActive ?: false,
+                isApproved = existing?.isApproved ?: false,
+                isPinned = existing?.isPinned ?: false,
+                isVip = existing?.isVip ?: false,
+                isVerified = existing?.isVerified ?: false,
+                isRecommended = existing?.isRecommended ?: false,
+                isBlocked = existing?.isBlocked ?: false,
+                paymentEnabled = existing?.paymentEnabled ?: false,
+                pdfStatus = existing?.pdfStatus ?: "PENDING"
+            )
+        }
         viewModelScope.launch {
-            val targetId = property.id.ifBlank { db.collection("properties").document().id }
-            val resolvedImages = property.images.mapIndexed { idx, img ->
+            val targetId = safeProp.id.ifBlank { db.collection("properties").document().id }
+            val resolvedImages = safeProp.images.mapIndexed { idx, img ->
                 com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
                     img,
                     com.example.utils.FirebaseStorageUploader.getPropertyPhotoPath(targetId, idx),
                     maxSizeBytes = 250 * 1024L
                 )
             }
-            val resolvedPdf = if (property.pdfFileBase64.isNotBlank()) {
+            val resolvedPdf = if (safeProp.pdfFileBase64.isNotBlank()) {
                 com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    property.pdfFileBase64,
+                    safeProp.pdfFileBase64,
                     "properties/$targetId/brochure.pdf"
                 )
             } else ""
-            val cleanProp = property.copy(
+            val cleanProp = safeProp.copy(
                 id = targetId,
                 images = resolvedImages,
                 pdfFileBase64 = resolvedPdf
@@ -52,6 +100,10 @@ class PropertyManagementViewModel @Inject constructor(
     }
 
     fun deleteProperty(propertyId: String) {
+        if (!canManageOwnPropertyOrStaff(propertyId)) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: حذف العقار متاح لصاحب العقار أو الإدارة فقط")
+            return
+        }
         viewModelScope.launch {
             crud.deleteEntity("properties", propertyId, softDelete = true,
                 onSuccess = { onTriggerNotification?.invoke("🗑️ تم نقل العقار للمهملات") },
@@ -61,6 +113,7 @@ class PropertyManagementViewModel @Inject constructor(
     }
 
     fun restoreProperty(propertyId: String) {
+        if (!requireStaff("استعادة العقار")) return
         viewModelScope.launch {
             crud.updateFields("properties", propertyId, mapOf("isDeleted" to false, "deletedAt" to null),
                 onSuccess = { onTriggerNotification?.invoke("♻️ تم استعادة العقار بنجاح") }
@@ -69,6 +122,7 @@ class PropertyManagementViewModel @Inject constructor(
     }
 
     fun deletePropertyPermanently(propertyId: String) {
+        if (!requireStaff("الحذف النهائي للعقار")) return
         viewModelScope.launch {
             crud.deleteEntity("properties", propertyId, softDelete = false,
                 onSuccess = { onTriggerNotification?.invoke("🗑️ تم حذف العقار نهائياً") }
@@ -77,60 +131,70 @@ class PropertyManagementViewModel @Inject constructor(
     }
 
     fun setPropertyActive(propertyId: String, isActive: Boolean) {
+        if (!requireStaff("تفعيل أو إيقاف العقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isActive", isActive)
         }
     }
 
     fun setPropertyPinned(propertyId: String, isPinned: Boolean) {
+        if (!requireStaff("تثبيت العقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isPinned", isPinned)
         }
     }
 
     fun setPropertyVip(propertyId: String, isVip: Boolean) {
+        if (!requireStaff("تعديل VIP للعقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isVip", isVip)
         }
     }
 
     fun setPropertyVerified(propertyId: String, isVerified: Boolean) {
+        if (!requireStaff("توثيق العقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isVerified", isVerified)
         }
     }
 
     fun setPropertyRecommended(propertyId: String, isRecommended: Boolean) {
+        if (!requireStaff("ترشيح العقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isRecommended", isRecommended)
         }
     }
 
     fun setPropertyBlocked(propertyId: String, isBlocked: Boolean, reason: String = "") {
+        if (!requireStaff("حظر العقار")) return
         viewModelScope.launch {
             crud.updateFields("properties", propertyId, mapOf("isBlocked" to isBlocked, "blockReason" to reason))
         }
     }
 
     fun setPropertyChatDisabled(propertyId: String, isDisabled: Boolean) {
+        if (!requireStaff("إيقاف دردشة العقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isChatDisabled", isDisabled)
         }
     }
 
     fun setPropertyNotificationsDisabled(propertyId: String, isDisabled: Boolean) {
+        if (!requireStaff("إيقاف إشعارات العقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isNotificationsDisabled", isDisabled)
         }
     }
 
     fun setPropertyPaymentEnabled(propertyId: String, isEnabled: Boolean) {
+        if (!requireStaff("تعديل إعدادات الدفع للعقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isPaymentEnabled", isEnabled)
         }
     }
 
     fun approvePropertyPdf(propertyId: String, approve: Boolean) {
+        if (!requireStaff("اعتماد ملف PDF للعقار")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("properties", propertyId, "isPdfApproved", approve)
         }

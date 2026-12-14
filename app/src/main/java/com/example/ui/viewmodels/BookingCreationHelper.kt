@@ -124,7 +124,7 @@ internal fun BookingViewModel.createRecurringBookingsHelper(
                 dateString = dateStr,
                 scheduledAt = scheduledTs,
                 bookingNumber = bNum,
-                pinCode = SecureHasher.hashPin(bPass),
+                pinCode = com.example.security.BookingSecurityHelper.hashPin(bPass),
                 isRecurring = true,
                 createdAt = System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis()
@@ -222,27 +222,31 @@ internal fun BookingViewModel.addBookingImplHelper(
         return
     }
 
-    var discountPercent = 0.0
-    if (couponCode.isNotBlank()) {
+    val matchedCoupon = if (couponCode.isNotBlank()) {
         val couponsList = getCoupons?.invoke() ?: emptyList()
-        val coupon = couponsList.find { it.code.trim().uppercase() == couponCode.trim().uppercase() && it.status.equals("ACTIVE", ignoreCase = true) }
-        if (coupon != null) {
-            val now = System.currentTimeMillis()
-            if (coupon.isValidCoupon(now)) {
-                discountPercent = coupon.discountPercentage.toDouble()
-                val updatedCount = coupon.usedCount + 1
-                db.collection("coupons").document(coupon.id).update("usedCount", updatedCount)
-                triggerNotificationCallback?.invoke("🎫 تم تطبيق كوبون الخصم بنجاح! خصم بقيمة ${coupon.discountPercentage}%")
-            } else if (coupon.maxUsageCount > 0 && coupon.usedCount >= coupon.maxUsageCount) {
-                triggerNotificationCallback?.invoke("⚠️ تم استنفاد الحد الأقصى لاستخدام هذا الكوبون")
-            } else {
-                triggerNotificationCallback?.invoke("⚠️ الكوبون المستخدم منتهي الصلاحية")
-            }
-        } else {
-            triggerNotificationCallback?.invoke("⚠️ الكوبون غير صحيح أو غير مفعل")
+        val now = System.currentTimeMillis()
+        val found = couponsList.find {
+            it.code.trim().uppercase() == couponCode.trim().uppercase() &&
+                it.status.equals("ACTIVE", ignoreCase = true)
         }
-    }
+        when {
+            found == null -> {
+                triggerNotificationCallback?.invoke("⚠️ الكوبون غير صحيح أو غير مفعل")
+                null
+            }
+            found.isValidCoupon(now) -> found
+            found.maxUsageCount > 0 && found.usedCount >= found.maxUsageCount -> {
+                triggerNotificationCallback?.invoke("⚠️ تم استنفاد الحد الأقصى لاستخدام هذا الكوبون")
+                null
+            }
+            else -> {
+                triggerNotificationCallback?.invoke("⚠️ الكوبون المستخدم منتهي الصلاحية")
+                null
+            }
+        }
+    } else null
 
+    val discountPercent = matchedCoupon?.discountPercentage?.toDouble() ?: 0.0
     val providersList = getProviders?.invoke() ?: emptyList()
     val prov = providersList.find { it.id == providerId || (providerId.isBlank() && it.name.trim() == providerName.trim()) }
     val basePrice = prov?.previewPrice ?: 0.0
@@ -287,68 +291,134 @@ internal fun BookingViewModel.addBookingImplHelper(
         updatedAt = System.currentTimeMillis()
     )
 
-    try {
-        db.collection("bookings").document(finalBookingId).set(newBooking)
-            .addOnSuccessListener {
-                _bookings.value = _bookings.value.filterNot { it.id == newBooking.id } + newBooking
+    val onBookingSaved = {
+        _bookings.value = _bookings.value.filterNot { it.id == newBooking.id } + newBooking
 
-                try {
-                    val bundle = Bundle().apply {
-                        putString("service_type", serviceType)
-                        putString("provider_name", providerName)
-                        putDouble("price", finalPrice)
-                        putString("booking_number", finalBookingNumber)
-                    }
-                    MyApplication.logFirebaseEvent("submit_booking", bundle)
-                } catch (e: Exception) {
-                    android.util.Log.w("BookingCreationHelper", "Analytics event warning: ${e.message}")
-                }
-
-                if (getCurrentUserPhone?.invoke()?.isEmpty() == true) {
-                    setCurrentUserPhone?.invoke(cleanPhone)
-                    setCurrentUserName?.invoke(cleanName)
-                    setCurrentUserResidence?.invoke(area)
-                }
-
-                val bookingRouting = appState._settings.value.bookingRouting
-                val sendUserNotif = bookingRouting == "BOTH" || bookingRouting == "PROVIDER" || bookingRouting == "USER" || bookingRouting.isBlank()
-                val sendProviderNotif = bookingRouting == "BOTH" || bookingRouting == "PROVIDER" || bookingRouting.isBlank()
-                val sendAdminNotif = bookingRouting == "BOTH" || bookingRouting == "ADMIN" || bookingRouting.isBlank()
-
-                if (sendUserNotif) {
-                    onAddNotification?.invoke(
-                        "📅 تم تسجيل طلب حجزك رقم $finalBookingNumber",
-                        "مرحباً بك $cleanName، تم استقبال طلب الحجز لدى $providerName بنجاح برقم #$finalBookingNumber.",
-                        "USER",
-                        cleanPhone
-                    )
-                }
-
-                if (sendProviderNotif) {
-                    val formattedPrice = NumberFormat.getNumberInstance(Locale.US).format(finalPrice)
-                    val technicianTarget = effectiveProviderPhone.ifBlank { providerId.ifBlank { "PROVIDER" } }
-                    onAddNotification?.invoke(
-                        "⚡ حجز عاجل جديد رقم $finalBookingNumber",
-                        "العميل $cleanName ($cleanPhone) من ($area) حجز خدمة ($serviceType) لدى $providerName بموعد $dateString $timeString. سعر الخدمة: $formattedPrice ريال يمني.",
-                        "PROVIDER",
-                        technicianTarget
-                    )
-                }
-
-                if (sendAdminNotif) {
-                    onAddNotification?.invoke(
-                        "📢 حجز جديد مسجل في النظام",
-                        "العميل $cleanName حجز لدى $providerName في مدينة $area. رقم الحجز: $finalBookingNumber.",
-                        "ADMIN_ONLY",
-                        "ADMIN"
-                    )
-                }
-
-                triggerNotificationCallback?.invoke("✅ تم إنشاء الحجز #$finalBookingNumber | احتفظ برمز الإلغاء: $generatedPass")
+        try {
+            val bundle = Bundle().apply {
+                putString("service_type", serviceType)
+                putString("provider_name", providerName)
+                putDouble("price", finalPrice)
+                putString("booking_number", finalBookingNumber)
             }
-            .addOnFailureListener { e ->
+            MyApplication.logFirebaseEvent("submit_booking", bundle)
+        } catch (e: Exception) {
+            android.util.Log.w("BookingCreationHelper", "Analytics event warning: ${e.message}")
+        }
+
+        if (getCurrentUserPhone?.invoke()?.isEmpty() == true) {
+            setCurrentUserPhone?.invoke(cleanPhone)
+            setCurrentUserName?.invoke(cleanName)
+            setCurrentUserResidence?.invoke(area)
+        }
+
+        val bookingRouting = appState._settings.value.bookingRouting
+        val sendUserNotif = bookingRouting == "BOTH" || bookingRouting == "PROVIDER" || bookingRouting == "USER" || bookingRouting.isBlank()
+        val sendProviderNotif = bookingRouting == "BOTH" || bookingRouting == "PROVIDER" || bookingRouting.isBlank()
+        val sendAdminNotif = bookingRouting == "BOTH" || bookingRouting == "ADMIN" || bookingRouting.isBlank()
+
+        if (sendUserNotif) {
+            onAddNotification?.invoke(
+                "📅 تم تسجيل طلب حجزك رقم $finalBookingNumber",
+                "مرحباً بك $cleanName، تم استقبال طلب الحجز لدى $providerName بنجاح برقم #$finalBookingNumber.",
+                "USER",
+                cleanPhone
+            )
+        }
+
+        if (sendProviderNotif) {
+            val formattedPrice = NumberFormat.getNumberInstance(Locale.US).format(finalPrice)
+            val technicianTarget = effectiveProviderPhone.ifBlank { providerId.ifBlank { "PROVIDER" } }
+            onAddNotification?.invoke(
+                "⚡ حجز عاجل جديد رقم $finalBookingNumber",
+                "العميل $cleanName ($cleanPhone) من ($area) حجز خدمة ($serviceType) لدى $providerName بموعد $dateString $timeString. سعر الخدمة: $formattedPrice ريال يمني.",
+                "PROVIDER",
+                technicianTarget
+            )
+        }
+
+        if (sendAdminNotif) {
+            onAddNotification?.invoke(
+                "📢 حجز جديد مسجل في النظام",
+                "العميل $cleanName حجز لدى $providerName في مدينة $area. رقم الحجز: $finalBookingNumber.",
+                "ADMIN_ONLY",
+                "ADMIN"
+            )
+        }
+
+        if (matchedCoupon != null) {
+            triggerNotificationCallback?.invoke("🎫 تم تطبيق كوبون الخصم (${matchedCoupon.discountPercentage}%) وحفظ الحجز #$finalBookingNumber | رمز الإلغاء: $generatedPass")
+        } else {
+            triggerNotificationCallback?.invoke("✅ تم إنشاء الحجز #$finalBookingNumber | احتفظ برمز الإلغاء: $generatedPass")
+        }
+        Unit
+    }
+
+    val persistBooking = {
+        val bookingRef = db.collection("bookings").document(finalBookingId)
+        if (matchedCoupon != null) {
+            val couponRef = db.collection("coupons").document(matchedCoupon.id)
+            db.runTransaction { tx ->
+                val couponSnap = tx.get(couponRef)
+                if (!couponSnap.exists()) {
+                    throw IllegalStateException("الكوبون غير موجود")
+                }
+                val cStatus = couponSnap.getString("status") ?: "ACTIVE"
+                if (!cStatus.equals("ACTIVE", ignoreCase = true)) {
+                    throw IllegalStateException("الكوبون غير مفعل حالياً")
+                }
+                val expiryDate = couponSnap.getLong("expiryDate") ?: 0L
+                if (expiryDate > 0L && System.currentTimeMillis() > expiryDate) {
+                    throw IllegalStateException("الكوبون المستخدم منتهي الصلاحية")
+                }
+                val maxUsage = (couponSnap.getLong("maxUsageCount") ?: 0L).toInt()
+                val usedCount = (couponSnap.getLong("usedCount") ?: 0L).toInt()
+                if (maxUsage > 0 && usedCount >= maxUsage) {
+                    throw IllegalStateException("تم استنفاد الحد الأقصى لاستخدام هذا الكوبون")
+                }
+                tx.update(couponRef, "usedCount", usedCount + 1)
+                tx.set(bookingRef, newBooking)
+                null
+            }.addOnSuccessListener {
+                onBookingSaved()
+            }.addOnFailureListener { e ->
                 triggerNotificationCallback?.invoke("❌ فشل الحجز: ${e.message}")
             }
+        } else {
+            bookingRef.set(newBooking)
+                .addOnSuccessListener { onBookingSaved() }
+                .addOnFailureListener { e ->
+                    triggerNotificationCallback?.invoke("❌ فشل الحجز: ${e.message}")
+                }
+        }
+    }
+
+    try {
+        if (providerId.isNotBlank()) {
+            db.collection("bookings")
+                .whereEqualTo("providerId", providerId)
+                .whereEqualTo("date", dateString)
+                .limit(25)
+                .get()
+                .addOnSuccessListener { snap ->
+                    val activeStatuses = setOf("PENDING", "APPROVED", "ACCEPTED", "IN_PROGRESS")
+                    val conflict = snap.documents.any { doc ->
+                        val docTime = (doc.getString("time") ?: doc.getString("timeString") ?: "").trim()
+                        val docStatus = (doc.getString("status") ?: "").uppercase()
+                        docTime == timeString.trim() && docStatus in activeStatuses
+                    }
+                    if (conflict) {
+                        triggerNotificationCallback?.invoke("⚠️ عذراً، هذا الموعد ($dateString في $timeString) محجوز مسبقاً لدى هذا الفني. يرجى اختيار وقت آخر!")
+                    } else {
+                        persistBooking()
+                    }
+                }
+                .addOnFailureListener {
+                    persistBooking()
+                }
+        } else {
+            persistBooking()
+        }
     } catch (e: Exception) {
         android.util.Log.e("BookingCreationHelper", "submitBookingHelper error: ${e.message}", e)
     }

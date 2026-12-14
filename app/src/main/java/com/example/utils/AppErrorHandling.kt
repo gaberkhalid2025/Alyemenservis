@@ -277,14 +277,20 @@ fun AppErrorBoundary(
     var caughtError by remember { mutableStateOf<Throwable?>(null) }
 
     DisposableEffect(Unit) {
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
         val customHandler = Thread.UncaughtExceptionHandler { thread, throwable ->
-            caughtError = throwable
             val appError = AppError.UnknownError(
                 detailMessage = throwable.message ?: "حدث خطأ أثناء عرض واجهة المستخدم",
                 cause = throwable
             )
             CrashlyticsDiagnosticLogger.logException(appError, "AppErrorBoundary")
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                caughtError = throwable
+            } else {
+                mainHandler.post { caughtError = throwable }
+            }
+            originalHandler?.uncaughtException(thread, throwable)
         }
         Thread.setDefaultUncaughtExceptionHandler(customHandler)
         onDispose {

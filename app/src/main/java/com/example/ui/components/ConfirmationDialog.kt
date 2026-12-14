@@ -162,7 +162,7 @@ fun ConfirmationDialog(
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("confirmation_dialog_cancel_button")
                         ) {
                             Text(
@@ -183,7 +183,7 @@ fun ConfirmationDialog(
                             ),
                             modifier = Modifier
                                 .weight(1.2f)
-                                .height(44.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("confirmation_dialog_confirm_button")
                         ) {
                             if (isLoading) {

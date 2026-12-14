@@ -169,11 +169,18 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
     val session = secureStorage.getAdminSession()
     if (session != null) {
         val isExpired = System.currentTimeMillis() - session.loginTime > 30L * 24 * 60 * 60 * 1000
-        if (!isExpired) {
-            _adminRole.value = session.role
-            if (session.role == "OWNER") {
+        val cleanRole = session.role.trim().uppercase()
+        val isValidStaffRole = com.example.utils.AdminSecurityManager.isStaffRole(cleanRole)
+        val fbCurrent = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+        val fbEmail = fbCurrent?.email.orEmpty().trim().lowercase()
+        val isExplicitClientEmail = fbEmail.startsWith("user_") || fbEmail.startsWith("usr_") ||
+            (fbEmail.isNotBlank() && session.email.contains("@") && !fbEmail.equals(session.email.trim(), ignoreCase = true))
+
+        if (!isExpired && isValidStaffRole && !isExplicitClientEmail) {
+            _adminRole.value = cleanRole
+            if (cleanRole == "OWNER" || cleanRole == "SUPER_ADMIN" || cleanRole == "MAIN_ADMIN") {
                 _currentSupervisorPermissions.value = listOf("ALL")
-            } else if (session.role == "SUPERVISOR") {
+            } else if (cleanRole == "SUPERVISOR") {
                 if (session.permissions.isNotEmpty()) {
                     _currentSupervisorPermissions.value = session.permissions
                 }
@@ -194,6 +201,7 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
         } else {
             secureStorage.clearAdminSession()
             _adminRole.value = "GUEST"
+            _currentSupervisorPermissions.value = emptyList()
         }
     } else {
         _adminRole.value = "GUEST"

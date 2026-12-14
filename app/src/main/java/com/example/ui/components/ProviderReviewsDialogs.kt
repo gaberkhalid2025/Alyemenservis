@@ -49,7 +49,7 @@ internal fun AddReviewForm(
                 (1..5).forEach { star ->
                     IconButton(
                         onClick = { ratingStars = star },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Text(if (star <= ratingStars) "⭐" else "☆", fontSize = 18.sp)
                     }
@@ -72,6 +72,11 @@ internal fun AddReviewForm(
 
             Button(
                 onClick = {
+                    val cleanUid = currentUserId.trim()
+                    if (cleanUid.isBlank() || cleanUid.equals("guest", ignoreCase = true)) {
+                        Toast.makeText(context, "يرجى تسجيل الدخول أولاً لإرسال تقييمك", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
                     if (commentText.trim().isBlank()) {
                         Toast.makeText(context, "يرجى كتابة تعليقك أولاً", Toast.LENGTH_SHORT).show()
                         return@Button
@@ -81,7 +86,7 @@ internal fun AddReviewForm(
                         id = com.example.utils.EntityIdGenerator.generateReviewId(),
                         targetId = providerId,
                         targetType = "PROVIDER",
-                        userId = currentUserId.ifBlank { "guest" },
+                        userId = cleanUid,
                         rating = ratingStars.toFloat(),
                         comment = commentText.trim(),
                         userName = currentUserName.ifBlank { "عميل تطبيق دليل اليمن" },
@@ -195,7 +200,7 @@ fun ProviderReviewsListDialog(
                     (1..5).forEach { star ->
                         IconButton(
                             onClick = { selectedRating = star },
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Text(
                                 text = if (star <= selectedRating) "⭐" else "☆",
@@ -222,6 +227,11 @@ fun ProviderReviewsListDialog(
 
                 Button(
                     onClick = {
+                        val cleanUid = currentUserId.trim()
+                        if (cleanUid.isBlank() || cleanUid.equals("guest", ignoreCase = true)) {
+                            Toast.makeText(context, "يرجى تسجيل الدخول أولاً لإرسال تقييمك", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         if (reviewComment.trim().isBlank()) {
                             Toast.makeText(context, "يرجى كتابة ملاحظتك أو تجربتك أولاً", Toast.LENGTH_SHORT).show()
                             return@Button
@@ -231,7 +241,7 @@ fun ProviderReviewsListDialog(
                             id = com.example.utils.EntityIdGenerator.generateReviewId(),
                             targetId = provider.id,
                             targetType = "PROVIDER",
-                            userId = currentUserId.ifBlank { "guest" },
+                            userId = cleanUid,
                             rating = selectedRating.toFloat(),
                             comment = reviewComment.trim(),
                             userName = currentUserName.ifBlank { "عميل تطبيق دليل اليمن" },

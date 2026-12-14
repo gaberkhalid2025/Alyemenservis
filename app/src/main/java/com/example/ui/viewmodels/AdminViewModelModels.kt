@@ -28,20 +28,20 @@ data class SystemStats(
 @Keep
 data class SystemHealth(
     val status: String = "HEALTHY", // "HEALTHY", "WARNING", "CRITICAL"
-    val uptime: Long = System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 7,
-    val memoryUsage: Double = 34.5,
-    val cpuUsage: Double = 12.8,
-    val activeConnections: Int = 142,
+    val uptime: Long = 0L,
+    val memoryUsage: Double = 0.0,
+    val cpuUsage: Double = 0.0,
+    val activeConnections: Int = 0,
     val lastError: String? = null
 )
 
 @Keep
 data class StorageUsage(
-    val totalBytes: Long = 10L * 1024 * 1024 * 1024,
-    val usedBytes: Long = 2L * 1024 * 1024 * 1024 + 450 * 1024 * 1024,
-    val freeBytes: Long = 7L * 1024 * 1024 * 1024 + 574 * 1024 * 1024,
-    val imageCount: Int = 854,
-    val documentCount: Int = 128
+    val totalBytes: Long = 0L,
+    val usedBytes: Long = 0L,
+    val freeBytes: Long = 0L,
+    val imageCount: Int = 0,
+    val documentCount: Int = 0
 )
 
 @Keep

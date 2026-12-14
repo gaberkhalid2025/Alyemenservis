@@ -34,7 +34,7 @@ class AdminViewModel @Inject constructor(
     internal val _isLoadingState = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoadingState.asStateFlow()
 
-    internal val _adminRole = MutableStateFlow("GUEST")
+    internal val _adminRole get() = appState._adminRole
     val adminRole: StateFlow<String> = _adminRole.asStateFlow()
 
     internal val _supervisorPermissions = MutableStateFlow<List<String>>(emptyList())

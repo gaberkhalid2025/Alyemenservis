@@ -27,9 +27,52 @@ class JobManagementViewModel @Inject constructor(
 
     var onTriggerNotification: ((String) -> Unit)? = null
 
+    private fun isStaff(): Boolean =
+        com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)
+
+    private fun requireStaff(label: String): Boolean {
+        if (!isStaff()) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: $label متاح للإدارة أو الإشراف فقط")
+            return false
+        }
+        return true
+    }
+
+    private fun canManageOwnJobOrStaff(jobId: String): Boolean {
+        if (isStaff()) return true
+        val fbUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            ?: return false
+        if (fbUser.isAnonymous) return false
+        val existing = _jobs.value.find { it.id == jobId } ?: return false
+        val uid = fbUser.uid
+        val fbPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(fbUser.phoneNumber.orEmpty())
+        val emailPhone = fbUser.email.orEmpty().substringBefore("@")
+            .removePrefix("user_").removePrefix("usr_")
+        val ownerPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(existing.phone)
+        return (uid.isNotBlank() && (existing.ownerId == uid || existing.id == uid)) ||
+            (fbPhone.isNotBlank() && fbPhone == ownerPhone) ||
+            (emailPhone.isNotBlank() && (emailPhone == ownerPhone || emailPhone == existing.ownerId))
+    }
+
     fun saveJob(job: JobEntity) {
-        val targetId = job.id.ifBlank { java.util.UUID.randomUUID().toString() }
-        val finalJob = if (job.id.isBlank()) job.copy(id = targetId) else job
+        val staff = isStaff()
+        val existing = if (job.id.isNotBlank()) _jobs.value.find { it.id == job.id } else null
+        if (!staff && existing != null && !canManageOwnJobOrStaff(job.id)) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: لا يمكنك تعديل وظيفة لا تملكها")
+            return
+        }
+        val safeJob = if (staff) {
+            job
+        } else {
+            job.copy(
+                isApproved = existing?.isApproved ?: false,
+                isPinned = existing?.isPinned ?: false,
+                isVip = existing?.isVip ?: false,
+                isBlocked = existing?.isBlocked ?: false
+            )
+        }
+        val targetId = safeJob.id.ifBlank { java.util.UUID.randomUUID().toString() }
+        val finalJob = if (safeJob.id.isBlank()) safeJob.copy(id = targetId) else safeJob
         viewModelScope.launch {
             crud.saveEntity("jobs", targetId, finalJob,
                 onSuccess = {
@@ -42,6 +85,10 @@ class JobManagementViewModel @Inject constructor(
     }
 
     fun deleteJob(jobId: String) {
+        if (!canManageOwnJobOrStaff(jobId)) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: حذف الوظيفة متاح لصاحب الإعلان أو الإدارة فقط")
+            return
+        }
         viewModelScope.launch {
             crud.deleteEntity("jobs", jobId, softDelete = true,
                 onSuccess = {
@@ -54,6 +101,7 @@ class JobManagementViewModel @Inject constructor(
     }
 
     fun restoreJob(jobId: String) {
+        if (!requireStaff("استعادة الوظيفة")) return
         viewModelScope.launch {
             crud.updateFields("jobs", jobId, mapOf("isDeleted" to false, "deletedAt" to null),
                 onSuccess = {
@@ -65,6 +113,7 @@ class JobManagementViewModel @Inject constructor(
     }
 
     fun deleteJobPermanently(jobId: String) {
+        if (!requireStaff("الحذف النهائي للوظيفة")) return
         viewModelScope.launch {
             crud.deleteEntity("jobs", jobId, softDelete = false,
                 onSuccess = {
@@ -76,30 +125,35 @@ class JobManagementViewModel @Inject constructor(
     }
 
     fun setJobApproved(jobId: String, isApproved: Boolean) {
+        if (!requireStaff("اعتماد الوظيفة")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("jobs", jobId, "isApproved", isApproved)
         }
     }
 
     fun setJobBlocked(jobId: String, isBlocked: Boolean, reason: String = "") {
+        if (!requireStaff("حظر الوظيفة")) return
         viewModelScope.launch {
             crud.updateFields("jobs", jobId, mapOf("isBlocked" to isBlocked, "blockReason" to reason))
         }
     }
 
     fun setJobPinned(jobId: String, isPinned: Boolean) {
+        if (!requireStaff("تثبيت الوظيفة")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("jobs", jobId, "isPinned", isPinned)
         }
     }
 
     fun setJobVip(jobId: String, isVip: Boolean) {
+        if (!requireStaff("تعديل VIP للوظيفة")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("jobs", jobId, "isVip", isVip)
         }
     }
 
     fun setJobChatDisabled(jobId: String, isDisabled: Boolean) {
+        if (!requireStaff("إيقاف دردشة الوظيفة")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("jobs", jobId, "isChatDisabled", isDisabled)
         }
@@ -120,6 +174,12 @@ class JobManagementViewModel @Inject constructor(
     }
 
     fun updateJobApplicationStatus(appId: String, status: String, reason: String = "") {
+        val targetApp = _jobApplications.value.find { it.id == appId }
+        val canManage = isStaff() || (targetApp != null && canManageOwnJobOrStaff(targetApp.jobId))
+        if (!canManage) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: تعديل حالة طلب التوظيف متاح لصاحب الوظيفة أو الإدارة فقط")
+            return
+        }
         viewModelScope.launch {
             crud.updateFields("job_applications", appId, mapOf("status" to status, "statusReason" to reason),
                 onSuccess = {
@@ -141,6 +201,7 @@ class JobManagementViewModel @Inject constructor(
     }
 
     fun deleteJobApplication(appId: String) {
+        if (!requireStaff("حذف طلب التوظيف")) return
         viewModelScope.launch {
             crud.deleteEntity("job_applications", appId, softDelete = false,
                 onSuccess = {

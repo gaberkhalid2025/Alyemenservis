@@ -407,7 +407,7 @@ fun PropertyCreateEditDialog(
                     }
                 }
 
-                if (adminRole != "GUEST") {
+                if (AdminSecurityManager.isStaffRole(adminRole)) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("⚙️ لوحة تحكم الإدارة (خاص بالأدمن):", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
@@ -462,7 +462,7 @@ fun PropertyCreateEditDialog(
                             android.widget.Toast.makeText(context, "❌ رقم الهاتف المدخل غير صحيح! يجب أن يبدأ بـ (77، 73، 71، 70، 78) ويتكون من 9 أرقام.", android.widget.Toast.LENGTH_LONG).show()
                             return@Button
                         }
-                        if (adminRole == "GUEST" && neighborhood.trim().isEmpty()) {
+                        if (!AdminSecurityManager.isStaffRole(adminRole) && neighborhood.trim().isEmpty()) {
                             android.widget.Toast.makeText(context, "❌ يرجى تحديد موقع الحي أو الشارع السكني للعقار!", android.widget.Toast.LENGTH_LONG).show()
                             return@Button
                         }
@@ -488,8 +488,8 @@ fun PropertyCreateEditDialog(
                             localNeighborhood = neighborhood.ifEmpty { "إدارة التطبيق" },
                             type = type,
                             propertyType = propertyType,
-                            isActive = if (adminRole != "GUEST") true else (property?.isActive ?: false), // Auto-approve if added by admin
-                            isApproved = if (adminRole != "GUEST") true else (property?.isApproved ?: false),
+                            isActive = if (AdminSecurityManager.isStaffRole(adminRole)) true else (property?.isActive ?: false), // Auto-approve if added by admin
+                            isApproved = if (AdminSecurityManager.isStaffRole(adminRole)) true else (property?.isApproved ?: false),
                             passwordHash = resolvedPasswordInput,
                             maxImages = customMaxPhotosInput.toIntOrNull() ?: (property?.maxImages ?: 5),
                             pdfFileUri = pdfUriText,

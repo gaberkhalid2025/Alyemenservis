@@ -17,6 +17,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -129,32 +132,38 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
             var matchedDoc: DocumentSnapshot? = null
             var matchedCol = "users"
             val candidateCols = listOf("registered_users", "users", "providers", "stores", "properties", "jobs")
-            for (col in candidateCols) {
-                for (ph in phoneVariants) {
-                    val snap = runCatching {
-                        db.collection(col).whereEqualTo("phone", ph).limit(3).get().await()
-                    }.getOrNull()
-                    val docs = snap?.documents.orEmpty().toMutableList()
-                    if (col in listOf("registered_users", "users")) {
-                        runCatching {
-                            val direct = db.collection(col).document(ph).get().await()
-                            if (direct.exists() && docs.none { it.id == direct.id }) {
-                                docs.add(direct)
+            val limitedVariants = phoneVariants.take(10)
+            val candidateMatches = coroutineScope {
+                candidateCols.map { col ->
+                    async {
+                        val docs = runCatching {
+                            db.collection(col).whereIn("phone", limitedVariants).limit(5).get().await()
+                        }.getOrNull()?.documents.orEmpty().toMutableList()
+
+                        if (col in listOf("registered_users", "users")) {
+                            runCatching {
+                                val direct = db.collection(col).document(finalPhone).get().await()
+                                if (direct.exists() && docs.none { it.id == direct.id }) {
+                                    docs.add(direct)
+                                }
                             }
                         }
-                    }
-                    for (doc in docs) {
-                        val isDeleted = doc.getBoolean("isDeleted") == true
-                        val hasCredential = !doc.getString("passwordHash").isNullOrBlank() || !doc.getString("password").isNullOrBlank()
-                        if (!isDeleted && hasCredential) {
-                            matchedDoc = doc
-                            matchedCol = col
-                            break
+
+                        val validDoc = docs.firstOrNull { doc ->
+                            val isDeleted = doc.getBoolean("isDeleted") == true
+                            val hasCredential = !doc.getString("passwordHash").isNullOrBlank() || !doc.getString("password").isNullOrBlank()
+                            !isDeleted && hasCredential
                         }
+                        if (validDoc != null) col to validDoc else null
                     }
-                    if (matchedDoc != null) break
-                }
-                if (matchedDoc != null) break
+                }.awaitAll().filterNotNull()
+            }
+            val prioritizedMatch = candidateCols.firstNotNullOfOrNull { col ->
+                candidateMatches.firstOrNull { it.first == col }
+            }
+            if (prioritizedMatch != null) {
+                matchedCol = prioritizedMatch.first
+                matchedDoc = prioritizedMatch.second
             }
             val targetDoc = matchedDoc
 

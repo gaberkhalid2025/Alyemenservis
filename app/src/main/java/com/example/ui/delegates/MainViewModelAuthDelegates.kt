@@ -298,21 +298,28 @@ fun MainViewModel.redeemLoyaltyPoints() {
         triggerNotification("⚠️ يرجى تسجيل الدخول بحساب موثق لاستبدال نقاط الولاء")
         return
     }
-    val currentPts = _currentUserPoints.value
-    if (currentPts < 100) {
-        triggerNotification("⚠️ يلزم توفر 100 نقطة ولاء على الأقل للاستبدال حالياً")
-        return
-    }
-    val updated = (currentPts - 100).coerceAtLeast(0)
-    db.collection("registered_users").document(uid)
-        .set(mapOf("loyaltyPoints" to updated), com.google.firebase.firestore.SetOptions.merge())
-        .addOnSuccessListener {
-            _currentUserPoints.value = updated
-            triggerNotification("🎉 تم استبدال نقاطك بنجاح! الرصيد المتبقي: $updated نقطة.")
+    val userRef = db.collection("registered_users").document(uid)
+    db.runTransaction { tx ->
+        val snap = tx.get(userRef)
+        val serverPts = ((snap.get("loyaltyPoints") as? Number)?.toInt()
+            ?: (snap.get("points") as? Number)?.toInt()
+            ?: _currentUserPoints.value).coerceAtLeast(0)
+        if (serverPts < 100) {
+            throw IllegalStateException("INSUFFICIENT_POINTS")
         }
-        .addOnFailureListener {
+        val nextPts = (serverPts - 100).coerceAtLeast(0)
+        tx.set(userRef, mapOf("loyaltyPoints" to nextPts), com.google.firebase.firestore.SetOptions.merge())
+        nextPts
+    }.addOnSuccessListener { updated ->
+        _currentUserPoints.value = updated
+        triggerNotification("🎉 تم استبدال نقاطك بنجاح! الرصيد المتبقي: $updated نقطة.")
+    }.addOnFailureListener { e ->
+        if (e.message == "INSUFFICIENT_POINTS") {
+            triggerNotification("⚠️ يلزم توفر 100 نقطة ولاء على الأقل للاستبدال حالياً")
+        } else {
             triggerNotification("⚠️ تعذر استبدال نقاط الولاء حالياً من الخادم")
         }
+    }
 }
 
 fun MainViewModel.rewardSharePoints() {
@@ -327,17 +334,18 @@ fun MainViewModel.rewardSharePoints() {
         triggerNotification("ℹ️ تم احتساب نقاط المشاركة مسبقاً")
         return
     }
-    val updated = _currentUserPoints.value + 20
-    db.collection("registered_users").document(uid)
-        .set(mapOf("loyaltyPoints" to updated), com.google.firebase.firestore.SetOptions.merge())
-        .addOnSuccessListener {
-            lastShareRewardTimestampMs = System.currentTimeMillis()
-            _currentUserPoints.value = updated
-            triggerNotification("🎁 حصلت على 20 نقطة مشاركة! (الإجمالي: $updated)")
-        }
-        .addOnFailureListener {
-            triggerNotification("🙏 شكراً لمشاركتك التطبيق!")
-        }
+    val userRef = db.collection("registered_users").document(uid)
+    userRef.set(
+        mapOf("loyaltyPoints" to com.google.firebase.firestore.FieldValue.increment(20L)),
+        com.google.firebase.firestore.SetOptions.merge()
+    ).addOnSuccessListener {
+        lastShareRewardTimestampMs = System.currentTimeMillis()
+        val nextPts = _currentUserPoints.value + 20
+        _currentUserPoints.value = nextPts
+        triggerNotification("🎁 حصلت على 20 نقطة مشاركة! (الإجمالي: $nextPts)")
+    }.addOnFailureListener {
+        triggerNotification("🙏 شكراً لمشاركتك التطبيق!")
+    }
 }
 
 fun MainViewModel.clearSmartAssistantChatHistory() {
@@ -528,6 +536,11 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
 
     fun finalizeRestore(authUid: String = "") {
         viewModelScope.launch {
+            val activeFbUser = auth.currentUser
+            if (activeFbUser == null || activeFbUser.isAnonymous) {
+                onResult(false, "تعذر التحقق من جلسة المصادقة لاستعادة الحساب")
+                return@launch
+            }
             var restoredName = ""
             var restoredCity = "اليمن"
             for (col in listOf("users", "registered_users", "providers", "stores", "properties", "jobs")) {
@@ -552,9 +565,10 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
                     }
                 }
             }
-            if (authUid.isNotBlank()) {
+            val effectiveUid = authUid.ifBlank { activeFbUser.uid }
+            if (effectiveUid.isNotBlank()) {
                 runCatching {
-                    adminViewModel.crud.updateFields("users", authUid, mapOf("isDeleted" to false))
+                    adminViewModel.crud.updateFields("users", effectiveUid, mapOf("isDeleted" to false))
                 }
             }
             setUserSessionDetails(context, restoredName.ifBlank { "عميل" }, cleanPhone, restoredCity)
@@ -586,7 +600,18 @@ fun MainViewModel.restoreUserAccountByPhoneAndPassword(
                         .addOnFailureListener { authErr ->
                             accountRecoveryHelper.verifyRestorePassword(cleanPhone, "CLIENT", cleanPassword) { verified ->
                                 if (verified) {
-                                    finalizeRestore()
+                                    auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword)
+                                        .addOnSuccessListener { created ->
+                                            finalizeRestore(created.user?.uid ?: "")
+                                        }
+                                        .addOnFailureListener {
+                                            val curUser = auth.currentUser
+                                            if (curUser != null && !curUser.isAnonymous) {
+                                                finalizeRestore(curUser.uid)
+                                            } else {
+                                                onResult(false, authErr.localizedMessage ?: "تعذر تأمين جلسة المصادقة لاستعادة الحساب")
+                                            }
+                                        }
                                 } else {
                                     onResult(false, authErr.localizedMessage ?: "فشل التحقق من كلمة المرور أو رقم الهاتف")
                                 }
@@ -664,6 +689,12 @@ fun MainViewModel.editSupervisor(id: String, name: String, role: String, passcod
     authViewModel.editSupervisor(id, name, role, passcode, permissions)
 
 fun MainViewModel.updateBusinessAccountStatus(accountId: String, isActive: Boolean) {
+    val isStaff = AdminSecurityManager.isStaffRole(adminRole.value)
+    val isOwnerSelf = accountId.isNotBlank() && accountId == currentUserId.value
+    if (!isStaff && !isOwnerSelf) {
+        triggerNotification("⛔ غير مصرح: لا يمكنك تعديل حالة هذا الحساب")
+        return
+    }
     viewModelScope.launch {
         try {
             adminViewModel.crud.updateFields("stores", accountId, mapOf("isActive" to isActive))
@@ -680,6 +711,18 @@ fun MainViewModel.updateBusinessAccountStatus(accountId: String, isActive: Boole
 
 fun MainViewModel.updateEntityImages(collection: String, id: String, profileImg: String, coverImg: String) {
     if (id.isBlank() || collection.isBlank()) return
+    val isStaff = AdminSecurityManager.isStaffRole(adminRole.value)
+    val cleanUserId = currentUserId.value.trim()
+    val cleanUserPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone.value)
+    val isSelfOwner = id == cleanUserId || (cleanUserPhone.isNotBlank() && (
+        providers.value.any { it.id == id && com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanUserPhone } ||
+        stores.value.any { it.id == id && com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanUserPhone } ||
+        properties.value.any { it.id == id && com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanUserPhone }
+    ))
+    if (!isStaff && !isSelfOwner) {
+        triggerNotification("⛔ غير مصرح بتحديث صور هذا الحساب")
+        return
+    }
     val cleanProfile = profileImg.trim()
     val cleanCover = coverImg.trim()
     val updates = mutableMapOf<String, Any>()

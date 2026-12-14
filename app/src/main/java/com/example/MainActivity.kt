@@ -470,7 +470,16 @@ class MainActivity : ComponentActivity() {
             }
 
             val colors = remember(settingsState) {
-                resolveThemePalette(settingsState)
+                val localTheme = try {
+                    val prefs = context.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
+                    prefs.getString("active_theme_id", null)
+                } catch (_: Exception) { null }
+                val effectiveSettings = if (!localTheme.isNullOrBlank()) {
+                    settingsState.copy(activeThemeId = localTheme)
+                } else {
+                    settingsState
+                }
+                resolveThemePalette(effectiveSettings)
             }
             val isDarkSurface = remember(colors.background) {
                 androidx.core.graphics.ColorUtils.calculateLuminance(
@@ -517,7 +526,7 @@ class MainActivity : ComponentActivity() {
                                 viewModel.navigateToScreen(AppScreens.INSTANT_REQUESTS_VIEW)
                             }
                             else -> {
-                                val isAdmin = viewModel.adminRole.value != "GUEST"
+                                val isAdmin = com.example.utils.AdminSecurityManager.isStaffRole(viewModel.adminRole.value)
                                 ScreenRoutes.safeTarget(targetScreen ?: navigateTo ?: extraNavTarget, isAdmin)?.let { safe ->
                                     viewModel.navigateToScreen(safe)
                                 }

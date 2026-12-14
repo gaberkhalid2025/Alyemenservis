@@ -368,6 +368,7 @@ class AdminViewModelSplitTest {
     @Test
     fun `approveRequest routes store property job client and provider correctly`() {
         val vm = createViewModel()
+        vm._adminRole.value = "OWNER"
 
         // Store request
         val storeReq = PendingProviderEntity(
@@ -460,6 +461,7 @@ class AdminViewModelSplitTest {
     @Test
     fun `provider toggles and category delegation sync state properly`() {
         val vm = createViewModel()
+        vm._adminRole.value = "OWNER"
         appState._providers.value = listOf(
             ProviderEntity(
                 id = "prov_1",
@@ -502,6 +504,7 @@ class AdminViewModelSplitTest {
     @Test
     fun `store property job CRUD and CSV export work through AdminViewModel facade`() {
         val vm = createViewModel()
+        vm._adminRole.value = "OWNER"
 
         // Store save + duplicate block
         val store = StoreEntity(id = "st_1", name = "سوبرماركت اليمن", phone = "775551111", isActive = true)
@@ -641,6 +644,7 @@ class AdminViewModelSplitTest {
     @Test
     fun `analytics audit logs stats and reports aggregate AppState accurately`() {
         val vm = createViewModel()
+        vm._adminRole.value = "OWNER"
         val now = System.currentTimeMillis()
 
         appState._providers.value = listOf(
@@ -715,5 +719,25 @@ class AdminViewModelSplitTest {
 
         vm.clearSystemLogs()
         assertTrue(vm.getSystemLogs().isEmpty())
+    }
+
+    @Test
+    fun `guest role is denied admin moderation and wallet mutations`() {
+        val vm = createViewModel()
+        assertEquals("GUEST", vm.adminRole.value)
+
+        val pending = PendingProviderEntity(id = "r_guest", name = "طالب", phone = "770000111", status = "PENDING")
+        appState._pendingProviders.value = listOf(pending)
+        appState._providers.value = listOf(ProviderEntity(id = "p_guest", isVip = false))
+        appState._internalWallets.value = listOf(InternalWalletEntity(id = "w_guest", ownerName = "Test", balance = 100.0))
+
+        vm.approveRequest(pending)
+        vm.rejectRequest(pending, "ممنوع")
+        vm.toggleProviderPin("p_guest")
+        vm.performWalletTransaction("w_guest", "Test", "770", "PROVIDER", "DEPOSIT", 500.0, "unauthorized")
+
+        assertEquals(1, appState._pendingProviders.value.size)
+        assertFalse(appState._providers.value.first().isVip)
+        assertEquals(100.0, appState._internalWallets.value.first().balance, 0.01)
     }
 }

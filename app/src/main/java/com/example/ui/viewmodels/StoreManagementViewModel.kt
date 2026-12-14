@@ -29,33 +29,81 @@ class StoreManagementViewModel @Inject constructor(
     var onTriggerNotification: ((String) -> Unit)? = null
     private var productListener: ListenerRegistration? = null
 
+    private fun isStaff(): Boolean =
+        com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)
+
+    private fun requireStaff(label: String): Boolean {
+        if (!isStaff()) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: $label متاح للإدارة أو الإشراف فقط")
+            return false
+        }
+        return true
+    }
+
+    private fun canManageOwnStoreOrStaff(storeId: String): Boolean {
+        if (isStaff()) return true
+        val fbUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            ?: return false
+        if (fbUser.isAnonymous) return false
+        val existing = _stores.value.find { it.id == storeId } ?: return false
+        val uid = fbUser.uid
+        val fbPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(fbUser.phoneNumber.orEmpty())
+        val emailPhone = fbUser.email.orEmpty().substringBefore("@")
+            .removePrefix("user_").removePrefix("usr_")
+        val ownerPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(existing.phone)
+        return (uid.isNotBlank() && (existing.ownerId == uid || existing.id == uid)) ||
+            (fbPhone.isNotBlank() && fbPhone == ownerPhone) ||
+            (emailPhone.isNotBlank() && (emailPhone == ownerPhone || emailPhone == existing.ownerId))
+    }
+
     fun saveStore(store: StoreEntity) {
+        val staff = isStaff()
+        val existing = if (store.id.isNotBlank()) _stores.value.find { it.id == store.id } else null
+        if (!staff && existing != null && !canManageOwnStoreOrStaff(store.id)) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: لا يمكنك تعديل متجر لا تملكه")
+            return
+        }
+        val safeStore = if (staff) {
+            store
+        } else {
+            store.copy(
+                isActive = existing?.isActive ?: false,
+                isApproved = existing?.isApproved ?: false,
+                isPinned = existing?.isPinned ?: false,
+                isVip = existing?.isVip ?: false,
+                isVerified = existing?.isVerified ?: false,
+                isRecommended = existing?.isRecommended ?: false,
+                isBlocked = existing?.isBlocked ?: false,
+                paymentEnabled = existing?.paymentEnabled ?: false,
+                pdfStatus = existing?.pdfStatus ?: "PENDING"
+            )
+        }
         viewModelScope.launch {
-            val targetId = store.id.ifBlank { db.collection("stores").document().id }
+            val targetId = safeStore.id.ifBlank { db.collection("stores").document().id }
             val resolvedLogo = com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                store.logoImage,
+                safeStore.logoImage,
                 com.example.utils.FirebaseStorageUploader.getStoreLogoPath(targetId),
                 maxSizeBytes = 150 * 1024L
             )
             val resolvedCover = com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                store.coverImage,
+                safeStore.coverImage,
                 com.example.utils.FirebaseStorageUploader.getStoreCoverPath(targetId),
                 maxSizeBytes = 250 * 1024L
             )
-            val resolvedImages = store.images.mapIndexed { idx, img ->
+            val resolvedImages = safeStore.images.mapIndexed { idx, img ->
                 com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
                     img,
                     com.example.utils.FirebaseStorageUploader.getStorePhotoPath(targetId, idx),
                     maxSizeBytes = 250 * 1024L
                 )
             }
-            val resolvedPdf = if (store.pdfFileBase64.isNotBlank()) {
+            val resolvedPdf = if (safeStore.pdfFileBase64.isNotBlank()) {
                 com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    store.pdfFileBase64,
+                    safeStore.pdfFileBase64,
                     "stores/$targetId/catalog.pdf"
                 )
             } else ""
-            val cleanStore = store.copy(
+            val cleanStore = safeStore.copy(
                 id = targetId,
                 logoImage = resolvedLogo,
                 coverImage = resolvedCover,
@@ -70,6 +118,10 @@ class StoreManagementViewModel @Inject constructor(
     }
 
     fun deleteStore(storeId: String) {
+        if (!canManageOwnStoreOrStaff(storeId)) {
+            onTriggerNotification?.invoke("⛔ غير مصرح: حذف المتجر متاح لصاحب المتجر أو الإدارة فقط")
+            return
+        }
         viewModelScope.launch {
             crud.deleteEntity("stores", storeId, softDelete = true,
                 onSuccess = { onTriggerNotification?.invoke("🗑️ تم نقل المتجر للمهملات") },
@@ -79,6 +131,7 @@ class StoreManagementViewModel @Inject constructor(
     }
 
     fun restoreStore(storeId: String) {
+        if (!requireStaff("استعادة المتجر")) return
         viewModelScope.launch {
             crud.updateFields("stores", storeId, mapOf("isDeleted" to false, "deletedAt" to null),
                 onSuccess = { onTriggerNotification?.invoke("♻️ تم استعادة المتجر بنجاح") }
@@ -87,6 +140,7 @@ class StoreManagementViewModel @Inject constructor(
     }
 
     fun deleteStorePermanently(storeId: String) {
+        if (!requireStaff("الحذف النهائي للمتجر")) return
         viewModelScope.launch {
             crud.deleteEntity("stores", storeId, softDelete = false,
                 onSuccess = { onTriggerNotification?.invoke("🗑️ تم حذف المتجر نهائياً") }
@@ -95,60 +149,70 @@ class StoreManagementViewModel @Inject constructor(
     }
 
     fun setStoreActive(storeId: String, isActive: Boolean) {
+        if (!requireStaff("تفعيل أو إيقاف المتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isActive", isActive)
         }
     }
 
     fun setStorePinned(storeId: String, isPinned: Boolean) {
+        if (!requireStaff("تثبيت المتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isPinned", isPinned)
         }
     }
 
     fun setStoreVip(storeId: String, isVip: Boolean) {
+        if (!requireStaff("تعديل VIP للمتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isVip", isVip)
         }
     }
 
     fun setStoreVerified(storeId: String, isVerified: Boolean) {
+        if (!requireStaff("توثيق المتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isVerified", isVerified)
         }
     }
 
     fun setStoreRecommended(storeId: String, isRecommended: Boolean) {
+        if (!requireStaff("ترشيح المتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isRecommended", isRecommended)
         }
     }
 
     fun setStoreBlocked(storeId: String, isBlocked: Boolean, reason: String = "") {
+        if (!requireStaff("حظر المتجر")) return
         viewModelScope.launch {
             crud.updateFields("stores", storeId, mapOf("isBlocked" to isBlocked, "blockReason" to reason))
         }
     }
 
     fun setStoreChatDisabled(storeId: String, isDisabled: Boolean) {
+        if (!requireStaff("إيقاف دردشة المتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isChatDisabled", isDisabled)
         }
     }
 
     fun setStoreNotificationsDisabled(storeId: String, isDisabled: Boolean) {
+        if (!requireStaff("إيقاف إشعارات المتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isNotificationsDisabled", isDisabled)
         }
     }
 
     fun setStorePaymentEnabled(storeId: String, isEnabled: Boolean) {
+        if (!requireStaff("تعديل إعدادات الدفع للمتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isPaymentEnabled", isEnabled)
         }
     }
 
     fun approveStorePdf(storeId: String, approve: Boolean) {
+        if (!requireStaff("اعتماد ملف PDF للمتجر")) return
         viewModelScope.launch {
             crud.toggleEntityStatus("stores", storeId, "isPdfApproved", approve)
         }

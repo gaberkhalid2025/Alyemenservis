@@ -40,10 +40,13 @@ internal class AdminAuthAndSystemDelegate(
     fun initSessionAndRecoveryListener() {
         try {
             val session = vm.secureStorage.getAdminSession()
+            val user = FirebaseAuth.getInstance().currentUser
+            val fbEmail = user?.email.orEmpty().trim().lowercase()
+            val isExplicitClientAuth = fbEmail.startsWith("user_") || fbEmail.startsWith("usr_")
             if (session != null) {
                 val isExpired = System.currentTimeMillis() - session.loginTime > 30L * 24 * 60 * 60 * 1000
                 val cleanRole = session.role.trim().uppercase()
-                if (!isExpired && cleanRole in staffRoles) {
+                if (!isExpired && cleanRole in staffRoles && !isExplicitClientAuth) {
                     vm._adminRole.value = cleanRole
                     val initialPerms = resolveCachedRolePermissions(cleanRole, session.permissions)
                     vm._supervisorPermissions.value = initialPerms
@@ -51,20 +54,21 @@ internal class AdminAuthAndSystemDelegate(
                     if (cleanRole !in fullAccessRoles) {
                         refreshAdminMatrixPermissionsFromFirestore(cleanRole, session.permissions)
                     }
+                } else if (isExpired || isExplicitClientAuth) {
+                    vm.secureStorage.clearAdminSession()
+                    vm._adminRole.value = "GUEST"
+                    vm._supervisorPermissions.value = emptyList()
                 }
-            } else {
-                val user = FirebaseAuth.getInstance().currentUser
-                if (user != null) {
-                    user.getIdToken(false).addOnSuccessListener { token ->
-                        val role = AdminSecurityManager.resolveRoleFromFirebaseClaims(token?.claims)
-                            ?.trim()?.uppercase()
-                        if (role != null && role in staffRoles) {
-                            vm._adminRole.value = role
-                            vm._supervisorPermissions.value = resolveCachedRolePermissions(role, emptyList())
-                            ensurePasswordRecoveryListenerIfStaff(role)
-                            if (role !in fullAccessRoles) {
-                                refreshAdminMatrixPermissionsFromFirestore(role, emptyList())
-                            }
+            } else if (user != null) {
+                user.getIdToken(false).addOnSuccessListener { token ->
+                    val role = AdminSecurityManager.resolveRoleFromFirebaseClaims(token?.claims)
+                        ?.trim()?.uppercase()
+                    if (role != null && role in staffRoles) {
+                        vm._adminRole.value = role
+                        vm._supervisorPermissions.value = resolveCachedRolePermissions(role, emptyList())
+                        ensurePasswordRecoveryListenerIfStaff(role)
+                        if (role !in fullAccessRoles) {
+                            refreshAdminMatrixPermissionsFromFirestore(role, emptyList())
                         }
                     }
                 }
@@ -457,8 +461,68 @@ internal class AdminAuthAndSystemDelegate(
     fun exportReport(type: String): String = exportReportOp(this, type)
     fun syncAllData(context: Context, onComplete: ((Boolean) -> Unit)? = null) = syncAllDataOp(vm, context, onComplete)
     fun clearCache(context: Context) = clearCacheOp(vm, context)
-    fun getSystemHealth(): SystemHealth = SystemHealth()
-    fun getStorageUsage(): StorageUsage = StorageUsage()
+    fun getSystemHealth(): SystemHealth {
+        val runtime = Runtime.getRuntime()
+        val maxMem = runtime.maxMemory().coerceAtLeast(1L)
+        val usedMem = (runtime.totalMemory() - runtime.freeMemory()).coerceAtLeast(0L)
+        val memPercent = ((usedMem.toDouble() / maxMem.toDouble()) * 100.0).coerceIn(0.0, 100.0)
+        val status = when {
+            memPercent >= 90.0 -> "CRITICAL"
+            memPercent >= 75.0 -> "WARNING"
+            else -> "HEALTHY"
+        }
+        val activeLogsCount = vm._systemLogsState.value.count { it.level == "ERROR" }
+        val lastErr = vm._systemLogsState.value.firstOrNull { it.level == "ERROR" }?.message
+        val uptimeMs = runCatching { android.os.SystemClock.elapsedRealtime() }.getOrDefault(0L)
+        return SystemHealth(
+            status = status,
+            uptime = uptimeMs,
+            memoryUsage = (memPercent * 10.0).toLong() / 10.0,
+            cpuUsage = 0.0,
+            activeConnections = activeLogsCount,
+            lastError = lastErr
+        )
+    }
+
+    fun getStorageUsage(): StorageUsage {
+        val filesDir = vm.application.filesDir
+        val cacheDir = vm.application.cacheDir
+        val totalBytes = runCatching {
+            val stat = android.os.StatFs(filesDir.absolutePath)
+            stat.totalBytes
+        }.getOrDefault(0L)
+        val freeBytes = runCatching {
+            val stat = android.os.StatFs(filesDir.absolutePath)
+            stat.availableBytes
+        }.getOrDefault(0L)
+        fun dirSizeAndCount(dir: java.io.File?): Pair<Long, Int> {
+            if (dir == null || !dir.exists()) return 0L to 0
+            var bytes = 0L
+            var count = 0
+            dir.walkTopDown().forEach { f ->
+                if (f.isFile) {
+                    bytes += f.length()
+                    count += 1
+                }
+            }
+            return bytes to count
+        }
+        val (filesBytes, filesCount) = runCatching { dirSizeAndCount(filesDir) }.getOrDefault(0L to 0)
+        val (cacheBytes, cacheCount) = runCatching { dirSizeAndCount(cacheDir) }.getOrDefault(0L to 0)
+        val provImages = vm.appState._providers.value.count { it.profileImage.isNotBlank() } +
+            vm.appState._stores.value.count { it.logoImage.isNotBlank() || it.coverImage.isNotBlank() }
+        val totalRecords = vm.appState._providers.value.size +
+            vm.appState._stores.value.size +
+            vm.appState._properties.value.size +
+            vm.appState._bookings.value.size
+        return StorageUsage(
+            totalBytes = totalBytes.coerceAtLeast(1L),
+            usedBytes = filesBytes + cacheBytes,
+            freeBytes = freeBytes,
+            imageCount = provImages + cacheCount,
+            documentCount = totalRecords + filesCount
+        )
+    }
     fun getBookingStats(period: String = "ALL"): BookingStats = getBookingStatsOp(vm, period)
     fun getRevenueStats(period: String = "ALL"): RevenueStats = getRevenueStatsOp(vm, period)
     fun getProviderStats(): ProviderStats = getProviderStatsOp(vm)

@@ -368,9 +368,14 @@ class SettingsAndBackdoorSplitTest {
         val mockSettingsVm = mockk<SettingsViewModel>(relaxed = true)
         val mockViewModel = mockk<MainViewModel>(relaxed = true)
         val mockAuthVm = mockk<AuthViewModel>(relaxed = true)
+        val mockAdminVm = mockk<AdminViewModel>(relaxed = true)
 
+        val ownerRoleFlow = MutableStateFlow("OWNER")
+        every { mockAdminVm.adminRole } returns ownerRoleFlow
+        every { mockViewModel.adminRole } returns ownerRoleFlow
         every { mockViewModel.settingsViewModel } returns mockSettingsVm
         every { mockViewModel.authViewModel } returns mockAuthVm
+        every { mockViewModel.adminViewModel } returns mockAdminVm
         every { mockViewModel.settings } returns settingsFlow
         every { mockViewModel.saveCustomSettingsState(any()) } answers {
             mockSettingsVm.saveCustomSettingsState(firstArg())

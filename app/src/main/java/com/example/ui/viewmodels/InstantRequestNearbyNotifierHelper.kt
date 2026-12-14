@@ -67,9 +67,9 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
 
             if (section == "SERVICES" || section == "GENERAL") {
                 val provQuery: Query = if (cityKeys.isNotEmpty()) {
-                    firestore.collection(AppConstants.COL_PROVIDERS).whereIn("cityId", cityKeys).limit(120)
+                    firestore.collection(AppConstants.COL_PROVIDERS).whereIn("cityId", cityKeys).limit(25)
                 } else {
-                    firestore.collection(AppConstants.COL_PROVIDERS).limit(120)
+                    firestore.collection(AppConstants.COL_PROVIDERS).limit(25)
                 }
                 val provSnap = runCatching { provQuery.get().await() }.getOrNull()
                 provSnap?.documents?.mapNotNull { doc ->
@@ -94,9 +94,9 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
 
             if (section in listOf("STORES", "RESTAURANTS", "MEDICAL", "GENERAL")) {
                 val storeQuery: Query = if (cityKeys.isNotEmpty()) {
-                    firestore.collection(AppConstants.COL_STORES).whereIn("cityId", cityKeys).limit(120)
+                    firestore.collection(AppConstants.COL_STORES).whereIn("cityId", cityKeys).limit(25)
                 } else {
-                    firestore.collection(AppConstants.COL_STORES).limit(120)
+                    firestore.collection(AppConstants.COL_STORES).limit(25)
                 }
                 val storeSnap = runCatching { storeQuery.get().await() }.getOrNull()
                 storeSnap?.documents?.mapNotNull { doc ->
@@ -126,9 +126,9 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
 
             if (section == "PROPERTIES" || section == "GENERAL") {
                 val propQuery: Query = if (cityKeys.isNotEmpty()) {
-                    firestore.collection(AppConstants.COL_PROPERTIES).whereIn("cityId", cityKeys).limit(120)
+                    firestore.collection(AppConstants.COL_PROPERTIES).whereIn("cityId", cityKeys).limit(25)
                 } else {
-                    firestore.collection(AppConstants.COL_PROPERTIES).limit(120)
+                    firestore.collection(AppConstants.COL_PROPERTIES).limit(25)
                 }
                 val propSnap = runCatching { propQuery.get().await() }.getOrNull()
                 propSnap?.documents?.mapNotNull { doc ->
@@ -152,10 +152,10 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
             }
 
             val now = System.currentTimeMillis()
-            val entries = targets.entries.toList()
-            entries.chunked(400).forEach { chunk ->
+            val boundedEntries = targets.entries.take(15)
+            if (boundedEntries.isNotEmpty()) {
                 val batch = firestore.batch()
-                chunk.forEach { (targetPhoneOrId, phone) ->
+                boundedEntries.forEach { (targetPhoneOrId, phone) ->
                     val safeKey = targetPhoneOrId.replace(Regex("[^A-Za-z0-9_-]"), "_")
                     val notifId = "URG_PROV_${request.id}_$safeKey"
                     val notif = NotificationEntity(

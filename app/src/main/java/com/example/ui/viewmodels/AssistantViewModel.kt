@@ -82,7 +82,7 @@ class AssistantViewModel : ViewModel() {
         onResult: (String) -> Unit,
         onFallbackToLocal: () -> Unit
     ) {
-        if (serverEndpoint.isNullOrBlank()) {
+        if (serverEndpoint.isNullOrBlank() || !serverEndpoint.trim().startsWith("https://", ignoreCase = true)) {
             onFallbackToLocal()
             return
         }

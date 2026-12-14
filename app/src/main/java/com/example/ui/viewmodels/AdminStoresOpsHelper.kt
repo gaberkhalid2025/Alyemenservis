@@ -5,10 +5,32 @@ import com.example.data.NotificationEntity
 import com.example.data.StoreEntity
 import com.example.data.isValid
 import com.example.domain.usecases.ValidatePhoneUseCase
+import com.example.utils.AdminSecurityManager
 import com.example.utils.FirebaseStorageUploader
 import com.example.utils.SecureHasher
 import kotlinx.coroutines.launch
 import java.util.UUID
+
+private fun requireStoreStaff(vm: AdminViewModel, label: String): Boolean {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: $label متاح للإدارة أو الإشراف فقط")
+        return false
+    }
+    return true
+}
+
+private fun canManageOwnStoreOrStaff(vm: AdminViewModel, storeId: String): Boolean {
+    if (AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) return true
+    val fbUser = vm.firebaseAuth.currentUser ?: return false
+    if (fbUser.isAnonymous) return false
+    val existing = vm._stores.value.find { it.id == storeId } ?: return false
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentUid = authVm?.currentUserId?.value ?: fbUser.uid
+    val currentPhone = ValidatePhoneUseCase.normalizePhone(authVm?.currentUserPhone?.value ?: fbUser.phoneNumber ?: "")
+    val ownerPhone = ValidatePhoneUseCase.normalizePhone(existing.phone)
+    return (currentUid.isNotBlank() && (existing.ownerId == currentUid || existing.id == currentUid)) ||
+        (currentPhone.isNotBlank() && currentPhone == ownerPhone)
+}
 
 internal fun createSecondaryAuthUserHelper(vm: AdminViewModel, authEmail: String, rawPassword: String) {
     try {
@@ -32,6 +54,12 @@ internal fun createSecondaryAuthUserHelper(vm: AdminViewModel, authEmail: String
 }
 
 internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
+    val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
+    val existing = if (store.id.isNotBlank()) vm._stores.value.find { it.id == store.id } else null
+    if (!isStaff && existing != null && !canManageOwnStoreOrStaff(vm, store.id)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: لا يمكنك تعديل متجر لا تملكه")
+        return
+    }
     val cleanPhone = ValidatePhoneUseCase.normalizePhone(store.phone)
         .ifBlank { store.phone.trim().replace(" ", "").replace("+", "") }
     val duplicateType = vm.checkAndGetDuplicateAccountType(cleanPhone, store.id)
@@ -47,10 +75,25 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
         rawPassword.isNotBlank() -> SecureHasher.hashPassword(rawPassword)
         else -> ""
     }
-    val finalStore = store.copy(
+    val safeStore = if (isStaff) {
+        store
+    } else {
+        store.copy(
+            isActive = existing?.isActive ?: false,
+            isApproved = existing?.isApproved ?: false,
+            isPinned = existing?.isPinned ?: false,
+            isVip = existing?.isVip ?: false,
+            isVerified = existing?.isVerified ?: false,
+            isRecommended = existing?.isRecommended ?: false,
+            isBlocked = existing?.isBlocked ?: false,
+            paymentEnabled = existing?.paymentEnabled ?: false,
+            pdfStatus = existing?.pdfStatus ?: "PENDING"
+        )
+    }
+    val finalStore = safeStore.copy(
         id = targetId,
         phone = cleanPhone,
-        ownerId = if (store.ownerId.isEmpty()) cleanPhone else store.ownerId,
+        ownerId = if (safeStore.ownerId.isEmpty()) cleanPhone else safeStore.ownerId,
         passwordHash = resolvedPasswordHash
     )
 
@@ -132,6 +175,10 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
 }
 
 internal fun deleteStoreOp(vm: AdminViewModel, storeId: String) {
+    if (!canManageOwnStoreOrStaff(vm, storeId)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف المتجر متاح لصاحب المتجر أو الإدارة فقط")
+        return
+    }
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isDeleted = true, deletedAt = now, updatedAt = now) else it
@@ -163,6 +210,7 @@ internal fun deleteStoreOp(vm: AdminViewModel, storeId: String) {
 }
 
 internal fun restoreStoreOp(vm: AdminViewModel, storeId: String) {
+    if (!requireStoreStaff(vm, "استعادة المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isDeleted = false, deletedAt = null, updatedAt = now) else it
@@ -181,6 +229,7 @@ internal fun restoreStoreOp(vm: AdminViewModel, storeId: String) {
 }
 
 internal fun deleteStorePermanentlyOp(vm: AdminViewModel, storeId: String) {
+    if (!requireStoreStaff(vm, "الحذف النهائي للمتجر")) return
     vm._stores.value = vm._stores.value.filter { it.id != storeId }
     vm.db.collection("stores").document(storeId).delete()
         .addOnSuccessListener {
@@ -190,6 +239,7 @@ internal fun deleteStorePermanentlyOp(vm: AdminViewModel, storeId: String) {
 }
 
 internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boolean) {
+    if (!requireStoreStaff(vm, "تفعيل أو إيقاف المتجر")) return
     val now = System.currentTimeMillis()
     val cleanTargetId = storeId.trim()
     val targetStore = vm._stores.value.find {
@@ -263,6 +313,7 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
 }
 
 internal fun setStorePinnedOp(vm: AdminViewModel, storeId: String, isPinned: Boolean) {
+    if (!requireStoreStaff(vm, "تثبيت المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isPinned = isPinned, updatedAt = now) else it
@@ -278,6 +329,7 @@ internal fun setStorePinnedOp(vm: AdminViewModel, storeId: String, isPinned: Boo
 }
 
 internal fun setStoreVipOp(vm: AdminViewModel, storeId: String, isVip: Boolean) {
+    if (!requireStoreStaff(vm, "تعديل VIP للمتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isVip = isVip, updatedAt = now) else it
@@ -292,6 +344,7 @@ internal fun setStoreVipOp(vm: AdminViewModel, storeId: String, isVip: Boolean) 
 }
 
 internal fun setStoreVerifiedOp(vm: AdminViewModel, storeId: String, isVerified: Boolean) {
+    if (!requireStoreStaff(vm, "توثيق المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isVerified = isVerified, updatedAt = now) else it
@@ -306,6 +359,7 @@ internal fun setStoreVerifiedOp(vm: AdminViewModel, storeId: String, isVerified:
 }
 
 internal fun setStoreRecommendedOp(vm: AdminViewModel, storeId: String, isRecommended: Boolean) {
+    if (!requireStoreStaff(vm, "ترشيح المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isRecommended = isRecommended, updatedAt = now) else it
@@ -320,6 +374,7 @@ internal fun setStoreRecommendedOp(vm: AdminViewModel, storeId: String, isRecomm
 }
 
 internal fun setStoreBlockedOp(vm: AdminViewModel, storeId: String, isBlocked: Boolean, reason: String) {
+    if (!requireStoreStaff(vm, "حظر المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isBlocked = isBlocked, blockReason = reason, updatedAt = now) else it
@@ -335,6 +390,7 @@ internal fun setStoreBlockedOp(vm: AdminViewModel, storeId: String, isBlocked: B
 }
 
 internal fun setStoreChatDisabledOp(vm: AdminViewModel, storeId: String, isDisabled: Boolean) {
+    if (!requireStoreStaff(vm, "إيقاف دردشة المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isChatDisabled = isDisabled, updatedAt = now) else it
@@ -349,6 +405,7 @@ internal fun setStoreChatDisabledOp(vm: AdminViewModel, storeId: String, isDisab
 }
 
 internal fun setStoreNotificationsDisabledOp(vm: AdminViewModel, storeId: String, isDisabled: Boolean) {
+    if (!requireStoreStaff(vm, "إيقاف إشعارات المتجر")) return
     val now = System.currentTimeMillis()
     vm._stores.value = vm._stores.value.map {
         if (it.id == storeId) it.copy(isNotificationsDisabled = isDisabled, updatedAt = now) else it
@@ -363,6 +420,7 @@ internal fun setStoreNotificationsDisabledOp(vm: AdminViewModel, storeId: String
 }
 
 internal fun setStorePaymentEnabledOp(vm: AdminViewModel, storeId: String, isEnabled: Boolean) {
+    if (!requireStoreStaff(vm, "تعديل إعدادات الدفع للمتجر")) return
     vm.db.collection("stores").document(storeId)
         .update(mapOf("paymentEnabled" to isEnabled, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
@@ -374,6 +432,7 @@ internal fun setStorePaymentEnabledOp(vm: AdminViewModel, storeId: String, isEna
 }
 
 internal fun toggleStoreBlockedOp(vm: AdminViewModel, storeId: String, isBlocked: Boolean) {
+    if (!requireStoreStaff(vm, "حظر المتجر")) return
     vm.db.collection("stores").document(storeId)
         .update(mapOf("isBlocked" to isBlocked, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
@@ -385,6 +444,7 @@ internal fun toggleStoreBlockedOp(vm: AdminViewModel, storeId: String, isBlocked
 }
 
 internal fun toggleStoreActiveOp(vm: AdminViewModel, storeId: String) {
+    if (!requireStoreStaff(vm, "تفعيل أو إيقاف المتجر")) return
     val store = vm._stores.value.find { it.id == storeId }
     if (store != null) {
         val updated = store.copy(isActive = !store.isActive)
@@ -396,6 +456,7 @@ internal fun toggleStoreActiveOp(vm: AdminViewModel, storeId: String) {
 }
 
 internal fun toggleStorePinnedOp(vm: AdminViewModel, storeId: String) {
+    if (!requireStoreStaff(vm, "تثبيت المتجر")) return
     val store = vm._stores.value.find { it.id == storeId }
     if (store != null) {
         val updated = store.copy(isPinned = !store.isPinned)
@@ -407,6 +468,7 @@ internal fun toggleStorePinnedOp(vm: AdminViewModel, storeId: String) {
 }
 
 internal fun toggleStoreChatDisabledOp(vm: AdminViewModel, storeId: String) {
+    if (!requireStoreStaff(vm, "إيقاف دردشة المتجر")) return
     val store = vm._stores.value.find { it.id == storeId }
     if (store != null) {
         val updated = store.copy(isChatDisabled = !store.isChatDisabled)
@@ -418,6 +480,7 @@ internal fun toggleStoreChatDisabledOp(vm: AdminViewModel, storeId: String) {
 }
 
 internal fun approveStorePdfOp(vm: AdminViewModel, storeId: String, approve: Boolean) {
+    if (!requireStoreStaff(vm, "اعتماد ملف PDF للمتجر")) return
     vm.db.collection("stores").document(storeId).get().addOnSuccessListener { snapshot ->
         val store = snapshot.toObject(StoreEntity::class.java)
         if (store != null) {

@@ -81,7 +81,7 @@ fun AboutLayoutEditor(
                         isEditingAboutPanel = !isEditingAboutPanel
                         viewModel.setEditingMode(isEditingAboutPanel)
                     },
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Text(if (isEditingAboutPanel) "🔽" else "⚙️", fontSize = 14.sp)
                 }
@@ -291,11 +291,10 @@ fun AboutLayoutEditor(
                 )
                 Button(
                     onClick = {
-                        viewModel.updateCustomInfo(customTextTemp)
-                        viewModel.updateAppIdentity(appNameTemp, appVersionTemp, customTextTemp)
+                        viewModel.updateAppIdentityAndInfo(appNameTemp, appVersionTemp, customTextTemp)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700)),
-                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("💾 حفظ النص وهوية التطبيق", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }

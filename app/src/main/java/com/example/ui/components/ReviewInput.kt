@@ -94,7 +94,7 @@ fun ReviewInput(
                     )
                     IconButton(
                         onClick = { isExpanded = false },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -112,7 +112,7 @@ fun ReviewInput(
                     modifier = Modifier
                         .padding(vertical = 4.dp)
                         .testTag("star_rating_row"),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     for (i in 1..5) {
@@ -122,11 +122,12 @@ fun ReviewInput(
                             contentDescription = "Star $i",
                             tint = if (isSelected) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     rating = i
                                 }
+                                .padding(6.dp)
                                 .testTag("star_button_$i")
                         )
                     }
@@ -187,7 +188,7 @@ fun ReviewInput(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("submit_review_button"),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(

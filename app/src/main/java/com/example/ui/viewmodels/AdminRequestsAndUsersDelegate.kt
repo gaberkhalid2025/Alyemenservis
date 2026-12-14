@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.PendingProviderEntity
 import com.example.domain.YemenCities
 import com.example.domain.usecases.ValidatePhoneUseCase
+import com.example.utils.AdminSecurityManager
 import com.example.utils.ApprovalValidator
 import com.example.utils.ArabicNormalizer
 import com.example.utils.CityIdResolver
@@ -72,6 +73,10 @@ internal class AdminRequestsAndUsersDelegate(
     }
 
     fun approveRequest(request: PendingProviderEntity) {
+        if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: اعتماد طلبات الانضمام متاح للإدارة أو الإشراف فقط")
+            return
+        }
         val finalCityId = CityIdResolver.resolve(request.area, knownCityIds)
             ?: CityIdResolver.resolve(request.localNeighborhood, knownCityIds)
             ?: request.area.trim().takeIf { it.startsWith("ye_") }
@@ -135,6 +140,10 @@ internal class AdminRequestsAndUsersDelegate(
     }
 
     fun rejectRequest(request: PendingProviderEntity, reason: String) {
+        if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: رفض طلبات الانضمام متاح للإدارة أو الإشراف فقط")
+            return
+        }
         val cleanPhone = ValidatePhoneUseCase.normalizePhone(request.phone)
             .ifBlank { request.phone.trim().replace(" ", "").replace("+", "") }
         val now = System.currentTimeMillis()
@@ -195,9 +204,7 @@ internal class AdminRequestsAndUsersDelegate(
     private var pendingTechListener: com.google.firebase.firestore.ListenerRegistration? = null
 
     fun loadPendingTechnicians() {
-        val role = vm._adminRole.value.uppercase()
-        val isStaff = role in setOf("OWNER", "ADMIN", "SUPER_ADMIN", "MAIN_ADMIN", "SUPERVISOR", "AUDITOR", "OPERATIONS", "SUPPORT")
-        if (!isStaff) return
+        if (!AdminSecurityManager.isStaffRole(vm._adminRole.value)) return
         try {
             pendingTechListener?.remove()
             pendingTechListener = vm.db.collection("pending_providers")

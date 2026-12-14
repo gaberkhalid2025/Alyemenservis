@@ -99,6 +99,7 @@ internal fun checkAndGetDuplicateAccountTypeOp(
 }
 
 internal fun loadPendingRequestsOp(vm: AdminViewModel) {
+    if (!AdminSecurityManager.isStaffRole(vm.adminRole.value)) return
     vm.db.collection("join_requests")
         .get()
         .addOnSuccessListener { snap ->
@@ -141,6 +142,11 @@ internal fun approveProviderRequestOp(
     requestId: String,
     onResult: ((Boolean) -> Unit)?
 ) {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: اعتماد الطلبات متاح للإدارة أو الإشراف فقط")
+        onResult?.invoke(false)
+        return
+    }
     vm.db.collection("join_requests").document(requestId).get().addOnSuccessListener { snapshot ->
         val req = snapshot.toObject(JoinRequestEntity::class.java)
         if (req != null) {
@@ -191,6 +197,11 @@ internal fun rejectProviderRequestOp(
     reason: String,
     onResult: ((Boolean) -> Unit)?
 ) {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: رفض الطلبات متاح للإدارة أو الإشراف فقط")
+        onResult?.invoke(false)
+        return
+    }
     vm.db.collection("join_requests").document(requestId).update(
         mapOf(
             "status" to "REJECTED",

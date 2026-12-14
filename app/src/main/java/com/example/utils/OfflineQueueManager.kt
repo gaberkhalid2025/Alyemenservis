@@ -175,9 +175,6 @@ class OfflineQueueManager @Inject constructor(
         } else {
             scheduleSyncWhenOnline(urgent)
         }
-        if (urgent && !isOnline()) {
-            scheduleSyncWhenOnline(true)
-        }
     }
 
     fun scheduleSyncWhenOnline(urgent: Boolean = false) {
@@ -230,7 +227,7 @@ class OfflineQueueManager @Inject constructor(
     ): Boolean = withContext(Dispatchers.IO) {
         if (!isOnline()) return@withContext _pendingRequests.value.isEmpty()
         if (!_isProcessing.compareAndSet(expect = false, update = true)) {
-            return@withContext true
+            return@withContext _pendingRequests.value.none { it.status == "PENDING" || it.status == "FAILED" }
         }
 
         try {
@@ -303,17 +300,26 @@ class OfflineQueueManager @Inject constructor(
                 return@withContext true
             }
 
+            val explicitCollection = (req.data["collection"] as? String)?.trim().orEmpty()
+            val explicitDocId = (req.data["docId"] as? String)?.trim().orEmpty()
             val collection = when (req.type) {
                 "BOOKING" -> "bookings"
                 "REQUEST" -> "instant_requests"
                 "OFFER" -> "offers"
                 "SOS" -> "sos_alerts"
+                "ADMIN_UPDATE" -> explicitCollection.ifBlank { "offline_sync_logs" }
                 else -> "offline_sync_logs"
             }
-            val targetDoc = if (req.data.containsKey("id") && req.data["id"] is String) {
-                req.data["id"] as String
+            val targetDoc = when {
+                req.type == "ADMIN_UPDATE" && explicitDocId.isNotBlank() -> explicitDocId
+                req.data["id"] is String && (req.data["id"] as String).isNotBlank() -> req.data["id"] as String
+                else -> req.id
+            }
+
+            val payloadData = if (req.type == "ADMIN_UPDATE" && explicitCollection.isNotBlank() && explicitDocId.isNotBlank()) {
+                req.data.filterKeys { it != "collection" && it != "docId" }
             } else {
-                req.id
+                req.data
             }
 
             val docRef = if (req.type == "MESSAGE" && !chId.isNullOrBlank()) {
@@ -324,7 +330,7 @@ class OfflineQueueManager @Inject constructor(
 
             withTimeoutOrNull(8000L) {
                 suspendCancellableCoroutine { continuation ->
-                    docRef.set(req.data, com.google.firebase.firestore.SetOptions.merge())
+                    docRef.set(payloadData, com.google.firebase.firestore.SetOptions.merge())
                         .addOnSuccessListener {
                             if (continuation.isActive) continuation.resume(true)
                         }

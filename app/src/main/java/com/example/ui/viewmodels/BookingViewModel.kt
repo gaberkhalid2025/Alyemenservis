@@ -105,6 +105,10 @@ open class BookingViewModel @Inject constructor(
         createBookingHelper(booking, onResult)
 
     fun updateBookingFormFields(fields: BookingFormFields) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(appState._adminRole.value)) {
+            triggerToast("⛔ غير مصرح: تعديل حقول الحجز متاح للإدارة فقط")
+            return
+        }
         _bookingFormFields.value = fields
         try {
             db.collection("settings").document("booking_fields").set(fields)
@@ -115,6 +119,10 @@ open class BookingViewModel @Inject constructor(
     }
 
     fun updateDistributionMode(mode: BookingDistributionMode) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(appState._adminRole.value)) {
+            triggerToast("⛔ غير مصرح: تعديل آلية التوزيع متاح للإدارة فقط")
+            return
+        }
         _distributionMode.value = mode
         try {
             db.collection("settings").document("distribution_mode").set(mapOf("mode" to mode.name))
@@ -185,27 +193,19 @@ open class BookingViewModel @Inject constructor(
         editBookingByUserHelper(bookingId, newDate, newTime, newServiceType, providerId, providerName)
 
     fun getBookingStatusColor(status: String): String {
-        return when (status.uppercase()) {
-            "PENDING", "UNDER_REVIEW" -> "#FF9800"
-            "APPROVED", "ACCEPTED" -> "#2196F3"
-            "IN_PROGRESS" -> "#9C27B0"
-            "COMPLETED" -> "#4CAF50"
-            "CANCELLED", "REJECTED" -> "#F44336"
-            else -> "#757575"
+        val color = com.example.ui.theme.BookingStatusColors.getBookingStatusColor(status)
+        val argb = androidx.compose.ui.graphics.Color(color.value).let {
+            val a = ((it.alpha * 255).toInt() and 0xFF)
+            val r = ((it.red * 255).toInt() and 0xFF)
+            val g = ((it.green * 255).toInt() and 0xFF)
+            val b = ((it.blue * 255).toInt() and 0xFF)
+            (r shl 16) or (g shl 8) or b or (a shl 24)
         }
+        return String.format(java.util.Locale.US, "#%06X", argb and 0xFFFFFF)
     }
 
-    fun getBookingStatusLabel(status: String): String {
-        return when (status.uppercase()) {
-            "PENDING", "UNDER_REVIEW" -> "قيد الانتظار"
-            "APPROVED", "ACCEPTED" -> "مقبول"
-            "IN_PROGRESS" -> "جاري التنفيذ"
-            "COMPLETED" -> "مكتمل"
-            "CANCELLED" -> "ملغي"
-            "REJECTED" -> "مرفوض"
-            else -> "غير معروف"
-        }
-    }
+    fun getBookingStatusLabel(status: String): String =
+        com.example.ui.theme.BookingStatusColors.getBookingStatusLabel(status)
 
     fun getBookingProgress(status: String): Float {
         return when (status.uppercase()) {

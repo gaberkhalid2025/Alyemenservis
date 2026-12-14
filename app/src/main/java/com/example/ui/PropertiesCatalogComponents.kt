@@ -54,11 +54,11 @@ fun PropertiesTabContent(
     var filterPropType by remember { mutableStateOf("") } // apartment, house, land, shop, empty
     var itemsToShowLimit by remember { mutableStateOf(10) }
 
-    val activeProps = remember(properties, searchQuery, selectedCityId, filterType, filterPropType, sectionId) {
+    val activeProps = remember(properties, searchQuery, selectedCityId, filterType, filterPropType, sectionId, adminRole, currentPhone) {
         properties.filter {
             !it.isDeleted &&
             (it.sectionId == sectionId || (sectionId == "properties" && (it.sectionId == "properties" || it.sectionId == "realestate" || it.sectionId.isEmpty()))) &&
-            (it.isActive || adminRole != "GUEST" || it.ownerId == currentPhone) &&
+            (it.isActive || AdminSecurityManager.isStaffRole(adminRole) || it.ownerId == currentPhone) &&
             (searchQuery.isEmpty() || it.title.contains(searchQuery, true) || it.description.contains(searchQuery, true)) &&
             (selectedCityId.isEmpty() || it.cityId == selectedCityId) &&
             (filterType.isEmpty() || it.type == filterType) &&

@@ -44,7 +44,8 @@ import kotlinx.coroutines.launch
 data class GalleryImageItem(
     val id: String,
     val urlOrBase64: String,
-    val isPrimary: Boolean = false
+    val isPrimary: Boolean = false,
+    val albumId: String = ""
 )
 
 @Composable
@@ -75,9 +76,10 @@ fun GalleryManagementScreen(
             album.imageUrls.filter { it.isNotBlank() && it != primaryUrl }.forEachIndexed { idx, url ->
                 items.add(
                     GalleryImageItem(
-                        id = if (idx == 0) album.id else "${album.id}_$idx",
+                        id = "${album.id}#$idx",
                         urlOrBase64 = url,
-                        isPrimary = false
+                        isPrimary = false,
+                        albumId = album.id
                     )
                 )
             }
@@ -205,8 +207,14 @@ fun GalleryManagementScreen(
                                                 Toast.makeText(context, "تم حذف الغلاف الرئيسي 🗑️", Toast.LENGTH_SHORT).show()
                                             }
                                     } else {
-                                        val albumId = item.id.substringBefore("_")
-                                        galleryRepository.deleteGalleryAlbum(albumId).onSuccess {
+                                        val targetAlbum = remoteAlbums.firstOrNull { it.id == item.albumId }
+                                        val remainingUrls = targetAlbum?.imageUrls?.filterNot { it == item.urlOrBase64 }.orEmpty()
+                                        val result = if (targetAlbum != null && remainingUrls.isNotEmpty()) {
+                                            galleryRepository.saveGalleryAlbum(targetAlbum.copy(imageUrls = remainingUrls))
+                                        } else {
+                                            galleryRepository.deleteGalleryAlbum(item.albumId.ifBlank { item.id })
+                                        }
+                                        result.onSuccess {
                                             Toast.makeText(context, "تم حذف الصورة من المعرض 🗑️", Toast.LENGTH_SHORT).show()
                                         }.onFailure { e ->
                                             Toast.makeText(context, "فشل الحذف: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()

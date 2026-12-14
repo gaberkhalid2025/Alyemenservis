@@ -527,23 +527,28 @@ object SecurityCryptoUtils {
     fun sanitizeInput(input: String?): String {
         if (input.isNullOrEmpty()) return ""
         return input
+            .replace(Regex("(?is)<script[^>]*>.*?</script>"), "")
             .replace(Regex("</?[a-zA-Z][^>]*>"), "")
-            .replace("javascript:", "", ignoreCase = true)
-            .replace(Regex("&(?!amp;|lt;|gt;|quot;|#x27;)"), "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&#x27;")
+            .replace(Regex("(?i)javascript:"), "")
+            .replace(Regex("(?i)data:text/html"), "")
+            .replace(Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]"), "")
+            .replace("<", "")
+            .replace(">", "")
             .trim()
     }
 
     /**
-     * Validates password against policy (minimum 7 characters, rejecting common weak ones).
+     * Validates password against policy (minimum 7 characters, requires letters & digits, rejecting common weak ones).
      */
     fun validatePasswordPolicy(password: String): Pair<Boolean, String?> {
         val cleanPass = password.trim()
         if (cleanPass.length < 7) {
             return Pair(false, "عفواً، يجب أن تكون كلمة المرور مكونة من 7 خانات على الأقل (تحتوي على أحرف وأرقام معاً) لضمان حماية حسابك.")
+        }
+        val hasLetter = cleanPass.any { it.isLetter() }
+        val hasDigit = cleanPass.any { it.isDigit() }
+        if (!hasLetter || !hasDigit) {
+            return Pair(false, "عفواً، يجب أن تحتوي كلمة المرور على أحرف وأرقام معاً لضمان حماية حسابك.")
         }
         val weakPasswords = listOf(
             "123456", "1234567", "12345678", "000000", "0000000", "00000000", "111111", "1111111", "11111111",

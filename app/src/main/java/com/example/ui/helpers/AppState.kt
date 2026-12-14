@@ -12,6 +12,8 @@ import javax.inject.Singleton
 
 @Singleton
 class AppState @Inject constructor() {
+    internal val _adminRole = MutableStateFlow("GUEST")
+
     internal val _activityLogs = MutableStateFlow<List<ActivityLogEntity>>(emptyList())
     val activityLogs: StateFlow<List<ActivityLogEntity>> = _activityLogs.asStateFlow()
 

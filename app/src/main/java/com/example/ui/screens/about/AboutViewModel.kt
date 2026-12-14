@@ -177,11 +177,26 @@ class AboutViewModel @Inject constructor(
      * Updates app general identity info.
      */
     fun updateAppIdentity(appName: String, appVersion: String, bannerContent: String) {
+        updateAppIdentityAndInfo(
+            appName = appName,
+            appVersion = appVersion,
+            customInfo = settingsViewModel.settings.value.aboutCustomInfo,
+            bannerContent = bannerContent
+        )
+    }
+
+    fun updateAppIdentityAndInfo(
+        appName: String,
+        appVersion: String,
+        customInfo: String,
+        bannerContent: String? = null
+    ) {
         val settings = settingsViewModel.settings.value
         val updated = settings.copy(
             appName = appName.trim(),
             appVersion = appVersion.trim(),
-            bannerContent = bannerContent.trim()
+            aboutCustomInfo = customInfo,
+            bannerContent = bannerContent?.trim() ?: settings.bannerContent
         )
         settingsViewModel.saveCustomSettingsState(updated)
         settingsViewModel.triggerNotification("💾 تم تحديث وحفظ هوية التطبيق بنجاح!")

@@ -63,16 +63,21 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val safeBannerUrl = if (activeBanner.url.startsWith("http://", ignoreCase = true)) {
+                "https://" + activeBanner.url.substring(7)
+            } else {
+                activeBanner.url
+            }
             when (activeBanner.type.uppercase()) {
                 "IMAGE" -> {
-                    if (activeBanner.url.isNotEmpty()) {
-                        if (activeBanner.url.startsWith("data:image") || activeBanner.url.length > 200) {
+                    if (safeBannerUrl.isNotEmpty()) {
+                        if (safeBannerUrl.startsWith("data:image") || safeBannerUrl.length > 200) {
                             val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
                                 initialValue = null,
-                                key1 = activeBanner.url
+                                key1 = safeBannerUrl
                             ) {
                                 value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                                    com.example.utils.ImageUtils.decodeBase64BitmapSafely(activeBanner.url, maxDimensionPx = 960)?.asImageBitmap()
+                                    com.example.utils.ImageUtils.decodeBase64BitmapSafely(safeBannerUrl, maxDimensionPx = 960)?.asImageBitmap()
                                 }
                             }
                             val loadedBanner = bitmap
@@ -85,7 +90,7 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                 )
                             } else {
                                 SmartAsyncImage(
-                                    model = activeBanner.url,
+                                    model = safeBannerUrl,
                                     contentDescription = activeBanner.title,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop,
@@ -94,7 +99,7 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                             }
                         } else {
                             SmartAsyncImage(
-                                model = activeBanner.url,
+                                model = safeBannerUrl,
                                 contentDescription = activeBanner.title,
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
@@ -135,23 +140,30 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                     }
                 }
                 "VIDEO" -> {
-                    if (activeBanner.url.isNotEmpty()) {
-                        @Suppress("UNUSED_VARIABLE")
-                        val context = LocalContext.current
-                        AndroidView(
-                            factory = { ctx ->
-                                android.widget.VideoView(ctx).apply {
-                                    setVideoURI(android.net.Uri.parse(activeBanner.url))
-                                    setOnPreparedListener { mp ->
-                                        mp.isLooping = true
-                                        mp.setVolume(0f, 0f)
-                                        start()
+                    if (safeBannerUrl.isNotEmpty()) {
+                        key(safeBannerUrl) {
+                            AndroidView(
+                                factory = { ctx ->
+                                    android.widget.VideoView(ctx).apply {
+                                        tag = safeBannerUrl
+                                        setVideoURI(android.net.Uri.parse(safeBannerUrl))
+                                        setOnPreparedListener { mp ->
+                                            mp.isLooping = true
+                                            mp.setVolume(0f, 0f)
+                                            start()
+                                        }
+                                        setOnErrorListener { _, _, _ -> true }
                                     }
-                                    setOnErrorListener { _, _, _ -> true }
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                                },
+                                update = { videoView ->
+                                    if (videoView.tag != safeBannerUrl) {
+                                        videoView.tag = safeBannerUrl
+                                        videoView.setVideoURI(android.net.Uri.parse(safeBannerUrl))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()

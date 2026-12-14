@@ -24,7 +24,19 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     private var userColorsListener: ListenerRegistration? = null
     private var cardSettingsListener: ListenerRegistration? = null
 
+    private fun currentAdminRole(): String =
+        vm.getAdminViewModel?.invoke()?.adminRole?.value ?: vm.appState._adminRole.value
+
+    private fun requireAdminPermission(label: String): Boolean {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
+            vm.triggerNotification?.invoke("⛔ غير مصرح: $label متاح للإدارة العليا فقط")
+            return false
+        }
+        return true
+    }
+
     fun updateAppLanguage(lang: String) {
+        if (!requireAdminPermission("تغيير لغة المنصة العامة")) return
         val updated = vm._settings.value.copy(appLanguage = lang)
         vm._settings.value = updated
         try {
@@ -35,6 +47,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateCardSettings(settings: SettingsViewModel.CardSettings) {
+        if (!requireAdminPermission("تحديث إعدادات البطاقات")) return
         vm._cardSettings.value = settings
         try {
             vm.db.collection("settings").document("card_settings").set(settings)
@@ -60,6 +73,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateTheme(themeId: String) {
+        if (!requireAdminPermission("تحديث مظهر التطبيق العام")) return
         val updated = vm._settings.value.copy(activeThemeId = themeId)
         vm._settings.value = updated
         vm.db.collection("settings").document("main_settings").get().addOnSuccessListener { snapshot ->
@@ -72,6 +86,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun saveCustomSettingsState(newSettings: AdminSettingsEntity) {
+        if (!requireAdminPermission("حفظ إعدادات التطبيق")) return
         vm.runSafeFirestoreCallback(
             operation = { onSuccess, onFailure ->
                 vm.db.collection("settings").document("main_settings").set(newSettings, SetOptions.merge())
@@ -91,6 +106,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updatePaymentEnabled(enabled: Boolean) {
+        if (!requireAdminPermission("تفعيل أو تعطيل الدفع")) return
         val current = vm._settings.value
         val updated = current.copy(isPaymentEnabled = enabled)
         saveCustomSettingsState(updated)
@@ -126,6 +142,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         customBackgroundHex: String,
         customSurfaceHex: String
     ) {
+        if (!requireAdminPermission("تحديث إعدادات الإدارة العليا")) return
         val updated = vm._settings.value.copy(
             appName = appName,
             welcomeMessage = welcomeMsg,
@@ -174,6 +191,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateAdminSettings(newSettings: AdminSettingsEntity) {
+        if (!requireAdminPermission("تحديث إعدادات المنصة")) return
         val sanitized = newSettings.copy(ownerPassword = "")
         vm._settings.value = sanitized
         vm.db.collection("settings").document("main_settings").set(sanitized, SetOptions.merge())
@@ -316,6 +334,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateCloudColorScheme(context: Context, newScheme: ColorSchemeEntity) {
+        if (!requireAdminPermission("تحديث مخطط الألوان السحابي")) return
         vm._colorSyncStatus.value = ColorSyncStatus.SYNCING
         val oldVer = vm._colorScheme.value.version
         vm.db.collection("app_settings").document("color_scheme").set(newScheme)
@@ -523,13 +542,14 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun saveCustomPermissionsMatrixToFirestore(permissions: List<String>, role: String = "ADMIN") {
+        if (!requireAdminPermission("تعديل مصفوفة الصلاحيات")) return
         val cleanRole = role.trim().uppercase().ifBlank { "ADMIN" }
         val isOwnerRole = cleanRole in setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")
         val totalRegistryCount = com.example.data.models.AdminPermissionsRegistry.allPermissions.size
         val effectivePerms = if (isOwnerRole) listOf("ALL") else permissions.distinct()
         if (isOwnerRole) {
-            if (vm.mainViewModel.adminViewModel.adminRole.value.uppercase() in setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")) {
-                vm.mainViewModel.adminViewModel._supervisorPermissions.value = listOf("ALL")
+            if (currentAdminRole().uppercase() in setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")) {
+                vm.getAdminViewModel?.invoke()?._supervisorPermissions?.value = listOf("ALL")
             }
             vm.mainViewModel.triggerNotification("👑 صلاحيات المالك محفوظة ومحصّنة بالكامل ($totalRegistryCount / $totalRegistryCount) ولا يمكن تقليصها.")
             return
@@ -543,8 +563,8 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                 ?.apply()
             com.example.ui.screens.admin.permissions.AdminPermissionsViewModel
                 .updateCachedRoleOverride(cleanRole, effectivePerms.toSet())
-            if (vm.mainViewModel.adminViewModel.adminRole.value.equals(cleanRole, ignoreCase = true)) {
-                vm.mainViewModel.adminViewModel._supervisorPermissions.value = effectivePerms
+            if (currentAdminRole().equals(cleanRole, ignoreCase = true)) {
+                vm.getAdminViewModel?.invoke()?._supervisorPermissions?.value = effectivePerms
             }
         } catch (_: Exception) {}
         val payload = mapOf(
@@ -571,6 +591,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun addColorPalette(name: String, primaryHex: String, secondaryHex: String, backgroundHex: String = "#0A0F0D", surfaceHex: String = "#121D18") {
+        if (!requireAdminPermission("إضافة ثيم ألوان")) return
         val nextId = "palette_" + UUID.randomUUID().toString().take(6)
         val newPal = ColorPaletteEntity(nextId, name, primaryHex, secondaryHex, backgroundHex, surfaceHex)
         vm.db.collection("color_themes").document(nextId).set(newPal)
@@ -578,12 +599,14 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateColorPalette(id: String, name: String, primaryHex: String, secondaryHex: String, backgroundHex: String = "#0A0F0D", surfaceHex: String = "#121D18") {
+        if (!requireAdminPermission("تعديل ثيم الألوان")) return
         val updatedPal = ColorPaletteEntity(id, name, primaryHex, secondaryHex, backgroundHex, surfaceHex)
         vm.db.collection("color_themes").document(id).set(updatedPal)
         vm.mainViewModel.triggerNotification("✏️ تم تعديل اللون $name بنجاح")
     }
 
     fun deleteColorPalette(id: String) {
+        if (!requireAdminPermission("حذف ثيم الألوان")) return
         vm.db.collection("color_themes").document(id).delete()
         vm.mainViewModel.triggerNotification("🗑️ تم حذف اللون بنجاح")
     }

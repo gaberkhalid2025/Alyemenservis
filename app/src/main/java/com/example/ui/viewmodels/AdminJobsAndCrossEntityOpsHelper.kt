@@ -7,14 +7,26 @@ import com.example.data.JobApplicationEntity
 import com.example.data.JobEntity
 import com.example.data.NotificationEntity
 import com.example.data.isValid
+import com.example.domain.usecases.ValidatePhoneUseCase
+import com.example.utils.AdminSecurityManager
 import com.example.utils.DateFormatter
 import com.google.firebase.firestore.SetOptions
 import java.util.UUID
 
+private fun requireJobStaff(vm: AdminViewModel, label: String): Boolean {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: $label متاح للإدارة أو الإشراف فقط")
+        return false
+    }
+    return true
+}
+
 internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
-    val cleanPhone = job.phone.trim().replace(" ", "").replace("+", "")
-    val targetId = if (job.id.isEmpty()) vm.db.collection("jobs").document().id else job.id
-    val finalJob = job.copy(id = targetId, phone = cleanPhone, updatedAt = System.currentTimeMillis())
+    val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
+    val safeJob = if (isStaff) job else job.copy(isApproved = false, isActive = false, isPinned = false, isVip = false, isBlocked = false)
+    val cleanPhone = safeJob.phone.trim().replace(" ", "").replace("+", "")
+    val targetId = if (safeJob.id.isEmpty()) vm.db.collection("jobs").document().id else safeJob.id
+    val finalJob = safeJob.copy(id = targetId, phone = cleanPhone, updatedAt = System.currentTimeMillis())
 
     val updatedJobs = vm._jobs.value.filter { it.id != targetId }.toMutableList()
     updatedJobs.add(finalJob)
@@ -33,6 +45,7 @@ internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
 }
 
 internal fun deleteJobOp(vm: AdminViewModel, jobId: String) {
+    if (!requireJobStaff(vm, "حذف الإعلان الوظيفي")) return
     val now = System.currentTimeMillis()
     vm._jobs.value = vm._jobs.value.map {
         if (it.id == jobId) it.copy(isDeleted = true, updatedAt = now) else it
@@ -50,6 +63,7 @@ internal fun deleteJobOp(vm: AdminViewModel, jobId: String) {
 }
 
 internal fun restoreJobOp(vm: AdminViewModel, jobId: String) {
+    if (!requireJobStaff(vm, "استعادة الإعلان الوظيفي")) return
     val now = System.currentTimeMillis()
     vm._jobs.value = vm._jobs.value.map {
         if (it.id == jobId) it.copy(isDeleted = false, updatedAt = now) else it
@@ -67,6 +81,7 @@ internal fun restoreJobOp(vm: AdminViewModel, jobId: String) {
 }
 
 internal fun deleteJobPermanentlyOp(vm: AdminViewModel, jobId: String) {
+    if (!requireJobStaff(vm, "الحذف النهائي للإعلان الوظيفي")) return
     vm.db.collection("jobs").document(jobId).delete()
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs", includeFullRefresh = true)
@@ -75,6 +90,7 @@ internal fun deleteJobPermanentlyOp(vm: AdminViewModel, jobId: String) {
 }
 
 internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boolean) {
+    if (!requireJobStaff(vm, "اعتماد الإعلان الوظيفي")) return
     val now = System.currentTimeMillis()
     vm._jobs.value = vm._jobs.value.map {
         if (it.id == jobId) it.copy(isApproved = isApproved, isActive = isApproved, updatedAt = now) else it
@@ -117,6 +133,7 @@ internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boo
 }
 
 internal fun setJobBlockedOp(vm: AdminViewModel, jobId: String, isBlocked: Boolean, reason: String) {
+    if (!requireJobStaff(vm, "حظر الإعلان الوظيفي")) return
     val updates = mapOf("isBlocked" to isBlocked, "blockReason" to reason, "updatedAt" to System.currentTimeMillis())
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
@@ -128,6 +145,7 @@ internal fun setJobBlockedOp(vm: AdminViewModel, jobId: String, isBlocked: Boole
 }
 
 internal fun setJobPinnedOp(vm: AdminViewModel, jobId: String, isPinned: Boolean) {
+    if (!requireJobStaff(vm, "تثبيت الوظيفة")) return
     vm.db.collection("jobs").document(jobId).update(mapOf("isPinned" to isPinned, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
@@ -138,6 +156,7 @@ internal fun setJobPinnedOp(vm: AdminViewModel, jobId: String, isPinned: Boolean
 }
 
 internal fun setJobVipOp(vm: AdminViewModel, jobId: String, isVip: Boolean) {
+    if (!requireJobStaff(vm, "تمييز الوظيفة")) return
     vm.db.collection("jobs").document(jobId).update(mapOf("isVip" to isVip, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
@@ -148,6 +167,7 @@ internal fun setJobVipOp(vm: AdminViewModel, jobId: String, isVip: Boolean) {
 }
 
 internal fun setJobChatDisabledOp(vm: AdminViewModel, jobId: String, isDisabled: Boolean) {
+    if (!requireJobStaff(vm, "إيقاف دردشة الوظيفة")) return
     vm.db.collection("jobs").document(jobId).update(mapOf("isChatDisabled" to isDisabled, "updatedAt" to System.currentTimeMillis()))
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
@@ -171,6 +191,18 @@ internal fun submitJobApplicationOp(vm: AdminViewModel, application: JobApplicat
 }
 
 internal fun updateJobApplicationStatusOp(vm: AdminViewModel, appId: String, status: String, reason: String) {
+    val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
+    val appItem = vm._jobApplications.value.find { it.id == appId }
+    val matchingJob = appItem?.let { item -> vm._jobs.value.find { it.id == item.jobId } }
+    val fbUser = vm.firebaseAuth.currentUser
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentPhone = ValidatePhoneUseCase.normalizePhone(authVm?.currentUserPhone?.value ?: fbUser?.phoneNumber ?: "")
+    val isJobOwner = fbUser != null && !fbUser.isAnonymous && matchingJob != null &&
+        currentPhone.isNotBlank() && currentPhone == ValidatePhoneUseCase.normalizePhone(matchingJob.phone)
+    if (!isStaff && !isJobOwner) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: تحديث طلبات التوظيف متاح لصاحب الوظيفة أو الإدارة فقط")
+        return
+    }
     vm._jobApplications.value = vm._jobApplications.value.map {
         if (it.id == appId) it.copy(status = status, rejectionReason = reason) else it
     }
@@ -188,6 +220,7 @@ internal fun updateJobApplicationStatusOp(vm: AdminViewModel, appId: String, sta
 }
 
 internal fun deleteJobApplicationOp(vm: AdminViewModel, appId: String) {
+    if (!requireJobStaff(vm, "حذف طلب التقديم")) return
     vm._jobApplications.value = vm._jobApplications.value.filter { it.id != appId }
     vm.db.collection("job_applications").document(appId).delete()
         .addOnSuccessListener {
@@ -196,6 +229,7 @@ internal fun deleteJobApplicationOp(vm: AdminViewModel, appId: String) {
 }
 
 internal fun sendNotificationToApplicantsOp(vm: AdminViewModel, title: String, message: String, jobId: String) {
+    if (!requireJobStaff(vm, "إرسال إشعارات للمتقدمين")) return
     val notif = NotificationEntity(
         id = UUID.randomUUID().toString(),
         title = title,
@@ -213,6 +247,7 @@ internal fun sendNotificationToApplicantsOp(vm: AdminViewModel, title: String, m
 }
 
 internal fun exportJobApplicantsCsvOp(vm: AdminViewModel, context: Context) {
+    if (!requireJobStaff(vm, "تصدير بيانات المتقدمين")) return
     try {
         val apps = vm._jobApplications.value
         val csvContent = StringBuilder()
@@ -239,6 +274,7 @@ internal fun redirectBookingToEntityOp(
     targetEntityName: String,
     targetPhone: String
 ) {
+    if (!requireJobStaff(vm, "تحويل الحجز")) return
     val updates = mapOf(
         "providerId" to targetEntityId,
         "providerName" to targetEntityName,
@@ -252,6 +288,7 @@ internal fun redirectBookingToEntityOp(
 }
 
 internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: String) {
+    if (!requireJobStaff(vm, "رفع الحظر")) return
     val now = System.currentTimeMillis()
     when (entityType.uppercase()) {
         "PROVIDER" -> {
@@ -276,6 +313,7 @@ internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: Str
 }
 
 internal fun restoreEntityOp(vm: AdminViewModel, entityType: String, entityId: String) {
+    if (!requireJobStaff(vm, "استعادة الكيان")) return
     when (entityType.uppercase()) {
         "PROVIDER" -> vm.restoreProvider(entityId)
         "STORE", "RESTAURANT", "MEDICAL" -> restoreStoreOp(vm, entityId)
@@ -290,6 +328,7 @@ internal fun restoreEntityOp(vm: AdminViewModel, entityType: String, entityId: S
 }
 
 internal fun hardDeleteEntityOp(vm: AdminViewModel, entityType: String, entityId: String, reason: String) {
+    if (!requireJobStaff(vm, "الحذف النهائي للكيان")) return
     val cleanReason = reason.trim()
     if (cleanReason.isNotBlank()) {
         vm.logAdminActivity("🗑️ حذف نهائي للسجل ($entityType: $entityId) | السبب: $cleanReason")

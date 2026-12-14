@@ -10,6 +10,41 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
 object ImageUtils {
+    private fun decodeUriSafely(context: Context, uri: Uri, maxDimensionPx: Int): Bitmap? {
+        return try {
+            val boundsOpts = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            } ?: return null
+
+            val srcW = boundsOpts.outWidth
+            val srcH = boundsOpts.outHeight
+            var sampleSize = 1
+            if (srcW > maxDimensionPx || srcH > maxDimensionPx) {
+                val halfW = srcW / 2
+                val halfH = srcH / 2
+                while ((halfW / sampleSize) >= maxDimensionPx || (halfH / sampleSize) >= maxDimensionPx) {
+                    sampleSize *= 2
+                }
+            }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize.coerceAtLeast(1)
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            }
+        } catch (oom: OutOfMemoryError) {
+            android.util.Log.e("ImageUtils", "OOM decoding uri bitmap: ${oom.message}")
+            null
+        } catch (e: Exception) {
+            android.util.Log.w("ImageUtils", "decodeUriSafely failed: ${e.message}")
+            null
+        }
+    }
+
     fun uriToBase64(
         context: Context,
         uri: Uri,
@@ -17,17 +52,13 @@ object ImageUtils {
         quality: Int = 60
     ): String {
         return try {
-            val inputStream = context.contentResolver.openInputStream(uri) ?: return ""
-            val originalBitmap = BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-            if (originalBitmap == null) return ""
-
             val targetMax = maxWidth.coerceAtMost(600)
+            val originalBitmap = decodeUriSafely(context, uri, targetMax) ?: return ""
             val finalQuality = quality.coerceAtMost(60)
 
-            val ratio = originalBitmap.width.toFloat() / originalBitmap.height.toFloat()
-            val targetWidth = minOf(targetMax, originalBitmap.width)
-            val targetHeight = (targetWidth / ratio).toInt().coerceAtMost(600)
+            val ratio = originalBitmap.width.toFloat() / originalBitmap.height.coerceAtLeast(1).toFloat()
+            val targetWidth = minOf(targetMax, originalBitmap.width).coerceAtLeast(1)
+            val targetHeight = (targetWidth / ratio).toInt().coerceIn(1, 600)
 
             val scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, targetWidth, targetHeight, true)
 
@@ -66,17 +97,14 @@ object ImageUtils {
     ): String {
         return withContext(Dispatchers.IO) {
             try {
-                val inputStream = context.contentResolver.openInputStream(uri) ?: return@withContext ""
-                val bitmap = BitmapFactory.decodeStream(inputStream)
-                inputStream.close()
-                if (bitmap == null) return@withContext ""
+                val bitmap = decodeUriSafely(context, uri, maxOf(maxWidth, maxHeight)) ?: return@withContext ""
                 
                 val scaledBitmap = if (bitmap.width > maxWidth || bitmap.height > maxHeight) {
                     val ratio = minOf(maxWidth.toFloat() / bitmap.width, maxHeight.toFloat() / bitmap.height)
                     Bitmap.createScaledBitmap(
                         bitmap,
-                        (bitmap.width * ratio).toInt(),
-                        (bitmap.height * ratio).toInt(),
+                        (bitmap.width * ratio).toInt().coerceAtLeast(1),
+                        (bitmap.height * ratio).toInt().coerceAtLeast(1),
                         true
                     )
                 } else bitmap

@@ -51,15 +51,20 @@ object NotificationAudienceFilter {
         if (!notif.isValid() || notif.isExpired()) return false
 
         val isSensitive = notif.notificationType.uppercase() in setOf(
-            "PASSWORD_RESET", "RECOVERY", "OTP", "SECURITY", "ACCOUNT_RECOVERY"
+            "PASSWORD_RESET", "PASSWORD_RECOVERY", "RECOVERY", "OTP", "SECURITY", "ACCOUNT_RECOVERY"
         ) || notif.title.contains("كلمة مرور") ||
             notif.message.contains("كلمة المرور") ||
             notif.title.contains("استعادة") ||
             notif.title.contains("رمز التحقق")
 
+        val isMyTarget = isTargetUserMatched(notif, cleanPhone, cleanUserId)
         if (isSensitive) {
-            val isMyTarget = isTargetUserMatched(notif, cleanPhone, cleanUserId)
+            val audienceUpper = notif.targetAudience.trim().uppercase().ifBlank { notif.getEffectiveTargetType().trim().uppercase() }
+            val isAdminTargeted = audienceUpper in setOf("ADMIN_ONLY", "ADMIN", "OWNER")
             if (!isAdmin && !isMyTarget) return false
+            if (isAdmin && !isAdminTargeted && !isMyTarget && notif.notificationType.uppercase() in setOf("OTP", "ACCOUNT_RECOVERY")) {
+                return false
+            }
         }
 
         if (isAdmin) return true

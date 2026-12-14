@@ -34,6 +34,25 @@ object ReviewsAndRatingsEngine {
         }
     }
 
+    private fun doesCallerOwnBooking(doc: com.google.firebase.firestore.DocumentSnapshot, userId: String): Boolean {
+        val cleanUser = userId.trim()
+        if (cleanUser.isBlank() || cleanUser.equals("guest", ignoreCase = true)) return false
+        val normUser = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(cleanUser)
+        val bookingOwners = listOfNotNull(
+            doc.getString("customerId"),
+            doc.getString("clientId"),
+            doc.getString("customerPhone"),
+            doc.getString("clientPhone"),
+            doc.getString("userPhone")
+        ).filter { it.isNotBlank() }
+        if (bookingOwners.isEmpty()) return false
+        return bookingOwners.any { candidate ->
+            val cleanCand = candidate.trim()
+            val normCand = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(cleanCand)
+            cleanCand == cleanUser || (normUser.isNotBlank() && normCand == normUser)
+        }
+    }
+
     // 2. Verified Booking Check
     fun verifyCompletedBookingEligibility(
         userId: String,
@@ -42,6 +61,10 @@ object ReviewsAndRatingsEngine {
     ) {
         if (bookingId.isBlank()) {
             onResult(false, "عفواً، لا يمكن التقييم إلا برقم حجز مكتمل وصحيح.")
+            return
+        }
+        if (userId.isBlank() || userId.equals("guest", ignoreCase = true)) {
+            onResult(false, "يرجى تسجيل الدخول بحسابك أولاً لتقييم الخدمة.")
             return
         }
 
@@ -57,7 +80,9 @@ object ReviewsAndRatingsEngine {
                 val status = doc.getString("status") ?: ""
                 val isRated = doc.getBoolean("isRated") ?: false
 
-                if (status != "COMPLETED") {
+                if (!doesCallerOwnBooking(doc, userId)) {
+                    onResult(false, "⛔ غير مصرح: لا يمكنك تقييم حجز لا يخص حسابك.")
+                } else if (status != "COMPLETED") {
                     onResult(false, "لا يمكنك التقييم إلا بعد إكمال وإنجاز الخدمة فعلياً (حالة الحجز مكتمل).")
                 } else if (isRated) {
                     onResult(false, "لقد قمت بتقييم هذه الخدمة مسبقاً! شكراً لمشاركتك.")
@@ -83,51 +108,66 @@ object ReviewsAndRatingsEngine {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
-        verifyCompletedBookingEligibility(userId, bookingId) { isValid, errorMsg ->
-            if (!isValid) {
-                onError(errorMsg ?: "حجز غير مؤهل للتقييم")
-                return@verifyCompletedBookingEligibility
+        if (bookingId.isBlank()) {
+            onError("عفواً، لا يمكن التقييم إلا برقم حجز مكتمل وصحيح.")
+            return
+        }
+        if (userId.isBlank() || userId.equals("guest", ignoreCase = true)) {
+            onError("يرجى تسجيل الدخول بحسابك أولاً لتقييم الخدمة.")
+            return
+        }
+        val fbUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+        if (fbUser == null || fbUser.isAnonymous) {
+            onError("يرجى تسجيل الدخول بحساب موثق لإرسال التقييم.")
+            return
+        }
+
+        val reviewId = EntityIdGenerator.generateReviewId()
+        val overallAvg = ratings.calculateOverallAverage()
+        val ratingEntity = RatingEntity(
+            id = reviewId,
+            targetId = targetId,
+            targetType = targetType,
+            userId = userId,
+            userName = userName.ifEmpty { "عميل معتمد" },
+            userPhone = userPhone,
+            bookingId = bookingId,
+            rating = overallAvg,
+            qualityRating = ratings.quality,
+            speedRating = ratings.speed,
+            professionalismRating = ratings.professionalism,
+            priceFairnessRating = ratings.priceFairness,
+            comment = comment.trim(),
+            isApproved = true,
+            timestamp = System.currentTimeMillis()
+        )
+
+        val bookingRef = db.collection("bookings").document(bookingId)
+        val ratingRef = db.collection("ratings").document(reviewId)
+        db.runTransaction { tx ->
+            val doc = tx.get(bookingRef)
+            if (!doc.exists()) {
+                throw IllegalStateException("الحجز غير موجود في النظام.")
             }
-
-            val reviewId = EntityIdGenerator.generateReviewId()
-            val overallAvg = ratings.calculateOverallAverage()
-
-            val ratingEntity = RatingEntity(
-                id = reviewId,
-                targetId = targetId,
-                targetType = targetType,
-                userId = userId,
-                userName = userName.ifEmpty { "عميل معتمد" },
-                userPhone = userPhone,
-                bookingId = bookingId,
-                rating = overallAvg,
-                qualityRating = ratings.quality,
-                speedRating = ratings.speed,
-                professionalismRating = ratings.professionalism,
-                priceFairnessRating = ratings.priceFairness,
-                comment = comment.trim(),
-                isApproved = true,
-                timestamp = System.currentTimeMillis()
-            )
-
-            // Save rating to ratings collection
-            db.collection("ratings")
-                .document(reviewId)
-                .set(ratingEntity)
-                .addOnSuccessListener {
-                    // Mark the booking as rated
-                    db.collection("bookings")
-                        .document(bookingId)
-                        .update("isRated", true)
-
-                    // Invalidate local cache
-                    reviewsCache.remove(targetId)
-
-                    onSuccess()
-                }
-                .addOnFailureListener {
-                    onError(it.localizedMessage ?: "فشل حفظ التقييم")
-                }
+            if (!doesCallerOwnBooking(doc, userId)) {
+                throw IllegalStateException("⛔ غير مصرح: لا يمكنك تقييم حجز لا يخص حسابك.")
+            }
+            val status = doc.getString("status") ?: ""
+            val isRated = doc.getBoolean("isRated") ?: false
+            if (status != "COMPLETED") {
+                throw IllegalStateException("لا يمكنك التقييم إلا بعد إكمال وإنجاز الخدمة فعلياً (حالة الحجز مكتمل).")
+            }
+            if (isRated) {
+                throw IllegalStateException("لقد قمت بتقييم هذه الخدمة مسبقاً! شكراً لمشاركتك.")
+            }
+            tx.set(ratingRef, ratingEntity)
+            tx.update(bookingRef, mapOf("isRated" to true, "ratingId" to reviewId))
+            null
+        }.addOnSuccessListener {
+            reviewsCache.remove(targetId)
+            onSuccess()
+        }.addOnFailureListener {
+            onError(it.localizedMessage ?: "فشل حفظ التقييم")
         }
     }
 
@@ -142,13 +182,19 @@ object ReviewsAndRatingsEngine {
             onError("الرجاء كتابة نص الرد أولاً")
             return
         }
+        val fbUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+        if (fbUser == null || fbUser.isAnonymous) {
+            onError("⛔ غير مصرح: يجب تسجيل الدخول للرد على التقييمات")
+            return
+        }
 
         db.collection("ratings")
             .document(reviewId)
             .update(
                 mapOf(
                     "reply" to replyText.trim(),
-                    "replyTimestamp" to System.currentTimeMillis()
+                    "replyTimestamp" to System.currentTimeMillis(),
+                    "repliedByUid" to fbUser.uid
                 )
             )
             .addOnSuccessListener { onSuccess() }

@@ -40,7 +40,9 @@ class PaymentManagementViewModel @Inject constructor(
 
     private fun isStaffAuthenticated(): Boolean {
         val user = FirebaseAuth.getInstance().currentUser
-        return user != null && !user.isAnonymous
+        val role = appState._adminRole.value
+        val hasStaffRole = com.example.utils.AdminSecurityManager.isStaffRole(role)
+        return user != null && !user.isAnonymous && hasStaffRole
     }
 
     fun saveInternalWallet(wallet: InternalWalletEntity) {

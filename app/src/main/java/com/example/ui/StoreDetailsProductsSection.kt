@@ -88,7 +88,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
                         Text("📈 رفع الأسعار", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    if (adminRole != "GUEST") {
+                    if (com.example.utils.AdminSecurityManager.isStaffRole(adminRole)) {
                         IconButton(
                             onClick = {
                                 viewModel.deleteStore(store.id)

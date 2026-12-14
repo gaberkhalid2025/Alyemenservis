@@ -310,6 +310,10 @@ open class HomeViewModel @Inject constructor(
     }
 
     fun addBanner(title: String, url: String, redirect: String, type: String, size: String, duration: Int, displayTime: String = "طوال اليوم") {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)) {
+            triggerToast("⛔ غير مصرح: إضافة البنرات متاح للإدارة أو الإشراف فقط")
+            return
+        }
         val banner = BannerEntity(
             id = "banner_" + UUID.randomUUID().toString().take(6),
             title = title,
@@ -328,6 +332,10 @@ open class HomeViewModel @Inject constructor(
     }
 
     fun deleteBanner(bannerId: String) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)) {
+            triggerToast("⛔ غير مصرح: حذف البنرات متاح للإدارة أو الإشراف فقط")
+            return
+        }
         db.collection("banners").document(bannerId).delete()
         _banners.value = _banners.value.filter { it.id != bannerId }
         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners", includeFullRefresh = true)
@@ -335,6 +343,10 @@ open class HomeViewModel @Inject constructor(
     }
 
     fun addNewCategory(nameAr: String, nameEn: String, icon: String, description: String, parentId: String = "", isMainCategory: Boolean = true) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)) {
+            triggerToast("⛔ غير مصرح: إضافة الأقسام متاح للإدارة أو الإشراف فقط")
+            return
+        }
         val nextId = UUID.randomUUID().toString().take(6)
         val extraCat = CategoryEntity(
             id = nextId,
@@ -354,6 +366,10 @@ open class HomeViewModel @Inject constructor(
     }
 
     fun deleteCategory(categoryId: String) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)) {
+            triggerToast("⛔ غير مصرح: حذف الأقسام متاح للإدارة أو الإشراف فقط")
+            return
+        }
         db.collection("categories").document(categoryId).delete()
         _categories.value = _categories.value.filter { it.id != categoryId }
         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories", includeFullRefresh = true)

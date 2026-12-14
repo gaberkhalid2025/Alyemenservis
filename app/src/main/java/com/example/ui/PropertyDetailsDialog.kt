@@ -113,7 +113,7 @@ fun PropertyDetailsDialog(
                     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
                     var showEditDialog by remember { mutableStateOf(false) }
 
-                    if (adminRole != "GUEST") {
+                    if (AdminSecurityManager.isStaffRole(adminRole)) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF7F1D1D).copy(alpha = 0.2f)),
                             border = BorderStroke(1.dp, Color.Red),

@@ -85,7 +85,7 @@ fun AppNavigator(
     val joinRequestPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
-    val isAllowedDuringMaintenance = settingsState.adminBypassActive && adminRole != "GUEST"
+    val isAllowedDuringMaintenance = settingsState.adminBypassActive && com.example.utils.AdminSecurityManager.isStaffRole(adminRole)
     if (settingsState.isMaintenanceActive && !isAllowedDuringMaintenance) {
         MaintenanceSplashView(settingsState = settingsState, themeColors = themeColors, viewModel = viewModel)
         return
@@ -143,7 +143,7 @@ fun AppNavigator(
                             icon = { Icon(Icons.Default.Home, contentDescription = strings.home) },
                             label = { Text(strings.home, fontSize = 11.sp) }
                         )
-                        if (settingsState.isMapFeatureEnabled && (settingsState.isMapsIconVisible || adminRole != "GUEST")) {
+                        if (settingsState.isMapFeatureEnabled && (settingsState.isMapsIconVisible || com.example.utils.AdminSecurityManager.isStaffRole(adminRole))) {
                             NavigationRailItem(
                                 selected = currentScreen == AppScreens.MAP_VIEW,
                                 onClick = { viewModel.navigateToScreen(AppScreens.MAP_VIEW) },
@@ -794,7 +794,7 @@ fun AppNavigator(
                     )
                 }
                 AppScreens.QUICK_SERVICE_REQUEST -> {
-                    if (settingsState.emergencyFreezeOrders && adminRole == "GUEST") {
+                    if (settingsState.emergencyFreezeOrders && !com.example.utils.AdminSecurityManager.isStaffRole(adminRole)) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                                 Text("⛔ تم تجميد استقبال الطلبات الجديدة مؤقتاً", color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)

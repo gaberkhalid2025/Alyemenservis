@@ -227,35 +227,39 @@ object SecureAdminStorage {
             
             when (role.trim().uppercase(java.util.Locale.ROOT)) {
                 "OWNER" -> {
-                    val storedEmail = prefs.getString(KEY_OWNER_EMAIL, null)?.takeIf { it.isNotBlank() }
+                    val prefEmail = prefs.getString(KEY_OWNER_EMAIL, null)?.takeIf { it.isNotBlank() }
+                    val prefPass = prefs.getString(KEY_OWNER_HASH, null)?.takeIf { it.isNotBlank() }
+                    val storedEmail = prefEmail
                         ?: hashValue(DEFAULT_OWNER_EMAIL.lowercase(java.util.Locale.ROOT), SALT_PREFIX + "email")
-                    val storedPass = prefs.getString(KEY_OWNER_HASH, null)?.takeIf { it.isNotBlank() }
-                        ?: DEFAULT_OWNER_PBKDF2_HASH
+                    val storedPass = prefPass ?: DEFAULT_OWNER_PBKDF2_HASH
                     val emailMatches = constantTimeEquals(storedEmail, emailLowerHash) ||
                             constantTimeEquals(storedEmail, emailExactHash) ||
                             storedEmail.equals(cleanEmail, ignoreCase = true) ||
-                            cleanEmail.equals(DEFAULT_OWNER_EMAIL, ignoreCase = true)
+                            (prefEmail == null && cleanEmail.equals(DEFAULT_OWNER_EMAIL, ignoreCase = true))
+                    val allowLegacySha = !SecureHasher.isValidHash(storedPass)
                     val passMatches = (!constantTimeEquals(storedPass, cleanPass)) && (
-                            constantTimeEquals(storedPass, passHash) ||
+                            (allowLegacySha && constantTimeEquals(storedPass, passHash)) ||
                             SecureHasher.verifyPassword(cleanPass, storedPass) ||
-                            SecureHasher.verifyPassword(cleanPass, DEFAULT_OWNER_PBKDF2_HASH) ||
+                            (prefPass == null && SecureHasher.verifyPassword(cleanPass, DEFAULT_OWNER_PBKDF2_HASH)) ||
                             SecurityCryptoUtils.verifyAdminPassword(cleanPass, storedPass)
                     )
                     emailMatches && passMatches
                 }
                 "ADMIN" -> {
-                    val storedEmail = prefs.getString(KEY_ADMIN_EMAIL, null)?.takeIf { it.isNotBlank() }
+                    val prefEmail = prefs.getString(KEY_ADMIN_EMAIL, null)?.takeIf { it.isNotBlank() }
+                    val prefPass = prefs.getString(KEY_ADMIN_HASH, null)?.takeIf { it.isNotBlank() }
+                    val storedEmail = prefEmail
                         ?: hashValue(DEFAULT_ADMIN_EMAIL.lowercase(java.util.Locale.ROOT), SALT_PREFIX + "email")
-                    val storedPass = prefs.getString(KEY_ADMIN_HASH, null)?.takeIf { it.isNotBlank() }
-                        ?: DEFAULT_ADMIN_PBKDF2_HASH
+                    val storedPass = prefPass ?: DEFAULT_ADMIN_PBKDF2_HASH
                     val emailMatches = constantTimeEquals(storedEmail, emailLowerHash) ||
                             constantTimeEquals(storedEmail, emailExactHash) ||
                             storedEmail.equals(cleanEmail, ignoreCase = true) ||
-                            cleanEmail.equals(DEFAULT_ADMIN_EMAIL, ignoreCase = true)
+                            (prefEmail == null && cleanEmail.equals(DEFAULT_ADMIN_EMAIL, ignoreCase = true))
+                    val allowLegacySha = !SecureHasher.isValidHash(storedPass)
                     val passMatches = (!constantTimeEquals(storedPass, cleanPass)) && (
-                            constantTimeEquals(storedPass, passHash) ||
+                            (allowLegacySha && constantTimeEquals(storedPass, passHash)) ||
                             SecureHasher.verifyPassword(cleanPass, storedPass) ||
-                            SecureHasher.verifyPassword(cleanPass, DEFAULT_ADMIN_PBKDF2_HASH) ||
+                            (prefPass == null && SecureHasher.verifyPassword(cleanPass, DEFAULT_ADMIN_PBKDF2_HASH)) ||
                             SecurityCryptoUtils.verifyAdminPassword(cleanPass, storedPass)
                     )
                     emailMatches && passMatches
@@ -279,23 +283,23 @@ object SecureAdminStorage {
             preseedVaultIfNeeded(context)
         }
         return try {
-            if (SecureHasher.verifyPassword(cleanPass, DEFAULT_OWNER_PBKDF2_HASH) ||
-                SecureHasher.verifyPassword(cleanPass, DEFAULT_ADMIN_PBKDF2_HASH)) {
-                return true
-            }
             val passHash = hashValue(cleanPass, SALT_PREFIX + "pass")
             val storedOwnerPass = prefs.getString(KEY_OWNER_HASH, null)?.takeIf { it.isNotBlank() }
-            if (storedOwnerPass != null && !constantTimeEquals(storedOwnerPass, cleanPass)) {
-                val ownerMatches = constantTimeEquals(storedOwnerPass, passHash) ||
-                        SecureHasher.verifyPassword(cleanPass, storedOwnerPass) ||
-                        SecurityCryptoUtils.verifyAdminPassword(cleanPass, storedOwnerPass)
+            val effectiveOwnerPass = storedOwnerPass ?: DEFAULT_OWNER_PBKDF2_HASH
+            if (!constantTimeEquals(effectiveOwnerPass, cleanPass)) {
+                val allowLegacyOwner = !SecureHasher.isValidHash(effectiveOwnerPass)
+                val ownerMatches = (allowLegacyOwner && constantTimeEquals(effectiveOwnerPass, passHash)) ||
+                        SecureHasher.verifyPassword(cleanPass, effectiveOwnerPass) ||
+                        SecurityCryptoUtils.verifyAdminPassword(cleanPass, effectiveOwnerPass)
                 if (ownerMatches) return true
             }
             val storedAdminPass = prefs.getString(KEY_ADMIN_HASH, null)?.takeIf { it.isNotBlank() }
-            if (storedAdminPass != null && !constantTimeEquals(storedAdminPass, cleanPass)) {
-                val adminMatches = constantTimeEquals(storedAdminPass, passHash) ||
-                        SecureHasher.verifyPassword(cleanPass, storedAdminPass) ||
-                        SecurityCryptoUtils.verifyAdminPassword(cleanPass, storedAdminPass)
+            val effectiveAdminPass = storedAdminPass ?: DEFAULT_ADMIN_PBKDF2_HASH
+            if (!constantTimeEquals(effectiveAdminPass, cleanPass)) {
+                val allowLegacyAdmin = !SecureHasher.isValidHash(effectiveAdminPass)
+                val adminMatches = (allowLegacyAdmin && constantTimeEquals(effectiveAdminPass, passHash)) ||
+                        SecureHasher.verifyPassword(cleanPass, effectiveAdminPass) ||
+                        SecurityCryptoUtils.verifyAdminPassword(cleanPass, effectiveAdminPass)
                 if (adminMatches) return true
             }
             false

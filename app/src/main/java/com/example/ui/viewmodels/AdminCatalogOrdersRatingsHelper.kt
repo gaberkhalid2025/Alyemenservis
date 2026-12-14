@@ -9,12 +9,41 @@ import com.example.data.ProviderEntity
 import com.example.data.RatingEntity
 import com.example.data.StoreEntity
 import com.example.data.models.Offer
+import com.example.utils.AdminSecurityManager
 import com.example.utils.FirebaseStorageUploader
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+private fun requireCatalogStaff(vm: AdminViewModel, label: String): Boolean {
+    if (!AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: $label متاح للإدارة أو الإشراف فقط")
+        return false
+    }
+    return true
+}
+
+private fun canManageStoreCatalogOrStaff(vm: AdminViewModel, storeId: String): Boolean {
+    if (AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) return true
+    val fbUser = vm.firebaseAuth.currentUser ?: return false
+    if (fbUser.isAnonymous) return false
+    if (storeId.isBlank()) return true
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentUid = authVm?.currentUserId?.value ?: fbUser.uid
+    val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+        authVm?.currentUserPhone?.value ?: fbUser.phoneNumber ?: ""
+    )
+    val matchingStore = vm._stores.value.find { it.id == storeId }
+    return (currentUid.isNotBlank() && (storeId == currentUid || matchingStore?.ownerId == currentUid)) ||
+        (currentPhone.isNotBlank() && matchingStore != null &&
+            com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(matchingStore.phone) == currentPhone)
+}
+
 internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
+    if (!canManageStoreCatalogOrStaff(vm, product.storeId)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: إدارة المنتجات متاحة لصاحب المتجر أو الإدارة فقط")
+        return
+    }
     val targetId = if (product.id.isEmpty()) vm.db.collection("products").document().id else product.id
     val currentUserId = vm.firebaseAuth.currentUser?.uid ?: ""
     val resolvedStoreId = product.storeId.ifEmpty { currentUserId }
@@ -55,6 +84,11 @@ internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
 }
 
 internal fun deleteProductOp(vm: AdminViewModel, productId: String) {
+    val existing = vm._products.value.find { it.id == productId }
+    if (!canManageStoreCatalogOrStaff(vm, existing?.storeId.orEmpty())) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف المنتج متاح لصاحب المتجر أو الإدارة فقط")
+        return
+    }
     val now = System.currentTimeMillis()
     vm._products.value = vm._products.value.filter { it.id != productId }
     vm.db.collection("products").document(productId).get().addOnSuccessListener { snapshot ->
@@ -69,8 +103,16 @@ internal fun deleteProductOp(vm: AdminViewModel, productId: String) {
 }
 
 internal fun updateProductPriceOp(vm: AdminViewModel, productId: String, newPrice: Double) {
-    val now = System.currentTimeMillis()
     val existing = vm._products.value.find { it.id == productId }
+    if (!canManageStoreCatalogOrStaff(vm, existing?.storeId.orEmpty())) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل سعر المنتج متاح لصاحب المتجر أو الإدارة فقط")
+        return
+    }
+    if (!newPrice.isFinite() || newPrice < 0.0) {
+        vm.mainViewModel.triggerNotification("❌ قيمة السعر غير صالحة")
+        return
+    }
+    val now = System.currentTimeMillis()
     if (existing != null) {
         val updated = existing.copy(
             price = newPrice,
@@ -93,6 +135,10 @@ internal fun updateProductPriceOp(vm: AdminViewModel, productId: String, newPric
 }
 
 internal fun saveOfferOp(vm: AdminViewModel, offer: Offer) {
+    if (!canManageStoreCatalogOrStaff(vm, offer.entityId)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: إدارة العروض متاحة لصاحب المتجر أو الإدارة فقط")
+        return
+    }
     val targetId = if (offer.id.isEmpty()) vm.db.collection("offers").document().id else offer.id
     val finalOffer = offer.copy(id = targetId, updatedAt = System.currentTimeMillis())
 
@@ -112,6 +158,11 @@ internal fun saveOfferOp(vm: AdminViewModel, offer: Offer) {
 }
 
 internal fun deleteOfferOp(vm: AdminViewModel, offerId: String) {
+    val existing = vm.mainViewModel.instantRequestViewModel._offers.value.find { it.id == offerId }
+    if (!canManageStoreCatalogOrStaff(vm, existing?.entityId.orEmpty())) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف العرض متاح لصاحب المتجر أو الإدارة فقط")
+        return
+    }
     vm.mainViewModel.instantRequestViewModel._offers.value =
         vm.mainViewModel.instantRequestViewModel._offers.value.filter { it.id != offerId }
     vm.db.collection("offers").document(offerId).delete()
@@ -121,6 +172,11 @@ internal fun deleteOfferOp(vm: AdminViewModel, offerId: String) {
 }
 
 internal fun toggleOfferStatusOp(vm: AdminViewModel, offerId: String, isActive: Boolean) {
+    val existing = vm.mainViewModel.instantRequestViewModel._offers.value.find { it.id == offerId }
+    if (!canManageStoreCatalogOrStaff(vm, existing?.entityId.orEmpty())) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل حالة العرض متاح لصاحب المتجر أو الإدارة فقط")
+        return
+    }
     vm.mainViewModel.instantRequestViewModel._offers.value =
         vm.mainViewModel.instantRequestViewModel._offers.value.map {
             if (it.id == offerId) it.copy(isActive = isActive) else it
@@ -172,6 +228,7 @@ internal fun addNewBannerOp(
     duration: Int,
     displayTime: String
 ) {
+    if (!requireCatalogStaff(vm, "إضافة البنرات")) return
     val banner = BannerEntity(
         id = UUID.randomUUID().toString(),
         title = title,
@@ -191,6 +248,7 @@ internal fun addNewBannerOp(
 }
 
 internal fun deleteBannerOp(vm: AdminViewModel, bannerId: String) {
+    if (!requireCatalogStaff(vm, "حذف البنرات")) return
     vm.viewModelScope.launch {
         vm.runSafeFirestoreCall(
             operation = {
@@ -208,6 +266,7 @@ internal fun deleteBannerOp(vm: AdminViewModel, bannerId: String) {
 }
 
 internal fun reorderBannersOp(vm: AdminViewModel, newOrderedList: List<BannerEntity>) {
+    if (!requireCatalogStaff(vm, "ترتيب البنرات")) return
     vm.viewModelScope.launch {
         try {
             newOrderedList.forEachIndexed { index, banner ->
@@ -350,6 +409,12 @@ internal fun addRatingOp(vm: AdminViewModel, rating: RatingEntity) {
 }
 
 internal fun addRatingReplyOp(vm: AdminViewModel, ratingId: String, replyText: String) {
+    val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
+    val fbUser = vm.firebaseAuth.currentUser
+    if (!isStaff && (fbUser == null || fbUser.isAnonymous)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: الرد على التقييمات يتطلب تسجيل الدخول")
+        return
+    }
     val updates = mapOf(
         "reply" to replyText,
         "replyTimestamp" to System.currentTimeMillis()
@@ -364,6 +429,7 @@ internal fun addRatingReplyOp(vm: AdminViewModel, ratingId: String, replyText: S
 }
 
 internal fun deleteRatingOp(vm: AdminViewModel, ratingId: String) {
+    if (!requireCatalogStaff(vm, "حذف التقييم")) return
     vm.appState._ratings.value = vm.appState._ratings.value.filter { it.id != ratingId }
     vm.db.collection("ratings").document(ratingId).get().addOnSuccessListener { snap ->
         val rating = snap.toObject(RatingEntity::class.java)
@@ -376,6 +442,7 @@ internal fun deleteRatingOp(vm: AdminViewModel, ratingId: String) {
 }
 
 internal fun approveRatingOp(vm: AdminViewModel, ratingId: String, isApproved: Boolean) {
+    if (!requireCatalogStaff(vm, "اعتماد التقييم")) return
     vm.db.collection("ratings").document(ratingId).get().addOnSuccessListener { snap ->
         val rating = snap.toObject(RatingEntity::class.java)
         if (rating != null) {

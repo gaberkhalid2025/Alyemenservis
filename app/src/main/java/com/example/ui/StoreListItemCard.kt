@@ -37,7 +37,7 @@ fun StoreListItemCard(
 ) {
     val settingsState = viewModel.settings.collectAsStateWithLifecycle().value ?: AdminSettingsEntity()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
-    val isAdmin = adminRole != "GUEST"
+    val isAdmin = AdminSecurityManager.isStaffRole(adminRole)
     val context = LocalContext.current
 
     var showAdminQuickEditDialog by remember { mutableStateOf(false) }

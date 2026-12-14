@@ -245,18 +245,19 @@ fun BackdoorLoginDialog(
                                             val matchingSup = supervisors.find {
                                                 it.id.equals(trimmedUser, ignoreCase = true) ||
                                                     it.name.trim().equals(trimmedUser, ignoreCase = true)
-                                            } ?: com.example.data.SupervisorEntity(
-                                                id = trimmedUser,
-                                                name = trimmedUser,
-                                                role = "SUPERVISOR",
-                                                permissions = listOf("MANAGE_PROVIDERS", "MANAGE_BOOKINGS", "MANAGE_REQUESTS")
-                                            )
-                                            failedAttempts = 0
-                                            securityManager.resetAttempts()
-                                            viewModel.setSupervisorSession(matchingSup)
-                                            onDismiss()
-                                            viewModel.authenticateAdmin(context, "SUPERVISOR", rememberMe)
-                                            viewModel.triggerNotification("🔓 مرحباً بك المشرف: ${matchingSup.name} - تم تسجيل الدخول بنجاح!")
+                                            }
+                                            if (matchingSup == null) {
+                                                failedAttempts++
+                                                securityManager.registerFailedAttempt()
+                                                viewModel.triggerNotification("❌ بيانات المشرف غير مسجلة في النظام!")
+                                            } else {
+                                                failedAttempts = 0
+                                                securityManager.resetAttempts()
+                                                viewModel.setSupervisorSession(matchingSup)
+                                                onDismiss()
+                                                viewModel.authenticateAdmin(context, "SUPERVISOR", rememberMe)
+                                                viewModel.triggerNotification("🔓 مرحباً بك المشرف: ${matchingSup.name} - تم تسجيل الدخول بنجاح!")
+                                            }
                                         }
                                         else -> {
                                             failedAttempts++

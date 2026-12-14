@@ -32,6 +32,10 @@ internal class AdminCommerceAndEngagementDelegate(
     }
 
     fun deleteReport(reportId: String) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف البلاغات متاح للإدارة أو الإشراف فقط")
+            return
+        }
         vm.db.collection("reports").document(reportId).delete()
             .addOnSuccessListener {
                 vm.mainViewModel.triggerNotification("🗑️ تم حذف البلاغ من النظام")
@@ -69,6 +73,10 @@ internal class AdminCommerceAndEngagementDelegate(
         discountPercentage: Int = 0,
         maxUsageCount: Int = 100
     ) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: إضافة الكوبونات متاح للإدارة أو الإشراف فقط")
+            return
+        }
         val couponId = UUID.randomUUID().toString()
         val coupon = CouponEntity(
             id = couponId,
@@ -90,6 +98,10 @@ internal class AdminCommerceAndEngagementDelegate(
     }
 
     fun saveCoupon(coupon: CouponEntity) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل الكوبونات متاح للإدارة أو الإشراف فقط")
+            return
+        }
         vm.viewModelScope.launch {
             val couponId = if (coupon.id.isBlank()) UUID.randomUUID().toString() else coupon.id
             val finalCoupon = coupon.copy(id = couponId)
@@ -102,6 +114,10 @@ internal class AdminCommerceAndEngagementDelegate(
     }
 
     fun deleteCoupon(couponId: String) {
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف الكوبونات متاح للإدارة أو الإشراف فقط")
+            return
+        }
         vm.viewModelScope.launch {
             vm.runSafeFirestoreCall(
                 operation = { vm.crud.deleteEntity("coupons", couponId, false) },

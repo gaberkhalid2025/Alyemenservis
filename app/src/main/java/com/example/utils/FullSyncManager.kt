@@ -127,14 +127,41 @@ class FullSyncManager @Inject constructor(
         autoSyncJob = null
     }
 
+    private fun isStaffAuthorizedForSync(): Boolean {
+        return try {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+            val emailLower = user?.email.orEmpty().trim().lowercase(Locale.ROOT)
+            val isKnownEmail = emailLower == AdminSecurityManager.OWNER_EMAIL.lowercase(Locale.ROOT) ||
+                emailLower == AdminSecurityManager.ADMIN_EMAIL.lowercase(Locale.ROOT)
+            val tokenTask = user?.getIdToken(false)
+            val claims = if (tokenTask != null && tokenTask.isSuccessful) tokenTask.result?.claims else null
+            val claimRole = AdminSecurityManager.resolveRoleFromFirebaseClaims(claims)
+            if (user != null && !user.isAnonymous && (isKnownEmail || claimRole != null)) {
+                return true
+            }
+            val session = SecureStorage(context).getAdminSession()
+            val notExpired = session != null && (System.currentTimeMillis() - session.loginTime) <= 30L * 24 * 60 * 60 * 1000L
+            notExpired && AdminSecurityManager.isStaffRole(session!!.role)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     /**
      * 1. مزامنة جميع الإعدادات (الأدمن، الثيم، الاستمارات، الحقول)
      */
-    suspend fun syncAllSettings(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun syncAllSettings(settings: AdminSettingsEntity? = null): Boolean = withContext(Dispatchers.IO) {
         _isSyncing.value = true
         try {
-            val adminSync = syncAdminSettingsInternal()
-            val themeSync = syncThemeSettingsInternal()
+            if (!isStaffAuthorizedForSync()) {
+                return@withContext pullRemoteSettingsToLocalCache()
+            }
+            val adminSync = if (settings != null) syncAdminSettingsInternal(settings) else true
+            val themeSync = syncThemeSettingsInternal(
+                themeId = settings?.activeThemeId,
+                primaryHex = settings?.customPrimaryHex,
+                secondaryHex = settings?.customSecondaryHex
+            )
             val formSync = syncFormSettingsInternal()
 
             val success = adminSync && themeSync && formSync
@@ -157,6 +184,7 @@ class FullSyncManager @Inject constructor(
      * 2. مزامنة إعدادات الأدمن
      */
     suspend fun syncAdminSettings(settings: AdminSettingsEntity? = null): Boolean = withContext(Dispatchers.IO) {
+        if (!isStaffAuthorizedForSync()) return@withContext false
         try {
             syncAdminSettingsInternal(settings)
         } catch (e: Exception) {
@@ -213,6 +241,7 @@ class FullSyncManager @Inject constructor(
      * 3. مزامنة الألوان والثيمات
      */
     suspend fun syncThemeSettings(themeId: String? = null, primaryHex: String? = null, secondaryHex: String? = null): Boolean = withContext(Dispatchers.IO) {
+        if (!isStaffAuthorizedForSync()) return@withContext false
         try {
             syncThemeSettingsInternal(themeId, primaryHex, secondaryHex)
         } catch (e: Exception) {
@@ -244,6 +273,7 @@ class FullSyncManager @Inject constructor(
      * 4. مزامنة استمارات التسجيل لجميع الأقسام
      */
     suspend fun syncFormSettings(formsData: Map<String, Any>? = null): Boolean = withContext(Dispatchers.IO) {
+        if (!isStaffAuthorizedForSync()) return@withContext false
         try {
             syncFormSettingsInternal(formsData)
         } catch (e: Exception) {
@@ -274,6 +304,7 @@ class FullSyncManager @Inject constructor(
      * 5 & 6. مزامنة حقول استمارة معينة وترتيبها وإلزاميتها
      */
     suspend fun syncFormFields(section: String, fieldsDefinition: String): Boolean = withContext(Dispatchers.IO) {
+        if (!isStaffAuthorizedForSync()) return@withContext false
         suspendCancellableCoroutine { continuation ->
             val payload = mapOf(
                 "${section.lowercase(Locale.ROOT)}_fields" to fieldsDefinition,

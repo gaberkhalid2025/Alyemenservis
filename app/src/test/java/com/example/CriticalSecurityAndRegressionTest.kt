@@ -165,4 +165,82 @@ class CriticalSecurityAndRegressionTest {
             BookingStatusColors.getBookingStatusColor("APPROVED")
         )
     }
+
+    @Test
+    fun `SecureAdminStorage revokes previous password hash immediately when rotated`() {
+        val storedFirst = com.example.utils.SecureAdminStorage.storeCredentials(
+            context = context,
+            ownerEmail = com.example.utils.SecureAdminStorage.DEFAULT_OWNER_EMAIL,
+            ownerPassword = "InitialVaultPass2026"
+        )
+        assertTrue(storedFirst)
+        assertTrue(
+            com.example.utils.SecureAdminStorage.verifyFallbackCredentials(
+                context = context,
+                email = com.example.utils.SecureAdminStorage.DEFAULT_OWNER_EMAIL,
+                password = "InitialVaultPass2026",
+                role = "OWNER"
+            )
+        )
+
+        val rotated = com.example.utils.SecureAdminStorage.storeCredentials(
+            context = context,
+            ownerEmail = com.example.utils.SecureAdminStorage.DEFAULT_OWNER_EMAIL,
+            ownerPassword = "RotatedVaultPass99"
+        )
+        assertTrue(rotated)
+        assertFalse(
+            "Old rotated password must be revoked",
+            com.example.utils.SecureAdminStorage.verifyFallbackCredentials(
+                context = context,
+                email = com.example.utils.SecureAdminStorage.DEFAULT_OWNER_EMAIL,
+                password = "InitialVaultPass2026",
+                role = "OWNER"
+            )
+        )
+        assertTrue(
+            com.example.utils.SecureAdminStorage.verifyFallbackCredentials(
+                context = context,
+                email = com.example.utils.SecureAdminStorage.DEFAULT_OWNER_EMAIL,
+                password = "RotatedVaultPass99",
+                role = "OWNER"
+            )
+        )
+    }
+
+    @Test
+    fun `AdminPermissionsViewModel fails closed for unknown or untrusted roles`() {
+        val permissionsVm = com.example.ui.screens.admin.permissions.AdminPermissionsViewModel()
+        permissionsVm.selectRole("UNKNOWN_UNTRUSTED_ROLE")
+        assertTrue(
+            "Unknown role must resolve to empty permissions set",
+            permissionsVm.activePermissions.value.isEmpty()
+        )
+        permissionsVm.selectRole("GUEST")
+        assertTrue(
+            "GUEST role must resolve to empty permissions set",
+            permissionsVm.activePermissions.value.isEmpty()
+        )
+    }
+
+    @Test
+    fun `SecurityCryptoUtils validatePasswordPolicy enforces letters and digits and rejects weak passwords`() {
+        assertFalse(SecurityCryptoUtils.validatePasswordPolicy("12345678").first)
+        assertFalse(SecurityCryptoUtils.validatePasswordPolicy("abcdefg").first)
+        assertFalse(SecurityCryptoUtils.validatePasswordPolicy("Abc12").first)
+        assertFalse(SecurityCryptoUtils.validatePasswordPolicy("yemen2026").first)
+        assertTrue(SecurityCryptoUtils.validatePasswordPolicy("YemenApp77").first)
+    }
+
+    @Test
+    fun `SecurityCryptoUtils sanitizeInput preserves Arabic text and quotes while stripping script and HTML payloads`() {
+        val raw = "مرحبا 'أحمد' \"صنعاء\" <script>alert(1)</script> <b>اختبار</b> javascript:void(0)"
+        val cleaned = SecurityCryptoUtils.sanitizeInput(raw)
+        assertTrue(cleaned.contains("مرحبا 'أحمد' \"صنعاء\""))
+        assertTrue(cleaned.contains("اختبار"))
+        assertFalse(cleaned.contains("<script", ignoreCase = true))
+        assertFalse(cleaned.contains("alert(1)"))
+        assertFalse(cleaned.contains("javascript:", ignoreCase = true))
+        assertFalse(cleaned.contains("<b>"))
+    }
 }

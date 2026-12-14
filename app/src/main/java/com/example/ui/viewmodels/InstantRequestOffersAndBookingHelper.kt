@@ -320,74 +320,134 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
                 createdAt = if (booking.createdAt > 0L) booking.createdAt else now,
                 updatedAt = now
             )
-            val batch = firestore.batch()
-            batch.set(firestore.collection("bookings").document(bookingToSave.id), bookingToSave)
-            batch.set(
-                firestore.collection("instant_requests").document(curReq.id)
-                    .collection("offers").document(curOffer.id),
-                mapOf("status" to "ACCEPTED", "updatedAt" to now),
-                com.google.firebase.firestore.SetOptions.merge()
-            )
-            batch.set(
-                firestore.collection("request_offers").document(curOffer.id),
-                mapOf("status" to "ACCEPTED", "requestId" to curReq.id, "updatedAt" to now),
-                com.google.firebase.firestore.SetOptions.merge()
-            )
-            batch.update(
-                firestore.collection("instant_requests").document(curReq.id),
-                mapOf(
-                    "status" to "ACCEPTED",
-                    "selectedOfferId" to curOffer.id,
-                    "acceptedOfferId" to curOffer.id,
-                    "acceptedBookingId" to bookingToSave.id,
-                    "acceptedTechnicianId" to curOffer.technicianId,
-                    "acceptedTechnicianName" to curOffer.technicianName,
-                    "acceptedTechnicianPhone" to curOffer.technicianPhone,
-                    "acceptedPrice" to curOffer.price,
-                    "acceptedAt" to now,
-                    "updatedAt" to now
+            val requestRef = firestore.collection("instant_requests").document(curReq.id)
+            val offerRef = requestRef.collection("offers").document(curOffer.id)
+            val topLevelOfferRef = firestore.collection("request_offers").document(curOffer.id)
+            val bookingRef = firestore.collection("bookings").document(bookingToSave.id)
+
+            firestore.runTransaction { tx ->
+                val reqSnap = tx.get(requestRef)
+                val offerSnap = tx.get(offerRef)
+                val topLevelSnap = tx.get(topLevelOfferRef)
+
+                if (!reqSnap.exists()) {
+                    throw IllegalStateException("الطلب الفوري غير موجود")
+                }
+                val liveReqStatus = reqSnap.getString("status")?.uppercase() ?: "WAITING_FOR_OFFERS"
+                val liveAcceptedOfferId = reqSnap.getString("acceptedOfferId").orEmpty()
+                if (liveReqStatus in setOf("COMPLETED", "CANCELLED", "CLOSED", "EXPIRED") ||
+                    (liveReqStatus == "ACCEPTED" && liveAcceptedOfferId.isNotBlank() && liveAcceptedOfferId != curOffer.id)
+                ) {
+                    throw IllegalStateException("لا يمكن قبول العرض: تم حسم حالة الطلب مسبقاً ($liveReqStatus)")
+                }
+                val liveOfferStatus = offerSnap.getString("status")?.uppercase() ?: curOffer.status.uppercase()
+                if (liveOfferStatus in setOf("REJECTED", "CANCELLED") ||
+                    (liveOfferStatus == "ACCEPTED" && liveAcceptedOfferId.isNotBlank() && liveAcceptedOfferId != curOffer.id)
+                ) {
+                    throw IllegalStateException("لا يمكن قبول هذا العرض لأن حالته الحالية ($liveOfferStatus)")
+                }
+
+                tx.set(bookingRef, bookingToSave)
+                if (offerSnap.exists()) {
+                    tx.update(offerRef, mapOf("status" to "ACCEPTED", "updatedAt" to now))
+                } else {
+                    tx.set(
+                        offerRef,
+                        mapOf("id" to curOffer.id, "requestId" to curReq.id, "status" to "ACCEPTED", "updatedAt" to now),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    )
+                }
+                if (topLevelSnap.exists()) {
+                    tx.update(topLevelOfferRef, mapOf("status" to "ACCEPTED", "requestId" to curReq.id, "updatedAt" to now))
+                } else {
+                    tx.set(
+                        topLevelOfferRef,
+                        mapOf("id" to curOffer.id, "requestId" to curReq.id, "status" to "ACCEPTED", "updatedAt" to now),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    )
+                }
+                tx.update(
+                    requestRef,
+                    mapOf(
+                        "status" to "ACCEPTED",
+                        "selectedOfferId" to curOffer.id,
+                        "acceptedOfferId" to curOffer.id,
+                        "acceptedBookingId" to bookingToSave.id,
+                        "acceptedTechnicianId" to curOffer.technicianId,
+                        "acceptedTechnicianName" to curOffer.technicianName,
+                        "acceptedTechnicianPhone" to curOffer.technicianPhone,
+                        "acceptedPrice" to curOffer.price,
+                        "acceptedAt" to now,
+                        "updatedAt" to now
+                    )
                 )
-            )
 
-            val provNotifId = UUID.randomUUID().toString()
-            val provNotif = NotificationEntity(
-                id = provNotifId,
-                title = "🎉 تم اختيار عرضك وتأكيد الحجز!",
-                message = "تم قبول عرضك لطلب ${curReq.requestCode} بمبلغ ${curOffer.price} ر.ي. رقم الحجز: ${bookingToSave.bookingNumber}",
-                customerPhone = curOffer.technicianPhone,
-                targetType = "PROVIDER",
-                targetValue = curOffer.technicianPhone,
-                notificationType = "OFFER_ACCEPTED",
-                timestamp = now
-            )
-            batch.set(firestore.collection("notifications").document(provNotifId), provNotif)
-
-            if (curReq.userPhone.isNotBlank()) {
-                val userNotifId = UUID.randomUUID().toString()
-                val userNotif = NotificationEntity(
-                    id = userNotifId,
-                    title = "🎉 تأكيد حجز العرض للطلب ${curReq.requestCode}",
-                    message = "تم تأكيد اختيار عرض الفني ${curOffer.technicianName} بنجاح. رقم الحجز: ${bookingToSave.bookingNumber}",
-                    customerPhone = curReq.userPhone,
-                    targetType = "USER",
-                    targetValue = curReq.userPhone,
-                    notificationType = "BOOKING_CONFIRMED",
+                val provNotifId = UUID.randomUUID().toString()
+                val provNotif = NotificationEntity(
+                    id = provNotifId,
+                    title = "🎉 تم اختيار عرضك وتأكيد الحجز!",
+                    message = "تم قبول عرضك لطلب ${curReq.requestCode} بمبلغ ${curOffer.price} ر.ي. رقم الحجز: ${bookingToSave.bookingNumber}",
+                    customerPhone = curOffer.technicianPhone,
+                    targetType = "PROVIDER",
+                    targetValue = curOffer.technicianPhone,
+                    notificationType = "OFFER_ACCEPTED",
                     timestamp = now
                 )
-                batch.set(firestore.collection("notifications").document(userNotifId), userNotif)
-            }
+                tx.set(firestore.collection("notifications").document(provNotifId), provNotif)
 
-            val adminNotifId = UUID.randomUUID().toString()
-            val adminNotif = NotificationEntity(
-                id = adminNotifId,
-                title = "📢 تأكيد حجز طلب عاجل",
-                message = "تم تأكيد حجز الطلب ${curReq.requestCode} للعميل ${curReq.userName} مع الفني ${curOffer.technicianName} بمبلغ ${curOffer.price} ر.ي",
-                targetType = "ADMIN_ONLY",
-                targetValue = "ADMIN",
-                timestamp = now
-            )
-            batch.set(firestore.collection("notifications").document(adminNotifId), adminNotif)
-            batch.commit().await()
+                if (curReq.userPhone.isNotBlank()) {
+                    val userNotifId = UUID.randomUUID().toString()
+                    val userNotif = NotificationEntity(
+                        id = userNotifId,
+                        title = "🎉 تأكيد حجز العرض للطلب ${curReq.requestCode}",
+                        message = "تم تأكيد اختيار عرض الفني ${curOffer.technicianName} بنجاح. رقم الحجز: ${bookingToSave.bookingNumber}",
+                        customerPhone = curReq.userPhone,
+                        targetType = "USER",
+                        targetValue = curReq.userPhone,
+                        notificationType = "BOOKING_CONFIRMED",
+                        timestamp = now
+                    )
+                    tx.set(firestore.collection("notifications").document(userNotifId), userNotif)
+                }
+
+                val adminNotifId = UUID.randomUUID().toString()
+                val adminNotif = NotificationEntity(
+                    id = adminNotifId,
+                    title = "📢 تأكيد حجز طلب عاجل",
+                    message = "تم تأكيد حجز الطلب ${curReq.requestCode} للعميل ${curReq.userName} مع الفني ${curOffer.technicianName} بمبلغ ${curOffer.price} ر.ي",
+                    targetType = "ADMIN_ONLY",
+                    targetValue = "ADMIN",
+                    timestamp = now
+                )
+                tx.set(firestore.collection("notifications").document(adminNotifId), adminNotif)
+                null
+            }.await()
+
+            runCatching {
+                val pendingSnap = requestRef.collection("offers")
+                    .whereEqualTo("status", "PENDING")
+                    .limit(50)
+                    .get()
+                    .await()
+                if (!pendingSnap.isEmpty) {
+                    val rejectBatch = firestore.batch()
+                    var hasRejects = false
+                    pendingSnap.documents.forEach { doc ->
+                        if (doc.id != curOffer.id) {
+                            rejectBatch.update(doc.reference, mapOf("status" to "REJECTED", "updatedAt" to now))
+                            rejectBatch.set(
+                                firestore.collection("request_offers").document(doc.id),
+                                mapOf("status" to "REJECTED", "updatedAt" to now),
+                                com.google.firebase.firestore.SetOptions.merge()
+                            )
+                            hasRejects = true
+                        }
+                    }
+                    if (hasRejects) {
+                        rejectBatch.commit().await()
+                    }
+                }
+            }
 
             _instantRequests.value = _instantRequests.value.map {
                 if (it.id == curReq.id) it.copy(

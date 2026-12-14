@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -31,6 +32,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.TajawalFontFamily
 import com.example.utils.VisualThemePalette
+import com.example.ui.dialogs.ThemeSelectionDialog
 
 @Composable
 fun AppHeaderBar(
@@ -52,12 +54,13 @@ fun AppHeaderBar(
     val providers by viewModel.providers.collectAsStateWithLifecycle()
     val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val isEn = currentLang == "en"
+    var showThemeDialog by remember { mutableStateOf(false) }
 
     val myProvider = providers.find { it.phone == currentUserPhone }
 
     val cleanUserId = currentUserId.trim()
-    val cleanUserPhone = currentUserPhone.trim().replace(" ", "").replace("+", "")
-    val isStaffRole = adminRoleState.canManageContent() || adminRoleState.uppercase() in setOf("AUDITOR", "SUPPORT")
+    val cleanUserPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
+    val isStaffRole = com.example.utils.AdminSecurityManager.isStaffRole(adminRoleState)
     val isAdminUser = cleanUserId == "admin" || isStaffRole
 
     val myChannels = remember(chatChannels, cleanUserId, cleanUserPhone, myProvider, isAdminUser) {
@@ -67,11 +70,21 @@ fun AppHeaderBar(
             emptyList()
         } else {
             chatChannels.filter { ch ->
-                val isMySupport = ch.id.startsWith("support_") || (cleanUserId.isNotEmpty() && ch.participants.contains(cleanUserId))
-                val isMyUser = cleanUserId.isNotEmpty() && ch.participants.contains(cleanUserId)
+                val isMyUser = cleanUserId.isNotEmpty() &&
+                    (ch.participants.contains(cleanUserId) || ch.participantUids.contains(cleanUserId))
+                val isMyPhone = cleanUserPhone.isNotEmpty() && (
+                    com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(ch.targetPhone) == cleanUserPhone ||
+                    ch.participants.any { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it) == cleanUserPhone }
+                )
                 val isMyProvider = myProvider != null && ch.participants.contains(myProvider.id)
+                val isMySupport = ch.id.startsWith("support_") && (
+                    isMyUser ||
+                    isMyPhone ||
+                    (cleanUserId.isNotEmpty() && ch.id == "support_$cleanUserId") ||
+                    (cleanUserPhone.isNotEmpty() && ch.id == "support_$cleanUserPhone")
+                )
 
-                isMySupport || isMyUser || isMyProvider
+                isMySupport || isMyUser || isMyPhone || isMyProvider
             }
         }
     }
@@ -81,20 +94,28 @@ fun AppHeaderBar(
     val readNotificationIds by viewModel.readNotificationIds.collectAsStateWithLifecycle()
     
     // Calculate unread notifications count
-    val filteredNotifs = remember(allNotifications, userPhoneState, adminRoleState) {
-        val cleanPhone = userPhoneState.trim().replace(" ", "").replace("+", "")
+    val filteredNotifs = remember(allNotifications, userPhoneState, adminRoleState, currentUserId) {
+        val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(userPhoneState)
+        val uidClean = currentUserId.trim()
         allNotifications.filter { notif ->
+            val targets = notif.targetValue
+                .split(",", "،", ";", "|")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            val isMyTarget = (cleanPhone.isNotEmpty() && (
+                targets.any { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it) == cleanPhone || it == cleanPhone } ||
+                notif.targetUserIds.any { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it) == cleanPhone || it.trim() == cleanPhone }
+            )) || (uidClean.isNotEmpty() && (uidClean in targets || uidClean in notif.targetUserIds))
+
             // Filter sensitive notifications (password recovery, private orders)
             val isSensitive = notif.title.contains("كلمة مرور") || notif.message.contains("كلمة المرور") || notif.title.contains("استعادة") || notif.title.contains("طلب عاجل")
             if (isSensitive) {
-                val isAdmin = isStaffRole
-                val isMyTarget = cleanPhone.isNotEmpty() && notif.targetValue.contains(cleanPhone)
-                if (!isAdmin && !isMyTarget) return@filter false
+                if (!isStaffRole && !isMyTarget) return@filter false
             }
 
             when (notif.targetType) {
                 "ALL" -> notif.targetAudience != "ADMIN_ONLY"
-                "USER", "PROVIDER" -> notif.targetValue.isEmpty() || (cleanPhone.isNotEmpty() && notif.targetValue.contains(cleanPhone))
+                "USER", "PROVIDER" -> notif.targetValue.isEmpty() || isMyTarget
                 "SUPERVISOR", "ADMIN_ONLY" -> isStaffRole
                 else -> true
             }
@@ -259,6 +280,44 @@ fun AppHeaderBar(
                         modifier = Modifier.weight(1f)
                     )
 
+                    // 3D Theme Palette Button (Matching Screenshot 2 & 3)
+                    IconButton(
+                        onClick = { showThemeDialog = true },
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("header_theme_btn")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .shadow(elevation = 4.dp, shape = CircleShape)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color(0xFF10B981),
+                                            Color(0xFF042624)
+                                        )
+                                    )
+                                )
+                                .border(
+                                    1.dp,
+                                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent)),
+                                    CircleShape
+                                )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = "مظهر التطبيق والثيمات 3D",
+                                tint = Color(0xFF34D399),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
                     // Far End Action Button: "طلباتي" (My Orders) pill button with clipboard icon, elevated dark-glass background, and 1px border
                     Surface(
                         onClick = { viewModel.navigateTo("ORDERS_VIEW") },
@@ -381,6 +440,18 @@ fun AppHeaderBar(
                     onClick = { onChatsClick() }
                 )
             }
+        }
+
+        if (showThemeDialog) {
+            ThemeSelectionDialog(
+                currentThemeId = settingsState.activeThemeId,
+                themeColors = themeColors,
+                onDismiss = { showThemeDialog = false },
+                onSelectTheme = { selectedThemeId ->
+                    viewModel.settingsViewModel.updateTheme(selectedThemeId)
+                    showThemeDialog = false
+                }
+            )
         }
     }
 }

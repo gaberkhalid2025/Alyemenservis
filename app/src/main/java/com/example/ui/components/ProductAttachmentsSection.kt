@@ -2,7 +2,10 @@ package com.example.ui
 
 import com.example.utils.*
 import com.example.ui.*
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -33,6 +36,53 @@ import com.example.utils.VisualThemePalette
 import com.example.data.ProductAttachment
 import java.util.UUID
 
+private fun resolveAttachmentSize(context: Context, uri: Uri): Long {
+    return try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (idx >= 0 && cursor.moveToFirst() && !cursor.isNull(idx)) {
+                cursor.getLong(idx)
+            } else -1L
+        }?.takeIf { it > 0L }
+            ?: context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }?.takeIf { it > 0L }
+            ?: 0L
+    } catch (_: Exception) {
+        0L
+    }
+}
+
+private fun openAttachmentExternal(context: Context, att: ProductAttachment, actionHint: String) {
+    val rawUrl = att.url.trim()
+    if (rawUrl.isBlank()) {
+        Toast.makeText(context, "لا يوجد رابط صالح لهذا الملف", Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        val safeUrl = if (rawUrl.startsWith("http://", ignoreCase = true)) {
+            "https://" + rawUrl.substring(7)
+        } else {
+            rawUrl
+        }
+        val uri = Uri.parse(safeUrl)
+        val mime = att.mimeType.takeIf { it.isNotBlank() && it != "*/*" } ?: when (att.type.uppercase()) {
+            "PDF" -> "application/pdf"
+            "IMAGE" -> "image/*"
+            "EXCEL", "CSV" -> "text/csv"
+            else -> "*/*"
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.safeStartActivity(
+            Intent.createChooser(intent, "$actionHint: ${att.fileName}"),
+            "لا يوجد تطبيق مناسب لفتح ${att.fileName}"
+        )
+    } catch (_: Exception) {
+        Toast.makeText(context, "تعذر فتح الملف: ${att.fileName}", Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 fun ProductAttachmentsSection(
     attachments: List<ProductAttachment>,
@@ -49,12 +99,13 @@ fun ProductAttachmentsSection(
     val handlePickedAttachment: (Uri?) -> Unit = { uri ->
         uri?.let {
             val name = customFileName.ifBlank { "document_${System.currentTimeMillis()}.${selectedType.lowercase()}" }
+            val resolvedSize = resolveAttachmentSize(context, uri)
             val newAtt = ProductAttachment(
                 id = UUID.randomUUID().toString(),
                 type = selectedType,
                 url = uri.toString(),
                 fileName = name,
-                size = 1024 * 750L,
+                size = resolvedSize,
                 mimeType = when (selectedType) {
                     "PDF" -> "application/pdf"
                     "IMAGE" -> "image/jpeg"
@@ -161,9 +212,9 @@ fun ProductAttachmentsSection(
                                 }
                                 IconButton(
                                     onClick = { onAttachmentsChanged(attachments.filter { it.id != att.id }) },
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = "حذف", tint = Color.Red, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Delete, contentDescription = "حذف", tint = Color.Red, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -234,23 +285,26 @@ fun ProductAttachmentsSection(
                                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     TextButton(
                                         onClick = {
-                                            Toast.makeText(context, "👁️ جاري فتح الملف: ${att.fileName}", Toast.LENGTH_SHORT).show()
+                                            openAttachmentExternal(context, att, "عرض الملف")
                                         },
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) {
                                         Text("[👁️ عرض]", fontSize = 9.sp, color = themeColors.accent)
                                     }
                                     TextButton(
                                         onClick = {
-                                            Toast.makeText(context, "📥 جاري تحميل الملف: ${att.fileName}", Toast.LENGTH_SHORT).show()
+                                            openAttachmentExternal(context, att, "تحميل الملف")
                                         },
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) {
                                         Text("[📥 تحميل]", fontSize = 9.sp, color = Color(0xFF38BDF8))
                                     }
                                     TextButton(
                                         onClick = { onAttachmentsChanged(attachments.filter { it.id != att.id }) },
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) {
                                         Text("[🗑️ حذف]", fontSize = 9.sp, color = Color.Red)
                                     }
@@ -291,10 +345,10 @@ fun ProductAttachmentsSection(
                         pdfs.forEach { p ->
                             Button(
                                 onClick = {
-                                    Toast.makeText(context, "📥 جاري تحميل المنيو (PDF)...", Toast.LENGTH_SHORT).show()
+                                    openAttachmentExternal(context, p, "تحميل المنيو (PDF)")
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text("👉 [تحميل المنيو (PDF)] (${p.fileName} - ${(p.size / 1024)}KB)", fontSize = 10.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
@@ -303,10 +357,10 @@ fun ProductAttachmentsSection(
                         excels.forEach { ex ->
                             Button(
                                 onClick = {
-                                    Toast.makeText(context, "📥 جاري تحميل قائمة الأسعار (Excel)...", Toast.LENGTH_SHORT).show()
+                                    openAttachmentExternal(context, ex, "تحميل قائمة الأسعار")
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text("👉 [تحميل قائمة الأسعار (Excel)] (${ex.fileName} - ${(ex.size / 1024)}KB)", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
@@ -321,7 +375,7 @@ fun ProductAttachmentsSection(
                     if (images.isNotEmpty()) {
                         Text("🖼️ معرض صور المنتجات:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(images) { img ->
+                            items(images, key = { it.id }) { img ->
                                 Box(
                                     modifier = Modifier
                                         .size(65.dp)
@@ -476,7 +530,7 @@ fun SpecialOffersSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(offersList) { offer ->
+                    items(offersList, key = { it.id }) { offer ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                             border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f)),
@@ -511,9 +565,9 @@ fun SpecialOffersSection(
                                                 onOffersChanged(com.example.data.SpecialOfferEntity.serializeList(updated))
                                                 Toast.makeText(context, "تم حذف العرض 🗑️", Toast.LENGTH_SHORT).show()
                                             },
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(48.dp)
                                         ) {
-                                            Icon(Icons.Default.Delete, null, tint = Color.Red, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.Delete, contentDescription = "حذف العرض", tint = Color.Red, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -598,9 +652,9 @@ fun SpecialOffersSection(
                         )
                         IconButton(
                             onClick = { showAddDialog = false },
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = Color.Gray, modifier = Modifier.size(18.dp))
                         }
                     }
 

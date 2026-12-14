@@ -260,6 +260,10 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun addSupervisor(name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: إضافة المشرفين متاحة للإدارة فقط")
+            return
+        }
         val cleanName = name.trim()
         val cleanPasscode = passcode.trim()
         if (cleanName.isBlank() || cleanPasscode.isBlank()) {
@@ -278,6 +282,10 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun editSupervisor(id: String, name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: تعديل المشرفين متاح للإدارة فقط")
+            return
+        }
         val cleanName = name.trim()
         val cleanPasscode = passcode.trim()
         if (id.isBlank() || cleanName.isBlank() || cleanPasscode.isBlank()) {
@@ -295,11 +303,19 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun updateSupervisorPermissions(id: String, permissions: List<String>) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: تعديل الصلاحيات متاح للإدارة فقط")
+            return
+        }
         db.collection("supervisors").document(id).update("permissions", permissions)
         triggerToast("🛡️ تم تحديث الصلاحيات الممنوحة للمشرف (${permissions.size} صلاحية)")
     }
 
     fun removeSupervisor(id: String) {
+        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: حذف المشرفين متاح للإدارة فقط")
+            return
+        }
         db.collection("supervisors").document(id).delete()
         triggerToast("🗑️ تم إلغاء صلاحية المشرف بنجاح")
     }

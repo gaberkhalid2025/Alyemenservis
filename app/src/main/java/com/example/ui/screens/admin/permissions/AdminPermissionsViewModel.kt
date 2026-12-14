@@ -166,7 +166,7 @@ class AdminPermissionsViewModel : ViewModel() {
                         it.category == PermissionCategory.AUTO_DISPATCH
                 }
                 .map { it.key }.toSet()
-            else -> allPermissions.map { it.key }.toSet()
+            else -> emptySet()
         }
     }
 

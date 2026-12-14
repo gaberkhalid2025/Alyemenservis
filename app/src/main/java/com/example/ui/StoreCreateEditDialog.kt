@@ -472,7 +472,7 @@ fun StoreCreateEditDialog(
                     }
                 }
 
-                if (adminRole != "GUEST") {
+                if (AdminSecurityManager.isStaffRole(adminRole)) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("⚙️ لوحة تحكم الإدارة (خاص بالأدمن):", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
@@ -560,7 +560,7 @@ fun StoreCreateEditDialog(
                             android.widget.Toast.makeText(context, "❌ رقم الهاتف المدخل غير صحيح! يجب أن يبدأ بـ (77، 73، 71، 70، 78) ويتكون من 9 أرقام.", android.widget.Toast.LENGTH_LONG).show()
                             return@Button
                         }
-                        if (adminRole == "GUEST" && neighborhood.trim().isEmpty()) {
+                        if (!AdminSecurityManager.isStaffRole(adminRole) && neighborhood.trim().isEmpty()) {
                             android.widget.Toast.makeText(context, "❌ يرجى تحديد الحي أو الحارة السكنية لتسهيل الوصول!", android.widget.Toast.LENGTH_LONG).show()
                             return@Button
                         }
@@ -587,8 +587,8 @@ fun StoreCreateEditDialog(
                             workingHours = workingHours,
                             logoImage = logoImageBase64,
                             coverImage = coverImageBase64,
-                            isActive = if (adminRole != "GUEST") true else (store?.isActive ?: false), // Auto-approve if added by admin
-                            isApproved = if (adminRole != "GUEST") true else (store?.isApproved ?: false),
+                            isActive = if (AdminSecurityManager.isStaffRole(adminRole)) true else (store?.isActive ?: false), // Auto-approve if added by admin
+                            isApproved = if (AdminSecurityManager.isStaffRole(adminRole)) true else (store?.isApproved ?: false),
                             passwordHash = resolvedPasswordInput,
                             maxImages = customMaxPhotosInput.toIntOrNull() ?: (store?.maxImages ?: 5),
                             pdfFileUri = pdfUriText,

@@ -34,7 +34,14 @@ object AdminSecurityManager {
         if (isAdminClaim) return "ADMIN"
 
         if (roleClaim == "SUPERVISOR") return "SUPERVISOR"
+        if (roleClaim in listOf("AUDITOR", "SUPPORT", "OPERATIONS")) return roleClaim
         return null
+    }
+
+    fun isStaffRole(role: String): Boolean {
+        val clean = role.trim()
+        if (clean.isEmpty()) return false
+        return AdminRole.fromString(clean) != AdminRole.GUEST
     }
 
     // 🔒 البصمات المشفرة المعتمدة لحسابات المالك والأدمن (PBKDF2WithHmacSHA256 - 12000 Iterations)
@@ -134,17 +141,19 @@ object AdminSecurityManager {
                             if (preferredRole != "OWNER") return "ADMIN"
                             fallbackAuthRole = "ADMIN"
                         }
-                        if (resolvedClaimRole == "SUPERVISOR") {
-                            fallbackAuthRole = "SUPERVISOR"
+                        if (resolvedClaimRole != null && resolvedClaimRole != "ADMIN" && resolvedClaimRole != "OWNER") {
+                            fallbackAuthRole = resolvedClaimRole
                         }
-                    } catch (_: Exception) {}
-
-                    val tokenClaims = try { user.getIdToken(false).await().claims } catch (_: Exception) { emptyMap() }
-                    val cachedClaimRole = resolveRoleFromFirebaseClaims(tokenClaims)
-                    if (cachedClaimRole == "OWNER") return "OWNER"
-                    if (cachedClaimRole == "ADMIN") {
-                        if (preferredRole != "OWNER") return "ADMIN"
-                        fallbackAuthRole = "ADMIN"
+                    } catch (_: Exception) {
+                        val tokenClaims = try { user.getIdToken(false).await().claims } catch (_: Exception) { emptyMap() }
+                        val cachedClaimRole = resolveRoleFromFirebaseClaims(tokenClaims)
+                        if (cachedClaimRole == "OWNER") return "OWNER"
+                        if (cachedClaimRole == "ADMIN") {
+                            if (preferredRole != "OWNER") return "ADMIN"
+                            fallbackAuthRole = "ADMIN"
+                        } else if (cachedClaimRole != null) {
+                            fallbackAuthRole = cachedClaimRole
+                        }
                     }
                 }
             }

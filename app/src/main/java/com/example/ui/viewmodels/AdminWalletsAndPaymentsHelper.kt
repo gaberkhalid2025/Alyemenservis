@@ -264,6 +264,19 @@ internal fun confirmPaymentOp(
         vm.mainViewModel.triggerNotification("❌ معرف عملية الدفع غير صالح")
         return
     }
+    val fbUser = vm.firebaseAuth.currentUser
+    val isStaff = AdminSecurityManager.isStaffRole(vm.adminRole.value)
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentUserId = authVm?.currentUserId?.value ?: fbUser?.uid.orEmpty()
+    val existingPayment = vm._payments.value.find { it.id == cleanId }
+    val isAuthenticatedCaller = fbUser != null && !fbUser.isAnonymous
+    val isOwnerOfPayment = existingPayment == null ||
+        (currentUserId.isNotBlank() && existingPayment.userId == currentUserId) ||
+        (fbUser?.uid?.isNotBlank() == true && existingPayment.userId == fbUser.uid)
+    if (!isStaff && (!isAuthenticatedCaller || !isOwnerOfPayment)) {
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: يرجى تسجيل الدخول بحساب صاحب عملية الدفع")
+        return
+    }
     val updates = mapOf(
         "status" to "PROCESSING",
         "transferId" to transferId.trim(),

@@ -74,7 +74,7 @@ fun StoreDetailsDialog(
     val context = LocalContext.current
 
     val isOwnerOrAdmin = remember(adminRole, currentUserId, store) {
-        adminRole != "GUEST" || store.ownerId == currentUserId || store.phone == currentUserId
+        AdminSecurityManager.isStaffRole(adminRole) || store.ownerId == currentUserId || store.phone == currentUserId
     }
 
     val storeProducts = remember(products, store.id) {

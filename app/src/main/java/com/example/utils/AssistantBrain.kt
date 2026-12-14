@@ -53,29 +53,43 @@ class LocalGuideBrain(
         "وين" to "اين",
         "بكم" to "ما سعر",
         "بكام" to "ما سعر",
+        "عفش" to "نقل اثاث وعفش",
+        "نقل اثاث" to "نقل اثاث ونظافة",
+        "نظافه" to "نظافة وتنظيف",
+        "تنظيف" to "نظافة وتنظيف",
+        "غسيل" to "نظافة وتنظيف غسيل",
         "ثلاجه" to "صيانة ثلاجات",
         "غساله" to "صيانة غسالات",
         "سخان" to "صيانة سخانات",
-        "مكيف" to "صيانة مكيفات",
+        "مكيف" to "صيانة تكييف وتبريد",
         "بزبوز" to "سباك حنفية",
         "دينمو" to "سباك ماطور ماء",
         "ماطور" to "ماطور ماء سباك",
         "كهربا" to "كهربائي",
-        "بنشري" to "بنشري اطارات",
-        "ميكانيكي" to "ميكانيكي سيارات",
+        "طاقه شمسيه" to "كهرباء وطاقة شمسية",
+        "الواح شمسية" to "طاقة شمسية",
+        "انفرتر" to "طاقة شمسية وانفرتر",
+        "بنشر" to "ميكانيكي وبنشر متنقل",
+        "بنشري" to "بنشري اطارات وبنشر",
+        "ميكانيكي" to "ميكانيكي سيارات متنقل",
+        "سطحه" to "سطحة وسحب سيارات",
         "سمكري" to "سمكري سيارات",
         "صيدليه" to "صيدلية",
         "دواء" to "صيدلية",
         "علاج" to "صيدلية",
-        "دكتور" to "مركز طبي",
+        "دكتور" to "مركز طبي وعيادة",
         "مستشفى" to "مركز طبي",
         "عياده" to "مركز طبي",
-        "شقه" to "شقة",
-        "بيت" to "منزل",
+        "شقه" to "شقة عقار",
+        "بيت" to "منزل عقار",
         "عمارة" to "عقار",
         "حوش" to "عقار",
-        "وظيفه" to "وظائف عمل",
-        "شغل" to "وظائف عمل",
+        "وظيفه" to "وظائف وفرص عمل",
+        "شغل" to "وظائف وفرص عمل",
+        "دهان" to "دهان وديكور وتشطيب",
+        "بويه" to "دهان وبوية وتشطيب",
+        "جبس" to "ديكور وجبس وتشطيب",
+        "سيراميك" to "بلاط وسيراميك",
         "حده" to "صنعاء حدة",
         "السبعين" to "صنعاء السبعين",
         "شميله" to "صنعاء شميلة",
@@ -105,14 +119,17 @@ class LocalGuideBrain(
         isOnline: Boolean,
         snapshot: AssistantDirectorySnapshot
     ): AssistantMessage {
+        val cleanPrompt = prompt
+            .replace(Regex("[\\p{So}\\p{Cn}\\p{Sk}\\p{Sm}]"), " ")
+            .trim()
         val resp: AiResponse? = engine?.queryAssistantSync(
-            prompt = prompt,
+            prompt = cleanPrompt,
             currentCity = snapshot.currentCityName.ifBlank { "صنعاء" },
             isOnlineAvailable = isOnline
         )
 
-        val matchedEntities = findMatchingEntities(prompt, snapshot)
-        if (resp != null && hasRichGuideContent(resp)) {
+        val matchedEntities = findMatchingEntities(cleanPrompt, snapshot)
+        if (resp != null && (hasRichGuideContent(resp) || resp.message.isNotBlank())) {
             val isHigh = resp.safetyLevel.equals("HIGH", ignoreCase = true)
             val sb = StringBuilder()
             if (isHigh) {
@@ -126,7 +143,7 @@ class LocalGuideBrain(
                 sb.append("🤖 *${resp.title}*\n\n")
                 if (resp.message.isNotBlank()) sb.append("${resp.message}\n\n")
                 if (resp.diySteps.isNotEmpty()) {
-                    sb.append("📋 خطوات الفحص السريع:\n")
+                    sb.append("📋 خطوات الإرشاد والفحص السريع:\n")
                     resp.diySteps.forEachIndexed { idx, step -> sb.append("${idx + 1}. $step\n") }
                 }
             }
@@ -147,16 +164,17 @@ class LocalGuideBrain(
             )
         }
 
-        return buildDirectoryOrFaqFallback(prompt, matchedEntities, snapshot)
+        return buildDirectoryOrFaqFallback(cleanPrompt, matchedEntities, snapshot)
     }
 
     private fun hasRichGuideContent(resp: AiResponse): Boolean {
-        val isSpecific = resp.title.startsWith("📋") || resp.title == "معلومات الخدمة المعتمدة"
+        val isSpecific = resp.title.startsWith("📋") || resp.title.contains("دليل") || resp.title == "معلومات الخدمة المعتمدة"
         return resp.safetyLevel.equals("HIGH", ignoreCase = true) ||
             resp.diySteps.isNotEmpty() ||
             resp.immediateActions.isNotEmpty() ||
             !resp.estimatedCost.isNullOrBlank() ||
-            (isSpecific && resp.message.isNotBlank())
+            (isSpecific && resp.message.isNotBlank()) ||
+            !resp.suggestedCategory.isNullOrBlank()
     }
 
     private fun isProviderEligible(p: ProviderEntity): Boolean {
@@ -172,7 +190,9 @@ class LocalGuideBrain(
         return providers.filter { p ->
             isProviderEligible(p) && (
                 normalizeArabic(p.profession).contains(cat) ||
-                    normalizeArabic(p.specialization).contains(cat)
+                    normalizeArabic(p.specialization).contains(cat) ||
+                    cat.contains(normalizeArabic(p.profession)) ||
+                    cat.contains(normalizeArabic(p.specialization))
             )
         }.take(3)
     }
@@ -185,7 +205,9 @@ class LocalGuideBrain(
         val professions = listOf(
             "سباك", "كهربا", "دهان", "نجار", "حداد", "خياط", "سائق", "مصلح",
             "صيانه", "فني", "مهندس", "تكييف", "تبريد", "بناء", "مقاول", "طبيب",
-            "تنظيف", "ميكانيك", "غساله", "غسالات", "ثلاجه", "انفرتر", "شمسيه"
+            "تنظيف", "ميكانيك", "غساله", "غسالات", "ثلاجه", "انفرتر", "شمسيه",
+            "نقل", "اثاث", "عفش", "نظافه", "بنشر", "بنشري", "سطحه", "سحب",
+            "ديكور", "بويه", "جبس", "سيراميك", "بلاط", "دكتور", "عياده", "صيدليه"
         )
         if (professions.any { qNorm.contains(it) || translated.contains(it) }) {
             matched.addAll(snapshot.providers.filter { p ->
@@ -292,6 +314,12 @@ class LocalGuideBrain(
             qNorm.contains("مرحبا") || qNorm.contains("السلام") || qNorm.contains("هلا") || qNorm.contains("صباح") || qNorm.contains("مساء") -> {
                 "أهلاً وسهلاً بك في دليل خدمات اليمن 🇾🇪! أنا مساعدك الذكي المدمج لمساعدتك في الوصول لأفضل الفنيين، المحلات، العيادات، والمطاعم في ثوانٍ معدودة. كيف يمكنني مساعدتك اليوم؟"
             }
+            qNorm.contains("نقل") || qNorm.contains("عفش") || qNorm.contains("اثاث") || qNorm.contains("نظاف") || qNorm.contains("تنظيف") -> {
+                "🚚 خدمات نقل الأثاث والعفش والنظافة في دليل خدمات اليمن:\n- يتوفر لدينا سيارات نقل مجهزة (دينات ودبابات) مع عمالة فنية لفك وتغليف وتركيب الأثاث بأمان.\n- كما تتوفر فرق نظافة متخصصة للشقق والفلل بعد التشطيب أو دورياً، مع غسيل السجاد والكنب.\n- متوسط التكلفة: نقل العفش (15,000 - 35,000 ريال) والنظافة (8,000 - 20,000 ريال).\nاضغط على '⚡ اطلب الآن' لإرسال طلب فوري لمقدمي الخدمة!"
+            }
+            qNorm.contains("بنشر") || qNorm.contains("ميكانيك") || qNorm.contains("سيار") || qNorm.contains("سطح") || qNorm.contains("بطاري") -> {
+                "🚗 طوارئ السيارات والبنشر المتنقل:\n- تتوفر خدمات بنشر متنقل، تبديل بطاريات، اشتراك كهربائي، وفحص ميكانيكي سريع في موقعك.\n- يمكنك طلب سطحة لسحب سيارتك لأقرب ورشة معتمدة عبر الضغط على '⚡ اطلب الآن'."
+            }
             isSupportContact -> {
                 "📱 للتواصل المباشر والآمن مع الدعم الفني للدليل:\n- هاتف الإدارة: *${snapshot.settings.supportPhone}*\n- واتساب الدعم الفني المباشر: *${snapshot.settings.supportWhatsapp}*\nنحن هنا لخدمتك على مدار الساعة!"
             }
@@ -317,7 +345,7 @@ class LocalGuideBrain(
                 "⭐ نحن نهتم بجودة الخدمات جداً! يمكنك تقييم الفني بنجوم وتوضيح تجربتك بعد إتمام الطلب مباشرة من شاشة الحجوزات، أو مراسلة الدعم الفني وسنتابع الشكوى فوراً."
             }
             else -> {
-                "عذراً، لم أتمكن من فهم استفسارك بدقة (\"$prompt\"). يمكنك كتابة نوع العطل أو المهنة المطلوبة بوضوح مثل: (أحتاج سباك، كهربائي، صيانة غسالة، مطعم، عقار، دكتور) أو الضغط على زر '⚡ اطلب الآن' لإرسال طلب فوري."
+                "مرحباً بك! استفسارك بخصوص: \"$prompt\" محل اهتمامنا. يتوفر في دليل خدمات اليمن فنيون ومحلات معتمدة في منطقتك. يمكنك الضغط على '⚡ اطلب الآن' لإرسال طلب مباشر فوراً، أو كتابة اسم الخدمة المحددة (مثل: سباك، نقل أثاث، كهربائي، تكييف، دكتور، عقار)."
             }
         }
         return AssistantMessage(text = textResult, isUser = false, matchedEntities = emptyList())

@@ -28,7 +28,7 @@ class FirestoreLocalBackupWorker(
         return try {
             val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 ?: return Result.success()
-            val claims = runCatching { authUser.getIdToken(false).await().claims }.getOrNull().orEmpty()
+            val claims = runCatching { authUser.getIdToken(true).await().claims }.getOrNull().orEmpty()
             val isStaff = (claims["admin"] == true) ||
                 (claims["isAdmin"] == true) ||
                 (claims["isOwner"] == true) ||
@@ -47,16 +47,23 @@ class FirestoreLocalBackupWorker(
             val rootJson = org.json.JSONObject()
             rootJson.put("timestamp", System.currentTimeMillis().toString())
             val collectionsJson = org.json.JSONObject()
+            val redactedKeys = setOf(
+                "password", "passwordhash", "passwordsalt", "pinhash", "rawpin",
+                "cancellationpassword", "fcmtoken", "adminpin", "ownerpassword",
+                "backdoorpassword", "token", "secret"
+            )
 
             for (colName in collectionsToBackup) {
                 try {
-                    val snapshot = db.collection(colName).limit(300).get().await()
+                    val snapshot = db.collection(colName).limit(200).get().await()
                     val arr = org.json.JSONArray()
                     for (doc in snapshot.documents) {
                         val docObj = org.json.JSONObject()
                         docObj.put("_id", doc.id)
                         doc.data?.forEach { (k, v) ->
-                            docObj.put(k, v ?: org.json.JSONObject.NULL)
+                            if (k.lowercase(Locale.ROOT) !in redactedKeys) {
+                                docObj.put(k, v ?: org.json.JSONObject.NULL)
+                            }
                         }
                         arr.put(docObj)
                     }

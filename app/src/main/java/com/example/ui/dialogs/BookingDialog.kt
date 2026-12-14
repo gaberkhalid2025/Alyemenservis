@@ -300,12 +300,24 @@ fun BookingDialog(
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
 
+                var bookingPinVisible by remember { mutableStateOf(false) }
                 OutlinedTextField(
                     value = bookingPinCodeInput,
                     onValueChange = { bookingPinCodeInput = it },
                     label = { Text("كلمة المرور للحجز *", color = themeColors.textSecondary, fontSize = 11.sp) },
                     placeholder = { Text("كلمة سر لحفظ حجزك", fontSize = 10.5.sp) },
                     singleLine = true,
+                    visualTransformation = if (bookingPinVisible) {
+                        androidx.compose.ui.text.input.VisualTransformation.None
+                    } else {
+                        androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        IconButton(onClick = { bookingPinVisible = !bookingPinVisible }) {
+                            Text(if (bookingPinVisible) "🙈" else "👁️", fontSize = 14.sp)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && bookingPinCodeInput.trim().isEmpty(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)

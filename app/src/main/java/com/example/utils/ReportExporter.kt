@@ -17,6 +17,13 @@ import java.util.Locale
  */
 object ReportExporter {
 
+    private fun sanitizeFileSegment(raw: String): String {
+        return raw.replace(Regex("[^\\p{L}\\p{N}_-]"), "_")
+            .trim('_')
+            .ifBlank { "account" }
+            .take(40)
+    }
+
     private fun csvField(v: Any?): String {
         var s = v?.toString().orEmpty().replace("\"", "\"\"")
         if (s.isNotEmpty() && s[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')) {
@@ -53,6 +60,9 @@ object ReportExporter {
                 requests.forEach { req ->
                     val remainingMinutes = (((req.expiresAt - now) / 1000) / 60).coerceAtLeast(0)
                     val dateFormatted = DateFormatter.formatDateTime(req.createdAt)
+                    val maskedPhone = if (req.userPhone.isBlank()) "" else {
+                        com.example.security.BookingSecurityHelper.maskPhoneNumber(req.userPhone)
+                    }
 
                     val line = listOf(
                         csvField(req.requestCode),
@@ -61,7 +71,7 @@ object ReportExporter {
                         csvField(req.userNeighborhood),
                         csvField(req.status),
                         csvField(req.userName),
-                        csvField(req.userPhone),
+                        csvField(maskedPhone),
                         csvField(remainingMinutes),
                         csvField(dateFormatted)
                     ).joinToString(",")
@@ -88,7 +98,8 @@ object ReportExporter {
             cleanOldExports(exportDir)
 
             val timeStamp = DateFormatter.formatCustom(System.currentTimeMillis(), "yyyyMMdd_HHmmss")
-            val file = File(exportDir, "Financial_Report_${accountName}_$timeStamp.csv")
+            val safeName = sanitizeFileSegment(accountName)
+            val file = File(exportDir, "Financial_Report_${safeName}_$timeStamp.csv")
 
             file.bufferedWriter(Charsets.UTF_8).use { writer ->
                 writer.write("\uFEFF") // UTF-8 BOM
@@ -118,7 +129,8 @@ object ReportExporter {
             cleanOldExports(exportDir)
 
             val timeStamp = DateFormatter.formatCustom(System.currentTimeMillis(), "yyyyMMdd_HHmmss")
-            val file = File(exportDir, "Transactions_${accountName}_$timeStamp.csv")
+            val safeName = sanitizeFileSegment(accountName)
+            val file = File(exportDir, "Transactions_${safeName}_$timeStamp.csv")
 
             file.bufferedWriter(Charsets.UTF_8).use { writer ->
                 writer.write("\uFEFF") // UTF-8 BOM

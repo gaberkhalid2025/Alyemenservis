@@ -29,6 +29,11 @@ data class VisualThemePalette(
     val gradientBrush: Brush,
     val scheme: ColorScheme,
     val border: Color = Color(0xFFE5E7EB),
+    val isDark: Boolean = true,
+    val themeNameAr: String = "الزمردي التراثي",
+    val modeDesc: String = "وضع داكن فاخر",
+    val iconBadgeGradient: List<Color> = listOf(Color(0xFF34D399), Color(0xFF10B981), Color(0xFF064E3B)),
+    val iconSymbol: String = "crescent",
     
     // Section Identity Colors (BOLD & VIVID)
     val colorMedical: Color = Color(0xFF0D9488),
@@ -111,6 +116,21 @@ private fun buildThemeColorScheme(
 }
 
 fun resolveThemePalette(settings: AdminSettingsEntity): VisualThemePalette {
+    val activeId = settings.activeThemeId.trim()
+
+    // 1. Check exact match in the 28 Luxury 3D Themes Catalog
+    val catalogMatch = com.example.ui.theme.APP_THEMES_28_LIST.firstOrNull {
+        it.id.equals(activeId, ignoreCase = true)
+    }
+    if (catalogMatch != null) {
+        return catalogMatch.toVisualPalette()
+    }
+
+    // 2. Legacy alias check
+    if (activeId.equals("YEMEN_EMERALD", ignoreCase = true) || activeId.equals("HERITAGE_EMERALD", ignoreCase = true)) {
+        return com.example.ui.theme.APP_THEMES_28_LIST.first { it.id == "EMERALD_YEMEN" }.toVisualPalette()
+    }
+
     val parseColorSafely = { hex: String, defaultColor: Color ->
         try {
             Color(android.graphics.Color.parseColor(hex))
@@ -119,7 +139,7 @@ fun resolveThemePalette(settings: AdminSettingsEntity): VisualThemePalette {
         }
     }
 
-    return when (settings.activeThemeId) {
+    return when (activeId) {
         "COSMIC_SILVER" -> {
             val primary = Color(0xFF9CA3AF)
             val secondary = Color(0xFF374151)

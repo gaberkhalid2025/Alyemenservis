@@ -85,6 +85,7 @@ fun VoiceSearchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = Color(0xFF0F172A),
         title = null,
         text = {
             Column(
@@ -157,18 +158,24 @@ fun VoiceSearchDialog(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Color(0xFF1E293B),
-                            modifier = Modifier.clickable {
-                                recognizedText = suggestion
-                                hasValidResult = true
-                                isListening = false
-                            }
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable {
+                                    recognizedText = suggestion
+                                    hasValidResult = true
+                                    isListening = false
+                                }
                         ) {
-                            Text(
-                                text = suggestion,
-                                fontSize = 10.sp,
-                                color = Color(0xFFCBD5E1),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = suggestion,
+                                    fontSize = 10.sp,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
                         }
                     }
                 }
@@ -183,14 +190,18 @@ fun VoiceSearchDialog(
                     onDismiss()
                 },
                 enabled = hasValidResult && recognizedText.isNotBlank(),
+                modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF), contentColor = Color(0xFF0F172A))
             ) {
                 Text("تأكيد البحث")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إلغاء")
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text("إلغاء", color = Color(0xFFCBD5E1))
             }
         }
     )

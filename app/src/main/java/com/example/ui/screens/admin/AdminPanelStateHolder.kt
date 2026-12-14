@@ -83,8 +83,8 @@ class AdminPanelState(
 
     // Auth & Navigation
     var inputPasscode by mutableStateOf("")
-    var isAuthorized by mutableStateOf(initialAdminRole != "GUEST")
-    var activeSubTab by mutableStateOf(if (initialAdminRole == "OWNER") "BACKDOOR" else "REG_REQ")
+    var isAuthorized by mutableStateOf(com.example.utils.AdminSecurityManager.isStaffRole(initialAdminRole))
+    var activeSubTab by mutableStateOf(if (com.example.utils.AdminSecurityManager.hasOwnerPermission(initialAdminRole)) "BACKDOOR" else "REG_REQ")
     var selectedGroupFilter by mutableStateOf("ALL")
 
     // Section Sub-Tabs
@@ -304,6 +304,7 @@ class AdminPanelState(
     var adminRejectPaymentNote by mutableStateOf("")
     var refundingPaymentObj by mutableStateOf<PaymentEntity?>(null)
     var refundReasonInput by mutableStateOf("")
+    val issuedVipTempPasswords = mutableStateMapOf<String, String>()
 }
 
 @Composable
@@ -387,8 +388,8 @@ fun rememberAdminPanelState(viewModel: MainViewModel): AdminPanelState {
     val currentSettings = settingsStateHolder.value
 
     LaunchedEffect(currentRole) {
-        state.isAuthorized = currentRole != "GUEST"
-        if (currentRole == "OWNER") {
+        state.isAuthorized = com.example.utils.AdminSecurityManager.isStaffRole(currentRole)
+        if (com.example.utils.AdminSecurityManager.hasOwnerPermission(currentRole)) {
             state.activeSubTab = "BACKDOOR"
         } else if (state.activeSubTab == "BACKDOOR") {
             state.activeSubTab = "REG_REQ"

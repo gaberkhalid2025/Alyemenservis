@@ -44,12 +44,13 @@ fun JobApplicationDialog(
 ) {
     val adminSettings by viewModel.settings.collectAsStateWithLifecycle()
     val isJobsEnabled = adminSettings.enableJobsRegistration
+    val activeCity by viewModel.homeViewModel.selectedCityName.collectAsStateWithLifecycle()
 
     var applicantName by remember { mutableStateOf("") }
     var applicantPhone by remember { mutableStateOf("") }
     var applicantQualification by remember { mutableStateOf("") }
     var applicantExperience by remember { mutableStateOf("") }
-    var selectedCity by remember { mutableStateOf("صنعاء") }
+    var selectedCity by remember(activeCity) { mutableStateOf(activeCity.trim()) }
     var notes by remember { mutableStateOf("") }
 
     var isSubmitting by remember { mutableStateOf(false) }
@@ -284,7 +285,7 @@ fun JobApplicationDialog(
                                 val qualsSummary = buildString {
                                     append(applicantQualification.trim().ifBlank { "غير محدد" })
                                     if (applicantExperience.isNotBlank()) append(" • الخبرة: ${applicantExperience.trim()}")
-                                    append(" • المدينة: $selectedCity")
+                                    if (selectedCity.isNotBlank()) append(" • المدينة: $selectedCity")
                                     if (notes.isNotBlank()) append(" • ملاحظات: ${notes.trim()}")
                                 }
                                 val application = JobApplicationEntity(

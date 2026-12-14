@@ -13,6 +13,11 @@ import kotlinx.coroutines.launch
 internal class SettingsCommsAndSyncUtilsDelegate(private val vm: SettingsViewModel) {
 
     fun toggleChatParticipant(participantType: SettingsViewModel.ChatParticipantType) {
+        val role = vm.getAdminViewModel?.invoke()?.adminRole?.value ?: vm.appState._adminRole.value
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(role)) {
+            vm.triggerNotification?.invoke("⛔ غير مصرح: تعديل إعدادات مشاركي الدردشة متاح للإدارة فقط")
+            return
+        }
         val current = vm._blockedChatParticipants.value
         vm._blockedChatParticipants.value = if (participantType in current) {
             current - participantType

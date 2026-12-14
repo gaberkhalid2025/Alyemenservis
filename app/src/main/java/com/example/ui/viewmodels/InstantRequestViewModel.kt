@@ -83,7 +83,7 @@ class InstantRequestViewModel @Inject constructor(
     private var detailsListener: ListenerRegistration? = null
     private var offersListener: ListenerRegistration? = null
 
-    fun observeInstantRequests(currentUserId: String, isProvider: Boolean) {
+    fun observeInstantRequests(currentUserId: String, isProvider: Boolean, cityFilter: String = "") {
         requestsListener?.remove()
 
         var query: Query = firestore.collection("instant_requests")
@@ -100,6 +100,7 @@ class InstantRequestViewModel @Inject constructor(
             return
         }
 
+        val cleanCityFilter = cityFilter.trim()
         requestsListener = query.addSnapshotListener { snapshot, error ->
             if (error != null || snapshot == null) {
                 return@addSnapshotListener
@@ -110,6 +111,12 @@ class InstantRequestViewModel @Inject constructor(
                     doc.toObject(InstantRequestEntity::class.java)?.copy(id = doc.id)
                 } catch (e: Exception) {
                     null
+                }
+            }.let { items ->
+                if (isProvider && cleanCityFilter.isNotBlank()) {
+                    items.filter { it.userCity.trim().equals(cleanCityFilter, ignoreCase = true) }
+                } else {
+                    items
                 }
             }
             _instantRequests.value = list
@@ -176,11 +183,13 @@ class InstantRequestViewModel @Inject constructor(
         val safePin = customPin.trim().ifBlank { (1000 + secureRandom.nextInt(9000)).toString() }
         val resolvedSection = normalizeInstantSectionCode(sectionType.ifBlank { categoryId })
         val now = System.currentTimeMillis()
+        val hashedCancelPin = com.example.utils.SecureHasher.hashPin(safePin)
         val req = InstantRequestEntity(
             id = reqId,
             requestCode = code,
             rawPin = safePin,
-            cancellationPassword = safePin,
+            cancellationPassword = hashedCancelPin,
+            pinHash = hashedCancelPin,
             userId = if (userId.isNotBlank()) userId else userPhone,
             userName = userName.ifBlank { "عميل" },
             userPhone = userPhone,
