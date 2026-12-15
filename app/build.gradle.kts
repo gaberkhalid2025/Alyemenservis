@@ -35,6 +35,8 @@ android {
     buildConfigField("boolean", "IS_PAYMENT_ENABLED", "true")
     val agoraId = agoraProps.getProperty("AGORA_APP_ID") ?: System.getenv("AGORA_APP_ID") ?: ""
     buildConfigField("String", "AGORA_APP_ID", "\"$agoraId\"")
+    val cdnProductsUrl = agoraProps.getProperty("CDN_PRODUCTS_URL") ?: System.getenv("CDN_PRODUCTS_URL") ?: ""
+    buildConfigField("String", "CDN_PRODUCTS_URL", "\"$cdnProductsUrl\"")
   }
 
   signingConfigs {

@@ -2,10 +2,14 @@ package com.example.data.sync
 
 import android.util.Log
 import com.example.data.LocalAppCacheManager
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -89,12 +93,12 @@ object FirestoreDeltaSyncManager {
     }
 
     /**
-     * Fetches `meta/versions` with a short 10s coalesce window so concurrent startup/refresh calls
-     * consume only 1 Firestore document read.
+     * Fetches `meta/versions` with a 60s coalesce window + Source.CACHE fallback
+     * so concurrent startup/refresh calls consume only 1 Firestore document read.
      */
     suspend fun fetchMetaVersions(
         db: FirebaseFirestore,
-        ttlCacheMs: Long = 10_000L,
+        ttlCacheMs: Long = 60_000L,
         forceServer: Boolean = false
     ): Map<String, Long> = fetchMutex.withLock {
         val now = System.currentTimeMillis()
@@ -111,9 +115,43 @@ object FirestoreDeltaSyncManager {
             cachedMetaFetchedAt = System.currentTimeMillis()
             result
         } catch (e: Exception) {
-            Log.w(TAG, "fetchMetaVersions failed: ${e.message}")
+            Log.w(TAG, "fetchMetaVersions failed, trying local Firestore cache: ${e.message}")
+            try {
+                val cachedSnap = db.collection(META_COLLECTION).document(VERSIONS_DOC)
+                    .get(Source.CACHE).await()
+                val fallback = mutableMapOf<String, Long>()
+                cachedSnap.data?.forEach { (k, v) ->
+                    if (v is Number) fallback[k] = v.toLong()
+                }
+                if (fallback.isNotEmpty()) {
+                    cachedMetaVersions = fallback
+                    return fallback
+                }
+            } catch (_: Exception) {}
             cachedMetaVersions
         }
+    }
+
+    suspend fun getDocumentCacheFirst(
+        ref: DocumentReference,
+        forceServer: Boolean = false
+    ): DocumentSnapshot? {
+        if (!forceServer) {
+            val local = runCatching { ref.get(Source.CACHE).await() }.getOrNull()
+            if (local != null && local.exists()) return local
+        }
+        return runCatching { ref.get().await() }.getOrNull()
+    }
+
+    suspend fun getQueryCacheFirst(
+        query: Query,
+        forceServer: Boolean = false
+    ): QuerySnapshot? {
+        if (!forceServer) {
+            val local = runCatching { query.get(Source.CACHE).await() }.getOrNull()
+            if (local != null && !local.isEmpty) return local
+        }
+        return runCatching { query.get().await() }.getOrNull()
     }
 
     fun extractRemoteVersion(meta: Map<String, Long>, key: String): RemoteVersionInfo {

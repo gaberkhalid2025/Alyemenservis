@@ -855,11 +855,19 @@ service cloud.firestore {
       allow delete: if isStaff();
 
       match /messages/{msgId} {
-        allow read, create: if isChannelParticipant(
+        allow read: if isSignedIn() && (
+          isStaff() ||
+          (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
+          isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data)
+        );
+        allow create: if isChannelParticipant(
           get(/databases/$(db)/documents/chat_channels/$(channelId)).data
         );
         allow update: if isStaff() || (
-          isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data) && (
+          (
+            (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
+            isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data)
+          ) && (
             isMessageSender(resource.data) ||
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'isRead', 'readAt', 'reactions', 'isPinned', 'deletedForUsers', 'updatedAt'
@@ -875,11 +883,19 @@ service cloud.firestore {
       allow update: if isStaff() || isChannelParticipant(resource.data);
       allow delete: if isStaff();
       match /messages/{msgId} {
-        allow read, create: if isChannelParticipant(
+        allow read: if isSignedIn() && (
+          isStaff() ||
+          (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
+          isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data)
+        );
+        allow create: if isChannelParticipant(
           get(/databases/$(db)/documents/chat_rooms/$(roomId)).data
         );
         allow update: if isStaff() || (
-          isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data) && (
+          (
+            (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
+            isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data)
+          ) && (
             isMessageSender(resource.data) ||
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'isRead', 'readAt', 'reactions', 'isPinned', 'deletedForUsers', 'updatedAt'
@@ -1097,6 +1113,42 @@ service cloud.firestore {
         request.resource.data.keys().hasAll(['id', 'providerId', 'timestamp']) &&
         request.resource.data.keys().size() <= 15;
       allow update, delete: if isStaff();
+    }
+
+    // 10.6 الحزم التجميعية (Layer 2 Catalog Bundling) والإحصائيات المجمعة (Layer 5.2)
+    match /catalogs/{bundleId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    function validClientStatInc(key) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([key]) || (
+        request.resource.data[key] is int && (
+          (!(key in resource.data) && request.resource.data[key] == 1) ||
+          ((key in resource.data) && resource.data[key] is int && request.resource.data[key] == resource.data[key] + 1)
+        )
+      );
+    }
+
+    match /agg_stats/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isStaff() || (
+        isRealUser() &&
+        docId == 'global' &&
+        request.resource.data.keys().hasOnly(['totalBookings', 'totalOrders', 'totalInstantRequests', 'updatedAt']) &&
+        (!('totalBookings' in request.resource.data) || request.resource.data.totalBookings == 1) &&
+        (!('totalOrders' in request.resource.data) || request.resource.data.totalOrders == 1) &&
+        (!('totalInstantRequests' in request.resource.data) || request.resource.data.totalInstantRequests == 1)
+      );
+      allow update: if isStaff() || (
+        isRealUser() &&
+        docId == 'global' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalBookings', 'totalOrders', 'totalInstantRequests', 'updatedAt']) &&
+        validClientStatInc('totalBookings') &&
+        validClientStatInc('totalOrders') &&
+        validClientStatInc('totalInstantRequests')
+      );
+      allow delete: if isStaff();
     }
 
     // 11. الحظر والرفض الافتراضي العام لجميع المجموعات الأخرى (Deny by default)

@@ -86,6 +86,13 @@ class MyApplication : Application() {
             } catch (_: Throwable) {}
         }
 
+        // ===================== تهيئة قاعدة البيانات المدمجة (Seed DB) بدون قراءة سحابية =====================
+        try {
+            com.example.data.sync.SeedDatabaseManager.seedIfEmptyAsync(this)
+        } catch (e: Throwable) {
+            Log.w("MyApplication", "⚠️ SeedDatabaseManager init skipped: ${e.message}")
+        }
+
         // ===================== الخطوة 2: تهيئة Analytics بأمان =====================
         try {
             firebaseAnalytics = FirebaseAnalytics.getInstance(this)

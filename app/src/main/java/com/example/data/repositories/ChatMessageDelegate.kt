@@ -237,9 +237,21 @@ internal class ChatMessageDelegate(
                 MediaType.TEXT -> encryptForChannel(channelId, messageText)
             }
 
+            val currentAuthUid = try {
+                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid?.takeIf { it.isNotBlank() }
+            } catch (_: Exception) {
+                null
+            }
+            val denormParticipantUids = (
+                channel?.participantUids.orEmpty() +
+                    channel?.participants.orEmpty() +
+                    listOfNotNull(currentAuthUid, senderId)
+                ).filter { it.isNotBlank() }.distinct()
+
             val remoteMsg = confirmedMsg.copy(
                 message = encryptForChannel(channelId, messageText),
-                replyToText = replyToText?.let { encryptForChannel(channelId, it) }
+                replyToText = replyToText?.let { encryptForChannel(channelId, it) },
+                participantUids = denormParticipantUids
             )
 
             val updates = mutableMapOf<String, Any>(
@@ -248,11 +260,6 @@ internal class ChatMessageDelegate(
                 "lastMessageSenderId" to senderId,
                 "updatedAt" to System.currentTimeMillis()
             )
-            val currentAuthUid = try {
-                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid?.takeIf { it.isNotBlank() }
-            } catch (_: Exception) {
-                null
-            }
             if (currentAuthUid != null) {
                 updates["participantUids"] = FieldValue.arrayUnion(currentAuthUid)
             }

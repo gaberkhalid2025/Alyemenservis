@@ -170,6 +170,7 @@ object FirebaseStorageUploader {
             val currentUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
             val metadataBuilder = StorageMetadata.Builder()
                 .setContentType(mimeType)
+                .setCacheControl("public, max-age=31536000, immutable")
                 .setCustomMetadata("uploadedAt", System.currentTimeMillis().toString())
             if (currentUid.isNotBlank()) {
                 metadataBuilder.setCustomMetadata("ownerUid", currentUid)

@@ -97,6 +97,10 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
             applyProvidersPartitioned(appState, cachedProviders)
             appState._isProvidersLoading.value = false
         }
+        val cachedThemes = cache.readTypedCache("color_themes", ColorPaletteEntity::class.java)
+        if (cachedThemes.isNotEmpty() && appState._colorPalettes.value.isEmpty()) {
+            appState._colorPalettes.value = cachedThemes
+        }
     }
 
     // 1. Settings (Document main_settings)
@@ -140,6 +144,10 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     if (appCtx != null) {
                         AppPreferenceHelper().setValhallaTilesUrl(appCtx, url)
                     }
+                }
+                val cdnUrl = snapshot.getString("productsCdnUrl")
+                if (!cdnUrl.isNullOrBlank()) {
+                    cache?.saveRawStringCache("products_cdn_url", cdnUrl.trim(), 0L, 0L)
                 }
             } catch (e: Exception) {
                 android.util.Log.w("RealtimeSyncHelper", "navigation_settings sync warning: ${e.message}")

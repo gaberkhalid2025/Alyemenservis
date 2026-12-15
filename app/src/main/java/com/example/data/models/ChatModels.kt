@@ -261,7 +261,8 @@ data class ChatMessage(
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
     val audioWaveform: List<Int> = emptyList(),
     val isPinned: Boolean = false,
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val participantUids: List<String> = emptyList()
 ) : Serializable {
 
     fun toCanonicalMessage(chId: String = channelId): ChatMessage {

@@ -321,6 +321,7 @@ class BookingRepository(
                         .addOnFailureListener { e -> Log.w("BookingRepository", "Admin booking notif failed", e) }
 
                     AnalyticsEventsHelper.logBookingCreated(context, finalBooking.id, finalBooking.serviceType, finalBooking.totalAmount)
+                    com.example.data.sync.StatsAggregationManager.recordBookingCreated(firestore)
 
                     onSuccess(finalBooking)
                 }

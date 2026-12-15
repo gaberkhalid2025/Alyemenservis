@@ -351,3 +351,273 @@ test('9. حماية الوظائف job_listings وعروض الطلبات الف
   await assertSucceeds(aliceDb.collection('request_offers').doc('off_1').get());
   await assertSucceeds(provDb.collection('request_offers').doc('off_1').get());
 });
+
+test('10. حماية حزم الكتالوج catalogs: قراءة عامة وكتابة للإدارة فقط', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection('catalogs').doc('providers').set({
+      collection: 'providers',
+      count: 1,
+      payloadJson: '[]',
+    });
+  });
+
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  await assertSucceeds(unauthDb.collection('catalogs').doc('providers').get());
+  await assertFails(
+    aliceDb.collection('catalogs').doc('providers').set({ payloadJson: 'hacked' })
+  );
+  await assertSucceeds(
+    adminDb.collection('catalogs').doc('providers').set({
+      collection: 'providers',
+      count: 2,
+      payloadJson: '[]',
+    })
+  );
+});
+
+test('11. حماية الإحصائيات المجمعة agg_stats/global: قراءة للمسجل وزيادة +1 آمنة فقط', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection('agg_stats').doc('global').set({
+      totalBookings: 10,
+      totalOrders: 5,
+      totalProviders: 3,
+      updatedAt: 1000,
+    });
+  });
+
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  await assertFails(unauthDb.collection('agg_stats').doc('global').get());
+  await assertSucceeds(aliceDb.collection('agg_stats').doc('global').get());
+
+  // زيادة +1 فقط على totalBookings مسموحة
+  await assertSucceeds(
+    aliceDb.collection('agg_stats').doc('global').update({
+      totalBookings: 11,
+      updatedAt: 2000,
+    })
+  );
+  // ممنوع تعديل totalProviders أو القفز العشوائي في العداد
+  await assertFails(
+    aliceDb.collection('agg_stats').doc('global').update({ totalProviders: 999 })
+  );
+  await assertFails(
+    aliceDb.collection('agg_stats').doc('global').update({ totalBookings: 9999 })
+  );
+  await assertSucceeds(
+    adminDb.collection('agg_stats').doc('global').update({ totalProviders: 4 })
+  );
+});
+
+test('12. حماية عدادات النسخ التفاضلية meta/versions: زيادة +1 فقط دون قفز', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection('meta').doc('versions').set({
+      providers_v: 5,
+      stores_v: 2,
+    });
+  });
+
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+
+  await assertSucceeds(unauthDb.collection('meta').doc('versions').get());
+  await assertSucceeds(
+    aliceDb.collection('meta').doc('versions').update({ providers_v: 6 })
+  );
+  await assertFails(
+    aliceDb.collection('meta').doc('versions').update({ providers_v: 100 })
+  );
+  await assertFails(aliceDb.collection('meta').doc('versions').delete());
+});
+
+test('13. تسريع رسائل الدردشة عبر participantUids وعزل الغرباء ومنع تزوير المرسل', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const chRef = ctx.firestore().collection('chat_channels').doc('ch_fast');
+    await chRef.set({
+      id: 'ch_fast',
+      participants: [ALICE_UID, BOB_UID],
+      participantUids: [ALICE_UID, BOB_UID],
+    });
+    await chRef.collection('messages').doc('m_1').set({
+      id: 'm_1',
+      channelId: 'ch_fast',
+      senderId: ALICE_UID,
+      message: 'مرحباً',
+      participantUids: [ALICE_UID, BOB_UID],
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const strangerDb = testEnv.authenticatedContext('stranger_uid').firestore();
+
+  await assertSucceeds(
+    aliceDb.collection('chat_channels').doc('ch_fast').collection('messages').doc('m_1').get()
+  );
+  await assertFails(
+    strangerDb.collection('chat_channels').doc('ch_fast').collection('messages').doc('m_1').get()
+  );
+  await assertFails(
+    strangerDb.collection('chat_channels').doc('ch_fast').collection('messages').doc('m_bad').set({
+      id: 'm_bad',
+      senderId: 'stranger_uid',
+      message: 'اختراق',
+      participantUids: ['stranger_uid'],
+    })
+  );
+  // بوب يعدل حالة القراءة فقط، ولا يحذف رسالة أليس
+  await assertSucceeds(
+    bobDb.collection('chat_channels').doc('ch_fast').collection('messages').doc('m_1').update({
+      status: 'READ',
+      isRead: true,
+    })
+  );
+  await assertFails(
+    bobDb.collection('chat_channels').doc('ch_fast').collection('messages').doc('m_1').delete()
+  );
+});
+
+test('14. حماية الحقول الحرجة في providers و properties ضد تلاعب المالك', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection('providers').doc('p_1').set({
+      id: 'p_1',
+      ownerId: PROVIDER_UID,
+      name: 'فني كهرباء',
+      isVerified: false,
+      rating: 4.0,
+    });
+    await ctx.firestore().collection('properties').doc('prop_1').set({
+      id: 'prop_1',
+      ownerId: PROVIDER_UID,
+      title: 'شقة للإيجار',
+      isApproved: false,
+    });
+  });
+
+  const provDb = testEnv.authenticatedContext(PROVIDER_UID).firestore();
+  await assertSucceeds(
+    provDb.collection('providers').doc('p_1').update({ name: 'فني كهرباء محترف' })
+  );
+  await assertFails(
+    provDb.collection('providers').doc('p_1').update({ isVerified: true })
+  );
+  await assertFails(
+    provDb.collection('properties').doc('prop_1').update({ isApproved: true })
+  );
+});
+
+test('15. حماية المجموعات المرجعية الثابتة categories/cities/banners/color_themes', async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  await assertSucceeds(unauthDb.collection('categories').doc('c1').get());
+  await assertFails(aliceDb.collection('categories').doc('c1').set({ name: 'مزيف' }));
+  await assertFails(aliceDb.collection('cities').doc('ye_san').set({ nameAr: 'مزيف' }));
+  await assertFails(aliceDb.collection('banners').doc('b1').set({ title: 'إعلان' }));
+  await assertFails(aliceDb.collection('color_themes').doc('t1').set({ name: 'ثيم' }));
+  await assertSucceeds(adminDb.collection('categories').doc('c1').set({ name: 'سباكة' }));
+});
+
+test('16. قفل مجموعات الإدارة والأسرار admin_users/security/supervisors/audit_logs', async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  // ممنوع الوصول المباشر نهائياً حتى للإدارة في المجموعات المقفلة
+  await assertFails(adminDb.collection('admin_users').doc('a1').get());
+  await assertFails(adminDb.collection('security').doc('s1').get());
+  await assertFails(adminDb.collection('supervisors').doc('sup1').get());
+
+  // سجلات التدقيق والإعدادات الإدارية متاحة للإدارة فقط وممنوعة للمستخدم
+  await assertFails(aliceDb.collection('audit_logs').doc('log1').get());
+  await assertFails(aliceDb.collection('admin_settings').doc('cfg').get());
+  await assertSucceeds(adminDb.collection('audit_logs').doc('log1').set({ action: 'TEST' }));
+});
+
+test('17. حماية طلبات الانضمام join_requests و pending_providers ومنع الموافقة الذاتية', async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  await assertFails(
+    aliceDb.collection('join_requests').doc('jr_bad').set({
+      uid: ALICE_UID,
+      status: 'APPROVED',
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection('join_requests').doc('jr_ok').set({
+      uid: ALICE_UID,
+      status: 'PENDING',
+      name: 'طلب انضمام',
+    })
+  );
+  await assertFails(bobDb.collection('join_requests').doc('jr_ok').get());
+  await assertFails(
+    aliceDb.collection('join_requests').doc('jr_ok').update({ status: 'APPROVED' })
+  );
+  await assertSucceeds(
+    adminDb.collection('join_requests').doc('jr_ok').update({ status: 'APPROVED' })
+  );
+});
+
+test('18. عزل المفضلة favorites والمفضلة الفرعية users/{uid}/favorites لكل مستخدم', async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  await assertSucceeds(
+    aliceDb.collection('users').doc(ALICE_UID).collection('favorites').doc('fav_1').set({
+      targetId: 'store_1',
+    })
+  );
+  await assertFails(
+    bobDb.collection('users').doc(ALICE_UID).collection('favorites').doc('fav_1').get()
+  );
+  await assertSucceeds(
+    aliceDb.collection('favorites').doc('f_top_1').set({
+      userId: ALICE_UID,
+      targetId: 'store_1',
+    })
+  );
+  await assertFails(bobDb.collection('favorites').doc('f_top_1').get());
+});
+
+test('19. حماية البلاغات reports وسجلات النشاط activity_logs: إنشاء للمصادق وقراءة للإدارة فقط', async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  await assertSucceeds(
+    aliceDb.collection('reports').doc('rep_1').set({
+      userId: ALICE_UID,
+      status: 'PENDING',
+      reason: 'مخالفة',
+    })
+  );
+  await assertFails(aliceDb.collection('reports').doc('rep_1').get());
+  await assertFails(bobDb.collection('reports').doc('rep_1').update({ status: 'RESOLVED' }));
+  await assertSucceeds(adminDb.collection('reports').doc('rep_1').get());
+
+  await assertSucceeds(
+    aliceDb.collection('activity_logs').doc('act_1').set({
+      userId: ALICE_UID,
+      action: 'VIEW_STORE',
+    })
+  );
+  await assertFails(aliceDb.collection('activity_logs').doc('act_1').get());
+});
+
+test('20. الحظر الافتراضي العام (Deny by default) لأي مجموعة غير مصرح بها', async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  await assertFails(aliceDb.collection('unknown_collection_xyz').doc('d1').get());
+  await assertFails(aliceDb.collection('unknown_collection_xyz').doc('d1').set({ a: 1 }));
+  await assertFails(adminDb.collection('unknown_collection_xyz').doc('d1').get());
+});
+

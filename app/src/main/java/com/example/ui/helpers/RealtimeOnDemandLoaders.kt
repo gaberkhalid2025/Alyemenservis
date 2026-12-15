@@ -23,10 +23,15 @@ internal suspend fun loadOnDemandInitialDataHelper(
         val limit = RealtimeSyncHelper.ON_DEMAND_FETCH_LIMIT
         val catalogLimit = RealtimeSyncHelper.REALTIME_QUERY_LIMIT
 
+        // Layer 1: Hydrate cold cache from bundled initial_catalog.json at 0 reads
+        if (ctx != null && cache != null) {
+            com.example.data.sync.SeedDatabaseManager.seedIfCold(ctx, cache)
+        }
+
         // 1. Single read on meta/versions to decide SKIP / DELTA / FULL for all catalogs & settings
         val meta = FirestoreDeltaSyncManager.fetchMetaVersions(db, forceServer = forceMetaRefresh)
 
-        // 2. Cached singleton settings: booking_fields & distribution_mode
+        // 2. Cached singleton settings: booking_fields & distribution_mode (Source.CACHE-first)
         val cachedBf = cache?.readSingletonCache("booking_fields", BookingFormFields::class.java)
         val bfLocalMeta = cache?.getVersionMeta("booking_fields")
         val bfRemote = FirestoreDeltaSyncManager.extractRemoteVersion(meta, "booking_fields")
@@ -35,8 +40,11 @@ internal suspend fun loadOnDemandInitialDataHelper(
             bfLocalMeta.lastSyncAt <= 0L ||
             bfRemote.version != bfLocalMeta.version
         if (needBfFetch) {
-            val bfDoc = db.collection("settings").document("booking_fields").get().await()
-            if (bfDoc.exists()) {
+            val bfDoc = FirestoreDeltaSyncManager.getDocumentCacheFirst(
+                db.collection("settings").document("booking_fields"),
+                forceServer = forceMetaRefresh
+            )
+            if (bfDoc != null && bfDoc.exists()) {
                 bfDoc.toObject(BookingFormFields::class.java)?.let {
                     appState._bookingFormFields.value = it
                     cache?.saveSingletonCache(
@@ -60,8 +68,11 @@ internal suspend fun loadOnDemandInitialDataHelper(
             dmLocalMeta.lastSyncAt <= 0L ||
             dmRemote.version != dmLocalMeta.version
         if (needDmFetch) {
-            val dmDoc = db.collection("settings").document("distribution_mode").get().await()
-            if (dmDoc.exists()) {
+            val dmDoc = FirestoreDeltaSyncManager.getDocumentCacheFirst(
+                db.collection("settings").document("distribution_mode"),
+                forceServer = forceMetaRefresh
+            )
+            if (dmDoc != null && dmDoc.exists()) {
                 dmDoc.getString("mode")?.let { modeStr ->
                     runCatching {
                         appState._distributionMode.value = BookingDistributionMode.valueOf(modeStr)
@@ -80,11 +91,12 @@ internal suspend fun loadOnDemandInitialDataHelper(
             }
         }
 
-        // 3. Delta-synced core catalogs (0 reads when meta/versions unchanged!)
-        appState._categories.value = FirestoreDeltaSyncManager.syncCollection(
+        // 3. Layer 2 + Layer 4: Bundle-first & Delta-synced core catalogs
+        appState._categories.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
             db = db,
             cache = cache,
             cacheKey = "categories",
+            bundleId = "categories",
             collectionName = "categories",
             clazz = CategoryEntity::class.java,
             limit = 200L,
@@ -94,40 +106,46 @@ internal suspend fun loadOnDemandInitialDataHelper(
             sortAndFilter = { list ->
                 list.distinctBy { it.id }
                     .sortedWith(compareByDescending<CategoryEntity> { it.isPinned }.thenBy { it.order })
-            }
+            },
+            forceFull = forceMetaRefresh
         )
 
-        appState._cities.value = FirestoreDeltaSyncManager.syncCollection(
+        appState._cities.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
             db = db,
             cache = cache,
             cacheKey = "cities",
+            bundleId = "cities",
             collectionName = "cities",
             clazz = CityEntity::class.java,
             limit = 100L,
             metaVersions = meta,
             idSelector = { it.id },
             parser = ::parseCitySnapshot,
-            sortAndFilter = { list -> list.distinctBy { it.id }.sortedBy { it.sortOrder } }
+            sortAndFilter = { list -> list.distinctBy { it.id }.sortedBy { it.sortOrder } },
+            forceFull = forceMetaRefresh
         )
 
-        val syncedProviders = FirestoreDeltaSyncManager.syncCollection(
+        val syncedProviders = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
             db = db,
             cache = cache,
             cacheKey = "providers",
+            bundleId = "providers",
             collectionName = "providers",
             clazz = ProviderEntity::class.java,
             limit = catalogLimit,
             metaVersions = meta,
             idSelector = { it.id },
-            parser = ::parseProviderSnapshot
+            parser = ::parseProviderSnapshot,
+            forceFull = forceMetaRefresh
         )
         applyProvidersPartitioned(appState, syncedProviders)
         appState._isProvidersLoading.value = false
 
-        appState._stores.value = FirestoreDeltaSyncManager.syncCollection(
+        appState._stores.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
             db = db,
             cache = cache,
             cacheKey = "stores",
+            bundleId = "stores",
             collectionName = "stores",
             clazz = StoreEntity::class.java,
             limit = catalogLimit,
@@ -136,13 +154,15 @@ internal suspend fun loadOnDemandInitialDataHelper(
             parser = ::parseStoreSnapshot,
             sortAndFilter = { list ->
                 list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
-            }
+            },
+            forceFull = forceMetaRefresh
         )
 
-        appState._properties.value = FirestoreDeltaSyncManager.syncCollection(
+        appState._properties.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
             db = db,
             cache = cache,
             cacheKey = "properties",
+            bundleId = "properties",
             collectionName = "properties",
             clazz = PropertyEntity::class.java,
             limit = catalogLimit,
@@ -151,21 +171,24 @@ internal suspend fun loadOnDemandInitialDataHelper(
             parser = ::parsePropertySnapshot,
             sortAndFilter = { list ->
                 list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
-            }
+            },
+            forceFull = forceMetaRefresh
         )
 
-        // 4. Delta-synced secondary catalogs
-        appState._banners.value = FirestoreDeltaSyncManager.syncCollection(
+        // 4. Delta-synced secondary catalogs + Layer 3 CDN products sync
+        appState._banners.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
             db = db,
             cache = cache,
             cacheKey = "banners",
+            bundleId = "banners",
             collectionName = "banners",
             clazz = BannerEntity::class.java,
             limit = limit,
             metaVersions = meta,
             idSelector = { it.id },
             parser = { doc -> runCatching { doc.toObject(BannerEntity::class.java)?.copy(id = doc.id) }.getOrNull() },
-            sortAndFilter = { list -> list.sortedBy { it.order } }
+            sortAndFilter = { list -> list.sortedBy { it.order } },
+            forceFull = forceMetaRefresh
         )
 
         appState._customProfileTabs.value = FirestoreDeltaSyncManager.syncCollection(
@@ -193,24 +216,12 @@ internal suspend fun loadOnDemandInitialDataHelper(
             parser = { doc -> runCatching { doc.toObject(ColorPaletteEntity::class.java)?.copy(id = doc.id) }.getOrNull() }
         )
 
-        appState._products.value = FirestoreDeltaSyncManager.syncCollection(
+        appState._products.value = com.example.data.sync.CdnCatalogSyncManager.syncProductsWithCdnFallback(
             db = db,
             cache = cache,
-            cacheKey = "products",
-            collectionName = "products",
-            clazz = ProductEntity::class.java,
-            limit = limit,
             metaVersions = meta,
-            idSelector = { it.id },
-            parser = { doc ->
-                runCatching {
-                    doc.toObject(ProductEntity::class.java)?.let {
-                        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
-                        it.copy(id = doc.id, isDeleted = isDel)
-                    }
-                }.getOrNull()
-            },
-            sortAndFilter = { list -> list.filter { !it.isDeleted } }
+            limit = limit,
+            forceFull = forceMetaRefresh
         )
 
         appState._jobListings.value = FirestoreDeltaSyncManager.syncCollection(

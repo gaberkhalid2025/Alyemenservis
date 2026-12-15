@@ -13,11 +13,11 @@ import com.google.firebase.firestore.*
 class RealtimeSyncHelper(private val db: FirebaseFirestore) {
 
     companion object {
-        /** Real-time listeners limit (optimized to 80 to conserve Firestore Spark quota). */
-        var REALTIME_QUERY_LIMIT: Long = 80L
+        /** Real-time listeners limit (optimized to 20 to conserve Firestore Spark quota). */
+        var REALTIME_QUERY_LIMIT: Long = 20L
 
-        /** Default on-demand query limit (optimized to 80 to conserve Firestore Spark quota). */
-        var ON_DEMAND_FETCH_LIMIT: Long = 80L
+        /** Default on-demand query limit (optimized to 50 to conserve Firestore Spark quota). */
+        var ON_DEMAND_FETCH_LIMIT: Long = 50L
     }
 
     val firestoreListeners = java.util.concurrent.CopyOnWriteArrayList<ListenerRegistration>()

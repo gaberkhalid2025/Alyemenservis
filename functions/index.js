@@ -1415,3 +1415,142 @@ exports.cleanupExpiredNotifications = functions.pubsub
         return null;
     });
 
+/**
+ * 🥈 15. الطبقة 2: توليد الحزم التجميعية catalogs/{bundleId} لتخفيض قراءات التشغيل البارد (1 قراءة لـ ~1000 مستند)
+ */
+const BUNDLE_COLLECTIONS = ['categories', 'cities', 'providers', 'stores', 'properties', 'banners', 'products'];
+
+async function buildCatalogBundleForCollection(colName) {
+    const snap = await db.collection(colName).limit(1000).get();
+    const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const payloadJson = JSON.stringify(items);
+    const now = Date.now();
+    await db.collection('catalogs').document(colName).set({
+        collection: colName,
+        count: items.length,
+        payloadJson,
+        updatedAt: now
+    });
+    return { collection: colName, count: items.length };
+}
+
+exports.generateCatalogs = functions.pubsub
+    .schedule('every 6 hours')
+    .onRun(async () => {
+        for (const colName of BUNDLE_COLLECTIONS) {
+            await buildCatalogBundleForCollection(colName);
+        }
+        return null;
+    });
+
+exports.rebuildCatalogBundles = functions.https.onCall(async (data, context) => {
+    const claims = context.auth?.token || {};
+    const isStaff = claims.isOwner === true || claims.isSuperAdmin === true || claims.isAdmin === true || claims.admin === true ||
+        ['owner', 'admin', 'super_admin', 'OWNER', 'ADMIN', 'SUPER_ADMIN', 'MAIN_ADMIN'].includes(claims.role);
+    if (!isStaff) {
+        throw new functions.https.HttpsError('permission-denied', 'إعادة بناء الحزم متاح للإدارة فقط.');
+    }
+    const target = typeof data?.collection === 'string' && BUNDLE_COLLECTIONS.includes(data.collection)
+        ? [data.collection]
+        : BUNDLE_COLLECTIONS;
+    const results = [];
+    for (const colName of target) {
+        results.push(await buildCatalogBundleForCollection(colName));
+    }
+    return { success: true, bundles: results };
+});
+
+/**
+ * 🥉 16. الطبقة 3: تصدير كتالوج المنتجات مضغوطاً بـ Gzip إلى CDN / Cloud Storage
+ */
+const zlib = require('zlib');
+
+async function exportProductsBundleGzip() {
+    const snap = await db.collection('products').where('isDeleted', '==', false).limit(2000).get();
+    const products = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const gzipped = zlib.gzipSync(Buffer.from(JSON.stringify(products), 'utf8'));
+    const webhookUrl = process.env.R2_UPLOAD_ENDPOINT || process.env.CDN_WEBHOOK_URL || '';
+    if (webhookUrl) {
+        await fetchWithTimeout(webhookUrl, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Encoding': 'gzip',
+                'Cache-Control': 'public, max-age=300'
+            },
+            body: gzipped
+        }, 12000);
+        return { exported: products.length, destination: 'external_cdn', bytes: gzipped.length };
+    }
+    const bucket = admin.storage().bucket();
+    const file = bucket.file('cdn/products.json.gz');
+    await file.save(gzipped, {
+        metadata: {
+            contentType: 'application/json',
+            contentEncoding: 'gzip',
+            cacheControl: 'public, max-age=300'
+        }
+    });
+    return { exported: products.length, destination: 'firebase_storage', bytes: gzipped.length };
+}
+
+exports.exportProductsToR2 = functions.pubsub
+    .schedule('every 24 hours')
+    .onRun(async () => {
+        try {
+            await exportProductsBundleGzip();
+        } catch (err) {
+            console.warn('exportProductsToR2 skipped:', err.message);
+        }
+        return null;
+    });
+
+exports.triggerProductsCdnExport = functions.https.onCall(async (_, context) => {
+    const claims = context.auth?.token || {};
+    const isStaff = claims.isOwner === true || claims.isSuperAdmin === true || claims.isAdmin === true || claims.admin === true;
+    if (!isStaff) {
+        throw new functions.https.HttpsError('permission-denied', 'التصدير متاح للإدارة فقط.');
+    }
+    return await exportProductsBundleGzip();
+});
+
+/**
+ * 🏅 17. الطبقة 5.2: تجميع الإحصائيات الدورية في agg_stats/global (قراءة واحدة بدلاً من مسح كامل المجموعات)
+ */
+async function computeAndSaveAggregatedStats() {
+    const [bookingsCount, ordersCount, instantCount, providersCount, storesCount, usersCount] = await Promise.all([
+        db.collection('bookings').count().get(),
+        db.collection('orders').count().get(),
+        db.collection('instant_requests').count().get(),
+        db.collection('providers').count().get(),
+        db.collection('stores').count().get(),
+        db.collection('users').count().get()
+    ]);
+    const payload = {
+        totalBookings: bookingsCount.data().count || 0,
+        totalOrders: ordersCount.data().count || 0,
+        totalInstantRequests: instantCount.data().count || 0,
+        totalProviders: providersCount.data().count || 0,
+        totalStores: storesCount.data().count || 0,
+        totalUsers: usersCount.data().count || 0,
+        updatedAt: Date.now()
+    };
+    await db.collection('agg_stats').document('global').set(payload, { merge: true });
+    return payload;
+}
+
+exports.recomputeAggregatedStats = functions.pubsub
+    .schedule('every 6 hours')
+    .onRun(async () => {
+        await computeAndSaveAggregatedStats();
+        return null;
+    });
+
+exports.refreshAggregatedStats = functions.https.onCall(async (_, context) => {
+    const claims = context.auth?.token || {};
+    const isStaff = claims.isOwner === true || claims.isSuperAdmin === true || claims.isAdmin === true || claims.admin === true;
+    if (!isStaff) {
+        throw new functions.https.HttpsError('permission-denied', 'تحديث الإحصائيات متاح للإدارة فقط.');
+    }
+    return await computeAndSaveAggregatedStats();
+});

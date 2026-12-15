@@ -226,7 +226,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             db.collection("notifications")
                 .whereEqualTo("targetValue", "ALL")
                 .whereIn("targetType", listOf("ALL", "USERS", "PUBLIC"))
-                .limit(40)
+                .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         ) { snapshot, error ->
             if (error == null && snapshot != null) {
                 ioScope.launch {
@@ -250,7 +250,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             registerQueryListener(
                 db.collection("notifications")
                     .whereIn("targetValue", personalTargets)
-                    .limit(40)
+                    .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
             ) { snapshot, error ->
                 if (error == null && snapshot != null) {
                     ioScope.launch {
@@ -331,7 +331,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             registerQueryListener(
                 db.collection("chat_channels")
                     .whereArrayContainsAny("participants", participantCandidates)
-                    .limit(40)
+                    .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
             ) { snapshot, error ->
                 appState._isChatChannelsLoading.value = false
                 if (error == null && snapshot != null) {
@@ -351,7 +351,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             registerQueryListener(
                 db.collection("chat_channels")
                     .whereArrayContains("participantUids", fbUser.uid)
-                    .limit(40)
+                    .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
             ) { snapshot, error ->
                 appState._isChatChannelsLoading.value = false
                 if (error == null && snapshot != null) {
@@ -375,7 +375,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
 
     // 9. Pending Providers (Realtime Listener 9 - Staff gets active review queue, user gets own requests)
     val pendingQuery = when {
-        isStaffAuth -> db.collection("pending_providers").limit(40)
+        isStaffAuth -> db.collection("pending_providers").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         userPhone.isNotBlank() -> db.collection("pending_providers").whereEqualTo("phone", userPhone).limit(5)
         else -> null
     }
@@ -412,7 +412,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
 
     // 10. Registered Users (Realtime Listener 10 - Staff only to prevent PERMISSION_DENIED on guest startup)
     if (isStaffAuth) {
-        registerQueryListener(db.collection("registered_users").limit(40)) { snapshot, error ->
+        registerQueryListener(db.collection("registered_users").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)) { snapshot, error ->
             if (error == null && snapshot != null) {
                 val fetched = snapshot.documents.mapNotNull { doc ->
                     val data = doc.data?.toMutableMap() ?: mutableMapOf()
@@ -427,7 +427,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
 
     // 11. Fallback Sync from join_requests collection
     val joinReqQuery = when {
-        isStaffAuth -> db.collection("join_requests").whereEqualTo("status", "PENDING").limit(40)
+        isStaffAuth -> db.collection("join_requests").whereEqualTo("status", "PENDING").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         userPhone.isNotBlank() -> db.collection("join_requests").whereEqualTo("phone", userPhone).limit(5)
         else -> null
     }
