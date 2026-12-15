@@ -310,6 +310,7 @@ class ChatLocalDataSource(
     }
 
     private suspend fun insertOrUpdateMessageInternal(message: ChatMessage) {
+        var roomSucceeded = false
         try {
             val encText = if (message.message.isNotBlank()) SecurityCryptoUtils.encrypt(message.message) else ""
             val roomEntity = ChatMessageRoomEntity(
@@ -327,9 +328,11 @@ class ChatLocalDataSource(
                 syncStatus = message.syncStatus.name
             )
             chatDao.insertMessage(roomEntity)
+            roomSucceeded = true
         } catch (e: Exception) {
             android.util.Log.e("ChatLocalDataSource", "Error in insertOrUpdateMessage: ${e.message}", e)
         }
+        if (!roomSucceeded) return
         val current = (messagesMemoryCache[message.channelId]?.value ?: getCachedMessagesInternal(message.channelId)).toMutableList()
         val index = current.indexOfFirst { it.id == message.id }
         if (index >= 0) {
@@ -382,11 +385,14 @@ class ChatLocalDataSource(
 
     suspend fun deleteMessage(channelId: String, messageId: String) = withContext(ioDispatcher) {
         messagesMutex.withLock {
+            var roomSucceeded = false
             try {
                 chatDao.deleteMessage(messageId)
+                roomSucceeded = true
             } catch (e: Exception) {
                 android.util.Log.e("ChatLocalDataSource", "Error in deleteMessage: ${e.message}", e)
             }
+            if (!roomSucceeded) return@withContext
             val current = (messagesMemoryCache[channelId]?.value ?: getCachedMessagesInternal(channelId)).filter { it.id != messageId }
             persistMessagesPrefsSnapshot(channelId, current)
             val flow = messagesMemoryCache.getOrPut(channelId) { MutableStateFlow(emptyList()) }

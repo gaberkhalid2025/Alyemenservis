@@ -406,47 +406,43 @@ class InstantRequestRepository(private val context: Context? = null) {
         onSuccess: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
-        firestore.collection(AppConstants.COL_INSTANT_REQUESTS).document(requestId).get()
-            .addOnSuccessListener { doc ->
-                val request = doc.toObject(InstantRequestEntity::class.java)
-                if (request == null) {
-                    onError("الطلب غير موجود")
-                    return@addOnSuccessListener
-                }
+        val docRef = firestore.collection(AppConstants.COL_INSTANT_REQUESTS).document(requestId)
+        firestore.runTransaction { transaction ->
+            val doc = transaction.get(docRef)
+            val request = doc.toObject(InstantRequestEntity::class.java)
+                ?: throw IllegalStateException("الطلب غير موجود")
 
-                val expectedPass = request.effectivePinHash
-                if (expectedPass.isNotBlank()) {
-                    if (userPin.isBlank()) {
-                        onError("يرجى إدخال رمز PIN لإلغاء الطلب")
-                        return@addOnSuccessListener
-                    }
-                    val isValid = com.example.utils.SecureHasher.verifyPin(userPin, expectedPass) ||
-                            BookingSecurityHelper.verifyPassword(userPin, expectedPass)
-                    if (!isValid) {
-                        onError("رمز PIN للإلغاء غير صحيح")
-                        return@addOnSuccessListener
-                    }
+            val expectedPass = request.effectivePinHash
+            if (expectedPass.isNotBlank()) {
+                if (userPin.isBlank()) {
+                    throw IllegalArgumentException("يرجى إدخال رمز PIN لإلغاء الطلب")
                 }
-
-                val updates = mutableMapOf<String, Any>(
-                    "status" to "CANCELLED",
-                    "cancelledAt" to System.currentTimeMillis(),
-                    "updatedAt" to System.currentTimeMillis()
-                )
-                if (cancelReason.isNotBlank()) {
-                    updates["cancelReason"] = cancelReason
+                val isValid = com.example.utils.SecureHasher.verifyPin(userPin, expectedPass) ||
+                    BookingSecurityHelper.verifyPassword(userPin, expectedPass)
+                if (!isValid) {
+                    throw SecurityException("رمز PIN للإلغاء غير صحيح")
                 }
-
-                firestore.collection(AppConstants.COL_INSTANT_REQUESTS).document(requestId).update(updates)
-                    .addOnSuccessListener {
-                        _requests.value = _requests.value.map {
-                            if (it.id == requestId) it.copy(status = "CANCELLED", cancelReason = cancelReason) else it
-                        }
-                        onSuccess()
-                    }
-                    .addOnFailureListener { onError(it.localizedMessage ?: "فشل إلغاء الطلب") }
             }
-            .addOnFailureListener { onError(it.localizedMessage ?: "فشل الوصول لبيانات الطلب") }
+
+            val now = System.currentTimeMillis()
+            val updates = mutableMapOf<String, Any>(
+                "status" to "CANCELLED",
+                "cancelledAt" to now,
+                "updatedAt" to now
+            )
+            if (cancelReason.isNotBlank()) {
+                updates["cancelReason"] = cancelReason
+            }
+            transaction.update(docRef, updates)
+            Unit
+        }.addOnSuccessListener {
+            _requests.value = _requests.value.map {
+                if (it.id == requestId) it.copy(status = "CANCELLED", cancelReason = cancelReason) else it
+            }
+            onSuccess()
+        }.addOnFailureListener { error ->
+            onError(error.message ?: error.localizedMessage ?: "فشل إلغاء الطلب")
+        }
     }
 
     /**

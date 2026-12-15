@@ -829,6 +829,9 @@ fun AppNavigator(
                     )
                 }
                 else -> {
+                    androidx.compose.runtime.LaunchedEffect(activeScreen) {
+                        android.util.Log.w("AppNavigator", "Unhandled screen route: $activeScreen")
+                    }
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("الشاشة المعروضة: $activeScreen", color = Color.White, fontSize = 14.sp)
                     }

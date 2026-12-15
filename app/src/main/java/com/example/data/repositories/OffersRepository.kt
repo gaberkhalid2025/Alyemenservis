@@ -100,35 +100,11 @@ class OffersRepository @Inject constructor(
         }
     }
 
-    suspend fun addOffer(offer: SpecialOfferEntity): Result<Unit> {
-        return try {
-            val docId = offer.id.ifBlank { java.util.UUID.randomUUID().toString() }
-            val finalOffer = offer.copy(id = docId)
-            val syncMeta = mapOf(
-                "ownerId" to finalOffer.providerId,
-                "storeId" to finalOffer.providerId,
-                "isActive" to finalOffer.isEnabled,
-                "updatedAt" to System.currentTimeMillis()
-            )
-            val offerDoc = firestore.collection("special_offers").document(docId)
-            offerDoc.set(finalOffer).await()
-            runCatching { offerDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await() }
-            try {
-                firestore.collection("offers").document(docId).set(finalOffer).await()
-            } catch (_: Exception) {}
-            lastOffersFetchMs = 0L
-            val currentOffers = readLocalCache()
-            if (currentOffers.none { it.id == docId }) {
-                currentOffers.add(0, finalOffer)
-            }
-            cacheManager.saveOffersCache(SpecialOfferEntity.serializeList(currentOffers))
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    suspend fun addOffer(offer: SpecialOfferEntity): Result<Unit> = saveOfferInternal(offer, isUpdate = false)
 
-    suspend fun updateOffer(offer: SpecialOfferEntity): Result<Unit> {
+    suspend fun updateOffer(offer: SpecialOfferEntity): Result<Unit> = saveOfferInternal(offer, isUpdate = true)
+
+    private suspend fun saveOfferInternal(offer: SpecialOfferEntity, isUpdate: Boolean): Result<Unit> {
         return try {
             val docId = offer.id.ifBlank { java.util.UUID.randomUUID().toString() }
             val finalOffer = offer.copy(id = docId)
@@ -145,10 +121,14 @@ class OffersRepository @Inject constructor(
                 firestore.collection("offers").document(docId).set(finalOffer).await()
             } catch (_: Exception) {}
             lastOffersFetchMs = 0L
-            val currentOffers = readLocalCache().map {
-                if (it.id == docId) finalOffer else it
+            val updatedOffers = if (isUpdate) {
+                readLocalCache().map { if (it.id == docId) finalOffer else it }
+            } else {
+                readLocalCache().also { list ->
+                    if (list.none { it.id == docId }) list.add(0, finalOffer)
+                }
             }
-            cacheManager.saveOffersCache(SpecialOfferEntity.serializeList(currentOffers))
+            cacheManager.saveOffersCache(SpecialOfferEntity.serializeList(updatedOffers))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

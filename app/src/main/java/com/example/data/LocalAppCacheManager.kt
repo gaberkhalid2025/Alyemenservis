@@ -162,22 +162,44 @@ class LocalAppCacheManager @Inject constructor(
             .apply()
     }
 
-    // 1. Save & Load Cached Providers (12h TTL)
+    // 1. Save & Load Cached Providers (12h TTL, AES-GCM encrypted)
     fun saveProvidersCache(rawJsonString: String) {
-        saveWithTimestamp("KEY_PROVIDERS_CACHE", "KEY_PROVIDERS_TIME", rawJsonString)
+        val payload = if (rawJsonString.isBlank() || com.example.utils.SecurityCryptoUtils.isEncryptedPayload(rawJsonString)) {
+            rawJsonString
+        } else {
+            com.example.utils.SecurityCryptoUtils.encrypt(rawJsonString).ifBlank { rawJsonString }
+        }
+        saveWithTimestamp("KEY_PROVIDERS_CACHE", "KEY_PROVIDERS_TIME", payload)
     }
 
     fun getProvidersCacheRaw(): String {
-        return readIfFresh("KEY_PROVIDERS_CACHE", "KEY_PROVIDERS_TIME")
+        val raw = readIfFresh("KEY_PROVIDERS_CACHE", "KEY_PROVIDERS_TIME")
+        if (raw.isBlank() || raw.trimStart().startsWith("[")) return raw
+        return if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(raw)) {
+            com.example.utils.SecurityCryptoUtils.decrypt(raw).ifBlank { "[]" }
+        } else {
+            raw
+        }
     }
 
-    // 2. Save & Load Cached Stores (12h TTL)
+    // 2. Save & Load Cached Stores (12h TTL, AES-GCM encrypted)
     fun saveStoresCache(rawJsonString: String) {
-        saveWithTimestamp("KEY_STORES_CACHE", "KEY_STORES_TIME", rawJsonString)
+        val payload = if (rawJsonString.isBlank() || com.example.utils.SecurityCryptoUtils.isEncryptedPayload(rawJsonString)) {
+            rawJsonString
+        } else {
+            com.example.utils.SecurityCryptoUtils.encrypt(rawJsonString).ifBlank { rawJsonString }
+        }
+        saveWithTimestamp("KEY_STORES_CACHE", "KEY_STORES_TIME", payload)
     }
 
     fun getStoresCacheRaw(): String {
-        return readIfFresh("KEY_STORES_CACHE", "KEY_STORES_TIME")
+        val raw = readIfFresh("KEY_STORES_CACHE", "KEY_STORES_TIME")
+        if (raw.isBlank() || raw.trimStart().startsWith("[")) return raw
+        return if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(raw)) {
+            com.example.utils.SecurityCryptoUtils.decrypt(raw).ifBlank { "[]" }
+        } else {
+            raw
+        }
     }
 
     // 3. Bookings Cache -> Delegated exclusively to Room Database (AppDatabase.bookingDao())

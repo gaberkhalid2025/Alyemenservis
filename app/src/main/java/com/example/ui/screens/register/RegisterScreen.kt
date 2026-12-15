@@ -300,6 +300,7 @@ fun RegisterScreen(
 
     androidx.activity.compose.BackHandler(enabled = selectedType != null) {
         selectedType = null
+        viewModel.setTargetRegistrationType(null)
     }
 
     // واجهة التسجيل (اختيار النوع أو تعبئة الاستمارة)
@@ -326,6 +327,7 @@ fun RegisterScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = {
+                                viewModel.setTargetRegistrationType(null)
                                 onBackClick()
                             }
                         ) {
@@ -534,7 +536,10 @@ fun RegisterScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             IconButton(
-                                onClick = { selectedType = null },
+                                onClick = {
+                                    selectedType = null
+                                    viewModel.setTargetRegistrationType(null)
+                                },
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
@@ -552,7 +557,10 @@ fun RegisterScreen(
                             )
                         }
                         TextButton(
-                            onClick = { selectedType = null },
+                            onClick = {
+                                selectedType = null
+                                viewModel.setTargetRegistrationType(null)
+                            },
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text("تغيير 🔁", color = themeColors.accent, fontSize = 11.sp)

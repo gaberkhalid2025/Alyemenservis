@@ -12,7 +12,7 @@
 - إرشادات صيانة ذاتية سريعة وآمنة (DIY) مع التكلفة التقديرية.
 - إمكانية إنشاء طلب صيانة مباشر أو التحقق من سجل الحجوزات بضغطة زر.
 
-### 2. 🗺️ خريطة الخدمات والرادار الجغرافي (Free Leaflet / OSM Maps)
+### 2. 🗺️ خريطة الخدمات والرادار الجغرافي (Free MapLibre GL / OSM Maps)
 - خريطة تفاعلية بالكامل بدون أي مفاتيح مدفوعة أو تكاليف API.
 - تحديد الموقع المباشر للمستخدم وعرض المسافة الدقيقة (بالكيلومتر والأمتار).
 - أيقونات مميزة لكل فئة (🛠️ فنيين، 🏪 متاجر، 🍔 مطاعم، 🏥 مراكز طبية، 🏠 عقارات).
@@ -45,18 +45,17 @@
 - **واجهة المستخدم**: Jetpack Compose + Material Design 3
 - **إدارة الحالة والبيانات**: Kotlin Coroutines, StateFlow, Room Database, SharedPreferences
 - **الصوت**: Android SpeechRecognizer & TextToSpeech API
-- **الخرائط**: Leaflet JS + OpenStreetMap عبر WebView مخصص ومؤمن
+- **الخرائط**: MapLibre GL JS + OpenStreetMap عبر WebView مخصص ومؤمن + Valhalla للملاحة دون اتصال
 - **تحميل الصور**: Coil Compose
 
 ---
 
 ## 📚 روابط سريعة
 
-- [خطة الاختبار](TEST_PLAN.md)
+- [خطة اختبارات الوحدة](TESTING_PLAN.md)
 - [دليل المستخدم](USER_GUIDE.md)
 - [قواعد المشروع](AGENTS.md)
 - [دليل المطور](DEVELOPER_GUIDE.md)
 - [سياسة الخصوصية](PRIVACY_POLICY.md)
-- [خطة اختبارات الوحدة](TESTING_PLAN.md)
 - [سيناريوهات التسجيل](REGISTRATION_TEST_SCENARIOS.md)
 - [تقارير التدقيق](SYNC_AUDIT_REPORT.md)

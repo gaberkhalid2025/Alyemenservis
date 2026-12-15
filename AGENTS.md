@@ -78,7 +78,7 @@
 - **ملفات مساعدة:** `Helper.kt` و `Helpers.kt`.
 - **ملفات إشعارات:** `NotificationChannels.kt` و `NotificationHelper.kt` و `ChatNotificationHelper.kt`.
 - **ملفات نماذج:** `Category.kt` و `CategoryEntity.kt`.
-- **مكتبات خارجية (ممنوع الحذف نهائياً):** `leaflet.js`, `leaflet.css`, `leaflet.markercluster.js`, `MarkerCluster.css`, `MarkerCluster.Default.css`.
+- **مكتبات الخرائط في assets (ممنوع الحذف نهائياً):** `maplibre-gl.js`, `maplibre-gl.css`, `map.html`, `map3d.html`, `nav3d.html`, `MAPLIBRE_LICENSE.txt`.
 
 ---
 
@@ -96,11 +96,10 @@
 هما ليسا مكررين بل مكملان لبعضهما. لا تحذف أياً منهما. الاسم المشابه كان نتيجة التسمية الأولية للتصميم الوظيفي.
 
 ### 2️⃣ تحذير بشأن مكتبات الخرائط:
-الملفات التالية في مجلد `assets/` هي مكتبات خارجية (Leaflet و MarkerCluster):
-- `leaflet.js`, `leaflet.css`
-- `leaflet.markercluster.js`
-- `MarkerCluster.css`, `MarkerCluster.Default.css`
-لا تحذفها مطلقاً. يستخدمها ملف `map.html` وتُكسر الخريطة التفاعلية بالكامل لو حُذفت.
+الملفات التالية في مجلد `assets/` هي ملفات MapLibre GL ومحرك الخرائط التفاعلي:
+- `maplibre-gl.js`, `maplibre-gl.css`, `MAPLIBRE_LICENSE.txt`
+- `map.html`, `map3d.html`, `nav3d.html`
+لا تحذفها مطلقاً. يعتمد عليها عرض الخرائط ثنائية وثلاثية الأبعاد والملاحة داخل التطبيق.
 
 ### 3️⃣ قسم ملفات الإشعارات (Notification Files):
 المشروع يحتوي على ثلاثة ملفات إشعارات، كل واحد له دور واضح ومختلف:
@@ -162,7 +161,7 @@
   هما ليسا مكررين بل مكملان. ممنوع حذف أحدهما.
 
 - **قسم مكتبات الخرائط:**
-  ملفات `leaflet.js`, `leaflet.css`, `leaflet.markercluster.js`, `MarkerCluster.css`, `MarkerCluster.Default.css` في مجلد `assets/` هي مكتبات خارجية يستخدمها `map.html`. ممنوع حذفها.
+  ملفات `maplibre-gl.js`, `maplibre-gl.css`, `map.html`, `map3d.html`, `nav3d.html` في مجلد `assets/` هي ملفات محرك MapLibre GL المستخدم في الخرائط. ممنوع حذفها.
 
 ### 6️⃣ الحقول المهجورة في النماذج (Deprecated Fields):
 
@@ -333,14 +332,14 @@
 ### 1️⃣4️⃣ حالة اختبارات الوحدة
 
 **الوضع الحالي:**
-- لا توجد اختبارات وحدة فعلية
-- البنية جاهزة (app/src/test/)
+- يوجد 61 ملف اختبار فعلي في `app/src/test/` تغطي الوحدات الحرجة والأمان وقاعدة البيانات المحلية Room والـ ViewModels (أكثر من 398 حالة اختبار).
+- مساعدة الاختبارات جاهزة في `app/src/test/java/com/example/utils/` (`CoroutineTestRule`, `TestMockFactory`).
 
-**الخطة الكاملة:** راجع TESTING_PLAN.md في جذر المشروع.
+**الخطة الكاملة:** راجع `TESTING_PLAN.md` و `TESTING_GUIDE.md` في جذر المشروع.
 
-**المكتبات المطلوبة قبل البدء:**
-- Mockito أو MockK
-- Turbine
+**المكتبات المعتمدة في الاختبارات:**
+- MockK & Robolectric
+- Turbine & kotlinx-coroutines-test
 
 **الأولويات:**
 - عالية: BookingRepository, ChatRepository, WalletManager

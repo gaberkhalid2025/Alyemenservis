@@ -25,13 +25,14 @@ android {
     ndk {
         abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
     }
-    buildConfigField("String", "SIGNATURE_HASH", "\"\"")
-    buildConfigField("boolean", "IS_PAYMENT_ENABLED", "false")
     val agoraProps = Properties()
     val agoraPropsFile = rootProject.file("local.properties")
     if (agoraPropsFile.exists()) {
         agoraProps.load(FileInputStream(agoraPropsFile))
     }
+    val sigHash = agoraProps.getProperty("SIGNATURE_HASH") ?: System.getenv("SIGNATURE_HASH") ?: ""
+    buildConfigField("String", "SIGNATURE_HASH", "\"$sigHash\"")
+    buildConfigField("boolean", "IS_PAYMENT_ENABLED", "true")
     val agoraId = agoraProps.getProperty("AGORA_APP_ID") ?: System.getenv("AGORA_APP_ID") ?: ""
     buildConfigField("String", "AGORA_APP_ID", "\"$agoraId\"")
   }

@@ -94,7 +94,15 @@ class MedicalRepository @Inject constructor(
     suspend fun deleteDoctor(id: String): Result<Unit> {
         if (id.isBlank()) return Result.failure(IllegalArgumentException("Doctor ID is blank"))
         return try {
-            firestore.collection("doctors").document(id).delete().await()
+            firestore.collection("doctors").document(id)
+                .update(
+                    mapOf(
+                        "isDeleted" to true,
+                        "deleted" to true,
+                        "deletedAt" to System.currentTimeMillis()
+                    )
+                )
+                .await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

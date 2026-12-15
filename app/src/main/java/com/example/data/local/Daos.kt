@@ -108,7 +108,7 @@ interface BookingDao {
     suspend fun insertBooking(booking: BookingRoomEntity)
 
     @Query("UPDATE bookings SET status = :status, updatedAt = :updatedAt WHERE id = :id")
-    suspend fun updateBookingStatus(id: String, status: String, updatedAt: Long = System.currentTimeMillis())
+    suspend fun updateBookingStatus(id: String, status: String, updatedAt: Long)
 
     @Query("SELECT * FROM bookings ORDER BY createdAt DESC")
     fun getAllBookings(): Flow<List<BookingRoomEntity>>

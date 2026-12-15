@@ -6,7 +6,6 @@ import com.example.utils.SecureStorage
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreSettings
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,15 +25,7 @@ object FirebaseModule {
                 FirebaseApp.initializeApp(context)
             }
         } catch (_: Throwable) {}
-        val firestore = FirebaseFirestore.getInstance()
-        try {
-            val settings = FirebaseFirestoreSettings.Builder()
-                .setPersistenceEnabled(true)
-                .setCacheSizeBytes(100 * 1024 * 1024L)
-                .build()
-            firestore.firestoreSettings = settings
-        } catch (_: Throwable) {}
-        return firestore
+        return FirebaseFirestore.getInstance()
     }
 
     @Provides

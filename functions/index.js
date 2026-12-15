@@ -58,7 +58,8 @@ exports.setAdminClaim = functions.https.onCall(async (data, context) => {
         throw new functions.https.HttpsError('invalid-argument', 'Email is required');
     }
 
-    const requestedRole = (data.role || (email === 'mah73646@gmail.com' ? 'owner' : 'admin')).toLowerCase();
+    const OWNER_EMAIL = (process.env.OWNER_EMAIL || 'mah73646@gmail.com').trim().toLowerCase();
+    const requestedRole = (data.role || (email === OWNER_EMAIL ? 'owner' : 'admin')).toLowerCase();
     const isOwnerRole = requestedRole === 'owner' || requestedRole === 'super_admin';
 
     try {
@@ -104,16 +105,14 @@ exports.setAdminClaim = functions.https.onCall(async (data, context) => {
 
 /**
  * 🔑 المهمة 0: الإعداد التلقائي لـ Custom Claims لحسابات المالك والأدمن عبر getUserByEmail
- * يبحث تلقائياً عن:
- * - OWNER: mah73646@gmail.com
- * - ADMIN: meh777644@gmail.com
- * ويعين لهم Custom Claims الموحدة دون الحاجة لنسخ UIDs يدوياً.
  */
 exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) => {
     const SUPER_ADMIN_SECRET = process.env.SUPER_ADMIN_SECRET;
+    const OWNER_EMAIL = (process.env.OWNER_EMAIL || 'mah73646@gmail.com').trim().toLowerCase();
+    const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'meh777644@gmail.com').trim().toLowerCase();
     const callerEmail = (context.auth?.token?.email || '').toLowerCase();
-    const isAuthorizedCaller = callerEmail === 'mah73646@gmail.com' ||
-                               callerEmail === 'meh777644@gmail.com' ||
+    const isAuthorizedCaller = callerEmail === OWNER_EMAIL ||
+                               callerEmail === ADMIN_EMAIL ||
                                context.auth?.token?.isSuperAdmin === true ||
                                context.auth?.token?.admin === true ||
                                (SUPER_ADMIN_SECRET && data?.secret === SUPER_ADMIN_SECRET);
@@ -124,7 +123,7 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
 
     const targets = [
         {
-            email: 'mah73646@gmail.com',
+            email: OWNER_EMAIL,
             role: 'owner',
             claims: {
                 admin: true,
@@ -135,7 +134,7 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
             }
         },
         {
-            email: 'meh777644@gmail.com',
+            email: ADMIN_EMAIL,
             role: 'admin',
             claims: {
                 admin: true,

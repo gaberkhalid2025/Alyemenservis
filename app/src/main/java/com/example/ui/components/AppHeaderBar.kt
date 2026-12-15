@@ -415,7 +415,10 @@ fun AppHeaderBar(
                     vectorIcon = Icons.Default.Person,
                     label = if (isEn) "Join" else "الانضمام",
                     isSelected = isJoin,
-                    onClick = { viewModel.navigateToScreen(AppScreens.REGISTER_FORM) }
+                    onClick = {
+                        viewModel.setTargetRegistrationType(null)
+                        viewModel.navigateToScreen(AppScreens.REGISTER_FORM)
+                    }
                 )
 
                 // 4. الإشعارات

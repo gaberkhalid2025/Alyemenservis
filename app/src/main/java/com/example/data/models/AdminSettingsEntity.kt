@@ -180,7 +180,7 @@ data class AdminSettingsEntity(
     val hideWebsite: Boolean = false,
     
     // Integrated payment configurations
-    val isPaymentEnabled: Boolean = false,
+    val isPaymentEnabled: Boolean = true,
     val isBookingPaymentRequired: Boolean = false,
     val requireAdvancePayment: Boolean = false,
     val advancePaymentPercent: Float = 0.30f,

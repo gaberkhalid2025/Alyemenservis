@@ -15,9 +15,14 @@
 يجب وضع ملفات الاختبار في المجلد `app/src/test/java/com/example/`.
 
 ```kotlin
+package com.example
+
+import com.example.utils.CoroutineTestRule
+import com.example.utils.TestMockFactory
+
 class ExampleTest {
 
-    // 1. استخدام CoroutineTestRule لتوحيد الـ Dispatcher
+    // 1. استخدام CoroutineTestRule لتوحيد الـ Dispatcher (من com.example.utils.CoroutineTestRule)
     @get:Rule
     val coroutineRule = CoroutineTestRule()
 

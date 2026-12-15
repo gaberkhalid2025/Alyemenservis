@@ -43,7 +43,9 @@ data class AdminUploadPermissions(
 
 object FirebaseStorageQuotaGuard {
 
+    @Volatile
     private var currentPermissions = AdminUploadPermissions()
+    @Volatile
     private var currentUsageReport = StorageUsageReport()
 
     fun updateUsage(report: StorageUsageReport) {

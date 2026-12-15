@@ -279,7 +279,7 @@ class SecurityManager(context: Context) {
                 }
 
                 if (signatures.isNullOrEmpty()) {
-                    return true
+                    return com.example.BuildConfig.DEBUG
                 }
 
                 val md = MessageDigest.getInstance("SHA-256")
@@ -294,7 +294,7 @@ class SecurityManager(context: Context) {
                 false
             } catch (e: Throwable) {
                 Log.e(TAG, "Exception during signature verification: ${e.message}")
-                true
+                com.example.BuildConfig.DEBUG
             }
         }
     }

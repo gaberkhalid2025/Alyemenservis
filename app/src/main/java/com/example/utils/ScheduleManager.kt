@@ -27,7 +27,7 @@ object ScheduleManager {
         val slotDurationHours: Int = 1
     )
 
-    private val providerCustomHours = mutableMapOf<String, ProviderWorkingHours>()
+    private val providerCustomHours = java.util.concurrent.ConcurrentHashMap<String, ProviderWorkingHours>()
 
     fun setProviderWorkingHours(providerId: String, hours: ProviderWorkingHours) {
         providerCustomHours[providerId] = hours

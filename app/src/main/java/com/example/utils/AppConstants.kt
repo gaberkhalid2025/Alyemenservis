@@ -23,7 +23,8 @@ object AppConstants {
     
     // Firestore Collections
     const val COL_SETTINGS = "settings"
-    const val DOC_GLOBAL_SETTINGS = "global_settings"
+    const val DOC_MAIN_SETTINGS = "main_settings"
+    const val DOC_GLOBAL_SETTINGS = DOC_MAIN_SETTINGS
     const val COL_PROVIDERS = "providers"
     const val COL_STORES = "stores"
     const val COL_PROPERTIES = "properties"

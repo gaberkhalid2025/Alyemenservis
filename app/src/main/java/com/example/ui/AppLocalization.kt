@@ -312,6 +312,15 @@ object LocaleManager {
             onComplete(false)
         }
     }
+
+    fun close() {
+        try {
+            translationsListener?.remove()
+            translationsListener = null
+        } catch (_: Throwable) {}
+    }
+
+    fun stopListening() = close()
 }
 
 /**

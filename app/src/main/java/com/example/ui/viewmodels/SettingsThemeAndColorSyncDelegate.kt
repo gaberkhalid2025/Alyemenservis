@@ -73,16 +73,30 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateTheme(themeId: String) {
-        if (!requireAdminPermission("تحديث مظهر التطبيق العام")) return
-        val updated = vm._settings.value.copy(activeThemeId = themeId)
+        val cleanTheme = themeId.trim().ifBlank { "EMERALD_YEMEN" }
+        // 1. تحديث الحالة فورياً في الذاكرة لتطبيق الثيم محلياً ولحظياً على الشاشة لكل المستخدمين
+        val updated = vm._settings.value.copy(activeThemeId = cleanTheme)
         vm._settings.value = updated
-        vm.db.collection("settings").document("main_settings").get().addOnSuccessListener { snapshot ->
-            val s = snapshot.toObject(AdminSettingsEntity::class.java) ?: AdminSettingsEntity()
-            vm.db.collection("settings").document("main_settings").set(s.copy(activeThemeId = themeId), SetOptions.merge())
-        }.addOnFailureListener {
-            vm.db.collection("settings").document("main_settings").set(updated, SetOptions.merge())
+
+        // 2. حفظ تفضيل الثيم محلياً في SharedPreferences
+        try {
+            val ctx = com.example.MyApplication.instance
+            ctx?.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
+                ?.edit()?.putString("active_theme_id", cleanTheme)?.apply()
+        } catch (_: Exception) {}
+
+        // 3. مزامنة الثيم سحابياً إذا كان المستخدم يملك صلاحيات الإشراف/الإدارة
+        if (com.example.utils.AdminSecurityManager.hasSupervisorPermission(currentAdminRole())) {
+            vm.db.collection("settings").document("main_settings").get().addOnSuccessListener { snapshot ->
+                val s = snapshot.toObject(AdminSettingsEntity::class.java) ?: AdminSettingsEntity()
+                vm.db.collection("settings").document("main_settings").set(s.copy(activeThemeId = cleanTheme), SetOptions.merge())
+            }.addOnFailureListener {
+                vm.db.collection("settings").document("main_settings").set(updated, SetOptions.merge())
+            }
+            vm.mainViewModel.triggerNotification("🎨 تم تغيير مظهر التطبيق ومزامنته سحابياً إلى $cleanTheme")
+        } else {
+            vm.mainViewModel.triggerNotification("🎨 تم تطبيق المظهر بنجاح")
         }
-        vm.mainViewModel.triggerNotification("🎨 تم تغيير مظهر التطبيق ومزامنته سحابياً إلى $themeId")
     }
 
     fun saveCustomSettingsState(newSettings: AdminSettingsEntity) {

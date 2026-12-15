@@ -18,7 +18,7 @@ com.example/
 │   ├── MainViewModel.kt        # إدارة الحالة المركزية
 │   ├── screens/
 │   │   ├── assistant/          # المساعد الذكي والصوتي
-│   │   ├── map/                # خريطة Leaflet والتحديد الجغرافي
+│   │   ├── map/                # خريطة MapLibre GL 2D/3D والتحديد الجغرافي والملاحة
 │   │   ├── chat/               # المحادثات الفورية والوسائط
 │   │   ├── dashboard/          # لوحات تحكم مزودي الخدمات
 │   │   ├── notifications/      # مركز الإشعارات
@@ -27,7 +27,7 @@ com.example/
 └── util/
     ├── AiAssistantEngine.kt    # محرك الذكاء الاصطناعي واللهجة اليمنية
     ├── VoiceManager.kt         # محرك النطق والتعرف الصوتي
-    ├── LeafletMapHelper.kt     # أدوات الخرائط وإحداثيات المحافظات
+    ├── RealValhallaNavigator.kt # محرك الملاحة والاتجاهات وإحداثيات المحافظات
     └── BookingNotificationManager.kt
 ```
 
@@ -36,5 +36,5 @@ com.example/
 ## ⚡ قواعد البناء والأداء
 - **توفير البيانات**: تم ضبط التخزين المؤقت المحلي (Local Cache First) للتقليل من استهلاك حزم الإنترنت.
 - **التوافق**: الحد الأدنى لإصدار أندرويد SDK 24+ مع دعم كامل لـ Android 14 و Android 15.
-- **الخرائط**: تعتمد على Leaflet JS و OpenStreetMap دون أي تكاليف اشتراك أو قيود Google Maps API.
+- **الخرائط**: تعتمد على MapLibre GL JS و OpenStreetMap و Valhalla دون أي تكاليف اشتراك أو قيود Google Maps API.
 - **الصوت**: يعتمد على محرك TextToSpeech ومسجل Android SpeechRecognizer المدمج بالنظام لضمان الاستجابة السريعة دون اتصال.

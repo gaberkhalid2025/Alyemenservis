@@ -469,13 +469,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val colors = remember(settingsState) {
+            val colors = remember(settingsState.activeThemeId) {
                 val localTheme = try {
                     val prefs = context.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
                     prefs.getString("active_theme_id", null)
                 } catch (_: Exception) { null }
-                val effectiveSettings = if (!localTheme.isNullOrBlank()) {
-                    settingsState.copy(activeThemeId = localTheme)
+                val effectiveTheme = settingsState.activeThemeId.ifBlank { localTheme.orEmpty() }
+                val effectiveSettings = if (effectiveTheme.isNotBlank()) {
+                    settingsState.copy(activeThemeId = effectiveTheme)
                 } else {
                     settingsState
                 }
