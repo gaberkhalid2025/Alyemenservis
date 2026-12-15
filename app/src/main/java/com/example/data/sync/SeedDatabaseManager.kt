@@ -2,10 +2,16 @@ package com.example.data.sync
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.Keep
 import com.example.data.CategoryEntity
 import com.example.data.CityEntity
 import com.example.data.LocalAppCacheManager
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.InputStream
 
 /**
@@ -17,18 +23,37 @@ object SeedDatabaseManager {
 
     private const val TAG = "SeedDatabaseManager"
     const val SEED_ASSET_NAME = "initial_catalog.json"
+    private val seedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Keep
     data class SeedPayload(
         val version: Int = 1,
         val categories: List<CategoryEntity> = emptyList(),
         val cities: List<CityEntity> = emptyList()
     )
 
+    @Keep
     data class SeedResult(
         val seededCategories: Int = 0,
         val seededCities: Int = 0,
         val skippedAlreadyPopulated: Boolean = false
     )
+
+    /**
+     * تهيئة غير متزامنة في الخلفية عند إقلاع التطبيق لملء الكاش المحلي من الأصول المدمجة
+     * بدون أي قراءات سحابية وبدون حظر خيط الواجهة الرئيسي.
+     */
+    fun seedIfEmptyAsync(context: Context): Job {
+        val appContext = context.applicationContext ?: context
+        return seedScope.launch {
+            try {
+                val cache = LocalAppCacheManager.getShared(appContext)
+                seedIfCold(appContext, cache)
+            } catch (e: Throwable) {
+                Log.w(TAG, "seedIfEmptyAsync skipped: ${e.message}")
+            }
+        }
+    }
 
     fun parseSeedJson(moshi: Moshi, rawJson: String?): SeedPayload {
         if (rawJson.isNullOrBlank()) return SeedPayload()

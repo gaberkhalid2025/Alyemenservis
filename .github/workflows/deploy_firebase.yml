@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Check Firebase Secret Configuration
         id: check_secret
@@ -41,7 +41,7 @@ jobs:
 
       - name: Set up Node.js 22
         if: steps.check_secret.outputs.auth_mode != 'none'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
 
@@ -72,7 +72,7 @@ jobs:
           fi
           CODE=$?
           if [ $CODE -ne 0 ]; then
-            echo "::warning::لم يتم نشر قواعد Firestore لأن حساب الخدمة يحتاج إضافة صلاحية Editor في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
+            echo "::warning::لم يتم نشر قواعد Firestore لأن حساب الخدمة يحتاج صلاحية Editor و Service Usage Admin في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
           else
             echo "✅ تم نشر قواعد وفهارس Firestore بنجاح!"
           fi
@@ -92,7 +92,7 @@ jobs:
           fi
           CODE=$?
           if [ $CODE -ne 0 ]; then
-            echo "::warning::لم يتم نشر قواعد Storage لأن حساب الخدمة يحتاج إضافة صلاحية Editor في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
+            echo "::warning::لم يتم نشر قواعد Storage لأن حساب الخدمة يحتاج صلاحية Editor و Service Usage Admin في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
           else
             echo "✅ تم نشر قواعد Storage بنجاح!"
           fi
@@ -106,13 +106,21 @@ jobs:
       - name: Deploy Cloud Functions
         if: steps.check_secret.outputs.auth_mode != 'none' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
         continue-on-error: true
+        id: deploy_functions
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
+          set +e
           if [ -n "$FIREBASE_TOKEN" ] && [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
             firebase deploy --project al-yemen-services --only functions --token "$FIREBASE_TOKEN" --non-interactive
           else
             firebase deploy --project al-yemen-services --only functions --non-interactive
+          fi
+          CODE=$?
+          if [ $CODE -ne 0 ]; then
+            echo "::warning::لم يتم نشر Cloud Functions: تأكد من تفعيل Cloud Build API وترقية المشروع إلى Blaze ومنح حساب الخدمة صلاحيات Cloud Functions Admin و Cloud Build Editor و Service Usage Admin."
+          else
+            echo "✅ تم نشر Cloud Functions بنجاح!"
           fi
 
       - name: Clean up Credentials
