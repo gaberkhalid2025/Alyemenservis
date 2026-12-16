@@ -104,6 +104,14 @@ object AccountDeletionHelper {
                     "deletedAt" to now,
                     "deletionReason" to cleanReason
                 )
+                val rollbackMarker = mapOf(
+                    "isDeleted" to false,
+                    "deleted" to false,
+                    "deletionRequested" to false,
+                    "deletedAt" to 0L,
+                    "deletionReason" to ""
+                )
+                val markedDocRefs = mutableListOf<com.google.firebase.firestore.DocumentReference>()
 
                 val userCandidates = listOfNotNull(
                     authUid.takeIf { it.isNotBlank() },
@@ -111,7 +119,9 @@ object AccountDeletionHelper {
                 ).distinct()
                 for (uidCandidate in userCandidates) {
                     runCatching {
-                        db.collection("users").document(uidCandidate).set(deleteMarker, SetOptions.merge()).await()
+                        val ref = db.collection("users").document(uidCandidate)
+                        ref.set(deleteMarker, SetOptions.merge()).await()
+                        markedDocRefs.add(ref)
                         cloudSynced = true
                     }
                 }
@@ -123,7 +133,9 @@ object AccountDeletionHelper {
                 ).distinct()
                 for (regId in regCandidates) {
                     runCatching {
-                        db.collection("registered_users").document(regId).update(deleteMarker).await()
+                        val ref = db.collection("registered_users").document(regId)
+                        ref.update(deleteMarker).await()
+                        markedDocRefs.add(ref)
                         cloudSynced = true
                     }
                 }
@@ -134,7 +146,10 @@ object AccountDeletionHelper {
                         runCatching {
                             val snap = db.collection(col).whereIn("phone", phoneVariants).limit(5).get().await()
                             for (doc in snap.documents) {
-                                runCatching { doc.reference.update(deleteMarker).await() }
+                                runCatching {
+                                    doc.reference.update(deleteMarker).await()
+                                    markedDocRefs.add(doc.reference)
+                                }
                             }
                         }
                     }
@@ -150,6 +165,10 @@ object AccountDeletionHelper {
                     Log.w(TAG, "Auth user immediate delete skipped: ${e.message}")
                 }
                 if (requiresRecentLogin) {
+                    for (ref in markedDocRefs) {
+                        runCatching { ref.update(rollbackMarker).await() }
+                    }
+                    runCatching { db.collection("reports").document(reportId).delete().await() }
                     return false to "⚠️ لحذف حساب المصادقة نهائياً، يرجى تسجيل الخروج ثم إعادة تسجيل الدخول حديثاً قبل تأكيد الحذف."
                 }
             }

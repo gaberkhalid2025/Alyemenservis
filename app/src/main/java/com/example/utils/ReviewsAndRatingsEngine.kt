@@ -34,9 +34,14 @@ object ReviewsAndRatingsEngine {
         }
     }
 
+    private fun isGuestIdentifier(userId: String): Boolean {
+        val clean = userId.trim().lowercase()
+        return clean.isBlank() || clean == "guest" || clean.startsWith("guest_") || clean.startsWith("usr_guest_")
+    }
+
     private fun doesCallerOwnBooking(doc: com.google.firebase.firestore.DocumentSnapshot, userId: String): Boolean {
         val cleanUser = userId.trim()
-        if (cleanUser.isBlank() || cleanUser.equals("guest", ignoreCase = true)) return false
+        if (isGuestIdentifier(cleanUser)) return false
         val normUser = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(cleanUser)
         val bookingOwners = listOfNotNull(
             doc.getString("customerId"),
@@ -63,7 +68,7 @@ object ReviewsAndRatingsEngine {
             onResult(false, "عفواً، لا يمكن التقييم إلا برقم حجز مكتمل وصحيح.")
             return
         }
-        if (userId.isBlank() || userId.equals("guest", ignoreCase = true)) {
+        if (isGuestIdentifier(userId)) {
             onResult(false, "يرجى تسجيل الدخول بحسابك أولاً لتقييم الخدمة.")
             return
         }
@@ -112,7 +117,7 @@ object ReviewsAndRatingsEngine {
             onError("عفواً، لا يمكن التقييم إلا برقم حجز مكتمل وصحيح.")
             return
         }
-        if (userId.isBlank() || userId.equals("guest", ignoreCase = true)) {
+        if (isGuestIdentifier(userId)) {
             onError("يرجى تسجيل الدخول بحسابك أولاً لتقييم الخدمة.")
             return
         }
@@ -197,8 +202,41 @@ object ReviewsAndRatingsEngine {
                     "repliedByUid" to fbUser.uid
                 )
             )
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                reviewsCache.clear()
+                onSuccess()
+            }
             .addOnFailureListener { onError(it.localizedMessage ?: "فشل حفظ الرد") }
+    }
+
+    fun getCachedReviews(targetId: String): List<RatingEntity>? = reviewsCache[targetId]
+
+    fun loadTargetReviews(
+        targetId: String,
+        forceRefresh: Boolean = false,
+        onResult: (List<RatingEntity>) -> Unit
+    ) {
+        if (!forceRefresh) {
+            reviewsCache[targetId]?.let { cached ->
+                onResult(cached)
+                return
+            }
+        }
+        db.collection("ratings")
+            .whereEqualTo("targetId", targetId)
+            .limit(50)
+            .get()
+            .addOnSuccessListener { snap ->
+                val list = snap.documents
+                    .mapNotNull { it.toObject(RatingEntity::class.java) }
+                    .sortedByDescending { it.timestamp }
+                if (reviewsCache.size > 200) reviewsCache.clear()
+                reviewsCache[targetId] = list
+                onResult(list)
+            }
+            .addOnFailureListener {
+                onResult(reviewsCache[targetId] ?: emptyList())
+            }
     }
 
     // 5. Vote Review as Helpful / Unhelpful

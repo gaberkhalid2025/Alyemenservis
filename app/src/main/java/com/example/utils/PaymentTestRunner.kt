@@ -232,13 +232,13 @@ class PaymentTestRunner(private val context: Context) {
                 step7.notes = "فشل في عملية الاسترداد أو تحديث رصيد المحفظة النهائي"
             }
 
-            // Final clean
             onProgress("🧹 جاري تصفية وتطهير عمليات ومحافظ الفحص...")
-            cleanAllTestData()
 
         } catch (e: Exception) {
             onProgress("❌ حدث خطأ غير متوقع أثناء فحص المدفوعات: ${e.message}")
             stepsList.forEach { if (it.status == "PENDING") it.status = "FAILED" }
+        } finally {
+            cleanAllTestData()
         }
 
         val passed = stepsList.count { it.status == "SUCCESS" }

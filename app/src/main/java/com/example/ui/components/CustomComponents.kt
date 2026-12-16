@@ -38,6 +38,7 @@ fun CustomFilterChip(
 ) {
     Box(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) Color(0xFFFFD700) else Color(0xFF0F172A))
             .clickable { onClick() }
@@ -211,6 +212,7 @@ fun CategoryChip(name: String, icon: String, isSelected: Boolean, themeColors: V
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null
@@ -309,7 +311,7 @@ fun DetailedProviderPlaceholderCard(themeColors: VisualThemePalette) {
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "4.9 (نموذج)",
+                        text = "معاينة البطاقة",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -338,6 +340,7 @@ fun OptionCheckboxCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable { onCheckedChange(!isChecked) }
     ) {
         Row(

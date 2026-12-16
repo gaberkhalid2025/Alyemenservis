@@ -192,13 +192,13 @@ class NotificationTestRunner(private val context: Context) {
                 step7.notes = "فشل: مستند الإشعار لا يزال موجوداً في قاعدة البيانات"
             }
 
-            // Clean up
             onProgress("🧹 جاري تصفية وتطهير إشعارات الفحص...")
-            cleanAllTestData()
 
         } catch (e: Exception) {
             onProgress("❌ حدث خطأ غير متوقع أثناء فحص الإشعارات: ${e.message}")
             stepsList.forEach { if (it.status == "PENDING") it.status = "FAILED" }
+        } finally {
+            cleanAllTestData()
         }
 
         val passed = stepsList.count { it.status == "SUCCESS" }

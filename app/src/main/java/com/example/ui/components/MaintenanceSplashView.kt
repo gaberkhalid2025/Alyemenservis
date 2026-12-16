@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,8 @@ fun MaintenanceSplashView(settingsState: AdminSettingsEntity, themeColors: Visua
         Spacer(modifier = Modifier.height(24.dp))
         Button(
             onClick = { viewModel.navigateTo("ADMIN_PANEL") },
-            colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary)
+            colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("maintenance_owner_login_btn")
         ) {
             Text("تسجيل دخول المالك", color = Color.White)
         }

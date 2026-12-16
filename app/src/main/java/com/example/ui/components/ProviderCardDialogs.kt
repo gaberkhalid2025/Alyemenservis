@@ -56,7 +56,7 @@ fun ProviderDetailsDialog(
     val context = LocalContext.current
     val detailProfessionText = provider.profession.ifEmpty { "صيانة فنية شاملة وخدمات" }
     val detailSpecializationText = provider.specialization.ifEmpty { "جميع أعمال وتطبيقات الصيانة المعتمدة" }
-    val isVerified = provider.isVerified || provider.subscriptionStatus == "APPROVED" || provider.isAvailable
+    val isVerified = provider.isVerified || provider.subscriptionStatus == "APPROVED"
 
     val coverImg = provider.coverImage.ifBlank { "" }
     val avatarImg = provider.profileImage.ifBlank { "" }

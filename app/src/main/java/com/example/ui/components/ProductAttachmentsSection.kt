@@ -98,6 +98,15 @@ fun ProductAttachmentsSection(
 
     val handlePickedAttachment: (Uri?) -> Unit = { uri ->
         uri?.let {
+            if ("content".equals(uri.scheme, ignoreCase = true)) {
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: Exception) {
+                }
+            }
             val name = customFileName.ifBlank { "document_${System.currentTimeMillis()}.${selectedType.lowercase()}" }
             val resolvedSize = resolveAttachmentSize(context, uri)
             val newAtt = ProductAttachment(
@@ -114,7 +123,7 @@ fun ProductAttachmentsSection(
             )
             onAttachmentsChanged(attachments + newAtt)
             showAddDialog = false
-            Toast.makeText(context, "تم رفع الملف بنجاح 📁", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "تم إرفاق الملف بنجاح 📁", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -166,7 +175,7 @@ fun ProductAttachmentsSection(
                     Button(
                         onClick = { showAddDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text("👉 [+ رفع ملف]", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -237,7 +246,7 @@ fun ProductAttachmentsSection(
                     Button(
                         onClick = { showAddDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text("📁 [+ رفع ملف جديد]", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -378,15 +387,18 @@ fun ProductAttachmentsSection(
                             items(images, key = { it.id }) { img ->
                                 Box(
                                     modifier = Modifier
-                                        .size(65.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFF1E293B)),
+                                        .size(72.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFF1E293B))
+                                        .clickable { openAttachmentExternal(context, img, "معاينة الصورة") },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("🖼️", fontSize = 18.sp)
-                                        Text(img.fileName, fontSize = 7.sp, color = Color.White, maxLines = 1)
-                                    }
+                                    com.example.ui.components.SmartAsyncImage(
+                                        model = img.url,
+                                        contentDescription = img.fileName,
+                                        modifier = Modifier.fillMaxSize(),
+                                        fallbackEmoji = "🖼️"
+                                    )
                                 }
                             }
                         }
@@ -404,14 +416,17 @@ fun ProductAttachmentsSection(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("اختر صيغة وصنف الملف المطلوب رفعـه:", fontSize = 11.sp, color = Color.Gray)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf("EXCEL" to "📊 Excel", "PDF" to "📄 PDF", "IMAGE" to "🖼️ صورة", "JSON" to "📋 JSON").forEach { (type, lbl) ->
                             FilterChip(
                                 selected = selectedType == type,
                                 onClick = { selectedType = type },
-                                label = { Text(lbl, fontSize = 9.sp) }
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                label = { Text(lbl, fontSize = 10.sp) }
                             )
                         }
                     }
@@ -438,13 +453,17 @@ fun ProductAttachmentsSection(
                             filePicker.launch(mime)
                         }
                     },
+                    modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
                     Text("اختر من هاتفـك 📱", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
+                TextButton(
+                    onClick = { showAddDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
                     Text("إلغاء")
                 }
             }
@@ -499,6 +518,7 @@ fun SpecialOffersSection(
                     Button(
                         onClick = { showAddDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                        modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -712,7 +732,7 @@ fun SpecialOffersSection(
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (isSel) Color.Red else Color(0xFF222C36),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
                                     Text("%$pct", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -794,7 +814,7 @@ fun SpecialOffersSection(
                         Button(
                             onClick = { showAddDialog = false },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Text("إلغاء", color = Color.White, fontSize = 11.sp)
                         }
@@ -817,7 +837,7 @@ fun SpecialOffersSection(
                                 Toast.makeText(context, "✅ تم نشر العرض بنجاح في التطبيق!", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.weight(1.5f)
+                            modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
                         ) {
                             Text("حفظ ونشر العرض 🚀", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }

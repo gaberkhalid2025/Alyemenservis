@@ -36,7 +36,11 @@ class AutoCleanupWorker(
             } else {
                 val sp = applicationContext.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
                 val rawPhone = sp.getString("user_phone", "").orEmpty()
-                val decPhone = if (rawPhone.isNotBlank()) SecurityCryptoUtils.decrypt(rawPhone).ifBlank { rawPhone } else ""
+                val decPhone = when {
+                    rawPhone.isBlank() -> ""
+                    SecurityCryptoUtils.isEncryptedPayload(rawPhone) -> SecurityCryptoUtils.decrypt(rawPhone).ifBlank { rawPhone }
+                    else -> rawPhone
+                }
                 val normPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(decPhone)
                 if (normPhone.isBlank()) return Result.success()
                 db.collection("notifications")

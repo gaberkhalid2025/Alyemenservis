@@ -235,13 +235,13 @@ class ChatTestRunner(private val context: Context) {
                 step7.notes = "فشل في إنشاء وتوجيه قناة الدعم الفني"
             }
 
-            // Clean up test data
             onProgress("🧹 جاري تطهير البيانات الاختبارية بنجاح...")
-            cleanAllTestData()
 
         } catch (e: Exception) {
             onProgress("❌ حدث خطأ أثناء فحص المحادثات: ${e.message}")
             stepsList.forEach { if (it.status == "PENDING") it.status = "FAILED" }
+        } finally {
+            cleanAllTestData()
         }
 
         val passed = stepsList.count { it.status == "SUCCESS" }

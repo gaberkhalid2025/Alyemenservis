@@ -44,6 +44,7 @@ class SettingsSyncDiagnosticRunner(context: Context) {
 
         cleanAllTestData()
 
+        try {
         // 1. Live Read of main_settings without modifying it
         onProgress("⚙️ [1/6] فحص قراءة وتحويل وثيقة الإعدادات الحية (settings/main_settings)...")
         val t1Start = System.currentTimeMillis()
@@ -357,8 +358,10 @@ class SettingsSyncDiagnosticRunner(context: Context) {
             )
         )
 
-        // Cleanup sandbox document
-        cleanAllTestData()
+        } finally {
+            // Cleanup sandbox document
+            cleanAllTestData()
+        }
 
         val fieldDiagnostics = buildComprehensiveSettingsDiagnosticsList()
         val passedCount = details.count { it.status == "SUCCESS" }
@@ -402,7 +405,22 @@ class SettingsSyncDiagnosticRunner(context: Context) {
             SettingFieldDiagnostic("chatRoutingMode", "مسار توجيه الدردشات", "الدردشة والصوتيات", true, true, true, true, "AdminAutoRoutingScreen.kt / ChatRepository.kt", "WORKING", "يوجه المحادثات حسب إعداد الأدمن أو المشرفين"),
             SettingFieldDiagnostic("isChatAudioEnabled", "تفعيل الرسائل الصوتية", "الدردشة والصوتيات", true, true, true, true, "ChatScreen", "WORKING", "يتحكم بزر تسجيل الصوت في المحادثة"),
             SettingFieldDiagnostic("isChatImageEnabled", "تفعيل إرسال الصور بالدردشة", "الدردشة والصوتيات", true, true, true, true, "ChatScreen", "WORKING", "يتحكم بزر إرفاق الصور في المحادثة"),
-            SettingFieldDiagnostic("voiceCallsEnabled", "تفعيل المكالمات الصوتية Agora", "الدردشة والصوتيات", true, true, true, true, "AgoraVoiceManager.kt / AdminVoiceCallPanel.kt", "WORKING", "يتحكم بمكالمات VoIP داخل التطبيق"),
+            SettingFieldDiagnostic(
+                "voiceCallsEnabled",
+                "تفعيل المكالمات الصوتية Agora",
+                "الدردشة والصوتيات",
+                true,
+                true,
+                true,
+                true,
+                "AgoraVoiceManager.kt / AdminVoiceCallPanel.kt",
+                if (AgoraVoiceManager.isEngineLinked()) "WORKING" else "PARTIAL",
+                if (AgoraVoiceManager.isEngineLinked()) {
+                    "محرك Agora RTC ومعرّف التطبيق مرتبطان وجاهزان لإجراء المكالمات"
+                } else {
+                    "يتم إخفاء زر المكالمة تلقائياً عن المستخدمين حتى يتم ربط AGORA_APP_ID وحزمة Agora RTC"
+                }
+            ),
 
             // 4. نظام الحجوزات والتوجيه الذكي
             SettingFieldDiagnostic("isBookingEnabled", "تفعيل نظام الحجوزات العام", "الحجوزات والتوجيه", true, true, true, true, "BookingViewModel.kt / BookingCalendarScreen", "WORKING", "يفعل أو يوقف استقبال الحجوزات الجديدة"),
@@ -413,11 +431,11 @@ class SettingsSyncDiagnosticRunner(context: Context) {
             SettingFieldDiagnostic("bookingTerms", "شروط وأحكام الحجز", "الحجوزات والتوجيه", true, true, true, true, "BookingCalendarScreen", "WORKING", "تُعرض للعميل قبل إرسال طلب الحجز"),
 
             // 5. المدفوعات والمحافظ والعمولات
-            SettingFieldDiagnostic("isPaymentEnabled", "تفعيل بوابة المدفوعات والمحافظ", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt / AdminPaymentPanel.kt", "WORKING", "يتحكم بنظام المحفظة والتحويلات المالية"),
-            SettingFieldDiagnostic("requireAdvancePayment", "إلزامية العربون المقدم", "المدفوعات والمحافظ", true, true, true, true, "BookingViewModel.kt / PaymentGatewayIntegration.kt", "WORKING", "يلزم العميل بدفع عربون عند تفعيله"),
+            SettingFieldDiagnostic("isPaymentEnabled", "تفعيل بوابة المدفوعات والمحافظ", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt / AdminPaymentPanel.kt", "WORKING", "يعمل عبر معاملات Firestore الذرية وتأكيد الإدارة على باقة Spark المجانية"),
+            SettingFieldDiagnostic("requireAdvancePayment", "إلزامية العربون المقدم", "المدفوعات والمحافظ", true, true, true, true, "BookingViewModel.kt / PaymentGatewayIntegration.kt", "PARTIAL", "يُلزم بإدخال مرجع الحوالة والتحقق الإداري محلياً على Spark (التحصيل الآلي عبر بوابات خارجية يتطلب Webhook خادمي)"),
             SettingFieldDiagnostic("advancePaymentPercent", "نسبة العربون المقدم (30%)", "المدفوعات والمحافظ", true, true, true, true, "PaymentGatewayIntegration.kt", "WORKING", "يحسب قيمة العربون تلقائياً من السعر"),
-            SettingFieldDiagnostic("isCommissionEnabled", "تفعيل عمولة المنصة", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt / AdminPaymentPanel.kt", "WORKING", "يحتسب عمولة المنصة من العمليات المكتملة"),
-            SettingFieldDiagnostic("paymentCommissionRate", "نسبة عمولة المنصة (10%)", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt", "WORKING", "تُطبّق عند تسوية مستحقات الفنيين"),
+            SettingFieldDiagnostic("isCommissionEnabled", "تفعيل عمولة المنصة", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt / AdminPaymentPanel.kt", "WORKING", "يحتسب عمولة المنصة من العمليات المكتملة عبر Firestore"),
+            SettingFieldDiagnostic("paymentCommissionRate", "نسبة عمولة المنصة (10%)", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt", "WORKING", "تُطبّق عند تسوية مستحقات الفنيين عبر المعاملات الذرية"),
 
             // 6. الخرائط والبحث الجغرافي
             SettingFieldDiagnostic("isMapFeatureEnabled", "تفعيل الخريطة التفاعلية", "الخرائط والبحث", true, true, true, true, "AdminMapPanel.kt / MapScreen", "WORKING", "يتحكم بتشغيل الخريطة التفاعلية"),

@@ -97,7 +97,7 @@ fun ProductListItemCard(
                             Text("🔥 خصم", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (product.isOffer || product.price > 0 && product.price <= 2000) {
+                    if (product.oldPrice > 0 && product.oldPrice > product.price) {
                         Box(
                             modifier = Modifier
                                 .background(Color(0xFFFFD700), RoundedCornerShape(4.dp))
@@ -128,7 +128,7 @@ fun ProductListItemCard(
                         OutlinedTextField(
                             value = editingPrice,
                             onValueChange = { editingPrice = it },
-                            modifier = Modifier.width(90.dp).height(38.dp),
+                            modifier = Modifier.width(100.dp).heightIn(min = 48.dp),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -138,16 +138,20 @@ fun ProductListItemCard(
                         )
                         Button(
                             onClick = {
-                                val pVal = editingPrice.toDoubleOrNull() ?: product.price
+                                val pVal = editingPrice.trim().toDoubleOrNull()
+                                if (pVal == null || pVal <= 0.0) {
+                                    android.widget.Toast.makeText(context, "يرجى إدخال سعر صحيح أكبر من صفر", android.widget.Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
                                 viewModel.saveProduct(product.copy(price = pVal))
                                 isPriceEditing = false
                                 android.widget.Toast.makeText(context, "✅ تم تحديث سعر السلعة!", android.widget.Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                            modifier = Modifier.height(34.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("💾 حفظ", fontSize = 9.sp, color = Color.White)
+                            Text("💾 حفظ", fontSize = 10.sp, color = Color.White)
                         }
                     }
                 } else {
@@ -164,11 +168,12 @@ fun ProductListItemCard(
                         if (isOwnerOrAdmin) {
                             Text(
                                 text = "✏️ تعديل",
-                                fontSize = 9.sp,
+                                fontSize = 10.sp,
                                 color = Color.Cyan,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clickable { isPriceEditing = true }
-                                    .padding(horizontal = 2.dp)
+                                    .padding(horizontal = 4.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -182,6 +187,7 @@ fun ProductListItemCard(
                 onClick = onOrderClick,
                 colors = ButtonDefaults.buttonColors(containerColor = if (isMedical) Color(0xFF0284C7) else themeColors.accent),
                 shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 val btnText = when {

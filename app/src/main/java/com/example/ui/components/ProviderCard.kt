@@ -62,7 +62,7 @@ fun ProviderCard(
         label = "click_scale"
     )
 
-    val isVerified = provider.isVerified || provider.subscriptionStatus == "APPROVED" || provider.isAvailable
+    val isVerified = provider.isVerified || provider.subscriptionStatus == "APPROVED"
     val coverImg = provider.coverImage.ifBlank { "" }
     val avatarImg = provider.profileImage.ifBlank { "" }
 
@@ -153,19 +153,25 @@ fun ProviderCard(
                         Spacer(modifier = Modifier.width(1.dp))
                     }
 
-                    // Rating Badge
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.8f),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.clickable { showReviewsListDialog = true }
+                    // Rating Badge (with >= 48dp accessible touch target)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable { showReviewsListDialog = true }
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.8f),
+                            shape = RoundedCornerShape(6.dp)
                         ) {
-                            Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(String.format(java.util.Locale.US, "%.1f", provider.rating), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(12.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(String.format(java.util.Locale.US, "%.1f", provider.rating), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
                         }
                     }
                 }

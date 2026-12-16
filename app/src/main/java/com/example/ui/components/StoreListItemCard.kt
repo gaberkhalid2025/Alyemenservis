@@ -60,7 +60,7 @@ fun StoreListItemCard(
 ) {
     val context = LocalContext.current
     val isVip = store.isVip
-    val isVerified = store.isVerified || store.isActive
+    val isVerified = store.isVerified
     val isOpen = store.isActive
 
     val hoursFormatted = remember(store.workingHours) {
@@ -334,9 +334,11 @@ fun StoreListItemCard(
                             .weight(1f)
                             .then(
                                 if (hasStoreCoords) {
-                                    Modifier.clickable {
-                                        viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false)
-                                    }
+                                    Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clickable {
+                                            viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false)
+                                        }
                                 } else {
                                     Modifier
                                 }
@@ -403,7 +405,7 @@ fun StoreListItemCard(
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 44.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -450,7 +452,7 @@ fun StoreListItemCard(
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -480,7 +482,7 @@ fun StoreListItemCard(
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1.15f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

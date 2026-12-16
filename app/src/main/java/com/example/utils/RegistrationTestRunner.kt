@@ -139,6 +139,8 @@ class RegistrationTestRunner(private val context: Context) {
         val steps = ArrayList<TestStepReport>()
         val hashedPassword = com.example.utils.PasswordHasher.hash("Test@1234567")
 
+        try {
+
         // 2. Register 8 accounts by injecting payloads into Firestore
         onProgress("📝 الخطوة 1: حقن طلبات التسجيل المبدئية للأقسام الـ 8 في Firestore...")
         for (i in 0 until 8) {
@@ -315,6 +317,9 @@ class RegistrationTestRunner(private val context: Context) {
                 }
             }
             delay(400)
+        }
+        } finally {
+            cleanAllTestData(onProgress)
         }
 
         // 4. Generate Final Report

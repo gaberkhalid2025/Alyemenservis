@@ -41,12 +41,25 @@ fun UrgentTimerComponent(
         mutableStateOf(maxOf(0L, expiresAt - System.currentTimeMillis()))
     }
 
+    val latestOnExpired by rememberUpdatedState(onTimerExpired)
+    var expiredNotified by remember(expiresAt) { mutableStateOf(false) }
+
     LaunchedEffect(expiresAt) {
-        while (timeLeftMs > 0) {
+        val initialRemaining = maxOf(0L, expiresAt - System.currentTimeMillis())
+        timeLeftMs = initialRemaining
+        if (initialRemaining <= 0L) {
+            if (!expiredNotified) {
+                expiredNotified = true
+                latestOnExpired()
+            }
+            return@LaunchedEffect
+        }
+        while (timeLeftMs > 0L) {
             delay(1000L)
             timeLeftMs = maxOf(0L, expiresAt - System.currentTimeMillis())
-            if (timeLeftMs <= 0) {
-                onTimerExpired()
+            if (timeLeftMs <= 0L && !expiredNotified) {
+                expiredNotified = true
+                latestOnExpired()
             }
         }
     }

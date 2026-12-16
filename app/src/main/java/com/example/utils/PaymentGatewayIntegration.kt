@@ -466,15 +466,19 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 runCatching {
                     val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                     if (authUser != null && !authUser.isAnonymous) {
-                        com.google.firebase.functions.FirebaseFunctions.getInstance()
-                            .getHttpsCallable("updatePaymentTransactionStatus")
-                            .call(
+                        firestore.collection("payment_transactions").document(cleanTxId)
+                            .set(
                                 mapOf(
-                                    "transactionId" to cleanTxId,
-                                    "action" to "CONFIRM",
-                                    "confirmationCode" to confCode
-                                )
+                                    "status" to "CONFIRMED",
+                                    "confirmationCode" to confCode,
+                                    "confirmedAt" to now,
+                                    "updatedAt" to now
+                                ),
+                                com.google.firebase.firestore.SetOptions.merge()
                             )
+                            .addOnFailureListener { err ->
+                                android.util.Log.w("PaymentGateway", "Confirm Firestore sync failed: ${err.message}")
+                            }
                     }
                 }
             }
@@ -506,14 +510,18 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 runCatching {
                     val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                     if (authUser != null && !authUser.isAnonymous) {
-                        com.google.firebase.functions.FirebaseFunctions.getInstance()
-                            .getHttpsCallable("updatePaymentTransactionStatus")
-                            .call(
+                        firestore.collection("payment_transactions").document(cleanTxId)
+                            .set(
                                 mapOf(
-                                    "transactionId" to cleanTxId,
-                                    "action" to "CANCEL"
-                                )
+                                    "status" to "CANCELLED",
+                                    "cancelReason" to reason.trim(),
+                                    "updatedAt" to System.currentTimeMillis()
+                                ),
+                                com.google.firebase.firestore.SetOptions.merge()
                             )
+                            .addOnFailureListener { err ->
+                                android.util.Log.w("PaymentGateway", "Cancel Firestore sync failed: ${err.message}")
+                            }
                     }
                 }
             }
@@ -546,15 +554,18 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 runCatching {
                     val authUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                     if (authUser != null && !authUser.isAnonymous) {
-                        com.google.firebase.functions.FirebaseFunctions.getInstance()
-                            .getHttpsCallable("updatePaymentTransactionStatus")
-                            .call(
+                        firestore.collection("payment_transactions").document(cleanTxId)
+                            .set(
                                 mapOf(
-                                    "transactionId" to cleanTxId,
-                                    "action" to "REFUND",
-                                    "refundedAmount" to amount
-                                )
+                                    "status" to if (isFullRefund) "REFUNDED" else "PARTIAL_REFUND",
+                                    "refundedAmount" to amount,
+                                    "updatedAt" to System.currentTimeMillis()
+                                ),
+                                com.google.firebase.firestore.SetOptions.merge()
                             )
+                            .addOnFailureListener { err ->
+                                android.util.Log.w("PaymentGateway", "Refund Firestore sync failed: ${err.message}")
+                            }
                     }
                 }
             }

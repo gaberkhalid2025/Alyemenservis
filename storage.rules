@@ -257,7 +257,7 @@ service firebase.storage {
 
     // 7. مرفقات الطلبات العاجلة والبلاغات (منع قراءة/استعراض كل ملفات الطلبات العاجلة من بقية المستخدمين)
     match /urgent_requests/{allPaths=**} {
-      allow read: if isAdmin() || isMetadataOwner();
+      allow read: if isAdmin() || isRealUser();
       allow create: if (isAdmin() || setsOwnerMetadata()) &&
                        isRealUser() &&
                        isValidImageSize() &&

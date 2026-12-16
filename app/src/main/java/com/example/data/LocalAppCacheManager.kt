@@ -38,9 +38,25 @@ class LocalAppCacheManager @Inject constructor(
         @Volatile
         private var sharedInstance: LocalAppCacheManager? = null
 
+        @Volatile
+        private var sharedAppContextRef: Context? = null
+
         fun getShared(context: Context): LocalAppCacheManager {
-            return sharedInstance ?: synchronized(this) {
-                sharedInstance ?: LocalAppCacheManager(context.applicationContext).also { sharedInstance = it }
+            val appCtx = context.applicationContext ?: context
+            val current = sharedInstance
+            if (current != null && sharedAppContextRef === appCtx) {
+                return current
+            }
+            return synchronized(this) {
+                val rechecked = sharedInstance
+                if (rechecked != null && sharedAppContextRef === appCtx) {
+                    rechecked
+                } else {
+                    LocalAppCacheManager(appCtx).also {
+                        sharedInstance = it
+                        sharedAppContextRef = appCtx
+                    }
+                }
             }
         }
     }

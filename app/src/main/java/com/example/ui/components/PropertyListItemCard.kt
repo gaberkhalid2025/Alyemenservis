@@ -17,6 +17,7 @@ fun PropertyListItemCard(
         prop = property,
         themeColors = themeColors,
         onClick = onClick,
-        viewModel = viewModel
+        viewModel = viewModel,
+        onChatClick = onChatClick
     )
 }

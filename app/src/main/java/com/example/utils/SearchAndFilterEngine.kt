@@ -3,6 +3,7 @@ package com.example.utils
 import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import org.json.JSONArray
@@ -32,7 +33,8 @@ object SearchAndFilterEngine {
         db: FirebaseFirestore,
         collectionName: String, // "providers" or "stores"
         searchQuery: String,
-        criteria: FilterCriteria
+        criteria: FilterCriteria,
+        lastVisible: DocumentSnapshot? = null
     ): Query {
         var query: Query = db.collection(collectionName)
 
@@ -55,18 +57,33 @@ object SearchAndFilterEngine {
             query = query.whereEqualTo("isAvailable", true)
         }
 
-        if (criteria.minRating > 0.0) {
+        val hasPriceBounds = criteria.minPrice > 0.0 || criteria.maxPrice < 1000000.0
+        val useRatingInequality = criteria.minRating > 0.0
+        val usePriceInequality = !useRatingInequality && hasPriceBounds &&
+            (criteria.sortBy == "price_asc" || criteria.sortBy == "price_desc" || criteria.sortBy == "distance")
+
+        if (useRatingInequality) {
             query = query.whereGreaterThanOrEqualTo("rating", criteria.minRating)
+        } else if (usePriceInequality) {
+            if (criteria.minPrice > 0.0) {
+                query = query.whereGreaterThanOrEqualTo("price", criteria.minPrice)
+            }
+            if (criteria.maxPrice < 1000000.0) {
+                query = query.whereLessThanOrEqualTo("price", criteria.maxPrice)
+            }
         }
 
         // Sorting with Firestore inequality constraint compliance
-        query = if (criteria.minRating > 0.0) {
+        query = if (useRatingInequality) {
             val byRating = query.orderBy("rating", Query.Direction.DESCENDING)
             when (criteria.sortBy) {
                 "price_asc" -> byRating.orderBy("price", Query.Direction.ASCENDING)
                 "price_desc" -> byRating.orderBy("price", Query.Direction.DESCENDING)
                 else -> byRating
             }
+        } else if (usePriceInequality) {
+            val dir = if (criteria.sortBy == "price_desc") Query.Direction.DESCENDING else Query.Direction.ASCENDING
+            query.orderBy("price", dir)
         } else {
             when (criteria.sortBy) {
                 "price_asc" -> query.orderBy("price", Query.Direction.ASCENDING)
@@ -75,7 +92,35 @@ object SearchAndFilterEngine {
             }
         }
 
+        if (lastVisible != null) {
+            query = query.startAfter(lastVisible)
+        }
+
         return query.limit(10) // Cursor pagination batch of 10 items for Free-Tier cost optimization
+    }
+
+    /**
+     * Client-side enforcement for multi-field criteria (price range + maxDistanceKm)
+     * that cannot all be expressed as simultaneous Firestore range inequalities.
+     */
+    fun matchesPriceAndDistance(
+        price: Double,
+        itemLat: Double,
+        itemLng: Double,
+        userLat: Double,
+        userLng: Double,
+        criteria: FilterCriteria
+    ): Boolean {
+        if (criteria.minPrice > 0.0 && price < criteria.minPrice) return false
+        if (criteria.maxPrice < 1000000.0 && price > criteria.maxPrice) return false
+        if (criteria.maxDistanceKm in 0.1..499.9 &&
+            LandmarkAddress.isValid(itemLat, itemLng) &&
+            LandmarkAddress.isValid(userLat, userLng)
+        ) {
+            val distKm = HaversinePrecisionNavigator.calculateDistance(userLat, userLng, itemLat, itemLng) / 1000.0
+            if (distKm > criteria.maxDistanceKm) return false
+        }
+        return true
     }
 
     // 3. Search History & Suggestions Storage

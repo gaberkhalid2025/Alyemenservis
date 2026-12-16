@@ -117,7 +117,7 @@ fun AppHeaderBar(
                 "ALL" -> notif.targetAudience != "ADMIN_ONLY"
                 "USER", "PROVIDER" -> notif.targetValue.isEmpty() || isMyTarget
                 "SUPERVISOR", "ADMIN_ONLY" -> isStaffRole
-                else -> true
+                else -> false
             }
         }
     }
@@ -126,7 +126,7 @@ fun AppHeaderBar(
     }
 
     // Calculate unread chats count (تفضيل unreadCount من ChatChannel أولاً ثم fallback لـ SharedPreferences)
-    val unreadChatsCount = remember(myChannels, chatChannels, headerSp, chatReadTrigger) {
+    val unreadChatsCount = remember(myChannels, chatChannels, headerSp, chatReadTrigger, currentUserId, myProvider) {
         if (myChannels.isEmpty()) 0 else myChannels.count { ch ->
             val channelUnread = ch.unreadCount[currentUserId] ?: 0
             if (channelUnread > 0) {
@@ -209,7 +209,9 @@ fun AppHeaderBar(
                                 color = Color(0xFF141A2E),
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
                                 shadowElevation = 2.dp,
-                                modifier = Modifier.testTag("header_city_picker_btn")
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("header_city_picker_btn")
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -284,7 +286,7 @@ fun AppHeaderBar(
                     IconButton(
                         onClick = { showThemeDialog = true },
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .testTag("header_theme_btn")
                     ) {
                         Box(
@@ -326,7 +328,7 @@ fun AppHeaderBar(
                         border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.6f)),
                         shadowElevation = 4.dp,
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 40.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("header_orders_btn")
                     ) {
                         Row(

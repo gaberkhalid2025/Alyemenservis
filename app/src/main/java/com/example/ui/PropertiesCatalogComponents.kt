@@ -134,8 +134,8 @@ fun PropertiesTabContent(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (prop.isActive) Color(0xFF22C55E) else Color(0xFFEAB308)
                         ),
-                        modifier = Modifier.fillMaxWidth().height(32.dp),
-                        contentPadding = PaddingValues(0.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = if (prop.isActive) {
@@ -186,6 +186,7 @@ fun PropertiesTabContent(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                                 .clickable { filterType = t.first }
                                 .padding(vertical = 8.dp),
@@ -277,20 +278,20 @@ fun PropertiesTabContent(
                 Button(
                     onClick = { viewModel.triggerRestoreAccountDialog.value = true },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(if (isEn) "Restore 🔓" else "استرجاع 🔓", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isEn) "Restore 🔓" else "استرجاع 🔓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = onAddPropertyClick,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(12.dp))
+                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text(if (isEn) "Add Property" else "أضف عقار", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isEn) "Add Property" else "أضف عقار", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -324,10 +325,12 @@ fun PropertyListItemCard(
     prop: PropertyEntity,
     themeColors: VisualThemePalette,
     onClick: () -> Unit,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    onChatClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val firstImage = remember(prop.images) { prop.images.firstOrNull { it.isNotBlank() }.orEmpty() }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
@@ -345,15 +348,24 @@ fun PropertyListItemCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(78.dp)
+                    .height(110.dp)
                     .background(Color.DarkGray)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(themeColors.primary.copy(alpha = 0.1f))
-                ) {
-                    Text("📸 صور العقار", modifier = Modifier.align(Alignment.Center), color = Color.Gray, fontSize = 12.sp)
+                if (firstImage.isNotBlank()) {
+                    com.example.ui.components.SmartAsyncImage(
+                        model = firstImage,
+                        contentDescription = prop.title,
+                        modifier = Modifier.fillMaxSize(),
+                        fallbackEmoji = "🏠"
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(themeColors.primary.copy(alpha = 0.1f))
+                    ) {
+                        Text("🏠 لا توجد صور مرفقة", modifier = Modifier.align(Alignment.Center), color = Color.Gray, fontSize = 11.sp)
+                    }
                 }
 
                 // Type Badge (Rent/Sale)
@@ -477,26 +489,42 @@ fun PropertyListItemCard(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                            modifier = Modifier.weight(1f).height(30.dp),
-                            contentPadding = PaddingValues(0.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text("📞 اتصال مباشر", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("📞 اتصال", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
+                    }
+                    Button(
+                        onClick = {
+                            if (onChatClick != null) {
+                                onChatClick()
+                            } else {
+                                val targetUid = prop.ownerId.ifBlank { prop.phone.ifBlank { prop.id } }
+                                viewModel.openDirectChat(
+                                    targetUserId = targetUid,
+                                    targetUserName = prop.title,
+                                    relatedEntityId = prop.id,
+                                    relatedEntityType = "PROPERTY"
+                                )
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp)
+                    ) {
+                        Text("💬 محادثة", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                     if (com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
                         Button(
                             onClick = {
-                                if (viewModel != null) {
-                                    viewModel.startVoiceCall(prop.title, "صاحب العقار HD")
-                                } else if (prop.phone.isNotBlank()) {
-                                    com.example.utils.SosDispatcher.safeStart(context, com.example.utils.SosDispatcher.dialIntent(prop.phone))
-                                }
+                                viewModel.startVoiceCall(prop.title, "صاحب العقار HD")
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                            modifier = Modifier.weight(1f).height(30.dp),
-                            contentPadding = PaddingValues(0.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text("🎙️ مكالمة صوتية", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("🎙️ صوتية", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

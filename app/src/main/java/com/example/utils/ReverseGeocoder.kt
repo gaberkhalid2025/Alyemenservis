@@ -23,7 +23,15 @@ data class ReverseGeocodeResult(
  */
 object ReverseGeocoder {
 
+    private const val MAX_CACHE_ENTRIES = 500
     private val cache = ConcurrentHashMap<String, ReverseGeocodeResult>()
+
+    private fun putInCache(key: String, value: ReverseGeocodeResult) {
+        if (cache.size >= MAX_CACHE_ENTRIES) {
+            cache.clear()
+        }
+        cache[key] = value
+    }
 
     private val ARABIC_REGEX = Regex("[\\u0600-\\u06FF]")
 
@@ -79,7 +87,7 @@ object ReverseGeocoder {
         val (hitName, hitCat) = ReverseName.of(lat, lng, knownHits)
         if (!hitName.isNullOrBlank()) {
             val res = finalizeArabic(ReverseGeocodeResult(title = hitName, category = hitCat ?: "معلم"))
-            cache[key] = res
+            putInCache(key, res)
             return@withContext res
         }
 
@@ -88,7 +96,7 @@ object ReverseGeocoder {
             val custom = CustomLandmarkStore.nearby(context, lat, lng, maxDistanceM = 160.0).firstOrNull()
             if (custom != null) {
                 val res = finalizeArabic(ReverseGeocodeResult(title = custom.name, category = custom.kind))
-                cache[key] = res
+                putInCache(key, res)
                 return@withContext res
             }
         }
@@ -97,7 +105,7 @@ object ReverseGeocoder {
         val stepMatch = matchNearestRouteStreet(lat, lng, routeSteps, routeCoords)
         if (stepMatch != null) {
             val res = finalizeArabic(stepMatch)
-            cache[key] = res
+            putInCache(key, res)
             return@withContext res
         }
 
@@ -107,7 +115,7 @@ object ReverseGeocoder {
             val nominatimRes = withTimeoutOrNull(3_500L) { fetchNominatimReverse(lat, lng) }
             if (nominatimRes != null) {
                 val res = finalizeArabic(nominatimRes)
-                cache[key] = res
+                putInCache(key, res)
                 return@withContext res
             }
             val osmNear = withTimeoutOrNull(3_500L) {
@@ -121,7 +129,7 @@ object ReverseGeocoder {
                         category = osmNear.kind
                     )
                 )
-                cache[key] = res
+                putInCache(key, res)
                 return@withContext res
             }
         }

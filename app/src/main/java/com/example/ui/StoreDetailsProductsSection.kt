@@ -1,5 +1,7 @@
 package com.example
 
+import android.content.Intent
+import android.util.Base64
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,6 +14,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,10 +24,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.example.data.*
 import com.example.ui.*
 import com.example.ui.components.ReviewInput
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
 internal fun StoreDetailsOwnerAndMediaSection(
@@ -43,6 +52,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
     onDismissStore: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     // 4. Owner & Admin Management Panel (If Authorized)
     if (isOwnerOrAdmin) {
@@ -62,7 +72,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
                         onClick = { onShowEditStoreDialogChange(true) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)
                     ) {
                         Text("📝 البيانات", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -72,7 +82,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
                         onClick = { onShowAddProductDialogChange(true) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)
                     ) {
                         Text("➕ إضافة منتج", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -82,7 +92,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
                         onClick = { onShowBulkPriceDialogChange(true) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)
                     ) {
                         Text("📈 رفع الأسعار", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -97,9 +107,9 @@ internal fun StoreDetailsOwnerAndMediaSection(
                             },
                             modifier = Modifier
                                 .background(Color.Red.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
-                                .size(32.dp)
+                                .size(48.dp)
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -193,7 +203,34 @@ internal fun StoreDetailsOwnerAndMediaSection(
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             modifier = Modifier.fillMaxWidth().clickable {
-                android.widget.Toast.makeText(context, "📄 تم تنزيل قائمة الخدمات والأسعار بنجاح!", android.widget.Toast.LENGTH_LONG).show()
+                scope.launch {
+                    val resultUri = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val cleanB64 = store.pdfFileBase64
+                                .substringAfter("base64,", store.pdfFileBase64)
+                                .trim()
+                            val bytes = Base64.decode(cleanB64, Base64.DEFAULT)
+                            require(bytes.isNotEmpty())
+                            val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
+                            val safeId = store.id.filter { it.isLetterOrDigit() || it == '_' }.ifBlank { "doc" }
+                            val pdfFile = File(sharedDir, "store_catalog_$safeId.pdf")
+                            pdfFile.writeBytes(bytes)
+                            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
+                        }.getOrNull()
+                    }
+                    if (resultUri != null) {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(resultUri, "application/pdf")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.safeStartActivity(
+                            Intent.createChooser(intent, "فتح قائمة الأسعار (PDF)"),
+                            "لا يوجد تطبيق عارض PDF مثبت على جهازك"
+                        )
+                    } else {
+                        android.widget.Toast.makeText(context, "تعذر فك تشفير ملف PDF أو الملف غير صالح", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         ) {
             Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -251,11 +288,11 @@ internal fun StoreDetailsProductsAndReviewsSection(
                     onClick = onShowAddProduct,
                     shape = RoundedCornerShape(8.dp),
                     color = Color(0xFF10B981),
-                    modifier = Modifier.height(28.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text("➕ إضافة ${if (isMedical) "خدمة" else if (isRestaurant) "وجبة" else "سلعة/خدمة"}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
@@ -265,11 +302,11 @@ internal fun StoreDetailsProductsAndReviewsSection(
                     onClick = onShowBulkPrice,
                     shape = RoundedCornerShape(8.dp),
                     color = Color(0xFFF59E0B),
-                    modifier = Modifier.height(28.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text("📈 رفع/تعديل الأسعار", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                     }

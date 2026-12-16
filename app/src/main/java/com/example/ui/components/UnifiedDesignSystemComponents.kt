@@ -175,7 +175,7 @@ fun ActionButtonBar(
                 onClick = onClick,
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("action_btn_$index"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isPrimary) Color(0xFF00E5FF) else Color(0xFF334155),
@@ -237,6 +237,7 @@ fun FilterChipGroup(
                 color = if (isSelected) accentColor.copy(alpha = 0.2f) else Color(0xFF1E293B),
                 border = BorderStroke(1.dp, if (isSelected) accentColor else Color(0xFF334155)),
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onSelected(key) }
             ) {
@@ -278,6 +279,7 @@ fun EmptyStateView(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onActionClick,
+                modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF)),
                 shape = RoundedCornerShape(10.dp)
             ) {
@@ -337,6 +339,7 @@ fun ConfirmationDialog(
                     onConfirm()
                     onDismiss()
                 },
+                modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isDestructive) Color(0xFFEF4444) else Color(0xFF00E5FF)
                 )
@@ -345,7 +348,10 @@ fun ConfirmationDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text(cancelLabel, color = Color(0xFF94A3B8))
             }
         },
@@ -462,6 +468,7 @@ fun TabNavigator(
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (isSelected) accentColor else Color.Transparent)
                     .clickable { onTabSelected(key) }

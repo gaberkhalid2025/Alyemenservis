@@ -73,7 +73,11 @@ internal fun AddReviewForm(
             Button(
                 onClick = {
                     val cleanUid = currentUserId.trim()
-                    if (cleanUid.isBlank() || cleanUid.equals("guest", ignoreCase = true)) {
+                    if (cleanUid.isBlank() ||
+                        cleanUid.equals("guest", ignoreCase = true) ||
+                        cleanUid.startsWith("guest_", ignoreCase = true) ||
+                        cleanUid.startsWith("usr_guest_", ignoreCase = true)
+                    ) {
                         Toast.makeText(context, "يرجى تسجيل الدخول أولاً لإرسال تقييمك", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
@@ -93,12 +97,11 @@ internal fun AddReviewForm(
                         timestamp = System.currentTimeMillis()
                     )
                     viewModel.addRating(r)
-                    Toast.makeText(context, "✅ شكرًا لك! تم إرسال تقييمك بنجاح.", Toast.LENGTH_SHORT).show()
                     isSending = false
                     onSubmitted()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 enabled = !isSending,
                 shape = RoundedCornerShape(8.dp)
             ) {
@@ -228,7 +231,11 @@ fun ProviderReviewsListDialog(
                 Button(
                     onClick = {
                         val cleanUid = currentUserId.trim()
-                        if (cleanUid.isBlank() || cleanUid.equals("guest", ignoreCase = true)) {
+                        if (cleanUid.isBlank() ||
+                            cleanUid.equals("guest", ignoreCase = true) ||
+                            cleanUid.startsWith("guest_", ignoreCase = true) ||
+                            cleanUid.startsWith("usr_guest_", ignoreCase = true)
+                        ) {
                             Toast.makeText(context, "يرجى تسجيل الدخول أولاً لإرسال تقييمك", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
@@ -248,12 +255,11 @@ fun ProviderReviewsListDialog(
                             timestamp = System.currentTimeMillis()
                         )
                         viewModel.addRating(newRating)
-                        Toast.makeText(context, "شكرًا لك! تم إرسال رأيك وتجربتك بنجاح.", Toast.LENGTH_LONG).show()
                         reviewComment = ""
                         isSubmitting = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     enabled = !isSubmitting,
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -263,7 +269,7 @@ fun ProviderReviewsListDialog(
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("إغلاق ❌", color = Color.White, fontSize = 11.sp)
@@ -315,7 +321,7 @@ fun GenericEntityReviewsDialog(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("إغلاق ❌", color = Color.White, fontSize = 11.sp)
                 }

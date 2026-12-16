@@ -356,6 +356,7 @@ internal fun NearbyLandmarkSelectionDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable { onSelectLandmark(lm) }
                                     .padding(vertical = 10.dp, horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -374,12 +375,12 @@ internal fun NearbyLandmarkSelectionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onOpenAddCustomLandmark) {
+            TextButton(onClick = onOpenAddCustomLandmark, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("➕ إضافة معلم جديد", color = Color(0xFFFBBF24))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("إغلاق", color = Color(0xFF94A3B8))
             }
         }
@@ -422,6 +423,7 @@ fun AddCustomLandmarkDialog(
                         FilterChip(
                             selected = selectedKind == kind,
                             onClick = { selectedKind = kind },
+                            modifier = Modifier.heightIn(min = 48.dp),
                             label = { Text(kind, fontSize = 11.sp) }
                         )
                     }
@@ -473,13 +475,14 @@ fun AddCustomLandmarkDialog(
                         if (saved != null) onAdded(saved) else onDismiss()
                     }
                 },
+                modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
             ) {
                 Text("حفظ واعتماد", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء", color = Color(0xFF94A3B8)) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("إلغاء", color = Color(0xFF94A3B8)) }
         }
     )
 }

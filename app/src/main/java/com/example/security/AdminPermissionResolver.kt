@@ -27,13 +27,15 @@ object AdminPermissionResolver {
     ): Set<String> {
         val r = role.uppercase().trim()
         if (r in fullAccessRoles) return setOf("ALL", ALL)
-        val own = explicit?.filter { it.isNotBlank() }?.toSet().orEmpty()
+        val own = explicit?.filter { it.isNotBlank() }?.toSet()
         val byRole = matrix[r]?.filter { it.isNotBlank() }?.toSet().orEmpty()
-        if (own.isNotEmpty()) {
-            // Merge explicit supervisor overrides with role matrix if neither is empty, keeping explicit priority when present
-            return if (byRole.isNotEmpty() && r != "ADMIN") own else own
+        if (own != null && own.isNotEmpty()) {
+            return own
         }
         if (byRole.isNotEmpty()) return byRole
+        if (own != null && own.isEmpty() && r == "SUPERVISOR") {
+            return emptySet()
+        }
         return when (r) {
             "ADMIN" -> DEFAULT_ADMIN
             "SUPERVISOR" -> DEFAULT_SUPERVISOR

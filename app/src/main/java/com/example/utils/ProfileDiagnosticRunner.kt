@@ -290,6 +290,7 @@ class ProfileDiagnosticRunner(context: Context) {
             )
         )
 
+        try {
         for (spec in specs) {
             val stepStart = System.currentTimeMillis()
             onProgress("👤 جاري فحص ${spec.label} (إنشاء + قراءة + تعديل + تحقق)...")
@@ -391,9 +392,10 @@ class ProfileDiagnosticRunner(context: Context) {
             )
             delay(150)
         }
-
-        // Clean up test profiles after verification
-        cleanAllTestData(onProgress)
+        } finally {
+            // Clean up test profiles after verification
+            cleanAllTestData(onProgress)
+        }
 
         val passedCount = steps.count { it.status == "SUCCESS" }
         val failedCount = steps.size - passedCount

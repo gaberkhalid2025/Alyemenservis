@@ -29,10 +29,7 @@ object RouteGeometry {
         return sum
     }
 
-    fun analyzePoint(lat: Double, lng: Double, route: List<Pair<Double, Double>>): SnapResult {
-        if (route.size < 2) {
-            return SnapResult(false, 0.0, 0.0, Double.MAX_VALUE, lat, lng)
-        }
+    internal fun buildCumulativeDistances(route: List<Pair<Double, Double>>): DoubleArray {
         val cum = DoubleArray(route.size)
         for (i in 1 until route.size) {
             cum[i] = cum[i - 1] + HaversinePrecisionNavigator.calculateDistance(
@@ -40,6 +37,21 @@ object RouteGeometry {
                 route[i].first, route[i].second
             )
         }
+        return cum
+    }
+
+    fun analyzePoint(lat: Double, lng: Double, route: List<Pair<Double, Double>>): SnapResult =
+        analyzePointWithDistances(lat, lng, route).first
+
+    internal fun analyzePointWithDistances(
+        lat: Double,
+        lng: Double,
+        route: List<Pair<Double, Double>>
+    ): Pair<SnapResult, DoubleArray> {
+        if (route.size < 2) {
+            return SnapResult(false, 0.0, 0.0, Double.MAX_VALUE, lat, lng) to DoubleArray(route.size)
+        }
+        val cum = buildCumulativeDistances(route)
         val total = cum.last()
 
         val cosLat = cos(Math.toRadians(lat)).coerceAtLeast(0.1)
@@ -79,7 +91,7 @@ object RouteGeometry {
             perpM = bestD,
             snapLat = bestLat,
             snapLng = bestLng
-        )
+        ) to cum
     }
 }
 
@@ -106,13 +118,14 @@ object PointInfoBuilder {
         userLng: Double?,
         steps: List<NavStep> = emptyList()
     ): PointInfo {
-        val snap = if (route.size >= 2) RouteGeometry.analyzePoint(lat, lng, route) else null
+        val analysis = if (route.size >= 2) RouteGeometry.analyzePointWithDistances(lat, lng, route) else null
+        val snap = analysis?.first
         val fromUser = if (userLat != null && userLng != null && LandmarkAddress.isValid(userLat, userLng)) {
             HaversinePrecisionNavigator.calculateDistance(userLat, userLng, lat, lng)
         } else null
         val on = snap?.onRoute == true
-        val guidance = if (snap != null && snap.onRoute && steps.isNotEmpty() && route.size >= 2) {
-            findNextGuidance(snap.fromStartM, route, steps)
+        val guidance = if (analysis != null && snap != null && snap.onRoute && steps.isNotEmpty() && route.size >= 2) {
+            findNextGuidance(snap.fromStartM, analysis.second, steps)
         } else null
         return PointInfo(
             name = name?.takeIf { it.isNotBlank() } ?: "%.5f, %.5f".format(java.util.Locale.US, lat, lng),
@@ -129,16 +142,10 @@ object PointInfoBuilder {
 
     private fun findNextGuidance(
         fromStartM: Double,
-        route: List<Pair<Double, Double>>,
+        cum: DoubleArray,
         steps: List<NavStep>
     ): String? {
-        val cum = DoubleArray(route.size)
-        for (i in 1 until route.size) {
-            cum[i] = cum[i - 1] + HaversinePrecisionNavigator.calculateDistance(
-                route[i - 1].first, route[i - 1].second,
-                route[i].first, route[i].second
-            )
-        }
+        if (cum.isEmpty()) return null
         val nextStep = steps.firstOrNull { st ->
             val idx = st.polylineIndex.coerceIn(0, cum.lastIndex)
             cum[idx] > fromStartM + 15.0 && st.maneuverType != ManeuverType.START

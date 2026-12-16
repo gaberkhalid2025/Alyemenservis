@@ -121,6 +121,7 @@ class BookingTestRunner(private val context: Context) {
                 val notifId = "notif_bk_" + System.currentTimeMillis()
                 db.collection("notifications").document(notifId).set(mapOf(
                     "id" to notifId,
+                    "bookingId" to bookingId1,
                     "title" to "تم قبول حجزك",
                     "message" to "لقد تم قبول حجزك رقم $bookingNumber1 من قبل الفني.",
                     "targetType" to "USER",
@@ -260,13 +261,13 @@ class BookingTestRunner(private val context: Context) {
                 step7.notes = "فشل: لم يتم قفل الحساب بعد المحاولات الخمس"
             }
 
-            // Clean up
             onProgress("🧹 جاري تنظيف وتطهير بيانات الحجز الاختبارية...")
-            cleanAllTestData()
 
         } catch (e: Exception) {
             onProgress("❌ حدث خطأ غير متوقع أثناء الاختبار: ${e.message}")
             stepsList.forEach { if (it.status == "PENDING") it.status = "FAILED" }
+        } finally {
+            cleanAllTestData()
         }
 
         val passed = stepsList.count { it.status == "SUCCESS" }

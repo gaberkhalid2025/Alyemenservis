@@ -1425,7 +1425,7 @@ async function buildCatalogBundleForCollection(colName) {
     const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     const payloadJson = JSON.stringify(items);
     const now = Date.now();
-    await db.collection('catalogs').document(colName).set({
+    await db.collection('catalogs').doc(colName).set({
         collection: colName,
         count: items.length,
         payloadJson,
@@ -1535,7 +1535,7 @@ async function computeAndSaveAggregatedStats() {
         totalUsers: usersCount.data().count || 0,
         updatedAt: Date.now()
     };
-    await db.collection('agg_stats').document('global').set(payload, { merge: true });
+    await db.collection('agg_stats').doc('global').set(payload, { merge: true });
     return payload;
 }
 

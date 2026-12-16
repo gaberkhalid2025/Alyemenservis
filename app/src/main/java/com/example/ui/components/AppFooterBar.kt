@@ -179,7 +179,11 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (settingsState.footerMessage.startsWith("card_custom_") || settingsState.footerMessage.isBlank() || settingsState.footerMessage == "WAM2026") "ASH" else settingsState.footerMessage,
+                                text = if (settingsState.footerMessage.startsWith("card_custom_") || settingsState.footerMessage.isBlank() || settingsState.footerMessage == "WAM2026") {
+                                    settingsState.customAppName.ifBlank { settingsState.appName.ifBlank { "دليل خدمات اليمن" } }
+                                } else {
+                                    settingsState.footerMessage
+                                },
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
                                 color = footerCenterTextColor,

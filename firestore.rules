@@ -702,9 +702,9 @@ service cloud.firestore {
         (!('targetType' in request.resource.data) || !(request.resource.data.targetType in ['ALL', 'USERS', 'PUBLIC', 'BROADCAST'])) &&
         (
           (('senderId' in request.resource.data) && (request.resource.data.senderId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.senderId))) ||
-          (('bookingId' in request.resource.data) && request.resource.data.bookingId is string) ||
-          (('requestId' in request.resource.data) && request.resource.data.requestId is string) ||
-          (('orderId' in request.resource.data) && request.resource.data.orderId is string) ||
+          (('bookingId' in request.resource.data) && request.resource.data.bookingId is string && request.resource.data.bookingId.size() >= 4 && (exists(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)) || existsAfter(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)))) ||
+          (('requestId' in request.resource.data) && request.resource.data.requestId is string && request.resource.data.requestId.size() >= 4 && (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) || existsAfter(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)))) ||
+          (('orderId' in request.resource.data) && request.resource.data.orderId is string && request.resource.data.orderId.size() >= 4 && (exists(/databases/$(db)/documents/orders/$(request.resource.data.orderId)) || existsAfter(/databases/$(db)/documents/orders/$(request.resource.data.orderId)))) ||
           (('targetType' in request.resource.data) && request.resource.data.targetType == 'ADMIN_ONLY')
         )
       ) || (
@@ -952,6 +952,24 @@ service cloud.firestore {
       allow update: if isStaff() || (
         isRealUser() && resource.data.userId == request.auth.uid &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'isApproved'])
+      ) || (
+        isRealUser() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyText', 'ownerReply', 'replyTimestamp', 'repliedAt', 'repliedByUid']) &&
+        request.resource.data.repliedByUid == request.auth.uid &&
+        ('targetId' in resource.data) && resource.data.targetId is string &&
+        (
+          (exists(/databases/$(db)/documents/providers/$(resource.data.targetId)) && matchesOwner(get(/databases/$(db)/documents/providers/$(resource.data.targetId)).data)) ||
+          (exists(/databases/$(db)/documents/stores/$(resource.data.targetId)) && matchesOwner(get(/databases/$(db)/documents/stores/$(resource.data.targetId)).data)) ||
+          (exists(/databases/$(db)/documents/properties/$(resource.data.targetId)) && matchesOwner(get(/databases/$(db)/documents/properties/$(resource.data.targetId)).data))
+        )
+      ) || (
+        isRealUser() &&
+        resource.data.userId != request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulUserIds', 'unhelpfulUserIds', 'helpfulCount', 'unhelpfulCount'])
+      ) || (
+        isRealUser() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isReported', 'reportReason']) &&
+        request.resource.data.isReported == true
       );
       allow delete: if isStaff() || (isRealUser() && resource.data.userId == request.auth.uid);
     }
@@ -969,6 +987,24 @@ service cloud.firestore {
       allow update: if isStaff() || (
         isRealUser() && resource.data.userId == request.auth.uid &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'isApproved'])
+      ) || (
+        isRealUser() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyText', 'ownerReply', 'replyTimestamp', 'repliedAt', 'repliedByUid']) &&
+        request.resource.data.repliedByUid == request.auth.uid &&
+        ('targetId' in resource.data) && resource.data.targetId is string &&
+        (
+          (exists(/databases/$(db)/documents/providers/$(resource.data.targetId)) && matchesOwner(get(/databases/$(db)/documents/providers/$(resource.data.targetId)).data)) ||
+          (exists(/databases/$(db)/documents/stores/$(resource.data.targetId)) && matchesOwner(get(/databases/$(db)/documents/stores/$(resource.data.targetId)).data)) ||
+          (exists(/databases/$(db)/documents/properties/$(resource.data.targetId)) && matchesOwner(get(/databases/$(db)/documents/properties/$(resource.data.targetId)).data))
+        )
+      ) || (
+        isRealUser() &&
+        resource.data.userId != request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulUserIds', 'unhelpfulUserIds', 'helpfulCount', 'unhelpfulCount'])
+      ) || (
+        isRealUser() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isReported', 'reportReason']) &&
+        request.resource.data.isReported == true
       );
       allow delete: if isStaff() || (isRealUser() && resource.data.userId == request.auth.uid);
     }

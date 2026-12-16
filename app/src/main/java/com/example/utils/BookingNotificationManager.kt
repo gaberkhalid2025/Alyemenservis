@@ -127,6 +127,10 @@ class BookingNotificationManager(
                 }
                 val resolvedTargetType = if (isAdminTarget) "ADMIN_ONLY" else targetRole
                 val resolvedAudience = if (isAdminTarget) "ADMIN_ONLY" else "SPECIFIC_USERS"
+                val authUid = runCatching {
+                    com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                }.getOrNull().orEmpty()
+                val resolvedSenderId = authUid.ifBlank { "SYSTEM" }
                 val notificationData = hashMapOf(
                     "id" to safeDocId,
                     "dedupKey" to unifiedDedupKey,
@@ -141,7 +145,7 @@ class BookingNotificationManager(
                     "bookingId" to bookingId,
                     "type" to type,
                     "notificationType" to "BOOKING",
-                    "senderId" to "SYSTEM",
+                    "senderId" to resolvedSenderId,
                     "isRead" to false,
                     "createdAt" to System.currentTimeMillis(),
                     "timestamp" to System.currentTimeMillis()
@@ -156,11 +160,17 @@ class BookingNotificationManager(
     /**
      * جدولة إشعار مستقبلي (مثل تذكير الموعد)
      */
-    fun scheduleNotification(title: String, body: String, delayMs: Long, bookingId: String = "") {
+    fun scheduleNotification(
+        title: String,
+        body: String,
+        delayMs: Long,
+        bookingId: String = "",
+        targetUserId: String = ""
+    ) {
         mainHandler.postDelayed({
             showLocalNotification(title, body)
-            if (bookingId.isNotBlank()) {
-                persistNotificationToCloud("all", "CLIENT", title, body, bookingId, "SCHEDULED_REMINDER")
+            if (bookingId.isNotBlank() && targetUserId.isNotBlank() && !targetUserId.equals("all", ignoreCase = true)) {
+                persistNotificationToCloud(targetUserId, "CLIENT", title, body, bookingId, "SCHEDULED_REMINDER")
             }
         }, delayMs.coerceAtLeast(0L))
     }

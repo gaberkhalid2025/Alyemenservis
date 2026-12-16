@@ -130,13 +130,14 @@ class FullSyncManager @Inject constructor(
     private fun isStaffAuthorizedForSync(): Boolean {
         return try {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-            val emailLower = user?.email.orEmpty().trim().lowercase(Locale.ROOT)
+            if (user == null || user.isAnonymous) return false
+            val emailLower = user.email.orEmpty().trim().lowercase(Locale.ROOT)
             val isKnownEmail = emailLower == AdminSecurityManager.OWNER_EMAIL.lowercase(Locale.ROOT) ||
                 emailLower == AdminSecurityManager.ADMIN_EMAIL.lowercase(Locale.ROOT)
-            val tokenTask = user?.getIdToken(false)
-            val claims = if (tokenTask != null && tokenTask.isSuccessful) tokenTask.result?.claims else null
+            val tokenTask = user.getIdToken(false)
+            val claims = if (tokenTask.isSuccessful) tokenTask.result?.claims else null
             val claimRole = AdminSecurityManager.resolveRoleFromFirebaseClaims(claims)
-            if (user != null && !user.isAnonymous && (isKnownEmail || claimRole != null)) {
+            if (isKnownEmail || claimRole != null) {
                 return true
             }
             val session = SecureStorage(context).getAdminSession()

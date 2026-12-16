@@ -402,10 +402,15 @@ internal fun addRatingOp(vm: AdminViewModel, rating: RatingEntity) {
     currentList.add(0, finalRating)
     vm.appState._ratings.value = currentList
 
-    vm.db.collection("ratings").document(targetId).set(finalRating).addOnSuccessListener {
-        vm.mainViewModel.triggerNotification("⭐ شكراً لتقييمك! تم إرسال تقييمك بنجاح.")
-        recalculateTargetRatingOp(vm, rating.targetId, rating.targetType)
-    }
+    vm.db.collection("ratings").document(targetId).set(finalRating)
+        .addOnSuccessListener {
+            vm.mainViewModel.triggerNotification("⭐ شكراً لتقييمك! تم إرسال تقييمك بنجاح.")
+            recalculateTargetRatingOp(vm, rating.targetId, rating.targetType)
+        }
+        .addOnFailureListener { err ->
+            vm.appState._ratings.value = vm.appState._ratings.value.filterNot { it.id == targetId }
+            vm.mainViewModel.triggerNotification("❌ تعذر حفظ التقييم: ${err.localizedMessage ?: "تحقق من الصلاحيات"}")
+        }
 }
 
 internal fun addRatingReplyOp(vm: AdminViewModel, ratingId: String, replyText: String) {

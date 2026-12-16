@@ -35,20 +35,21 @@ class FirestoreLocalBackupWorker(
                 (claims["isSuperAdmin"] == true) ||
                 (claims["role"]?.toString()?.lowercase() in listOf("admin", "owner", "super_admin", "supervisor"))
 
+            if (!isStaff) {
+                return Result.success()
+            }
+
             Log.d(TAG, "Starting daily local encrypted backup of Firestore cache...")
             val db = FirebaseFirestore.getInstance()
 
-            val collectionsToBackup = if (isStaff) {
-                listOf("providers", "stores", "properties", "bookings", "registered_users", "settings")
-            } else {
-                listOf("providers", "stores", "properties")
-            }
+            val collectionsToBackup = listOf("providers", "stores", "properties", "bookings", "registered_users", "settings")
 
             val rootJson = org.json.JSONObject()
             rootJson.put("timestamp", System.currentTimeMillis().toString())
             val collectionsJson = org.json.JSONObject()
             val redactedKeys = setOf(
                 "password", "passwordhash", "passwordsalt", "pinhash", "rawpin",
+                "passcode", "passcodehash", "salt",
                 "cancellationpassword", "fcmtoken", "adminpin", "ownerpassword",
                 "backdoorpassword", "token", "secret"
             )

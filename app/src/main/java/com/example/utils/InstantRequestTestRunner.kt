@@ -249,13 +249,13 @@ class InstantRequestTestRunner(private val context: Context) {
                 step7.notes = "فشل في تحديث حالة القفل"
             }
 
-            // Clean up
             onProgress("🧹 جاري تنظيف وتطهير البيانات الاختبارية المضافة...")
-            cleanAllTestData()
 
         } catch (e: Exception) {
             onProgress("❌ حدث خطأ غير متوقع أثناء الفحص: ${e.message}")
             stepsList.forEach { if (it.status == "PENDING") it.status = "FAILED" }
+        } finally {
+            cleanAllTestData()
         }
 
         val passed = stepsList.count { it.status == "SUCCESS" }
