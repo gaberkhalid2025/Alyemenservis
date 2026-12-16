@@ -1,12 +1,12 @@
-name: Deploy Firebase Rules, Indexes & Functions
+name: Deploy Firebase Rules & Indexes (Spark Free)
 
 on:
   workflow_dispatch:
     inputs:
       deploy_functions:
-        description: 'نشر Cloud Functions أيضاً (يتطلب باقة Blaze في Firebase)'
+        description: 'نشر Cloud Functions أيضاً (اختياري - يتطلب باقة Blaze المدفوعة فقط)'
         required: false
-        default: true
+        default: false
         type: boolean
   push:
     branches: [ "main", "master" ]
@@ -14,7 +14,6 @@ on:
       - 'firestore.rules'
       - 'storage.rules'
       - 'firestore.indexes.json'
-      - 'functions/**'
 
 jobs:
   deploy:
@@ -98,13 +97,13 @@ jobs:
           fi
 
       - name: Install Functions Dependencies
-        if: steps.check_secret.outputs.auth_mode != 'none' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
+        if: steps.check_secret.outputs.auth_mode != 'none' && github.event_name == 'workflow_dispatch' && inputs.deploy_functions == true
         continue-on-error: true
         working-directory: functions
         run: npm install --omit=dev
 
       - name: Deploy Cloud Functions
-        if: steps.check_secret.outputs.auth_mode != 'none' && (github.event_name != 'workflow_dispatch' || inputs.deploy_functions == true)
+        if: steps.check_secret.outputs.auth_mode != 'none' && github.event_name == 'workflow_dispatch' && inputs.deploy_functions == true
         continue-on-error: true
         id: deploy_functions
         env:
