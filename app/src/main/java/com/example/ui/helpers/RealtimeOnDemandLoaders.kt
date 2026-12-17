@@ -372,13 +372,13 @@ internal suspend fun loadSupervisorsHelper(db: FirebaseFirestore, limit: Long): 
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadColorThemesHelper(db: FirebaseFirestore): List<ColorPaletteEntity> = try {
-    db.collection("color_themes").get().await().documents.mapNotNull { it.toObject(ColorPaletteEntity::class.java) }
+    db.collection("color_themes").limit(50).get().await().documents.mapNotNull { it.toObject(ColorPaletteEntity::class.java) }
 } catch (ce: kotlinx.coroutines.CancellationException) {
     throw ce
 } catch (_: Exception) { emptyList() }
 
 internal suspend fun loadCustomProfileTabsHelper(db: FirebaseFirestore): List<CustomProfileTabEntity> = try {
-    db.collection("custom_profile_tabs").get().await().documents
+    db.collection("custom_profile_tabs").limit(50).get().await().documents
         .mapNotNull { it.toObject(CustomProfileTabEntity::class.java) }.sortedBy { it.displayOrder }
 } catch (ce: kotlinx.coroutines.CancellationException) {
     throw ce
@@ -565,7 +565,9 @@ internal suspend fun loadProvidersPageHelper(
     lastSnapshot: com.google.firebase.firestore.DocumentSnapshot?,
     limit: Long
 ): Pair<List<ProviderEntity>, com.google.firebase.firestore.DocumentSnapshot?> = try {
-    var query: Query = db.collection("providers").limit(limit)
+    var query: Query = db.collection("providers")
+        .orderBy("createdAt", Query.Direction.DESCENDING)
+        .limit(limit)
     if (lastSnapshot != null) query = query.startAfter(lastSnapshot)
     val snap = query.get().await()
     val list = snap.documents.mapNotNull { doc ->
@@ -584,7 +586,9 @@ internal suspend fun loadStoresPageHelper(
     lastSnapshot: com.google.firebase.firestore.DocumentSnapshot?,
     limit: Long
 ): Pair<List<StoreEntity>, com.google.firebase.firestore.DocumentSnapshot?> = try {
-    var query: Query = db.collection("stores").limit(limit)
+    var query: Query = db.collection("stores")
+        .orderBy("createdAt", Query.Direction.DESCENDING)
+        .limit(limit)
     if (lastSnapshot != null) query = query.startAfter(lastSnapshot)
     val snap = query.get().await()
     val list = snap.documents.mapNotNull { doc ->
@@ -603,7 +607,9 @@ internal suspend fun loadPropertiesPageHelper(
     lastSnapshot: com.google.firebase.firestore.DocumentSnapshot?,
     limit: Long
 ): Pair<List<PropertyEntity>, com.google.firebase.firestore.DocumentSnapshot?> = try {
-    var query: Query = db.collection("properties").limit(limit)
+    var query: Query = db.collection("properties")
+        .orderBy("createdAt", Query.Direction.DESCENDING)
+        .limit(limit)
     if (lastSnapshot != null) query = query.startAfter(lastSnapshot)
     val snap = query.get().await()
     val list = snap.documents.mapNotNull { doc ->

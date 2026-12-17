@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.data.models.ChatChannel
 import com.example.data.models.ChatMessage
@@ -191,7 +190,7 @@ fun ChatScreen(
     val otherUserId = remember(activeChannel, effectiveUserId, targetUserId) {
         activeChannel?.participants?.firstOrNull { it != effectiveUserId } ?: targetUserId ?: ""
     }
-    val otherUserName = remember(activeChannel, otherUserId, targetUserName, showClientIdentityToProviders) {
+    val otherUserName = remember(activeChannel, otherUserId, targetUserName, showClientIdentityToProviders, effectiveUserId, relatedEntityId) {
         val rawName = activeChannel?.participantNames?.get(otherUserId) 
             ?: targetUserName 
             ?: activeChannel?.title?.takeIf { it.isNotBlank() } 
@@ -199,7 +198,15 @@ fun ChatScreen(
         
         // If client identity is hidden from providers and current user is the provider/owner
         if (!showClientIdentityToProviders && (activeChannel?.relatedEntityType == "PROVIDER" || relatedEntityType == "PROVIDER" || activeChannel?.type == com.example.data.models.ChannelType.PROVIDER)) {
-            val isCurrentViewerProvider = effectiveUserId == (activeChannel?.relatedEntityId ?: relatedEntityId) || effectiveUserId.startsWith("provider_")
+            val entityId = activeChannel?.relatedEntityId ?: relatedEntityId.orEmpty()
+            val normViewer = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(effectiveUserId)
+            val normEntity = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(entityId)
+            val isCurrentViewerProvider = (entityId.isNotBlank() && effectiveUserId == entityId) ||
+                (normViewer.isNotBlank() && normViewer == normEntity) ||
+                effectiveUserId.startsWith("provider_") ||
+                effectiveUserId.startsWith("prov_") ||
+                effectiveUserId.startsWith("store_") ||
+                effectiveUserId.startsWith("prop_")
             if (isCurrentViewerProvider) {
                 "العميل"
             } else {
@@ -638,17 +645,21 @@ fun ChatScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         listOf("❤️", "👍", "😂", "😮", "😢", "🙏").forEach { emoji ->
-                            Text(
-                                text = emoji,
-                                fontSize = 22.sp,
+                            Box(
                                 modifier = Modifier
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                     .clip(CircleShape)
                                     .clickable {
                                         chatViewModel.toggleReaction(targetMsg.id, emoji)
                                         selectedMessageForAction = null
-                                    }
-                                    .padding(4.dp)
-                            )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = emoji,
+                                    fontSize = 22.sp
+                                )
+                            }
                         }
                     }
 

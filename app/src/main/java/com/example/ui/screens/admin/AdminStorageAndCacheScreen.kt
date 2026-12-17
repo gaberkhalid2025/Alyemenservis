@@ -83,16 +83,19 @@ fun AdminStorageAndCacheScreenContent(
     val banners by viewModel.banners.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        val bytes = try {
-            (context.cacheDir.walkTopDown().sumOf { it.length() } +
-             context.codeCacheDir.walkTopDown().sumOf { it.length() })
-        } catch (e: Exception) { 0L }
+        val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                (context.cacheDir.walkTopDown().sumOf { it.length() } +
+                 context.codeCacheDir.walkTopDown().sumOf { it.length() })
+            } catch (e: Exception) { 0L }
+        }
         cacheSizeText = "${String.format(java.util.Locale.US, "%.1f", bytes / (1024.0 * 1024.0))} ميجابايت"
         try {
             com.google.firebase.firestore.FirebaseFirestore.getInstance()
                 .collection("chat_channels")
-                .get()
-                .addOnSuccessListener { snap -> chatChannelsCount = snap.size() }
+                .count()
+                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                .addOnSuccessListener { snap -> chatChannelsCount = snap.count.toInt() }
         } catch (_: Exception) {}
     }
 
@@ -132,13 +135,23 @@ fun AdminStorageAndCacheScreenContent(
                             Toast.makeText(context, "🔒 ليس لديك صلاحية تفريغ الذاكرة المؤقتة", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        try {
-                            context.cacheDir.deleteRecursively()
-                            context.codeCacheDir.deleteRecursively()
-                            cacheSizeText = "0.0 ميجابايت"
-                            Toast.makeText(context, "🧹 تم مسح ملفات الكاش والذاكرة المؤقتة بالكامل وتسريع الأداء بنجاح!", Toast.LENGTH_LONG).show()
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "تم تنظيف الذاكرة المؤقتة", Toast.LENGTH_SHORT).show()
+                        coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            val clearedOk = try {
+                                context.cacheDir.deleteRecursively()
+                                context.codeCacheDir.deleteRecursively()
+                                true
+                            } catch (e: Exception) {
+                                false
+                            }
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                cacheSizeText = "0.0 ميجابايت"
+                                val msg = if (clearedOk) {
+                                    "🧹 تم مسح ملفات الكاش والذاكرة المؤقتة بالكامل وتسريع الأداء بنجاح!"
+                                } else {
+                                    "تم تنظيف الذاكرة المؤقتة"
+                                }
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                            }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
@@ -202,7 +215,7 @@ fun AdminStorageAndCacheScreenContent(
     // نافذة تأكيد الأمان المشددة (Admin Password Confirmation Dialog)
     sectionToWipe?.let { (colId, title) ->
         AlertDialog(
-            onDismissRequest = { sectionToWipe = null },
+            onDismissRequest = { if (!isDeleting) sectionToWipe = null },
             containerColor = Color(0xFF0F172A),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

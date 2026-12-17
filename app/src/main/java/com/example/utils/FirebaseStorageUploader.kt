@@ -177,8 +177,10 @@ object FirebaseStorageUploader {
             }
             val metadata = metadataBuilder.build()
 
-            storageRef.putBytes(bytes, metadata).await()
-            val downloadUrl = storageRef.downloadUrl.await().toString()
+            val downloadUrl = withTimeoutOrNull(12_000L) {
+                storageRef.putBytes(bytes, metadata).await()
+                storageRef.downloadUrl.await().toString()
+            } ?: return@withContext Result.failure(IllegalStateException("انتهت مهلة رفع الملف للتخزين السحابي"))
             Result.success(downloadUrl)
         } catch (e: Exception) {
             android.util.Log.e("FirebaseStorageUploader", "uploadBytesToStorage failed: ${e.message}", e)
@@ -280,11 +282,13 @@ object FirebaseStorageUploader {
             } else {
                 val pdfUpload = uploadBytesToStorage(bytes, storagePath, "application/pdf")
                 if (pdfUpload.isSuccess) return@withContext pdfUpload.getOrThrow()
+                if (trimmed.length > 150_000) return@withContext ""
             }
         } catch (e: Exception) {
             android.util.Log.w("FirebaseStorageUploader", "resolveBase64ToStorageUrl fallback: ${e.message}")
+            if (trimmed.length > 150_000) return@withContext ""
         }
-        trimmed
+        if (trimmed.length > 150_000) "" else trimmed
     }
 
     /**

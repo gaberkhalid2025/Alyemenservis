@@ -226,7 +226,7 @@ fun CrossFuzzySearchScreen(
                     EmptyResultPlaceholder("لا توجد نتائج فنيين مطابقة للبحث")
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(filteredTechnicians) { tech ->
+                        items(filteredTechnicians, key = { it.id }) { tech ->
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -263,7 +263,7 @@ fun CrossFuzzySearchScreen(
                     EmptyResultPlaceholder("لا توجد محلات أو مراكز مطابقة للبحث")
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(filteredStores) { store ->
+                        items(filteredStores, key = { it.id }) { store ->
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -297,7 +297,7 @@ fun CrossFuzzySearchScreen(
                     EmptyResultPlaceholder("لا توجد مقالات أو حلول مطابقة")
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(filteredArticles) { article ->
+                        items(filteredArticles, key = { it.id }) { article ->
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()

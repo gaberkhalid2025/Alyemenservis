@@ -235,14 +235,16 @@ object AdminSecurityManager {
             }
         } catch (_: Exception) {}
 
-        // 5. التحقق الموثوق عبر Cloud Function "verifyAdminLogin"
+        // 5. التحقق الاحتياطي عبر Cloud Function "verifyAdminLogin" إن توفرت خطة Blaze (بمهلة قصيرة متوافقة مع Spark)
         try {
             if (trimmedUser.contains("@")) {
-                val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
-                val result = functions.getHttpsCallable("verifyAdminLogin")
-                    .call(mapOf("email" to trimmedUser, "password" to trimmedPass))
-                    .await()
-                val data = result.data as? Map<*, *>
+                val data = kotlinx.coroutines.withTimeoutOrNull(2500L) {
+                    val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
+                    val result = functions.getHttpsCallable("verifyAdminLogin")
+                        .call(mapOf("email" to trimmedUser, "password" to trimmedPass))
+                        .await()
+                    result.data as? Map<*, *>
+                }
                 if (data != null && data["success"] == true) {
                     val isSuperAdmin = data["isSuperAdmin"] == true
                     val isAdminData = data["isAdmin"] == true || (data["role"] as? String)?.equals("ADMIN", ignoreCase = true) == true
@@ -322,14 +324,16 @@ object AdminSecurityManager {
      */
     suspend fun setupInitialAdminClaims(secret: String = ""): Map<*, *>? {
         return try {
-            val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
-            val payload = if (secret.isNotBlank()) mapOf("secret" to secret) else emptyMap<String, Any>()
-            val result = functions.getHttpsCallable("setupInitialAdminClaims").call(payload).await()
-            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-            try {
-                user?.getIdToken(true)?.await()
-            } catch (_: Exception) {}
-            result.data as? Map<*, *>
+            kotlinx.coroutines.withTimeoutOrNull(2500L) {
+                val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
+                val payload = if (secret.isNotBlank()) mapOf("secret" to secret) else emptyMap<String, Any>()
+                val result = functions.getHttpsCallable("setupInitialAdminClaims").call(payload).await()
+                val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                try {
+                    user?.getIdToken(true)?.await()
+                } catch (_: Exception) {}
+                result.data as? Map<*, *>
+            }
         } catch (e: Exception) {
             null
         }

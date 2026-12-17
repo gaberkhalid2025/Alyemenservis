@@ -179,22 +179,25 @@ class AssistantViewModel : ViewModel() {
                     )
 
                     if (aiText.isBlank()) {
-                        val emptyError = "لم يُرجع نموذج الذكاء الاصطناعي أي نص. يرجى المحاولة مرة أخرى."
-                        _uiState.value = AssistantUiState.Error(emptyError)
-                        withContext(Dispatchers.Main) {
-                            _isGenerating.value = false
-                            appendMessage(
-                                AssistantMessage(
-                                    text = "⚠️ $emptyError",
-                                    isUser = false,
-                                    matchedEntities = matchedEntities,
-                                    safetyLevel = safetyInfo?.safetyLevel ?: "LOW",
-                                    safetyWarning = safetyInfo?.safetyWarning,
-                                    immediateActions = safetyInfo?.immediateActions.orEmpty(),
-                                    isError = true
-                                )
+                        Log.w(TAG, "Gemini returned blank text; seamlessly falling back to LocalGuideBrain")
+                        val fallbackMsg = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
+                        val finalMsg = if (matchedEntities.isNotEmpty() && fallbackMsg.matchedEntities.isEmpty()) {
+                            fallbackMsg.copy(
+                                matchedEntities = matchedEntities,
+                                safetyLevel = safetyInfo?.safetyLevel ?: fallbackMsg.safetyLevel,
+                                safetyWarning = safetyInfo?.safetyWarning ?: fallbackMsg.safetyWarning,
+                                immediateActions = safetyInfo?.immediateActions?.takeIf { it.isNotEmpty() } ?: fallbackMsg.immediateActions
                             )
-                            onError?.invoke(emptyError)
+                        } else {
+                            fallbackMsg
+                        }
+                        withContext(Dispatchers.Main) {
+                            appendMessage(finalMsg)
+                            _isGenerating.value = false
+                            _uiState.value = AssistantUiState.Success(finalMsg.text)
+                            if (settings.allowTextToSpeechAssistant) {
+                                onSpeechSpeak?.invoke(finalMsg.text)
+                            }
                         }
                         return@launch
                     }
@@ -233,19 +236,19 @@ class AssistantViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Smart Assistant query failed", e)
-                val friendlyError = GeminiAssistantService.formatUserErrorMessage(e)
-                _uiState.value = AssistantUiState.Error(friendlyError)
+                // Log silently for diagnostics only; never surface raw technical errors to the user
+                Log.w(TAG, "Cloud AI unavailable (${e.javaClass.simpleName}); seamlessly falling back to local guide", e)
+                val brain = getOrCreateBrain(context)
+                val snapshot = buildSnapshot(mainViewModel, settings)
+                val fallbackMsg = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
+                cacheResponse(trimmedPrompt, fallbackMsg)
                 withContext(Dispatchers.Main) {
+                    appendMessage(fallbackMsg)
                     _isGenerating.value = false
-                    appendMessage(
-                        AssistantMessage(
-                            text = "⚠️ تعذر الحصول على رد الذكاء الاصطناعي:\n$friendlyError",
-                            isUser = false,
-                            isError = true
-                        )
-                    )
-                    onError?.invoke(friendlyError)
+                    _uiState.value = AssistantUiState.Success(fallbackMsg.text)
+                    if (settings.allowTextToSpeechAssistant) {
+                        onSpeechSpeak?.invoke(fallbackMsg.text)
+                    }
                 }
             }
         }

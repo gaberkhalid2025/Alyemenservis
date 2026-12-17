@@ -653,6 +653,7 @@ class RegistrationRepositoryImpl(
 
         val listener: ListenerRegistration = firestore.collection(AppConstants.COL_JOIN_REQUESTS)
             .whereEqualTo("phone", cleanPhone)
+            .limit(10)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(null)

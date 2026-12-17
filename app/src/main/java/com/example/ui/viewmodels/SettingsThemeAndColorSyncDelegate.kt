@@ -187,12 +187,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         )
         vm._settings.value = updated
         if (adminPassword.isNotBlank()) {
-            val hashedAdmin = if (adminPassword.contains(":")) adminPassword else SecureHasher.hashPassword(adminPassword.trim())
-            val credUpdates = mapOf(
-                "adminUsername" to adminUsername.trim(),
-                "adminPasswordHash" to hashedAdmin
-            )
-            vm.db.collection("admin_secrets").document("credentials").set(credUpdates, SetOptions.merge())
+            android.util.Log.d("SettingsViewModel", "Admin credentials remain managed by local secure PBKDF2 vault on Spark")
         }
         vm.db.collection("settings").document("main_settings").set(updated, SetOptions.merge())
             .addOnSuccessListener {
@@ -263,18 +258,24 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                                     vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                                 }
                             } else if (cloudScheme.version < currentLocal.version) {
-                                vm.db.collection("app_settings").document("color_scheme").set(currentLocal)
-                                    .addOnSuccessListener {
-                                        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                        addNewSyncLog(
-                                            context,
-                                            "colors",
-                                            "success",
-                                            listOf("مزامنة تصاعدية: تحديث السحابة للإصدار v${currentLocal.version}"),
-                                            cloudScheme.version,
-                                            currentLocal.version
-                                        )
-                                    }
+                                if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
+                                    vm.db.collection("app_settings").document("color_scheme").set(currentLocal)
+                                        .addOnSuccessListener {
+                                            vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                            addNewSyncLog(
+                                                context,
+                                                "colors",
+                                                "success",
+                                                listOf("مزامنة تصاعدية: تحديث السحابة للإصدار v${currentLocal.version}"),
+                                                cloudScheme.version,
+                                                currentLocal.version
+                                            )
+                                        }
+                                } else {
+                                    ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
+                                    vm._colorScheme.value = cloudScheme
+                                    vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                }
                             } else {
                                 val cloudSerialized = ColorSyncManager.serializeColorScheme(cloudScheme)
                                 val localSerialized = ColorSyncManager.serializeColorScheme(currentLocal)
@@ -301,13 +302,17 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                     }
                 } else {
                     val defaultScheme = ColorSchemeEntity(version = 1, lastUpdated = getCurrentTimestampString())
-                    vm.db.collection("app_settings").document("color_scheme").set(defaultScheme)
-                        .addOnSuccessListener {
-                            vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                            vm._colorScheme.value = defaultScheme
-                            ColorSyncManager.saveLocalColorScheme(context, defaultScheme)
-                            addNewSyncLog(context, "colors", "success", listOf("تهيئة أولية لنظام الألوان السحابي"), 0, 1)
-                        }
+                    if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
+                        vm.db.collection("app_settings").document("color_scheme").set(defaultScheme)
+                            .addOnSuccessListener {
+                                vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                vm._colorScheme.value = defaultScheme
+                                ColorSyncManager.saveLocalColorScheme(context, defaultScheme)
+                                addNewSyncLog(context, "colors", "success", listOf("تهيئة أولية لنظام الألوان السحابي"), 0, 1)
+                            }
+                    } else {
+                        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                    }
                 }
             }
         colorSchemeListener?.let { vm.firestoreListeners.add(it) }
@@ -399,7 +404,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
 
         if (userId != "guest" && userId.isNotEmpty()) {
             vm._colorSyncStatus.value = ColorSyncStatus.SYNCING
-            vm.db.collection("users").document(userId).set(newPersonalEntity)
+            vm.db.collection("users").document(userId).set(newPersonalEntity, SetOptions.merge())
                 .addOnSuccessListener {
                     vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                     addNewSyncLog(
@@ -440,12 +445,19 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                             vm._colorSyncStatus.value = ColorSyncStatus.CONFLICT
                             addNewSyncLog(context, "colors", "conflict", listOf("توقف المزامنة بسبب وجود تعارض في الألوان في السحابة v${cloud.version}"), local.version, cloud.version)
                         } else if (cloud.version < local.version) {
-                            vm.db.collection("app_settings").document("color_scheme").set(local)
-                                .addOnSuccessListener {
-                                    vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                    addNewSyncLog(context, "colors", "success", listOf("نجاح مزامنة الألوان التصاعدية يدوياً v${local.version}"), cloud.version, local.version)
-                                    vm.mainViewModel.triggerNotification("✅ تم رفع وتحديث ألوان الدليل بنجاح!")
-                                }
+                            if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
+                                vm.db.collection("app_settings").document("color_scheme").set(local)
+                                    .addOnSuccessListener {
+                                        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                        addNewSyncLog(context, "colors", "success", listOf("نجاح مزامنة الألوان التصاعدية يدوياً v${local.version}"), cloud.version, local.version)
+                                        vm.mainViewModel.triggerNotification("✅ تم رفع وتحديث ألوان الدليل بنجاح!")
+                                    }
+                            } else {
+                                ColorSyncManager.saveLocalColorScheme(context, cloud)
+                                vm._colorScheme.value = cloud
+                                vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                vm.mainViewModel.triggerNotification("✅ تم تحديث الألوان من السحابة بنجاح!")
+                            }
                         } else {
                             ColorSyncManager.saveLocalColorScheme(context, cloud)
                             vm._colorScheme.value = cloud
@@ -456,14 +468,18 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                     }
                 } else {
                     val defaultScheme = ColorSchemeEntity(version = 1, lastUpdated = getCurrentTimestampString())
-                    vm.db.collection("app_settings").document("color_scheme").set(defaultScheme)
-                        .addOnSuccessListener {
-                            vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                            vm._colorScheme.value = defaultScheme
-                            ColorSyncManager.saveLocalColorScheme(context, defaultScheme)
-                            addNewSyncLog(context, "colors", "success", listOf("تهيئة أولية ناجحة أثناء المزامنة اليدوية"), 0, 1)
-                            vm.mainViewModel.triggerNotification("✅ تم تهيئة ألوان السحابة بنجاح!")
-                        }
+                    if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
+                        vm.db.collection("app_settings").document("color_scheme").set(defaultScheme)
+                            .addOnSuccessListener {
+                                vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                vm._colorScheme.value = defaultScheme
+                                ColorSyncManager.saveLocalColorScheme(context, defaultScheme)
+                                addNewSyncLog(context, "colors", "success", listOf("تهيئة أولية ناجحة أثناء المزامنة اليدوية"), 0, 1)
+                                vm.mainViewModel.triggerNotification("✅ تم تهيئة ألوان السحابة بنجاح!")
+                            }
+                    } else {
+                        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                    }
                 }
             }
             .addOnFailureListener { err ->
@@ -493,6 +509,13 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
             vm.mainViewModel.triggerNotification("✅ تم اعتماد وتطبيق ألوان السحابة بنجاح!")
         } else {
             val updatedLocal = local.copy(version = pending.version + 1, lastUpdated = getCurrentTimestampString())
+            if (!requireAdminPermission("فرض الألوان المحلية على السحابة")) {
+                ColorSyncManager.saveLocalColorScheme(context, updatedLocal)
+                vm._colorScheme.value = updatedLocal
+                vm._pendingConflictScheme.value = null
+                vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                return
+            }
             vm._colorSyncStatus.value = ColorSyncStatus.SYNCING
 
             vm.db.collection("app_settings").document("color_scheme").set(updatedLocal)

@@ -11,6 +11,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class MyApplication : Application() {
@@ -134,18 +135,20 @@ class MyApplication : Application() {
             Log.e("MyApplication", "❌ Failed to schedule periodic sync: ${e.message}")
         }
 
-        // ===================== الخطوة 6: جدولة معالجة طابور الأوفلاين =====================
-        try {
-            val qManager = dagger.hilt.android.EntryPointAccessors.fromApplication(
-                this,
-                com.example.utils.QueueWorkerEntryPoint::class.java
-            ).offlineQueueManager()
-            if (qManager.getQueueSize() > 0) {
-                val hasSos = qManager.getPendingRequests().any { it.type == "SOS" }
-                qManager.scheduleSyncWhenOnline(hasSos)
+        // ===================== الخطوة 6: جدولة معالجة طابور الأوفلاين بالخلفية =====================
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            try {
+                val qManager = dagger.hilt.android.EntryPointAccessors.fromApplication(
+                    this@MyApplication,
+                    com.example.utils.QueueWorkerEntryPoint::class.java
+                ).offlineQueueManager()
+                if (qManager.getQueueSize() > 0) {
+                    val hasSos = qManager.getPendingRequests().any { it.type == "SOS" }
+                    qManager.scheduleSyncWhenOnline(hasSos)
+                }
+            } catch (e: Throwable) {
+                Log.e("MyApplication", "❌ Failed to schedule offline queue sync: ${e.message}")
             }
-        } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Failed to schedule offline queue sync: ${e.message}")
         }
     }
 

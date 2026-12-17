@@ -81,7 +81,7 @@ internal fun LocationPickerSearchResultsCard(
         modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
     ) {
         LazyColumn {
-            items(searchResults) { res ->
+            items(searchResults, key = { "${it.shortName}_${it.latitude}_${it.longitude}" }) { res ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -352,7 +352,7 @@ internal fun NearbyLandmarkSelectionDialog(
                     Text("لا توجد معالم مسجلة قريبة من هذه النقطة. يمكنك إضافة معلم جديد باسم الفندق أو الشارع أو الجولة.", color = Color(0xFFCBD5E1), fontSize = 12.sp)
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
-                        items(nearbyLandmarks) { lm ->
+                        items(nearbyLandmarks, key = { "${it.kind}_${it.name}" }) { lm ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -419,7 +419,7 @@ fun AddCustomLandmarkDialog(
                     fontSize = 11.5.sp
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(kinds) { kind ->
+                    items(kinds, key = { it }) { kind ->
                         FilterChip(
                             selected = selectedKind == kind,
                             onClick = { selectedKind = kind },

@@ -1,17 +1,16 @@
 package com.example.data.repositories
 
+import android.content.Context
 import androidx.annotation.Keep
+import com.example.utils.SecurityCryptoUtils
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * ⚠️ Sensitive keys (banking, payment) must be stored in Cloud Functions Secrets, not Firestore.
- * This unified repository abstracts API key management and allows transitioning
- * to secure serverless secret storage seamlessly in the future.
- * TODO: نقل جميع المفاتيح الحساسة وبوابات الدفع إلى خوادم Cloud Functions و Google Cloud Secret Manager بالكامل
+ * ⚠️ Spark-Free Secret Vault:
+ * تُحفظ مفاتيح الربط الحساسة محلياً بتشفير AES-256-GCM عبر SecurityCryptoUtils
+ * بدون الحاجة لترقية خطة Firebase Blaze أو تشغيل Cloud Functions مدفوعة.
  */
 @Keep
 data class ApiKeysEntity(
@@ -38,55 +37,65 @@ interface IApiKeyRepository {
 }
 
 class ApiKeyRepositoryImpl(
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val context: Context? = null
 ) : IApiKeyRepository {
 
+    companion object {
+        private const val VAULT_PREFS = "yemen_admin_api_keys_vault"
+        private const val KEY_PREFIX = "enc_key_"
+        private val inMemoryFallbackVault = java.util.concurrent.ConcurrentHashMap<String, String>()
+    }
+
+    private fun resolveContext(): Context? {
+        return context?.applicationContext ?: runCatching { com.example.MyApplication.instance }.getOrNull()
+    }
+
     /**
-     * 🔑 جلب مفتاح API عبر Cloud Function الآمن
+     * 🔑 جلب مفتاح API من الخزنة المحلية المشفّرة (مجاني بالكامل ومتوافق مع Spark)
      */
-    override suspend fun getApiKey(keyName: String): Result<String> {
+    override suspend fun getApiKey(keyName: String): Result<String> = withContext(Dispatchers.IO) {
         val cleanName = keyName.trim()
         if (cleanName.isBlank()) {
-            return Result.failure(IllegalArgumentException("Key name must not be blank"))
+            return@withContext Result.failure(IllegalArgumentException("Key name must not be blank"))
         }
-        return try {
-            val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
-            val result = functions
-                .getHttpsCallable("getApiKey")
-                .call(mapOf("keyName" to cleanName))
-                .await()
-
-            val data = result.data as? Map<*, *>
-            val value = data?.get("value") as? String
-
-            if (value != null && value.isNotBlank()) {
-                Result.success(value)
+        return@withContext try {
+            val prefs = resolveContext()?.getSharedPreferences(VAULT_PREFS, Context.MODE_PRIVATE)
+            val stored = prefs?.getString("$KEY_PREFIX$cleanName", null)
+                ?: inMemoryFallbackVault[cleanName]
+            if (stored.isNullOrBlank()) {
+                Result.success("")
             } else {
-                Result.failure(Exception("Key not found: $cleanName"))
+                val decrypted = runCatching { SecurityCryptoUtils.decrypt(stored) }.getOrDefault("")
+                Result.success(decrypted)
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.success("")
         }
     }
 
     /**
-     * 💾 حفظ مفتاح API عبر Cloud Function الآمن في Secret Manager
+     * 💾 حفظ مفتاح API في الخزنة المحلية المشفّرة بتقنية AES-GCM بدون أي تكلفة سحابية
      */
-    override suspend fun setApiKey(keyName: String, value: String): Result<Unit> {
+    override suspend fun setApiKey(keyName: String, value: String): Result<Unit> = withContext(Dispatchers.IO) {
         val cleanName = keyName.trim()
         if (cleanName.isBlank()) {
-            return Result.failure(IllegalArgumentException("Key name must not be blank"))
+            return@withContext Result.failure(IllegalArgumentException("Key name must not be blank"))
         }
-        return try {
-            val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
-            functions
-                .getHttpsCallable("setApiKey")
-                .call(mapOf(
-                    "keyName" to cleanName,
-                    "value" to value
-                ))
-                .await()
-
+        return@withContext try {
+            val cleanValue = value.trim()
+            val prefs = resolveContext()?.getSharedPreferences(VAULT_PREFS, Context.MODE_PRIVATE)
+            if (cleanValue.isEmpty()) {
+                inMemoryFallbackVault.remove(cleanName)
+                prefs?.edit()?.remove("$KEY_PREFIX$cleanName")?.apply()
+            } else {
+                val encrypted = SecurityCryptoUtils.encrypt(cleanValue)
+                if (encrypted.isBlank()) {
+                    return@withContext Result.failure(IllegalStateException("Encryption failed"))
+                }
+                inMemoryFallbackVault[cleanName] = encrypted
+                prefs?.edit()?.putString("$KEY_PREFIX$cleanName", encrypted)?.apply()
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

@@ -42,6 +42,10 @@ class BookingRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) : IBookingRepository {
 
+    companion object {
+        private const val ENABLE_CLOUD_BOOKING_FUNCTIONS = false
+    }
+
     private val repositoryScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     private val cacheManager = LocalAppCacheManager(context)
@@ -263,8 +267,8 @@ class BookingRepository(
                         val normalizedPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phone)
                         val canonicalTarget = normalizedPhone.ifBlank { finalBooking.providerId.trim() }
                         if (canonicalTarget.isNotBlank()) {
-                            val dedupKey = "NEW_BOOKING_${finalBooking.id}"
-                            val providerNotifId = "notif_${dedupKey}"
+                            val dedupKey = "NEW_BOOKING_${finalBooking.id}_PROVIDER_$canonicalTarget"
+                            val providerNotifId = "notif_NEW_BOOKING_${finalBooking.id}_PROVIDER".replace(Regex("[^A-Za-z0-9_-]"), "_")
                             val providerNotif = mapOf(
                                 "id" to providerNotifId,
                                 "dedupKey" to dedupKey,
@@ -305,20 +309,6 @@ class BookingRepository(
                     } catch (e: Exception) {
                         Log.w("BookingRepository", "BookingNotificationManager notify warning: ${e.message}")
                     }
-
-                    val adminNotifId = "notif_admin_NEW_BOOKING_${finalBooking.id}"
-                    val adminNotif = mapOf(
-                        "id" to adminNotifId,
-                        "dedupKey" to "ADMIN_NEW_BOOKING_${finalBooking.id}",
-                        "title" to "إشعار للإدارة بالحجز الجديد",
-                        "message" to "تم إنشاء حجز جديد #${finalBooking.bookingNumber} للخدمة ${finalBooking.serviceName}.",
-                        "targetType" to "ADMIN_ONLY",
-                        "targetValue" to "ADMIN",
-                        "bookingId" to finalBooking.id,
-                        "timestamp" to System.currentTimeMillis()
-                    )
-                    firestore.collection(AppConstants.COL_NOTIFICATIONS).document(adminNotifId).set(adminNotif)
-                        .addOnFailureListener { e -> Log.w("BookingRepository", "Admin booking notif failed", e) }
 
                     AnalyticsEventsHelper.logBookingCreated(context, finalBooking.id, finalBooking.serviceType, finalBooking.totalAmount)
                     com.example.data.sync.StatsAggregationManager.recordBookingCreated(firestore)
@@ -418,6 +408,11 @@ class BookingRepository(
         onFallbackDirect: () -> Unit,
         onServerRejected: (String) -> Unit
     ) {
+        // خطة Firebase المجانية (Spark): التنفيذ المباشر عبر Firestore والقواعد الأمنية بدون استدعاء Cloud Functions مدفوعة
+        if (!ENABLE_CLOUD_BOOKING_FUNCTIONS) {
+            onFallbackDirect()
+            return
+        }
         val authUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
         if (authUser == null) {
             onFallbackDirect()
@@ -433,8 +428,7 @@ class BookingRepository(
                     val isBusinessRejection = fnEx != null && fnEx.code in listOf(
                         com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
                         com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION,
-                        com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
-                        com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND
+                        com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT
                     )
                     if (isBusinessRejection) {
                         onServerRejected(fnEx?.localizedMessage ?: "تعذر تنفيذ العملية من الخادم")

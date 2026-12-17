@@ -537,7 +537,7 @@ private fun MallDirectoryTab(
                         label = { Text("الكل (${tenants.size})", fontSize = 11.5.sp) }
                     )
                 }
-                items((1..floorsCount).toList()) { floor ->
+                items((1..floorsCount).toList(), key = { it }) { floor ->
                     val count = tenants.count { it.floorNumber == floor }
                     FilterChip(
                         selected = selectedFloorFilter == floor,

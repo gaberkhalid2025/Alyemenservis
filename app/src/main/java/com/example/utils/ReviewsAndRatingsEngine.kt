@@ -170,10 +170,38 @@ object ReviewsAndRatingsEngine {
             null
         }.addOnSuccessListener {
             reviewsCache.remove(targetId)
+            recalculateRatingOnSpark(targetId, targetType)
             onSuccess()
         }.addOnFailureListener {
             onError(it.localizedMessage ?: "فشل حفظ التقييم")
         }
+    }
+
+    private fun recalculateRatingOnSpark(targetId: String, targetType: String) {
+        if (targetId.isBlank()) return
+        val colName = when {
+            targetType.equals("PROPERTY", ignoreCase = true) -> "properties"
+            targetType.equals("STORE", ignoreCase = true) ||
+                targetType.equals("RESTAURANT", ignoreCase = true) ||
+                targetType.equals("MEDICAL", ignoreCase = true) -> "stores"
+            else -> "providers"
+        }
+        db.collection("ratings").whereEqualTo("targetId", targetId).limit(200).get()
+            .addOnSuccessListener { snap ->
+                val ratings = snap.documents.mapNotNull { it.toObject(RatingEntity::class.java) }
+                if (ratings.isEmpty()) return@addOnSuccessListener
+                val count = ratings.size
+                val avg = (ratings.map { it.rating }.sum() / count).coerceIn(1.0f, 5.0f)
+                db.collection(colName).document(targetId).update(
+                    mapOf(
+                        "rating" to avg,
+                        "averageRating" to avg,
+                        "numReviews" to count,
+                        "reviewsCount" to count,
+                        "updatedAt" to System.currentTimeMillis()
+                    )
+                )
+            }
     }
 
     // 4. Submit Provider Reply

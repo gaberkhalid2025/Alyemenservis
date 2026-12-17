@@ -53,9 +53,12 @@ fun AdminApiKeysScreenContent(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier,
-    apiKeyRepository: IApiKeyRepository = remember { ApiKeyRepositoryImpl() }
+    apiKeyRepository: IApiKeyRepository? = null
 ) {
     val context = LocalContext.current
+    val resolvedApiKeyRepo = remember(apiKeyRepository, context) {
+        apiKeyRepository ?: ApiKeyRepositoryImpl(context = context.applicationContext)
+    }
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
 
@@ -88,20 +91,20 @@ fun AdminApiKeysScreenContent(
     var newKeyEndpoint by remember { mutableStateOf("") }
     var showNewKeyValue by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        geminiApiKey = apiKeyRepository.getApiKey("geminiApiKey").getOrDefault("")
-        openaiApiKey = apiKeyRepository.getApiKey("openaiApiKey").getOrDefault("")
-        selectedAiModel = apiKeyRepository.getApiKey("selectedAiModel").getOrDefault("gemini-4-hydrogen")
-        mapboxKey = apiKeyRepository.getApiKey("mapboxKey").getOrDefault("")
-        selectedMapEngine = apiKeyRepository.getApiKey("selectedMapEngine").getOrDefault("MAPLIBRE")
-        kuraimiToken = apiKeyRepository.getApiKey("kuraimiToken").getOrDefault("")
-        jawwalPayKey = apiKeyRepository.getApiKey("jawwalPayKey").getOrDefault("")
-        floosakKey = apiKeyRepository.getApiKey("floosakKey").getOrDefault("")
-        oneCashKey = apiKeyRepository.getApiKey("oneCashKey").getOrDefault("")
-        webhookUrl = apiKeyRepository.getApiKey("webhookUrl").getOrDefault("")
-        whatsappToken = apiKeyRepository.getApiKey("whatsappToken").getOrDefault("")
-        smsGatewayKey = apiKeyRepository.getApiKey("smsGatewayKey").getOrDefault("")
-        val customRaw = apiKeyRepository.getApiKey("customKeysJson").getOrDefault("")
+    LaunchedEffect(resolvedApiKeyRepo) {
+        geminiApiKey = resolvedApiKeyRepo.getApiKey("geminiApiKey").getOrDefault("")
+        openaiApiKey = resolvedApiKeyRepo.getApiKey("openaiApiKey").getOrDefault("")
+        selectedAiModel = resolvedApiKeyRepo.getApiKey("selectedAiModel").getOrDefault("gemini-4-hydrogen").ifBlank { "gemini-4-hydrogen" }
+        mapboxKey = resolvedApiKeyRepo.getApiKey("mapboxKey").getOrDefault("")
+        selectedMapEngine = resolvedApiKeyRepo.getApiKey("selectedMapEngine").getOrDefault("MAPLIBRE").ifBlank { "MAPLIBRE" }
+        kuraimiToken = resolvedApiKeyRepo.getApiKey("kuraimiToken").getOrDefault("")
+        jawwalPayKey = resolvedApiKeyRepo.getApiKey("jawwalPayKey").getOrDefault("")
+        floosakKey = resolvedApiKeyRepo.getApiKey("floosakKey").getOrDefault("")
+        oneCashKey = resolvedApiKeyRepo.getApiKey("oneCashKey").getOrDefault("")
+        webhookUrl = resolvedApiKeyRepo.getApiKey("webhookUrl").getOrDefault("")
+        whatsappToken = resolvedApiKeyRepo.getApiKey("whatsappToken").getOrDefault("")
+        smsGatewayKey = resolvedApiKeyRepo.getApiKey("smsGatewayKey").getOrDefault("")
+        val customRaw = resolvedApiKeyRepo.getApiKey("customKeysJson").getOrDefault("")
         if (customRaw.isNotBlank()) {
             try {
                 val arr = org.json.JSONArray(customRaw)
@@ -242,13 +245,13 @@ fun AdminApiKeysScreenContent(
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                "🔒 إدارة مشفرة وسحابية (Cloud Functions)",
+                                "🔒 حفظ محلي مشفّر (AES-GCM) وبدون رسوم سحابية",
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF10B981)
                             )
                             Text(
-                                "هذه المفاتيح الحساسة (بنك الكريمي، جوال بي، فلوسك، ون كاش) تُدار من Cloud Functions، لا حاجة لإدخالها هنا لضمان أقصى درجات الأمان وحماية البيانات المالية.",
+                                "المفاتيح المالية (بنك الكريمي، جوال بي، فلوسك، ون كاش) لا تُرفع لقاعدة البيانات العامة لحمايتها، ويمكن تفعيل التحقق عبر حوالة يدوية أو المحفظة الداخلية مباشرة على خطة Firebase المجانية (Spark).",
                                 fontSize = 11.sp,
                                 color = Color.LightGray,
                                 lineHeight = 16.sp
@@ -399,24 +402,24 @@ fun AdminApiKeysScreenContent(
                         }
                     }.toString()
                     val results = listOf(
-                        apiKeyRepository.setApiKey("geminiApiKey", geminiApiKey),
-                        apiKeyRepository.setApiKey("openaiApiKey", openaiApiKey),
-                        apiKeyRepository.setApiKey("selectedAiModel", selectedAiModel),
-                        apiKeyRepository.setApiKey("mapboxKey", mapboxKey),
-                        apiKeyRepository.setApiKey("selectedMapEngine", selectedMapEngine),
-                        apiKeyRepository.setApiKey("kuraimiToken", kuraimiToken),
-                        apiKeyRepository.setApiKey("jawwalPayKey", jawwalPayKey),
-                        apiKeyRepository.setApiKey("floosakKey", floosakKey),
-                        apiKeyRepository.setApiKey("oneCashKey", oneCashKey),
-                        apiKeyRepository.setApiKey("webhookUrl", webhookUrl),
-                        apiKeyRepository.setApiKey("whatsappToken", whatsappToken),
-                        apiKeyRepository.setApiKey("smsGatewayKey", smsGatewayKey),
-                        apiKeyRepository.setApiKey("customKeysJson", customJson)
+                        resolvedApiKeyRepo.setApiKey("geminiApiKey", geminiApiKey),
+                        resolvedApiKeyRepo.setApiKey("openaiApiKey", openaiApiKey),
+                        resolvedApiKeyRepo.setApiKey("selectedAiModel", selectedAiModel),
+                        resolvedApiKeyRepo.setApiKey("mapboxKey", mapboxKey),
+                        resolvedApiKeyRepo.setApiKey("selectedMapEngine", selectedMapEngine),
+                        resolvedApiKeyRepo.setApiKey("kuraimiToken", kuraimiToken),
+                        resolvedApiKeyRepo.setApiKey("jawwalPayKey", jawwalPayKey),
+                        resolvedApiKeyRepo.setApiKey("floosakKey", floosakKey),
+                        resolvedApiKeyRepo.setApiKey("oneCashKey", oneCashKey),
+                        resolvedApiKeyRepo.setApiKey("webhookUrl", webhookUrl),
+                        resolvedApiKeyRepo.setApiKey("whatsappToken", whatsappToken),
+                        resolvedApiKeyRepo.setApiKey("smsGatewayKey", smsGatewayKey),
+                        resolvedApiKeyRepo.setApiKey("customKeysJson", customJson)
                     )
                     if (results.all { it.isSuccess }) {
-                        Toast.makeText(context, "✅ تم حفظ ومزامنة كافة المفاتيح سحابياً فوراً وأمان تام!", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "✅ تم حفظ وتشفير كافة المفاتيح بأمان تام!", Toast.LENGTH_LONG).show()
                     } else {
-                        Toast.makeText(context, "❌ حدث خطأ أثناء حفظ بعض المفاتيح، يرجى المحاولة لاحقاً", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "⚠️ تعذر حفظ بعض المفاتيح في الخزنة المحلية", Toast.LENGTH_SHORT).show()
                     }
                 }
             },
@@ -426,7 +429,7 @@ fun AdminApiKeysScreenContent(
         ) {
             Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("💾 حفظ ومزامنة كافة المفاتيح سحابياً الآن", color = Color.Black, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Text("💾 حفظ وتشفير كافة المفاتيح الآن", color = Color.Black, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 

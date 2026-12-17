@@ -430,10 +430,11 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 ?: return Result.failure(IllegalArgumentException("لم يتم العثور على المعاملة المالية أو أنها غير صالحة: $cleanTxId"))
 
             if (payment.amount.isFinite() && payment.amount > 0.0) {
+                val isLocalSandbox = cleanTxId.startsWith("TXN-LOCAL-", ignoreCase = true)
                 val verification = PaymentVerification(
                     transactionId = cleanTxId,
-                    isValid = true,
-                    status = "VERIFIED",
+                    isValid = !isLocalSandbox,
+                    status = if (isLocalSandbox) "PENDING_MANUAL_TRANSFER" else "VERIFIED",
                     amount = payment.amount,
                     verifiedAt = System.currentTimeMillis()
                 )
@@ -461,6 +462,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 return Result.failure(IllegalArgumentException("مبلغ المعاملة غير صالح للتأكيد: $cleanTxId"))
             }
             val now = System.currentTimeMillis()
+            val isLocalSandbox = cleanTxId.startsWith("TXN-LOCAL-", ignoreCase = true)
             val confCode = "CONF-${UUID.randomUUID().toString().take(6).uppercase()}"
             if (context != null) {
                 runCatching {
@@ -469,7 +471,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                         firestore.collection("payment_transactions").document(cleanTxId)
                             .set(
                                 mapOf(
-                                    "status" to "CONFIRMED",
+                                    "status" to if (isLocalSandbox) "PENDING_ADMIN_REVIEW" else "CONFIRMED",
                                     "confirmationCode" to confCode,
                                     "confirmedAt" to now,
                                     "updatedAt" to now

@@ -261,17 +261,18 @@ class ChatLocalDataSource(
             try {
                 val roomMessages = sorted.map { msg ->
                     val encText = if (msg.message.isNotBlank()) SecurityCryptoUtils.encrypt(msg.message) else ""
+                    val hasCipher = encText.isNotEmpty()
                     ChatMessageRoomEntity(
                         id = msg.id,
                         channelId = msg.channelId.ifBlank { channelId },
                         senderId = msg.senderId,
                         senderName = msg.senderName,
                         senderPhoto = msg.senderPhoto,
-                        message = if (encText.isNotEmpty()) encText else msg.message,
+                        message = if (hasCipher) encText else msg.message,
                         mediaType = msg.mediaType.name,
                         mediaUrl = msg.mediaUrl,
                         status = msg.status.name,
-                        isEncrypted = true,
+                        isEncrypted = hasCipher,
                         timestamp = msg.timestamp,
                         syncStatus = msg.syncStatus.name
                     )
@@ -295,9 +296,11 @@ class ChatLocalDataSource(
             val bounded = if (sorted.size > 300) sorted.takeLast(300) else sorted
             val rawJson = messagesListAdapter.toJson(bounded)
             val encrypted = SecurityCryptoUtils.encrypt(rawJson)
-            prefs.edit()
-                .putString(KEY_PREFIX_MESSAGES + channelId, if (encrypted.isNotEmpty()) encrypted else rawJson)
-                .apply()
+            if (encrypted.isNotBlank()) {
+                prefs.edit()
+                    .putString(KEY_PREFIX_MESSAGES + channelId, encrypted)
+                    .apply()
+            }
         } catch (e: Exception) {
             android.util.Log.e("ChatLocalDataSource", "Error persisting messages snapshot: ${e.message}")
         }
@@ -313,17 +316,18 @@ class ChatLocalDataSource(
         var roomSucceeded = false
         try {
             val encText = if (message.message.isNotBlank()) SecurityCryptoUtils.encrypt(message.message) else ""
+            val hasCipher = encText.isNotEmpty()
             val roomEntity = ChatMessageRoomEntity(
                 id = message.id,
                 channelId = message.channelId,
                 senderId = message.senderId,
                 senderName = message.senderName,
                 senderPhoto = message.senderPhoto,
-                message = if (encText.isNotEmpty()) encText else message.message,
+                message = if (hasCipher) encText else message.message,
                 mediaType = message.mediaType.name,
                 mediaUrl = message.mediaUrl,
                 status = message.status.name,
-                isEncrypted = true,
+                isEncrypted = hasCipher,
                 timestamp = message.timestamp,
                 syncStatus = message.syncStatus.name
             )

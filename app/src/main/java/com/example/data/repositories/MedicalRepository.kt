@@ -52,6 +52,7 @@ class MedicalRepository @Inject constructor(
 
         val listener = firestore.collection("doctors")
             .whereEqualTo("ownerId", cleanOwnerId)
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     trySend(getCachedDoctors(cleanOwnerId))

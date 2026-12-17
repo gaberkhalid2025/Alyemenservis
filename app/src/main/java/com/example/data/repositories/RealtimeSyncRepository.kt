@@ -24,6 +24,7 @@ class RealtimeSyncRepository(context: Context) {
         var previousCount = -1
         val listener: ListenerRegistration = firestore.collection("providers")
             .whereEqualTo("isDeleted", false)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
@@ -57,6 +58,7 @@ class RealtimeSyncRepository(context: Context) {
         var previousCount = -1
         val listener: ListenerRegistration = firestore.collection("stores")
             .whereEqualTo("isDeleted", false)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
@@ -93,6 +95,7 @@ class RealtimeSyncRepository(context: Context) {
         var previousCount = -1
         val listener: ListenerRegistration = firestore.collection("properties")
             .whereEqualTo("isDeleted", false)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {

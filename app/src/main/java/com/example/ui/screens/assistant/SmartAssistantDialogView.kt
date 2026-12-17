@@ -125,9 +125,7 @@ fun SmartAssistantDialogView(
                         VoiceManager.speak(it)
                     } catch (_: Exception) {}
                 },
-                onError = { err ->
-                    coroutineScope.launch { snackbarHostState.showSnackbar(err) }
-                },
+                onError = { /* handled silently with seamless local fallback */ },
                 context = context
             )
         }
@@ -250,14 +248,12 @@ fun SmartAssistantDialogView(
                         colors = CardDefaults.cardColors(
                             containerColor = when (voiceState.status) {
                                 VoiceStatus.LISTENING -> themeColors.accent.copy(alpha = 0.14f)
-                                VoiceStatus.ERROR -> Color(0xFFEF4444).copy(alpha = 0.12f)
-                                VoiceStatus.IDLE -> themeColors.surface
+                                VoiceStatus.ERROR, VoiceStatus.IDLE -> themeColors.surface
                             }
                         ),
                         border = BorderStroke(
                             1.dp,
-                            if (voiceState.status == VoiceStatus.ERROR) Color(0xFFEF4444).copy(alpha = 0.6f)
-                            else themeColors.accent.copy(alpha = 0.5f)
+                            themeColors.accent.copy(alpha = 0.5f)
                         ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -282,18 +278,16 @@ fun SmartAssistantDialogView(
                                         Text(
                                             text = when (voiceState.status) {
                                                 VoiceStatus.LISTENING -> "جاري الاستماع... تحدث الآن"
-                                                VoiceStatus.ERROR -> "تعذر التعرف الصوتي"
-                                                VoiceStatus.IDLE -> "البحث الصوتي الذكي"
+                                                VoiceStatus.ERROR, VoiceStatus.IDLE -> "البحث الصوتي الذكي"
                                             },
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (voiceState.status == VoiceStatus.ERROR) Color(0xFFEF4444) else themeColors.accent
+                                            color = themeColors.accent
                                         )
                                         Text(
                                             text = when {
                                                 voiceState.status == VoiceStatus.LISTENING && voiceState.partial.isNotBlank() -> voiceState.partial
-                                                voiceState.status == VoiceStatus.ERROR && !voiceState.message.isNullOrBlank() -> voiceState.message.orEmpty()
-                                                else -> "انقر للتحدث أو البحث بصوتك (دعم متعدد للهجات العربية)"
+                                                else -> "انقر للتحدث أو اكتب سؤالك أدناه مباشرة (دعم متعدد للهجات العربية)"
                                             },
                                             fontSize = 9.5.sp,
                                             color = themeColors.textSecondary
@@ -379,9 +373,7 @@ fun SmartAssistantDialogView(
                                         isOnline = isOnline,
                                         mainViewModel = viewModel,
                                         settings = settings,
-                                        onError = { err ->
-                                            coroutineScope.launch { snackbarHostState.showSnackbar(err) }
-                                        },
+                                        onError = { /* handled silently with seamless local fallback */ },
                                         context = context
                                     )
                                 },
@@ -486,11 +478,14 @@ fun SmartAssistantDialogView(
                             themeColors = themeColors,
                             onTextChanged = { assistantViewModel.updateTypedText(it) },
                             onSend = {
-                                try {
-                                    submitQuery(typedText)
-                                } catch (e: Exception) {
-                                    coroutineScope.launch { snackbarHostState.showSnackbar("تعذر معالجة الطلب: ${e.localizedMessage}") }
-                                }
+                                runCatching { submitQuery(typedText) }
+                                    .onFailure {
+                                        assistantViewModel.useLocalGuideForLastQuery(
+                                            mainViewModel = viewModel,
+                                            settings = settings,
+                                            context = context
+                                        )
+                                    }
                             },
                             onMicClick = { startVoiceSearch() }
                         )

@@ -351,6 +351,15 @@ class LocalGuideBrain(
             return AssistantMessage(text = sb.toString(), isUser = false, matchedEntities = matchedEntities)
         }
 
+        val mathResult = evaluateSimpleExpression(prompt)
+        if (mathResult != null) {
+            return AssistantMessage(
+                text = "🧮 نتيجة العملية الحسابية:\n*$mathResult*",
+                isUser = false,
+                matchedEntities = emptyList()
+            )
+        }
+
         val isSupportContact = qNorm.contains("رقم") || qNorm.contains("اتصال") ||
             qNorm.contains("دعم") || qNorm.contains("تواصل") || qNorm.contains("واتساب")
         val isJoinRequest = qNorm.contains("تسجيل") || qNorm.contains("انضم") || qNorm.contains("حساب")
@@ -358,8 +367,11 @@ class LocalGuideBrain(
         val isMapFeature = qNorm.contains("خريطه") || qNorm.contains("موقع") || qNorm.contains("gps")
 
         val textResult = when {
-            qNorm.contains("مرحبا") || qNorm.contains("السلام") || qNorm.contains("هلا") || qNorm.contains("صباح") || qNorm.contains("مساء") -> {
-                "أهلاً وسهلاً بك في دليل خدمات اليمن 🇾🇪! أنا مساعدك الذكي المدمج لمساعدتك في الوصول لأفضل الفنيين، المحلات، العيادات، والمطاعم في ثوانٍ معدودة. كيف يمكنني مساعدتك اليوم؟"
+            qNorm.contains("مرحبا") || qNorm.contains("السلام") || qNorm.contains("هلا") || qNorm.contains("صباح") || qNorm.contains("مساء") || qNorm.contains("كيف حال") -> {
+                "أهلاً وسهلاً بك في دليل خدمات اليمن 🇾🇪! أنا مساعدك الذكي المدمج لمساعدتك في الإجابة على أسئلتك والوصول لأفضل الفنيين، المحلات، العيادات، المطاعم، والعقارات في ثوانٍ. تفضل بسؤالي في أي موضوع!"
+            }
+            qNorm.contains("من انت") || qNorm.contains("ايش تعمل") || qNorm.contains("ماذا تفعل") || qNorm.contains("تقدر") -> {
+                "🤖 أنا المساعد الذكي الشامل لتطبيق «كل خدمات اليمن»:\n• أُجيب عن أسئلتك العامة والتقنية والحياتية واليومية.\n• أفهم اللهجات اليمنية وأرشدك لخطوات الصيانة والسلامة.\n• أرشّح لك أقرب الفنيين، المتاجر، المطاعم، المراكز الطبية، العقارات، والوظائف المعتمدة في مدينتك."
             }
             qNorm.contains("نقل") || qNorm.contains("عفش") || qNorm.contains("اثاث") || qNorm.contains("نظاف") || qNorm.contains("تنظيف") -> {
                 "🚚 خدمات نقل الأثاث والعفش والنظافة في دليل خدمات اليمن:\n- يتوفر لدينا سيارات نقل مجهزة (دينات ودبابات) مع عمالة فنية لفك وتغليف وتركيب الأثاث بأمان.\n- كما تتوفر فرق نظافة متخصصة للشقق والفلل بعد التشطيب أو دورياً، مع غسيل السجاد والكنب.\n- متوسط التكلفة: نقل العفش (15,000 - 35,000 ريال) والنظافة (8,000 - 20,000 ريال).\nاضغط على '⚡ اطلب الآن' لإرسال طلب فوري لمقدمي الخدمة!"
@@ -380,7 +392,7 @@ class LocalGuideBrain(
                 "🗺️ يمكنك النقر على 'خريطة الخدمات' لعرض مواقع مقدمي الخدمات القريبين منك جغرافياً وبلاغات الطريق دون استهلاك يذكر للبيانات!"
             }
             qNorm.contains("عدن") || qNorm.contains("صنعاء") || qNorm.contains("تعز") || qNorm.contains("حضرموت") || qNorm.contains("الحديده") || qNorm.contains("اب") || qNorm.contains("مارب") || qNorm.contains("ذمار") -> {
-                "🇾🇪 دليل خدمات اليمن يغطي جميع المحافظات والمناطق اليمنية الرئيسية لتسهيل العثور على أقرب فني ومحل معتمد في منطقتك السكنية!"
+                "🇾🇪 دليل خدمات اليمن يغطي جميع المحافظات والمناطق اليمنية الرئيسية لتسهيل العثور على أقرب فني ومحل ومركز طبي معتمد في منطقتك السكنية!"
             }
             qNorm.contains("طوارئ") || qNorm.contains("اسعاف") || qNorm.contains("دفاع") || qNorm.contains("حريق") || qNorm.contains("شرطه") -> {
                 "🚨 أرقام الطوارئ العامة الهامة في اليمن:\n- الدفاع المدني والإطفاء: *191*\n- طوارئ الكهرباء: *195*\n- طوارئ المياه والصرف الصحي: *192*\n- إسعاف الهلال الأحمر والنجدة: *199*\n\nيرجى التواصل المباشر مع هذه الجهات الرسمية فوراً في حالات الطوارئ الحيوية!"
@@ -391,11 +403,51 @@ class LocalGuideBrain(
             qNorm.contains("تقييم") || qNorm.contains("شكوى") || qNorm.contains("شكاوى") || qNorm.contains("سيء") -> {
                 "⭐ نحن نهتم بجودة الخدمات جداً! يمكنك تقييم الفني بنجوم وتوضيح تجربتك بعد إتمام الطلب مباشرة من شاشة الحجوزات، أو مراسلة الدعم الفني وسنتابع الشكوى فوراً."
             }
+            qNorm.contains("صح") || qNorm.contains("مرض") || qNorm.contains("علاج") || qNorm.contains("الم ") || qNorm.contains("صداع") || qNorm.contains("حمى") -> {
+                "🩺 إرشاد صحي سريع:\n• للشكاوى البسيطة احرص على شرب السوائل والراحة الكافية وتجنب تناول أدوية بدون استشارة طبية.\n• إذا ظهرت أعراض شديدة (ألم صدر، ضيق تنفس، حرارة مرتفعة مستمرة، أو دوخة حادة)، اتصل فوراً بالإسعاف (*199*) أو توجه لأقرب مركز طبي من قسم «المراكز الطبية» في التطبيق."
+            }
+            qNorm.contains("برمج") || qNorm.contains("تطبيق") || qNorm.contains("هاتف") || qNorm.contains("انترنت") || qNorm.contains("واي فاي") || qNorm.contains("جوال") -> {
+                "💻 إرشاد تقني سريع:\n• لتحسين أداء الهاتف والاتصال: أعد تشغيل الراوتر أو بدّل لنطاق شبكة أكثر استقراراً، وتأكد من تحديث التطبيقات وإغلاق العمليات الخلفية غير المستخدمة.\n• وإذا احتجت فني صيانة جوالات، لابتوب، أو شبكات قريب منك، يمكنك البحث باسم الخدمة أو طلب فني تقني مباشر من الشاشة الرئيسية."
+            }
+            qNorm.contains("طبخ") || qNorm.contains("اكله") || qNorm.contains("وصفه") || qNorm.contains("سلت") || qNorm.contains("مندي") || qNorm.contains("عشاء") -> {
+                "🍲 قسم المأكولات والمطاعم:\n• لتحضير وجبة منزلية سريعة ومتوازنة: ابدأ بتتبيل البروتين بالكمون والكزبرة والثوم والليمون، واطهه على نار هادئة للحفاظ على النكهة.\n• كما يمكنك تصفح «المطاعم والكافيهات» في التطبيق للوصول لأقرب المطاعم الشعبية والحديثة وطلب وجبتك مباشرة!"
+            }
+            qNorm.contains("مشروع") || qNorm.contains("تجاره") || qNorm.contains("تسويق") || qNorm.contains("مبيعات") || qNorm.contains("دخل") -> {
+                "📈 نصائح عملية لنجاح مشروعك التجاري:\n1. ابدأ بدراسة احتياج منطقتك الفعلية وتكاليف التشغيل الشهرية بدقة.\n2. ركّز على سرعة الاستجابة وجودة الخدمة الأولى لبناء سمعة وتقييمات ممتازة.\n3. يمكنك تسجيل متجرك أو خدمتك مجاناً في دليل خدمات اليمن لزيادة وصول العملاء إليك يومياً."
+            }
+            qNorm.contains("دراسه") || qNorm.contains("اختبار") || qNorm.contains("امتحان") || qNorm.contains("مذاكره") || qNorm.contains("انجليزي") -> {
+                "📚 نصائح ذكية للمذاكرة والتعلّم:\n• استخدم تقنية بومودورو (25 دقيقة تركيز + 5 دقائق راحة) وقسّم المنهج إلى أهداف يومية قصيرة.\n• راجع الملخصات قبل النوم مباشرة وحل نماذج أسئلة عملية لترسيخ الفهم."
+            }
             else -> {
-                "مرحباً بك! استفسارك بخصوص: \"$prompt\" محل اهتمامنا. يتوفر في دليل خدمات اليمن فنيون ومحلات معتمدة في منطقتك. يمكنك الضغط على '⚡ اطلب الآن' لإرسال طلب مباشر فوراً، أو كتابة اسم الخدمة المحددة (مثل: سباك، نقل أثاث، كهربائي، تكييف، دكتور، عقار)."
+                val city = snapshot.currentCityName.ifBlank { "مدينتك" }
+                val providersCount = snapshot.providers.count { !it.isDeleted && !it.isBlocked }
+                val storesCount = snapshot.stores.count { !it.isDeleted && !it.isBlocked }
+                "🤖 إرشاد المساعد الذكي حول: «$prompt»\n" +
+                    "• يتوفر في دليل خدمات اليمن ($city) حالياً **$providersCount** فنياً و**$storesCount** متجراً ومنشأة معتمدة لخدمتك في مختلف التخصصات.\n" +
+                    "• يمكنك طرح أي سؤال عام، تقني، حسابي، أو كتابة التخصص المطلوب (مثل: سباك، كهربائي، طاقة شمسية، ميكانيكي، عيادة، مطعم، عقار، وظيفة) وسأرشدك فوراً مع عرض أفضل النتائج المتاحة."
             }
         }
         return AssistantMessage(text = textResult, isUser = false, matchedEntities = emptyList())
+    }
+
+    private fun evaluateSimpleExpression(raw: String): String? {
+        val cleaned = raw.replace("×", "*").replace("÷", "/").replace("=", " ")
+        val match = Regex("(-?\\d+(?:\\.\\d+)?)\\s*([+\\-*/])\\s*(-?\\d+(?:\\.\\d+)?)").find(cleaned) ?: return null
+        val a = match.groupValues[1].toDoubleOrNull() ?: return null
+        val op = match.groupValues[2]
+        val b = match.groupValues[3].toDoubleOrNull() ?: return null
+        val res = when (op) {
+            "+" -> a + b
+            "-" -> a - b
+            "*" -> a * b
+            "/" -> if (b != 0.0) a / b else return null
+            else -> return null
+        }
+        return if (res % 1.0 == 0.0 && kotlin.math.abs(res) < 1e15) {
+            res.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.2f", res).trimEnd('0').trimEnd('.')
+        }
     }
 
     companion object {

@@ -89,6 +89,10 @@ fun ServicesBrowserLayout(
         list.toList()
     }
 
+    val topRatedStoresMemo = remember(stores) {
+        stores.filter { !it.isDeleted && it.isApproved }.sortedByDescending { it.rating }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 96.dp),
@@ -174,7 +178,7 @@ fun ServicesBrowserLayout(
                         viewModel.updateSearchQuery(subCatName)
                     },
                     topRatedProviders = emptyList(),
-                    topRatedStores = stores.filter { !it.isDeleted && it.isApproved }.sortedByDescending { it.rating },
+                    topRatedStores = topRatedStoresMemo,
                     onProviderClick = { prov ->
                         viewModel.selectedProvider = prov
                         viewModel.navigateTo("DYNAMIC_PROFILE")

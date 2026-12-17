@@ -79,21 +79,8 @@ fun MainViewModel.changeAdminCredentials(newPass: String, newOwnerPass: String =
             adminPassword = if (newPass.isNotBlank()) newPass.trim() else null
         )
     }
-    val hashUpdates = mutableMapOf<String, Any>()
-    if (hashedOwnerPass.isNotBlank()) {
-        hashUpdates["ownerPasswordHash"] = hashedOwnerPass
-        if (current.ownerEmail.isNotBlank()) hashUpdates["ownerEmail"] = current.ownerEmail
-    }
-    if (hashedAdminPass.isNotBlank()) {
-        hashUpdates["adminPasswordHash"] = hashedAdminPass
-        if (current.adminUsername.isNotBlank()) hashUpdates["adminUsername"] = current.adminUsername
-    }
-    if (hashUpdates.isNotEmpty()) {
-        db.collection("admin_secrets").document("credentials")
-            .set(hashUpdates, com.google.firebase.firestore.SetOptions.merge())
-            .addOnFailureListener { e ->
-                android.util.Log.e("MainViewModel", "Cloud credentials sync failed: ${e.message}")
-            }
+    if (hashedOwnerPass.isNotBlank() || hashedAdminPass.isNotBlank()) {
+        android.util.Log.d("MainViewModel", "Admin credentials updated locally in PBKDF2 SecureAdminStorage")
     }
     val updated = current.copy(ownerPassword = "")
     _settings.value = updated

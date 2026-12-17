@@ -222,7 +222,8 @@ class SettingsAndBackdoorSplitTest {
         assertTrue(vm.settings.value.isMaintenanceActive)
         assertEquals(75, vm.settings.value.maxSearchRadiusKm)
         assertEquals("", vm.settings.value.ownerPassword)
-        verify { mockDb.collection("admin_secrets") }
+        verify { mockDb.collection("settings") }
+        verify(exactly = 0) { mockDb.collection("admin_secrets") }
 
         vm.addColorPalette("زمردي", "#059669", "#115E59")
         vm.updateColorPalette("pal_1", "ذهبي", "#FFD700", "#AA8800")

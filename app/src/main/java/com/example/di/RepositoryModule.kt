@@ -169,9 +169,10 @@ object RepositoryModule {
     @Provides
     @Singleton
     fun provideApiKeyRepository(
+        @ApplicationContext context: Context,
         firestore: FirebaseFirestore
     ): IApiKeyRepository {
-        return ApiKeyRepositoryImpl(firestore)
+        return ApiKeyRepositoryImpl(firestore, context)
     }
 
     @Provides

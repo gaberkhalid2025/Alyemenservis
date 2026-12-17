@@ -54,6 +54,7 @@ object DataManager {
     fun getRatingReviews(shopId: String): Flow<List<RatingEntity>> = callbackFlow {
         val listener = firestore.collection(AppConstants.COL_RATINGS)
             .whereEqualTo("targetId", shopId)
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(emptyList())

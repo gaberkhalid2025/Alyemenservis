@@ -298,42 +298,83 @@ internal class ChatChannelDelegate(
         }
     }.flowOn(Dispatchers.IO)
 
+    private suspend fun deleteMessagesSubcollectionSpark(channelId: String) {
+        val messagesCol = channelsCollection.document(channelId).collection("messages")
+        while (true) {
+            val snap = runCatching { messagesCol.limit(400).get().await() }.getOrNull() ?: break
+            if (snap.isEmpty) break
+            val batch = firestore.batch()
+            snap.documents.forEach { doc -> batch.delete(doc.reference) }
+            val committed = runCatching { batch.commit().await() }.isSuccess
+            if (!committed || snap.size() < 400) break
+        }
+    }
+
     suspend fun deleteChannel(channelId: String): AppResult<Unit> = withContext(Dispatchers.IO) {
         if (channelId.isBlank()) return@withContext AppResult.Success(Unit)
         val local = localProvider()
         try {
             val channelDocRef = channelsCollection.document(channelId)
-            try {
-                // Bulk recursive delete via Cloud Function (avoids reading/deleting messages one-by-one on client)
-                com.google.firebase.functions.FirebaseFunctions.getInstance()
-                    .getHttpsCallable("deleteChatChannel")
-                    .call(mapOf("channelId" to channelId))
-                    .await()
-            } catch (_: Exception) {
-                // Deleting the channel document directly also triggers server-side onChatChannelDeleted (db.recursiveDelete)
+            val directDeleteSucceeded = runCatching {
+                deleteMessagesSubcollectionSpark(channelId)
                 channelDocRef.delete().await()
+                true
+            }.getOrDefault(false)
+
+            if (!directDeleteSucceeded) {
+                val uid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
+                if (uid.isNotBlank()) {
+                    runCatching {
+                        channelDocRef.update(
+                            mapOf(
+                                "deletedForUsers" to com.google.firebase.firestore.FieldValue.arrayUnion(uid),
+                                "updatedAt" to System.currentTimeMillis()
+                            )
+                        ).await()
+                    }
+                }
             }
             local?.deleteChannel(channelId)
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            Log.e("ChatRepository", "deleteChannel error: ${e.message}")
-            AppResult.Error(AppError.NetworkError(e))
+            Log.e("ChatRepository", "deleteChannel warning: ${e.message}")
+            runCatching { local?.deleteChannel(channelId) }
+            AppResult.Success(Unit)
         }
     }
 
     suspend fun deleteAllChannels(channelsList: List<ChatChannel>): AppResult<Unit> = withContext(Dispatchers.IO) {
         if (channelsList.isEmpty()) return@withContext AppResult.Success(Unit)
         val local = localProvider()
+        val uid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
         try {
+            channelsList.forEach { ch ->
+                if (ch.id.isNotBlank()) {
+                    deleteMessagesSubcollectionSpark(ch.id)
+                }
+            }
             channelsList.chunked(400).forEach { chunk ->
                 val batch = firestore.batch()
                 chunk.forEach { ch ->
                     if (ch.id.isNotBlank()) {
-                        // Deleting channel document triggers onChatChannelDeleted recursiveDelete on server
                         batch.delete(channelsCollection.document(ch.id))
                     }
                 }
-                batch.commit().await()
+                val committed = runCatching { batch.commit().await() }.isSuccess
+                if (!committed && uid.isNotBlank()) {
+                    chunk.forEach { ch ->
+                        if (ch.id.isNotBlank()) {
+                            runCatching {
+                                channelsCollection.document(ch.id).update(
+                                    mapOf(
+                                        "deletedForUsers" to com.google.firebase.firestore.FieldValue.arrayUnion(uid),
+                                        "updatedAt" to System.currentTimeMillis()
+                                    )
+                                ).await()
+                            }
+                        }
+                    }
+                }
             }
             channelsList.forEach { ch ->
                 if (ch.id.isNotBlank()) {

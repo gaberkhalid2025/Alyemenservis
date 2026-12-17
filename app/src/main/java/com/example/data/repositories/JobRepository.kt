@@ -80,6 +80,7 @@ class JobRepository @Inject constructor(
         val ownerListener = if (cleanOwnerId.isNotBlank()) {
             firestore.collection(com.example.utils.AppConstants.COL_JOBS)
                 .whereEqualTo("ownerId", cleanOwnerId)
+                .limit(50)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null || snapshot == null) {
                         if (ownerMap.isEmpty() && phoneMap.isEmpty()) trySend(getCachedJobs(cacheKey))
@@ -98,6 +99,7 @@ class JobRepository @Inject constructor(
         val phoneListener = if (phoneVariants.isNotEmpty()) {
             firestore.collection(com.example.utils.AppConstants.COL_JOBS)
                 .whereIn("phone", phoneVariants)
+                .limit(50)
                 .addSnapshotListener { snapshot, error ->
                     if (error == null && snapshot != null) {
                         phoneMap.clear()

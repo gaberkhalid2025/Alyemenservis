@@ -193,6 +193,7 @@ internal fun listenToOffersForEntityOp(
     onResult: (List<Offer>) -> Unit
 ): ListenerRegistration = vm.db.collection("offers")
     .whereEqualTo("entityId", entityId)
+    .limit(100)
     .addSnapshotListener { snapshot, error ->
         if (error == null && snapshot != null) {
             val fetched = snapshot.documents.mapNotNull { doc ->
@@ -208,6 +209,7 @@ internal fun listenToProductsForStoreOp(
     onResult: (List<ProductEntity>) -> Unit
 ): ListenerRegistration = vm.db.collection("products")
     .whereEqualTo("storeId", storeId)
+    .limit(100)
     .addSnapshotListener { snapshot, error ->
         if (error == null && snapshot != null) {
             val fetched = snapshot.documents.mapNotNull { doc ->
@@ -372,6 +374,7 @@ internal fun deleteAllOrdersOp(vm: AdminViewModel, customerPhone: String) {
 
     vm.db.collection("orders")
         .whereEqualTo("customerPhone", cleanPhone)
+        .limit(450)
         .get()
         .addOnSuccessListener { querySnapshot ->
             val docs = querySnapshot.documents
@@ -474,21 +477,33 @@ internal fun submitRatingEntityOp(vm: AdminViewModel, ratingEntity: RatingEntity
 }
 
 internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, targetType: String) {
-    vm.db.collection("ratings").whereEqualTo("targetId", targetId).get()
+    vm.db.collection("ratings").whereEqualTo("targetId", targetId).limit(200).get()
         .addOnSuccessListener { snapshot ->
             val ratingsList = snapshot.documents.mapNotNull { it.toObject(RatingEntity::class.java) }
             val count = ratingsList.size
-            val avg = if (count > 0) ratingsList.map { it.rating }.sum() / count else 5.0f
+            val avg = if (count > 0) (ratingsList.map { it.rating }.sum() / count).coerceIn(1.0f, 5.0f) else 5.0f
             val currentRole = vm.adminRole.value.uppercase()
             val canDirectWriteProtectedEntity = currentRole in setOf("OWNER", "ADMIN", "MAIN_ADMIN", "SUPER_ADMIN", "SUPERVISOR")
+            val fbUser = vm.firebaseAuth.currentUser
+            val canUpdateRatingSummary = canDirectWriteProtectedEntity || (fbUser != null && !fbUser.isAnonymous)
+            val now = System.currentTimeMillis()
+            val ratingUpdate = mapOf(
+                "rating" to avg,
+                "averageRating" to avg,
+                "numReviews" to count,
+                "reviewsCount" to count,
+                "updatedAt" to now
+            )
 
             if (targetType.equals("PROVIDER", ignoreCase = true) ||
                 targetType.equals("TECHNICIAN", ignoreCase = true)
             ) {
-                if (canDirectWriteProtectedEntity) {
+                if (canUpdateRatingSummary) {
                     vm.db.collection("providers").document(targetId)
-                        .update(mapOf("rating" to avg, "numReviews" to count, "updatedAt" to System.currentTimeMillis()))
-                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                        .update(ratingUpdate)
+                    if (canDirectWriteProtectedEntity) {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                    }
                 }
                 val provList = vm.mainViewModel.homeViewModel.providers.value.toMutableList()
                 val pIdx = provList.indexOfFirst { it.id == targetId }
@@ -501,10 +516,12 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
                 targetType.equals("RESTAURANT", ignoreCase = true) ||
                 targetType.equals("MEDICAL", ignoreCase = true)
             ) {
-                if (canDirectWriteProtectedEntity) {
+                if (canUpdateRatingSummary) {
                     vm.db.collection("stores").document(targetId)
-                        .update(mapOf("rating" to avg, "numReviews" to count, "updatedAt" to System.currentTimeMillis()))
-                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+                        .update(ratingUpdate)
+                    if (canDirectWriteProtectedEntity) {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+                    }
                 }
                 val sList = vm.stores.value.toMutableList()
                 val sIdx = sList.indexOfFirst { it.id == targetId }
@@ -513,10 +530,12 @@ internal fun recalculateTargetRatingOp(vm: AdminViewModel, targetId: String, tar
                     vm._stores.value = sList
                 }
             } else if (targetType.equals("PROPERTY", ignoreCase = true)) {
-                if (canDirectWriteProtectedEntity) {
+                if (canUpdateRatingSummary) {
                     vm.db.collection("properties").document(targetId)
-                        .update(mapOf("rating" to avg, "numReviews" to count, "updatedAt" to System.currentTimeMillis()))
-                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
+                        .update(ratingUpdate)
+                    if (canDirectWriteProtectedEntity) {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
+                    }
                 }
                 val pList = vm.properties.value.toMutableList()
                 val propIdx = pList.indexOfFirst { it.id == targetId }

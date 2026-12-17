@@ -310,7 +310,7 @@ fun AssistantTestScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(r.steps) { step ->
+                        items(r.steps, key = { it.stepName }) { step ->
                             val isPass = step.status == "SUCCESS"
                             Card(
                                 colors = CardDefaults.cardColors(

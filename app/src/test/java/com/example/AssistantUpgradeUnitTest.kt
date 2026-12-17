@@ -137,4 +137,27 @@ class AssistantUpgradeUnitTest {
         assertEquals(1, vm.chatHistory.value.size)
         assertFalse(vm.chatHistory.value.first().isUser)
     }
+
+    @Test
+    fun localGuideBrain_answersMathAndGeneralQueriesWithoutErrorMarkers() {
+        val brain = LocalGuideBrain(engine = null)
+        val snapshot = AssistantDirectorySnapshot(
+            providers = emptyList(),
+            stores = emptyList(),
+            properties = emptyList(),
+            categories = emptyList(),
+            settings = AdminSettingsEntity(),
+            currentCityName = "صنعاء",
+            jobs = emptyList()
+        )
+
+        val mathMsg = brain.answerSync("كم 25 * 4", isOnline = false, snapshot = snapshot)
+        assertTrue(mathMsg.text.contains("100"))
+        assertFalse(mathMsg.isError)
+
+        val generalMsg = brain.answerSync("ما هي نصيحتك لتطوير مشروع تجاري", isOnline = false, snapshot = snapshot)
+        assertFalse(generalMsg.isError)
+        assertFalse(generalMsg.text.contains("⚠️"))
+        assertFalse(generalMsg.text.contains("403"))
+    }
 }
