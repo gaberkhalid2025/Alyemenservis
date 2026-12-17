@@ -251,10 +251,10 @@ internal fun LazyListScope.adminNotificationsManagementTab(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(n.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    IconButton(onClick = { state.showDeleteNotifConfirmId = n.id }, modifier = Modifier.size(24.dp)) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف", tint = Color.Red, modifier = Modifier.size(16.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(n.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { state.showDeleteNotifConfirmId = n.id }, modifier = Modifier.size(48.dp)) {
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف", tint = Color.Red, modifier = Modifier.size(18.dp))
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))

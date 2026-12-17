@@ -167,6 +167,33 @@ class LocalGuideBrain(
         return buildDirectoryOrFaqFallback(cleanPrompt, matchedEntities, snapshot)
     }
 
+    fun detectSafetyInfo(prompt: String, currentCityName: String): AiResponse? {
+        val cleanPrompt = prompt
+            .replace(Regex("[\\p{So}\\p{Cn}\\p{Sk}\\p{Sm}]"), " ")
+            .trim()
+        val resp = engine?.queryAssistantSync(
+            prompt = cleanPrompt,
+            currentCity = currentCityName.ifBlank { "صنعاء" },
+            isOnlineAvailable = false
+        ) ?: return null
+        return if (resp.safetyLevel.equals("HIGH", ignoreCase = true)) resp else null
+    }
+
+    fun findRelevantEntities(prompt: String, snapshot: AssistantDirectorySnapshot): List<Any> {
+        val cleanPrompt = prompt
+            .replace(Regex("[\\p{So}\\p{Cn}\\p{Sk}\\p{Sm}]"), " ")
+            .trim()
+        val matched = findMatchingEntities(cleanPrompt, snapshot)
+        if (matched.isNotEmpty()) return matched
+        val guideResp = engine?.queryAssistantSync(
+            prompt = cleanPrompt,
+            currentCity = snapshot.currentCityName.ifBlank { "صنعاء" },
+            isOnlineAvailable = false
+        )
+        val cat = guideResp?.suggestedCategory.orEmpty()
+        return if (cat.isNotBlank()) findProvidersForCategory(cat, snapshot.providers) else emptyList()
+    }
+
     private fun hasRichGuideContent(resp: AiResponse): Boolean {
         val isSpecific = resp.title.startsWith("📋") || resp.title.contains("دليل") || resp.title == "معلومات الخدمة المعتمدة"
         return resp.safetyLevel.equals("HIGH", ignoreCase = true) ||
@@ -197,9 +224,22 @@ class LocalGuideBrain(
         }.take(3)
     }
 
+    private fun extractSearchTokens(normalizedPrompt: String, translatedPrompt: String): List<String> {
+        val stopWords = setOf(
+            "اريد", "احتاج", "ابحث", "عن", "في", "من", "الي", "على", "مع", "هل",
+            "كيف", "كم", "ما", "هو", "هي", "اقرب", "افضل", "احسن", "فوري", "لو", "سمحت"
+        )
+        return (normalizedPrompt + " " + translatedPrompt)
+            .split(Regex("\\s+"))
+            .map { it.trim() }
+            .filter { it.length >= 3 && it !in stopWords }
+            .distinct()
+    }
+
     private fun findMatchingEntities(prompt: String, snapshot: AssistantDirectorySnapshot): List<Any> {
         val qNorm = normalizeArabic(prompt)
         val translated = translateDialect(prompt)
+        val tokens = extractSearchTokens(qNorm, translated)
         val matched = mutableListOf<Any>()
 
         val professions = listOf(
@@ -215,9 +255,11 @@ class LocalGuideBrain(
                     val pName = normalizeArabic(p.name)
                     val pProf = normalizeArabic(p.profession)
                     val pSpec = normalizeArabic(p.specialization)
+                    val pArea = normalizeArabic(p.area)
                     pName.contains(qNorm) ||
                         (pProf.isNotBlank() && (pProf.contains(qNorm) || qNorm.contains(pProf) || translated.contains(pProf))) ||
-                        (pSpec.isNotBlank() && (pSpec.contains(qNorm) || qNorm.contains(pSpec) || translated.contains(pSpec)))
+                        (pSpec.isNotBlank() && (pSpec.contains(qNorm) || qNorm.contains(pSpec) || translated.contains(pSpec))) ||
+                        tokens.any { tok -> pProf.contains(tok) || pSpec.contains(tok) || pName.contains(tok) || pArea.contains(tok) }
                 }
             }.take(3))
         }
@@ -228,16 +270,21 @@ class LocalGuideBrain(
                 !s.isBlocked && !s.isDeleted && s.isApproved && run {
                     val sName = normalizeArabic(s.name)
                     val sDesc = normalizeArabic(s.description)
-                    sName.contains(qNorm) || sDesc.contains(qNorm) || storeKeys.any { k -> qNorm.contains(k) && (sName.contains(k) || sDesc.contains(k)) }
+                    sName.contains(qNorm) || sDesc.contains(qNorm) ||
+                        storeKeys.any { k -> qNorm.contains(k) && (sName.contains(k) || sDesc.contains(k)) } ||
+                        tokens.any { tok -> sName.contains(tok) || sDesc.contains(tok) }
                 }
             }.take(3))
         }
 
         if (qNorm.contains("بيت") || qNorm.contains("شقه") || qNorm.contains("عقار") || qNorm.contains("ايجار") || qNorm.contains("بيع")) {
             matched.addAll(snapshot.properties.filter { pr ->
-                !pr.isBlocked && !pr.isDeleted && pr.isApproved && (
-                    normalizeArabic(pr.title).contains(qNorm) || normalizeArabic(pr.description).contains(qNorm)
-                )
+                !pr.isBlocked && !pr.isDeleted && pr.isApproved && run {
+                    val pTitle = normalizeArabic(pr.title)
+                    val pDesc = normalizeArabic(pr.description)
+                    pTitle.contains(qNorm) || pDesc.contains(qNorm) ||
+                        tokens.any { tok -> pTitle.contains(tok) || pDesc.contains(tok) }
+                }
             }.take(3))
         }
 
@@ -252,7 +299,7 @@ class LocalGuideBrain(
                 val jComp = normalizeArabic(j.companyName)
                 val jDesc = normalizeArabic(j.description)
                 jTitle.contains(qNorm) || jComp.contains(qNorm) || jDesc.contains(qNorm) ||
-                    qNorm.split(" ").filter { it.length >= 3 }.any { tok ->
+                    tokens.any { tok ->
                         !jobKeys.any { tok.contains(it) } && (jTitle.contains(tok) || jComp.contains(tok) || jDesc.contains(tok))
                     }
             }

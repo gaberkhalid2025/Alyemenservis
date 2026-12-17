@@ -76,7 +76,7 @@ internal fun NavigationTapPointCard(
                         )
                     }
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "إغلاق",
@@ -163,7 +163,7 @@ internal fun NavigationSimulationBanner(
             ) {
                 Text("${speedMultiplier}x", fontSize = 10.5.sp, color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
             }
-            IconButton(onClick = onStop, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.Close, contentDescription = "إنهاء المحاكاة", tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp))
             }
         }

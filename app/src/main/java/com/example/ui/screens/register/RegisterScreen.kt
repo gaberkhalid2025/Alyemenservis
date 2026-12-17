@@ -540,12 +540,13 @@ fun RegisterScreen(
                                     selectedType = null
                                     viewModel.setTargetRegistrationType(null)
                                 },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "رجوع",
-                                    tint = Color.White
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Text(selectedType?.icon ?: "📋", fontSize = 18.sp)

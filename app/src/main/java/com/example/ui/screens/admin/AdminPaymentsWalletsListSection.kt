@@ -301,9 +301,9 @@ internal fun LazyListScope.adminPaymentsWalletsListSection(
 
                                 IconButton(
                                     onClick = { viewModel.deletePaymentWallet(wallet.id) },
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Text("🗑️", fontSize = 12.sp)
+                                    Text("🗑️", fontSize = 14.sp)
                                 }
                             }
                         }

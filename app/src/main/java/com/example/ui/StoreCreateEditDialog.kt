@@ -453,9 +453,14 @@ fun StoreCreateEditDialog(
                                     }
                                     IconButton(
                                         onClick = { storePhotosList = storePhotosList.filterIndexed { idx, _ -> idx != index } },
-                                        modifier = Modifier.align(Alignment.TopEnd).size(18.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                                        modifier = Modifier.align(Alignment.TopEnd).size(48.dp)
                                     ) {
-                                        Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(10.dp))
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.size(20.dp).background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                                        ) {
+                                            Icon(Icons.Default.Close, contentDescription = "حذف الصورة", tint = Color.White, modifier = Modifier.size(12.dp))
+                                        }
                                     }
                                 }
                             }

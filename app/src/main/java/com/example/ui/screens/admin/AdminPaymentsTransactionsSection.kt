@@ -237,12 +237,15 @@ private fun AdminPaymentProofThumbnail(
                 )
             }
             decodedBitmap != null -> {
-                Image(
-                    bitmap = decodedBitmap!!.asImageBitmap(),
-                    contentDescription = "صورة إثبات التحويل المرفقة",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val bmp = decodedBitmap
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "صورة إثبات التحويل المرفقة",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
             isDeadLocalFile -> {
                 Text("⚠️ مسار محلي قديم غير متاح للعرض عن بُعد", fontSize = 10.sp, color = Color(0xFFF59E0B))
@@ -268,13 +271,16 @@ private fun AdminPaymentProofThumbnail(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 460.dp)
                         )
-                    } else if (decodedBitmap != null) {
-                        Image(
-                            bitmap = decodedBitmap!!.asImageBitmap(),
-                            contentDescription = "معاينة كاملة لإثبات التحويل",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 460.dp)
-                        )
+                    } else {
+                        val fullBmp = decodedBitmap
+                        if (fullBmp != null) {
+                            Image(
+                                bitmap = fullBmp.asImageBitmap(),
+                                contentDescription = "معاينة كاملة لإثبات التحويل",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 460.dp)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(onClick = { showFullImage = false }) {

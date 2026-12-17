@@ -161,7 +161,7 @@ fun InventoryManager(
                             )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             IconButton(
                                 onClick = {
                                     if (item.quantity > 0) {
@@ -170,9 +170,9 @@ fun InventoryManager(
                                         viewModel.updateInventoryQuantity(item.id, newQty, newQty > 0)
                                     }
                                 },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Decrease", tint = Color.White)
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "إنقاص الكمية", tint = Color.White, modifier = Modifier.size(20.dp))
                             }
 
                             Text(
@@ -188,9 +188,9 @@ fun InventoryManager(
                                     // ✨ م2-ج2: استخدام ViewModel
                                     viewModel.updateInventoryQuantity(item.id, newQty, true)
                                 },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Increase", tint = Color.White)
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "زيادة الكمية", tint = Color.White, modifier = Modifier.size(20.dp))
                             }
 
                             IconButton(
@@ -198,9 +198,9 @@ fun InventoryManager(
                                     // ✨ م2-ج2: استخدام ViewModel
                                     viewModel.deleteInventoryItem(item.id)
                                 },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFEF4444))
+                                Icon(Icons.Default.Delete, contentDescription = "حذف الصنف", tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
                             }
                         }
                     }

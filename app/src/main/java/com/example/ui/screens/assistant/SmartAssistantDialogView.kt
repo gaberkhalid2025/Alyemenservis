@@ -42,6 +42,7 @@ import com.example.utils.VisualThemePalette
 import com.example.utils.VoiceSearchHelper
 import com.example.utils.VoiceState
 import com.example.utils.VoiceStatus
+import com.example.ui.viewmodels.AssistantUiState
 import com.example.ui.viewmodels.AssistantViewModel
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -53,7 +54,9 @@ data class AssistantMessage(
     val matchedEntities: List<Any> = emptyList(),
     val safetyLevel: String = "LOW",
     val safetyWarning: String? = null,
-    val immediateActions: List<String> = emptyList()
+    val immediateActions: List<String> = emptyList(),
+    val isError: Boolean = false,
+    val isAiGenerated: Boolean = false
 )
 
 /**
@@ -107,6 +110,28 @@ fun SmartAssistantDialogView(
     val chatHistory by assistantViewModel.chatHistory.collectAsStateWithLifecycle()
     val typedText by assistantViewModel.typedText.collectAsStateWithLifecycle()
     val isGenerating by assistantViewModel.isGenerating.collectAsStateWithLifecycle()
+    val uiState by assistantViewModel.uiState.collectAsStateWithLifecycle()
+
+    val submitQuery: (String) -> Unit = { queryToSend ->
+        if (queryToSend.isNotBlank() && !isGenerating) {
+            assistantViewModel.sendUserQuery(
+                prompt = queryToSend,
+                isOnline = isOnline,
+                mainViewModel = viewModel,
+                settings = settings,
+                onSpeechSpeak = {
+                    try {
+                        VoiceManager.init(context)
+                        VoiceManager.speak(it)
+                    } catch (_: Exception) {}
+                },
+                onError = { err ->
+                    coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+                },
+                context = context
+            )
+        }
+    }
 
     var voiceState by remember { mutableStateOf(VoiceState()) }
     val voiceHelper = remember(context) {
@@ -150,9 +175,11 @@ fun SmartAssistantDialogView(
         }
     }
 
-    LaunchedEffect(chatHistory.size) {
+    val streamingText = (uiState as? AssistantUiState.Streaming)?.text
+    LaunchedEffect(chatHistory.size, streamingText?.length ?: 0) {
         if (chatHistory.isNotEmpty()) {
-            listState.animateScrollToItem(chatHistory.size - 1)
+            val targetIdx = if (isGenerating) chatHistory.size else chatHistory.size - 1
+            listState.animateScrollToItem(targetIdx.coerceAtLeast(0))
         }
     }
 
@@ -346,31 +373,68 @@ fun SmartAssistantDialogView(
                                     }
                                 },
                                 onNavigateToMap = onNavigateToMap,
-                                onChatOpen = onChatOpen
+                                onChatOpen = onChatOpen,
+                                onRetryQuery = {
+                                    assistantViewModel.retryLastQuery(
+                                        isOnline = isOnline,
+                                        mainViewModel = viewModel,
+                                        settings = settings,
+                                        onError = { err ->
+                                            coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+                                        },
+                                        context = context
+                                    )
+                                },
+                                onUseLocalGuide = {
+                                    assistantViewModel.useLocalGuideForLastQuery(
+                                        mainViewModel = viewModel,
+                                        settings = settings,
+                                        context = context
+                                    )
+                                }
                             )
                         }
 
                         if (isGenerating) {
-                            item {
+                            item(key = "streaming_indicator") {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.Start
                                 ) {
                                     Card(
                                         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                                        shape = RoundedCornerShape(12.dp)
+                                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.4f)),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.widthIn(max = 320.dp)
                                     ) {
-                                        Row(
+                                        Column(
                                             modifier = Modifier.padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(14.dp),
-                                                color = themeColors.accent,
-                                                strokeWidth = 2.dp
-                                            )
-                                            Text("جاري البحث وتجهيز الرد...", fontSize = 11.sp, color = themeColors.textSecondary)
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(14.dp),
+                                                    color = themeColors.accent,
+                                                    strokeWidth = 2.dp
+                                                )
+                                                Text(
+                                                    text = if (!streamingText.isNullOrBlank()) "✨ يكتب الآن..." else "✨ جاري التفكير وتجهيز الإجابة...",
+                                                    fontSize = 11.sp,
+                                                    color = themeColors.accent,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                            }
+                                            if (!streamingText.isNullOrBlank()) {
+                                                Text(
+                                                    text = streamingText,
+                                                    fontSize = 12.sp,
+                                                    color = themeColors.textPrimary,
+                                                    lineHeight = 18.sp
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -388,6 +452,7 @@ fun SmartAssistantDialogView(
                         val promptSuggestions = listOf(
                             "🔧 أقرب سباك في منطقتي",
                             "⚡ كهربائي منازل فوري",
+                            "☀️ نصائح إطالة عمر بطارية الطاقة الشمسية",
                             "❄️ صيانة وتعبئة تكييف",
                             "🩺 عيادات ومراكز طبية",
                             "🚗 ميكانيكي وبنشر متنقل",
@@ -402,7 +467,10 @@ fun SmartAssistantDialogView(
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(themeColors.surface)
                                     .border(0.8.dp, themeColors.border, RoundedCornerShape(12.dp))
-                                    .clickable { assistantViewModel.updateTypedText(pText.substringAfter(" ")) }
+                                    .clickable {
+                                        val cleanQuestion = pText.substringAfter(" ").trim()
+                                        submitQuery(cleanQuestion)
+                                    }
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Text(pText, fontSize = 10.5.sp, color = themeColors.textPrimary)
@@ -419,24 +487,7 @@ fun SmartAssistantDialogView(
                             onTextChanged = { assistantViewModel.updateTypedText(it) },
                             onSend = {
                                 try {
-                                    if (typedText.isNotBlank() && !isGenerating) {
-                                        assistantViewModel.sendUserQuery(
-                                            prompt = typedText,
-                                            isOnline = isOnline,
-                                            mainViewModel = viewModel,
-                                            settings = settings,
-                                            onSpeechSpeak = {
-                                                try {
-                                                    VoiceManager.init(context)
-                                                    VoiceManager.speak(it)
-                                                } catch (_: Exception) {}
-                                            },
-                                            onError = { err ->
-                                                coroutineScope.launch { snackbarHostState.showSnackbar(err) }
-                                            },
-                                            context = context
-                                        )
-                                    }
+                                    submitQuery(typedText)
                                 } catch (e: Exception) {
                                     coroutineScope.launch { snackbarHostState.showSnackbar("تعذر معالجة الطلب: ${e.localizedMessage}") }
                                 }

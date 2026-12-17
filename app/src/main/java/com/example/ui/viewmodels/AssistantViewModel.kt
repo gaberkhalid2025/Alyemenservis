@@ -1,6 +1,7 @@
 package com.example.ui.viewmodels
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AdminSettingsEntity
@@ -8,26 +9,35 @@ import com.example.ui.MainViewModel
 import com.example.ui.screens.assistant.AssistantMessage
 import com.example.utils.AiAssistantEngine
 import com.example.utils.AssistantDirectorySnapshot
+import com.example.utils.GeminiAssistantService
 import com.example.utils.LocalGuideBrain
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
+
+sealed interface AssistantUiState {
+    data object Idle : AssistantUiState
+    data object Loading : AssistantUiState
+    data class Streaming(val text: String) : AssistantUiState
+    data class Success(val text: String) : AssistantUiState
+    data class Error(val message: String) : AssistantUiState
+}
 
 /**
  * 🤖 AssistantViewModel
- * يدير جلسة المساعد الذكي بالكامل عبر المحرك الموحد [LocalGuideBrain] و[AiAssistantEngine]
- * مجاناً وبلا حدود على حصة Spark أو مفاتيح مدفوعة، مع كاش محلي للردود المتكررة.
+ * يدير جلسة المساعد الذكي عبر Firebase AI Logic (Gemini مجاني بدون مفاتيح مدفوعة) عند الاتصال،
+ * مع بث حي (Streaming) وحوار متعدد الجولات وترشيح النتائج الفعلية من الدليل،
+ * ودعم المحرك المحلي [LocalGuideBrain] و[AiAssistantEngine] تلقائياً في وضع عدم الاتصال.
  */
 class AssistantViewModel : ViewModel() {
+
+    companion object {
+        private const val TAG = "AssistantViewModel"
+    }
 
     private var cachedEngine: AiAssistantEngine? = null
     private var cachedBrain: LocalGuideBrain? = null
@@ -48,7 +58,7 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
-    private val defaultWelcome = "مرحباً بك في المساعد الذكي لدليل خدمات اليمن 🇾🇪! كيف يمكنني خدمتك ومساعدتك اليوم؟"
+    private val defaultWelcome = "مرحباً بك في المساعد الذكي لدليل خدمات اليمن 🇾🇪! اسألني في أي موضوع عام أو تقني أو عن الفنيين والخدمات والمحلات والعقارات والوظائف في مدينتك."
 
     private val _chatHistory = MutableStateFlow<List<AssistantMessage>>(
         listOf(AssistantMessage(text = defaultWelcome, isUser = false))
@@ -61,69 +71,47 @@ class AssistantViewModel : ViewModel() {
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
 
-    private val sharedHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .build()
-    }
+    private val _uiState = MutableStateFlow<AssistantUiState>(AssistantUiState.Idle)
+    val uiState: StateFlow<AssistantUiState> = _uiState.asStateFlow()
+
+    private var lastSubmittedPrompt: String = ""
 
     fun updateTypedText(text: String) {
         _typedText.value = text
+    }
+
+    fun dismissError() {
+        if (_uiState.value is AssistantUiState.Error) {
+            _uiState.value = AssistantUiState.Idle
+        }
     }
 
     fun searchLocalSmart(rawQuery: String): String {
         return getOrCreateBrain(null).translateDialect(rawQuery)
     }
 
-    fun callOptionalServerFallback(
-        serverEndpoint: String?,
-        prompt: String,
-        onResult: (String) -> Unit,
-        onFallbackToLocal: () -> Unit
-    ) {
-        if (serverEndpoint.isNullOrBlank() || !serverEndpoint.trim().startsWith("https://", ignoreCase = true)) {
-            onFallbackToLocal()
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val optimizedQuery = searchLocalSmart(prompt)
-                val mediaType = "application/json; charset=utf-8".toMediaType()
-                val jsonBody = JSONObject().apply {
-                    put("model", "jais-900m")
-                    put("prompt", optimizedQuery)
-                    put("stream", false)
-                }
-                val request = Request.Builder()
-                    .url(serverEndpoint)
-                    .post(jsonBody.toString().toRequestBody(mediaType))
-                    .build()
-
-                sharedHttpClient.newCall(request).execute().use { response ->
-                    if (response.isSuccessful) {
-                        val bodyStr = response.body?.string() ?: ""
-                        val jsonObj = JSONObject(bodyStr)
-                        val text = jsonObj.optString("response").ifEmpty {
-                            jsonObj.optString("text").ifEmpty {
-                                jsonObj.optJSONArray("choices")?.optJSONObject(0)?.optString("text") ?: ""
-                            }
-                        }
-                        if (text.isNotBlank()) {
-                            withContext(Dispatchers.Main) { onResult(text) }
-                            return@use
-                        }
-                    }
-                    withContext(Dispatchers.Main) { onFallbackToLocal() }
-                }
-            } catch (_: Exception) {
-                withContext(Dispatchers.Main) { onFallbackToLocal() }
-            }
+    fun clearChat(welcomeMsg: String = defaultWelcome) {
+        _chatHistory.value = listOf(AssistantMessage(text = welcomeMsg.ifEmpty { defaultWelcome }, isUser = false))
+        _uiState.value = AssistantUiState.Idle
+        lastSubmittedPrompt = ""
+        synchronized(cachedResponses) {
+            cachedResponses.clear()
         }
     }
 
-    fun clearChat(welcomeMsg: String = defaultWelcome) {
-        _chatHistory.value = listOf(AssistantMessage(text = welcomeMsg.ifEmpty { defaultWelcome }, isUser = false))
+    private fun buildSnapshot(
+        mainViewModel: MainViewModel,
+        settings: AdminSettingsEntity
+    ): AssistantDirectorySnapshot {
+        return AssistantDirectorySnapshot(
+            providers = mainViewModel.providers.value,
+            stores = mainViewModel.stores.value,
+            properties = mainViewModel.properties.value,
+            categories = mainViewModel.categories.value,
+            settings = settings,
+            currentCityName = mainViewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" },
+            jobs = mainViewModel.jobs.value
+        )
     }
 
     fun sendUserQuery(
@@ -135,22 +123,33 @@ class AssistantViewModel : ViewModel() {
         onError: ((String) -> Unit)? = null,
         context: Context? = null
     ) {
-        if (prompt.isBlank() || _isGenerating.value) return
+        val trimmedPrompt = prompt.trim()
+        if (trimmedPrompt.isBlank() || _isGenerating.value) return
+        lastSubmittedPrompt = trimmedPrompt
 
-        val cached = getCachedResponse(prompt)
-        if (cached != null) {
-            val userMsg = AssistantMessage(text = prompt.trim(), isUser = true)
-            var updatedHistory = _chatHistory.value + userMsg + cached
-            if (updatedHistory.size > 100) updatedHistory = updatedHistory.takeLast(100)
-            _chatHistory.value = updatedHistory
-            _typedText.value = ""
-            if (settings.allowTextToSpeechAssistant) {
-                onSpeechSpeak?.invoke(cached.text)
+        // Serve local cache ONLY when offline to avoid serving stale offline templates when online AI is available
+        if (!isOnline) {
+            val cached = getCachedResponse(trimmedPrompt)
+            if (cached != null) {
+                val userMsg = AssistantMessage(text = trimmedPrompt, isUser = true)
+                var updatedHistory = _chatHistory.value + userMsg + cached
+                if (updatedHistory.size > 100) updatedHistory = updatedHistory.takeLast(100)
+                _chatHistory.value = updatedHistory
+                _typedText.value = ""
+                _uiState.value = AssistantUiState.Success(cached.text)
+                if (settings.allowTextToSpeechAssistant) {
+                    onSpeechSpeak?.invoke(cached.text)
+                }
+                return
             }
-            return
         }
 
-        val userMsg = AssistantMessage(text = prompt.trim(), isUser = true)
+        val priorHistoryTurns = _chatHistory.value
+            .drop(1) // Skip static greeting message
+            .filter { !it.isError && it.text.isNotBlank() }
+            .map { it.isUser to it.text }
+
+        val userMsg = AssistantMessage(text = trimmedPrompt, isUser = true)
         var updatedHistory = _chatHistory.value + userMsg
         if (updatedHistory.size > 100) {
             updatedHistory = updatedHistory.takeLast(100)
@@ -158,45 +157,162 @@ class AssistantViewModel : ViewModel() {
         _chatHistory.value = updatedHistory
         _typedText.value = ""
         _isGenerating.value = true
+        _uiState.value = AssistantUiState.Loading
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val brain = getOrCreateBrain(context)
-                if (isOnline) {
-                    runCatching { cachedEngine?.refreshGuidesFromFirestore(forceRefresh = false) }
-                }
-                val snapshot = AssistantDirectorySnapshot(
-                    providers = mainViewModel.providers.value,
-                    stores = mainViewModel.stores.value,
-                    properties = mainViewModel.properties.value,
-                    categories = mainViewModel.categories.value,
-                    settings = settings,
-                    currentCityName = mainViewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" },
-                    jobs = mainViewModel.jobs.value
-                )
-                val responseMsg = brain.answer(prompt, isOnline, snapshot)
-                cacheResponse(prompt, responseMsg)
+                val snapshot = buildSnapshot(mainViewModel, settings)
 
-                withContext(Dispatchers.Main) {
-                    var updatedHistoryWithResp = _chatHistory.value + responseMsg
-                    if (updatedHistoryWithResp.size > 100) {
-                        updatedHistoryWithResp = updatedHistoryWithResp.takeLast(100)
+                if (isOnline) {
+                    val matchedEntities = brain.findRelevantEntities(trimmedPrompt, snapshot)
+                    val safetyInfo = brain.detectSafetyInfo(trimmedPrompt, snapshot.currentCityName)
+
+                    val aiText = GeminiAssistantService.streamAssistantReply(
+                        userPrompt = trimmedPrompt,
+                        historyTurns = priorHistoryTurns,
+                        snapshot = snapshot,
+                        matchedEntities = matchedEntities,
+                        onStreamChunk = { partialText ->
+                            _uiState.value = AssistantUiState.Streaming(partialText)
+                        }
+                    )
+
+                    if (aiText.isBlank()) {
+                        val emptyError = "لم يُرجع نموذج الذكاء الاصطناعي أي نص. يرجى المحاولة مرة أخرى."
+                        _uiState.value = AssistantUiState.Error(emptyError)
+                        withContext(Dispatchers.Main) {
+                            _isGenerating.value = false
+                            appendMessage(
+                                AssistantMessage(
+                                    text = "⚠️ $emptyError",
+                                    isUser = false,
+                                    matchedEntities = matchedEntities,
+                                    safetyLevel = safetyInfo?.safetyLevel ?: "LOW",
+                                    safetyWarning = safetyInfo?.safetyWarning,
+                                    immediateActions = safetyInfo?.immediateActions.orEmpty(),
+                                    isError = true
+                                )
+                            )
+                            onError?.invoke(emptyError)
+                        }
+                        return@launch
                     }
-                    _chatHistory.value = updatedHistoryWithResp
-                    _isGenerating.value = false
-                    if (settings.allowTextToSpeechAssistant) {
-                        onSpeechSpeak?.invoke(responseMsg.text)
+
+                    val responseMsg = AssistantMessage(
+                        text = aiText,
+                        isUser = false,
+                        matchedEntities = matchedEntities,
+                        safetyLevel = safetyInfo?.safetyLevel ?: "LOW",
+                        safetyWarning = safetyInfo?.safetyWarning,
+                        immediateActions = safetyInfo?.immediateActions.orEmpty(),
+                        isAiGenerated = true
+                    )
+
+                    withContext(Dispatchers.Main) {
+                        appendMessage(responseMsg)
+                        _isGenerating.value = false
+                        _uiState.value = AssistantUiState.Success(aiText)
+                        if (settings.allowTextToSpeechAssistant) {
+                            onSpeechSpeak?.invoke(aiText)
+                        }
+                    }
+                } else {
+                    val responseMsg = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
+                    cacheResponse(trimmedPrompt, responseMsg)
+
+                    withContext(Dispatchers.Main) {
+                        appendMessage(responseMsg)
+                        _isGenerating.value = false
+                        _uiState.value = AssistantUiState.Success(responseMsg.text)
+                        if (settings.allowTextToSpeechAssistant) {
+                            onSpeechSpeak?.invoke(responseMsg.text)
+                        }
                     }
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.e(TAG, "Smart Assistant query failed", e)
+                val friendlyError = GeminiAssistantService.formatUserErrorMessage(e)
+                _uiState.value = AssistantUiState.Error(friendlyError)
                 withContext(Dispatchers.Main) {
                     _isGenerating.value = false
-                    onError?.invoke("حدث خطأ: ${e.localizedMessage}")
+                    appendMessage(
+                        AssistantMessage(
+                            text = "⚠️ تعذر الحصول على رد الذكاء الاصطناعي:\n$friendlyError",
+                            isUser = false,
+                            isError = true
+                        )
+                    )
+                    onError?.invoke(friendlyError)
                 }
             }
         }
+    }
+
+    fun retryLastQuery(
+        isOnline: Boolean,
+        mainViewModel: MainViewModel,
+        settings: AdminSettingsEntity,
+        onSpeechSpeak: ((String) -> Unit)? = null,
+        onError: ((String) -> Unit)? = null,
+        context: Context? = null
+    ) {
+        val query = lastSubmittedPrompt.ifBlank {
+            _chatHistory.value.lastOrNull { it.isUser }?.text.orEmpty()
+        }
+        if (query.isBlank() || _isGenerating.value) return
+        // Remove trailing error bubble cleanly before retrying
+        val current = _chatHistory.value
+        if (current.lastOrNull()?.isError == true) {
+            _chatHistory.value = current.dropLast(1)
+        }
+        sendUserQuery(
+            prompt = query,
+            isOnline = isOnline,
+            mainViewModel = mainViewModel,
+            settings = settings,
+            onSpeechSpeak = onSpeechSpeak,
+            onError = onError,
+            context = context
+        )
+    }
+
+    fun useLocalGuideForLastQuery(
+        mainViewModel: MainViewModel,
+        settings: AdminSettingsEntity,
+        context: Context? = null
+    ) {
+        val query = lastSubmittedPrompt.ifBlank {
+            _chatHistory.value.lastOrNull { it.isUser }?.text.orEmpty()
+        }
+        if (query.isBlank() || _isGenerating.value) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val brain = getOrCreateBrain(context)
+            val snapshot = buildSnapshot(mainViewModel, settings)
+            val localMsg = brain.answer(query, isOnline = false, snapshot = snapshot)
+            withContext(Dispatchers.Main) {
+                val base = if (_chatHistory.value.lastOrNull()?.isError == true) {
+                    _chatHistory.value.dropLast(1)
+                } else {
+                    _chatHistory.value
+                }
+                var updated = base + localMsg
+                if (updated.size > 100) updated = updated.takeLast(100)
+                _chatHistory.value = updated
+                _uiState.value = AssistantUiState.Success(localMsg.text)
+            }
+        }
+    }
+
+    private fun appendMessage(message: AssistantMessage) {
+        var updatedHistory = _chatHistory.value + message
+        if (updatedHistory.size > 100) {
+            updatedHistory = updatedHistory.takeLast(100)
+        }
+        _chatHistory.value = updatedHistory
     }
 
     private val cachedResponses = object : LinkedHashMap<String, AssistantMessage>(40, 0.75f, true) {
@@ -222,15 +338,7 @@ class AssistantViewModel : ViewModel() {
 
     fun generateLocalOfflineMessage(prompt: String, viewModel: MainViewModel): AssistantMessage {
         val brain = getOrCreateBrain(null)
-        val snapshot = AssistantDirectorySnapshot(
-            providers = viewModel.providers.value,
-            stores = viewModel.stores.value,
-            properties = viewModel.properties.value,
-            categories = viewModel.categories.value,
-            settings = viewModel.settings.value,
-            currentCityName = viewModel.homeViewModel.selectedCityName.value.ifBlank { "صنعاء" },
-            jobs = viewModel.jobs.value
-        )
+        val snapshot = buildSnapshot(viewModel, viewModel.settings.value)
         return brain.answerSync(prompt, isOnline = false, snapshot = snapshot)
     }
 

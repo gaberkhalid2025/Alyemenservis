@@ -89,12 +89,17 @@ fun TabGalleryAlbums(
                                 onClick = { itemToDelete = item },
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(4.dp)
-                                    .size(28.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(Color.Black.copy(alpha = 0.6f))
+                                    .size(48.dp)
                             ) {
-                                Text(text = "🗑️", fontSize = 12.sp)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(Color.Black.copy(alpha = 0.65f))
+                                ) {
+                                    Text(text = "🗑️", fontSize = 12.sp)
+                                }
                             }
                         }
                     }

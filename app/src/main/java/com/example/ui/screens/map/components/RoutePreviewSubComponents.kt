@@ -64,13 +64,14 @@ internal fun RoutePreviewCompactCard(
                 IconButton(
                     onClick = onToggleSimulation,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .testTag("preview_sim_play_btn")
                 ) {
                     Icon(
                         imageVector = if (isPlayingSimulation) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlayingSimulation) "إيقاف المعاينة" else "تشغيل المعاينة",
-                        tint = Color(0xFF38BDF8)
+                        tint = Color(0xFF38BDF8),
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -106,13 +107,13 @@ internal fun RoutePreviewCompactCard(
                 IconButton(
                     onClick = onExpand,
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(48.dp)
                         .testTag("preview_collapse_btn")
                 ) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "توسيع الخيارات", tint = Color(0xFFCBD5E1))
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "توسيع الخيارات", tint = Color(0xFFCBD5E1), modifier = Modifier.size(22.dp))
                 }
-                IconButton(onClick = onCancel, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8))
+                IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
                 }
             }
 

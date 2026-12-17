@@ -279,7 +279,7 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                     ) {
                         Text("+ محطة", fontSize = 11.sp)
                     }
-                    IconButton(onClick = onDismissSearchedPlace, modifier = Modifier.size(46.dp)) {
+                    IconButton(onClick = onDismissSearchedPlace, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
                     }
                 }

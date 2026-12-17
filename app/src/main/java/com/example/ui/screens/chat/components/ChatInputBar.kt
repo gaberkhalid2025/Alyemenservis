@@ -301,11 +301,16 @@ fun ChatInputBar(
                 Box {
                     IconButton(
                         onClick = { showAttachmentMenu = true },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(textPrimary.copy(alpha = 0.08f), CircleShape)
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "إرفاق", tint = textPrimary, modifier = Modifier.size(20.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(textPrimary.copy(alpha = 0.08f), CircleShape)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "إرفاق", tint = textPrimary, modifier = Modifier.size(20.dp))
+                        }
                     }
 
                     ChatAttachmentDropdownMenu(
@@ -410,20 +415,30 @@ fun ChatInputBar(
                                 showEmojiPicker = false
                             }
                         },
-                        modifier = Modifier
-                            .size(42.dp)
-                            .background(primaryColor, CircleShape)
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال", tint = Color.White, modifier = Modifier.size(20.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .background(primaryColor, CircleShape)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال", tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
                     }
                 } else {
                     IconButton(
                         onClick = { recorderState.startRecording() },
-                        modifier = Modifier
-                            .size(42.dp)
-                            .background(primaryColor, CircleShape)
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(ChatIcons.Mic, contentDescription = "تسجيل صوتي", tint = Color.White, modifier = Modifier.size(22.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .background(primaryColor, CircleShape)
+                        ) {
+                            Icon(ChatIcons.Mic, contentDescription = "تسجيل صوتي", tint = Color.White, modifier = Modifier.size(22.dp))
+                        }
                     }
                 }
             }

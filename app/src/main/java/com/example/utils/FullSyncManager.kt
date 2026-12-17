@@ -142,7 +142,7 @@ class FullSyncManager @Inject constructor(
             }
             val session = SecureStorage(context).getAdminSession()
             val notExpired = session != null && (System.currentTimeMillis() - session.loginTime) <= 30L * 24 * 60 * 60 * 1000L
-            notExpired && AdminSecurityManager.isStaffRole(session!!.role)
+            session != null && notExpired && AdminSecurityManager.isStaffRole(session.role)
         } catch (_: Exception) {
             false
         }

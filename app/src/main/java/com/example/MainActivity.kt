@@ -364,6 +364,7 @@ class MainActivity : ComponentActivity() {
             val viewModel = this@MainActivity.viewModel
             val settingsState by viewModel.settings.collectAsStateWithLifecycle()
             val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
+            val isInitialized by viewModel.isInitialized.collectAsStateWithLifecycle()
 
             val context = LocalContext.current
 
@@ -450,13 +451,15 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            LaunchedEffect(Unit) {
+            LaunchedEffect(isInitialized) {
+                if (!isInitialized) return@LaunchedEffect
                 try {
                     val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     val hasCoarse = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     if (hasFine || hasCoarse) {
                         viewModel.startLocationUpdates()
                     } else {
+                        kotlinx.coroutines.delay(700L)
                         val prefs = context.getSharedPreferences("app_location_disclosure_prefs", Context.MODE_PRIVATE)
                         val alreadyAsked = prefs.getBoolean("has_prompted_location", false)
                         if (!alreadyAsked) {
@@ -500,7 +503,6 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
 
-            val isInitialized by viewModel.isInitialized.collectAsStateWithLifecycle()
             val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
             val navIntent by pendingNavigationIntent.collectAsStateWithLifecycle()
 

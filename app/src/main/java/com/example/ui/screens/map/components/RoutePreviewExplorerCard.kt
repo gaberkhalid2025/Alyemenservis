@@ -211,12 +211,12 @@ fun RoutePreviewExplorerCard(
                     IconButton(
                         onClick = { isCompactMode = true },
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("preview_collapse_btn")
                     ) {
                         Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تصغير المعاينة", tint = Color(0xFF38BDF8))
                     }
-                    IconButton(onClick = onCancel, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8))
                     }
                 }
@@ -311,13 +311,14 @@ fun RoutePreviewExplorerCard(
                                 IconButton(
                                     onClick = toggleSimulation,
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(48.dp)
                                         .testTag("preview_sim_play_btn")
                                 ) {
                                     Icon(
                                         imageVector = if (isPlayingSimulation) Icons.Default.Pause else Icons.Default.PlayArrow,
                                         contentDescription = "تشغيل المحاكاة",
-                                        tint = Color(0xFF38BDF8)
+                                        tint = Color(0xFF38BDF8),
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                                 Text(

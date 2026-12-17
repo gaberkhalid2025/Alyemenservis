@@ -299,11 +299,16 @@ internal fun Step2LocationAndDetails(
                             onClick = { onImageSelected(null) },
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(4.dp)
-                                .size(32.dp)
-                                .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                                .size(48.dp)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "إزالة الصورة", tint = Color.White, modifier = Modifier.size(16.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "إزالة الصورة", tint = Color.White, modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
                 }

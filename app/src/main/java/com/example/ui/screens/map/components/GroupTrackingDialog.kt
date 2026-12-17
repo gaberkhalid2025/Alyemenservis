@@ -190,7 +190,7 @@ fun GroupTrackingDialog(
                                             members = list
                                             onMembersUpdated(list)
                                         },
-                                        modifier = Modifier.size(40.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(Icons.Default.Close, contentDescription = "حذف العضو", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
                                     }

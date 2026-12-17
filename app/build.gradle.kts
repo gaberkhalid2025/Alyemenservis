@@ -161,7 +161,7 @@ dependencies {
   ksp(libs.androidx.room.compiler)
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
-  // implementation(libs.firebase.ai)
+  implementation(libs.firebase.ai)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.appcheck)
   implementation(libs.firebase.appcheck.playintegrity)

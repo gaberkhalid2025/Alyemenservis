@@ -384,41 +384,56 @@ internal fun ChatRecordingBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 IconButton(
                     onClick = {
                         state.isLockedRecording = !state.isLockedRecording
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(if (state.isLockedRecording) Color(0xFF2563EB) else Color.White.copy(alpha = 0.1f), CircleShape)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = if (state.isLockedRecording) Icons.Default.Lock else Icons.Default.LockOpen,
-                        contentDescription = "قفل التسجيل",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(if (state.isLockedRecording) Color(0xFF2563EB) else Color.White.copy(alpha = 0.1f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = if (state.isLockedRecording) Icons.Default.Lock else Icons.Default.LockOpen,
+                            contentDescription = "قفل التسجيل",
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
 
                 IconButton(
                     onClick = { state.cancelRecording() },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "إلغاء التسجيل", tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = "إلغاء التسجيل", tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp))
+                    }
                 }
 
                 IconButton(
                     onClick = { state.stopAndSendRecording() },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(Color(0xFF10B981), CircleShape)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال التسجيل", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(Color(0xFF10B981), CircleShape)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال التسجيل", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }

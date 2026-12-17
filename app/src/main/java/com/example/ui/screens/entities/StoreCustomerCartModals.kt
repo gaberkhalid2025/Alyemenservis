@@ -250,7 +250,7 @@ fun ProductItemCardTwoColumn(
                         ) {
                             IconButton(
                                 onClick = onDecrementCart,
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -264,7 +264,7 @@ fun ProductItemCardTwoColumn(
                             Text("$quantityInCart", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = themeColors.textPrimary)
                             IconButton(
                                 onClick = onAddToCart,
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,

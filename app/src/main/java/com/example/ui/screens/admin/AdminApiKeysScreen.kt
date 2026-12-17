@@ -61,7 +61,7 @@ fun AdminApiKeysScreenContent(
 
     var geminiApiKey by remember { mutableStateOf("") }
     var openaiApiKey by remember { mutableStateOf("") }
-    var selectedAiModel by remember { mutableStateOf("gemini-1.5-flash") }
+    var selectedAiModel by remember { mutableStateOf("gemini-4-hydrogen") }
     var showGeminiKey by remember { mutableStateOf(false) }
     var showOpenAiKey by remember { mutableStateOf(false) }
 
@@ -91,7 +91,7 @@ fun AdminApiKeysScreenContent(
     LaunchedEffect(Unit) {
         geminiApiKey = apiKeyRepository.getApiKey("geminiApiKey").getOrDefault("")
         openaiApiKey = apiKeyRepository.getApiKey("openaiApiKey").getOrDefault("")
-        selectedAiModel = apiKeyRepository.getApiKey("selectedAiModel").getOrDefault("gemini-1.5-flash")
+        selectedAiModel = apiKeyRepository.getApiKey("selectedAiModel").getOrDefault("gemini-4-hydrogen")
         mapboxKey = apiKeyRepository.getApiKey("mapboxKey").getOrDefault("")
         selectedMapEngine = apiKeyRepository.getApiKey("selectedMapEngine").getOrDefault("MAPLIBRE")
         kuraimiToken = apiKeyRepository.getApiKey("kuraimiToken").getOrDefault("")
@@ -133,8 +133,14 @@ fun AdminApiKeysScreenContent(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.AccountBox, contentDescription = null, tint = Color(0xFF60A5FA))
-                    Text("🤖 مفاتيح المساعد الذكي (AI Assistant)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("🤖 محرك المساعد الذكي (Firebase AI Logic)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
+
+                Text(
+                    "يعمل المساعد الذكي تلقائياً عبر Firebase AI Logic (نموذج gemini-4-hydrogen مع التحويل التلقائي إلى gemini-3.5-flash-lite) مجاناً بالكامل وبدون أي مفاتيح API مدفوعة.",
+                    fontSize = 10.5.sp,
+                    color = Color(0xFF10B981)
+                )
 
                 OutlinedTextField(
                     value = geminiApiKey,

@@ -224,23 +224,25 @@ fun RatingDimensionRow(
     rating: Float,
     onRatingChange: (Float) -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(title, fontSize = 11.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, fontSize = 11.sp, color = Color.LightGray)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             for (i in 1..5) {
                 IconButton(
                     onClick = { onRatingChange(i.toFloat()) },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = "تقييم $i من 5",
                         tint = if (i <= rating) Color(0xFFFFB300) else Color.DarkGray,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }

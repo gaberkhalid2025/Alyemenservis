@@ -46,7 +46,9 @@ fun AssistantMessageItem(
     onRequestQuickService: () -> Unit,
     onNavigateToMap: () -> Unit,
     onChatOpen: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRetryQuery: (() -> Unit)? = null,
+    onUseLocalGuide: (() -> Unit)? = null
 ) {
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     var reactionState by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
@@ -68,7 +70,11 @@ fun AssistantMessageItem(
         ) {
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = if (msg.isUser) themeColors.primary else themeColors.surface
+                    containerColor = when {
+                        msg.isUser -> themeColors.primary
+                        msg.isError -> Color(0xFFEF4444).copy(alpha = 0.10f)
+                        else -> themeColors.surface
+                    }
                 ),
                 shape = RoundedCornerShape(
                     topStart = 12.dp,
@@ -78,7 +84,11 @@ fun AssistantMessageItem(
                 ),
                 border = BorderStroke(
                     1.dp,
-                    if (msg.isUser) themeColors.primary else themeColors.border
+                    when {
+                        msg.isUser -> themeColors.primary
+                        msg.isError -> Color(0xFFEF4444).copy(alpha = 0.55f)
+                        else -> themeColors.border
+                    }
                 ),
                 modifier = Modifier.widthIn(max = 320.dp)
             ) {
@@ -114,11 +124,49 @@ fun AssistantMessageItem(
                     Text(
                         text = msg.text,
                         fontSize = 12.sp,
-                        color = themeColors.textPrimary,
+                        color = if (msg.isUser) themeColors.scheme.onPrimary else themeColors.textPrimary,
                         lineHeight = 18.sp
                     )
 
-                    if (!msg.isUser) {
+                    if (msg.isError && !msg.isUser && (onRetryQuery != null || onUseLocalGuide != null)) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        androidx.compose.foundation.layout.FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (onRetryQuery != null) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(themeColors.accent.copy(alpha = 0.18f))
+                                        .border(0.8.dp, themeColors.accent, RoundedCornerShape(8.dp))
+                                        .clickable { onRetryQuery() }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text("🔄 إعادة المحاولة", fontSize = 10.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            if (onUseLocalGuide != null) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFF10B981).copy(alpha = 0.18f))
+                                        .border(0.8.dp, Color(0xFF10B981), RoundedCornerShape(8.dp))
+                                        .clickable { onUseLocalGuide() }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text("📖 عرض الدليل المحلي", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
+                    if (!msg.isUser && !msg.isError) {
                         Spacer(modifier = Modifier.height(8.dp))
                         HorizontalDivider(color = themeColors.border)
                         Spacer(modifier = Modifier.height(6.dp))
@@ -131,20 +179,24 @@ fun AssistantMessageItem(
                         ) {
                             // 1. Request Now
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(Color(0xFFEF4444).copy(alpha = 0.15f))
                                     .border(0.8.dp, Color(0xFFEF4444).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                                     .clickable { onRequestQuickService() }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("⚡ اطلب الآن", fontSize = 8.5.sp, color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+                                Text("⚡ اطلب الآن", fontSize = 9.sp, color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
                             }
 
                             // 2. Show on Map
                             // عرض الموقع على الخريطة الداخلية دون تغيير إحداثيات GPS الفعلية للمستخدم
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(Color(0xFF10B981).copy(alpha = 0.15f))
                                     .border(0.8.dp, Color(0xFF10B981).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
@@ -190,14 +242,16 @@ fun AssistantMessageItem(
                                         }
                                         onNavigateToMap()
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("📍 الخريطة", fontSize = 8.5.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                Text("📍 الخريطة", fontSize = 9.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                             }
 
                             // 3. Direct Chat (توجيه المحادثة للكيان المطابق أو الدعم الفني كملجأ أخير)
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(Color(0xFF3B82F6).copy(alpha = 0.15f))
                                     .border(0.8.dp, Color(0xFF3B82F6).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
@@ -241,14 +295,16 @@ fun AssistantMessageItem(
                                             onChatOpen("support_channel_id")
                                         }
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("💬 دردش", fontSize = 8.5.sp, color = Color(0xFF3B82F6), fontWeight = FontWeight.Bold)
+                                Text("💬 دردش", fontSize = 9.sp, color = Color(0xFF3B82F6), fontWeight = FontWeight.Bold)
                             }
 
                             // 4. Copy Reply Text
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(Color(0xFF8B5CF6).copy(alpha = 0.15f))
                                     .border(0.8.dp, Color(0xFF8B5CF6).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
@@ -257,31 +313,35 @@ fun AssistantMessageItem(
                                             clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(msg.text))
                                         } catch (_: Exception) {}
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("📋 نسخ", fontSize = 8.5.sp, color = Color(0xFF8B5CF6), fontWeight = FontWeight.Bold)
+                                Text("📋 نسخ", fontSize = 9.sp, color = Color(0xFF8B5CF6), fontWeight = FontWeight.Bold)
                             }
 
                             // 5. Thumbs Up
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(if (reactionState == true) Color(0xFF10B981).copy(alpha = 0.35f) else Color(0xFF334155).copy(alpha = 0.15f))
                                     .clickable { reactionState = if (reactionState == true) null else true }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("👍", fontSize = 9.sp)
+                                Text("👍", fontSize = 10.sp)
                             }
 
                             // 6. Thumbs Down
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(if (reactionState == false) Color(0xFFEF4444).copy(alpha = 0.35f) else Color(0xFF334155).copy(alpha = 0.15f))
                                     .clickable { reactionState = if (reactionState == false) null else false }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("👎", fontSize = 9.sp)
+                                Text("👎", fontSize = 10.sp)
                             }
 
                             // 7. TTS Voice Audio Play/Stop Button
@@ -304,13 +364,13 @@ fun AssistantMessageItem(
                                         isSpeakingThis = false
                                     }
                                 },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = if (isSpeakingThis) Icons.Default.Close else Icons.Default.PlayArrow,
                                     contentDescription = if (isSpeakingThis) "إيقاف القراءة الصوتية" else "استماع",
                                     tint = if (isSpeakingThis) Color(0xFFEF4444) else themeColors.accent,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }

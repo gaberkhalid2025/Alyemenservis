@@ -400,16 +400,21 @@ fun ChatBubbleItem(
                                         AudioPlayerManager.play(message.id, source, context)
                                     }
                                 },
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(if (isThisAudioActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.2f), CircleShape)
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(
-                                    imageVector = if (isThisAudioActive) ChatIcons.Pause else Icons.Default.PlayArrow,
-                                    contentDescription = if (isThisAudioActive) "إيقاف مؤقت" else "تشغيل التسجيل",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(if (isThisAudioActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.2f), CircleShape)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isThisAudioActive) ChatIcons.Pause else Icons.Default.PlayArrow,
+                                        contentDescription = if (isThisAudioActive) "إيقاف مؤقت" else "تشغيل التسجيل",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.width(8.dp))
@@ -868,7 +873,7 @@ fun ChatBubbleItem(
                                 showQuickReactionOverlay = false
                                 onLongClick()
                             },
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Gray, modifier = Modifier.size(16.dp))
                         }

@@ -91,7 +91,7 @@ fun ThemeSelectionDialog(
                         IconButton(
                             onClick = onDismiss,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .testTag("theme_dialog_close_btn")
                         ) {
                             Icon(

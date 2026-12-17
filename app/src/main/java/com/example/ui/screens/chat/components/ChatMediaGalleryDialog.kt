@@ -178,16 +178,21 @@ fun ChatMediaGalleryDialog(
                                                             AudioPlayerManager.play(msg.id, msg.mediaUrl, context)
                                                         }
                                                     },
-                                                    modifier = Modifier
-                                                        .size(36.dp)
-                                                        .background(if (isThisActive) Color(0xFF10B981) else themeColors.primary, CircleShape)
+                                                    modifier = Modifier.size(48.dp)
                                                 ) {
-                                                    Icon(
-                                                        imageVector = if (isThisActive) ChatIcons.Pause else Icons.Default.PlayArrow,
-                                                        contentDescription = null,
-                                                        tint = Color.White,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
+                                                    Box(
+                                                        contentAlignment = Alignment.Center,
+                                                        modifier = Modifier
+                                                            .size(36.dp)
+                                                            .background(if (isThisActive) Color(0xFF10B981) else themeColors.primary, CircleShape)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (isThisActive) ChatIcons.Pause else Icons.Default.PlayArrow,
+                                                            contentDescription = if (isThisActive) "إيقاف مؤقت" else "تشغيل الصوت",
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
                                                 }
                                                 Spacer(modifier = Modifier.width(10.dp))
                                                 Column(modifier = Modifier.weight(1f)) {

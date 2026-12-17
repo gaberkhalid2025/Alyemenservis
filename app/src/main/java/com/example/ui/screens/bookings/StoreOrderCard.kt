@@ -141,16 +141,21 @@ fun StoreOrderCard(
 
                 IconButton(
                     onClick = { onRequestDelete(order) },
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(Color.Red.copy(alpha = 0.1f), CircleShape)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "حذف",
-                        tint = Color.Red,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(Color.Red.copy(alpha = 0.1f), CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "حذف",
+                            tint = Color.Red,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }

@@ -294,13 +294,13 @@ fun BookingCardItem(
                                     enteredPinText = ""
                                 }
                             },
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = if (isPasswordVisible) Icons.Default.Close else Icons.Default.Check,
                                 contentDescription = "تبديل الرؤية",
                                 tint = Color(0xFF94A3B8),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
