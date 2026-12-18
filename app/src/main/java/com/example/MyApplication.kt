@@ -209,19 +209,13 @@ class MyApplication : Application() {
      * دالة آمنة لتسجيل الاستثناءات في Crashlytics
      */
     fun recordExceptionSafely(throwable: Throwable) {
-        if (isCrashlyticsReady) {
-            try {
-                FirebaseCrashlytics.getInstance().recordException(throwable)
-            } catch (e: Throwable) {
-                Log.e("MyApplication", "Failed to record exception: ${e.message}")
-            }
-        } else {
-            try {
-                FirebaseCrashlytics.getInstance().recordException(throwable)
-                isCrashlyticsReady = true
-            } catch (e: Throwable) {
-                Log.e("MyApplication", "Crashlytics not ready: ${throwable.message}")
-            }
+        try {
+            val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("user_diagnostics_consent", true)) return
+            FirebaseCrashlytics.getInstance().recordException(throwable)
+            isCrashlyticsReady = true
+        } catch (e: Throwable) {
+            Log.e("MyApplication", "Crashlytics not ready: ${throwable.message}")
         }
     }
 }

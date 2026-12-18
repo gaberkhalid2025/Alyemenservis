@@ -69,7 +69,10 @@ service firebase.storage {
       return chData != null && (
         ('participantUids' in chData && request.auth.uid in chData.participantUids) ||
         ('participants' in chData && request.auth.uid in chData.participants) ||
-        ('email' in request.auth.token && request.auth.token.email is string && 'participants' in chData && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.matches('^[^@]+@yemen-services\\.app$') &&
+          'participants' in chData && (
           request.auth.token.email.split('@')[0] in chData.participants ||
           ('prov_' + request.auth.token.email.split('@')[0]) in chData.participants ||
           ('store_' + request.auth.token.email.split('@')[0]) in chData.participants ||
@@ -187,9 +190,11 @@ service firebase.storage {
       allow update, delete: if isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isMetadataOwner() || isFirestoreEntityOwner('providers', providerId);
     }
 
-    // وسائط مزودي الخدمات العامة (الصور الشخصية ومعرض الأعمال)
+    // وسائط مزودي الخدمات العامة (الصور الشخصية ومعرض الأعمال) مع إخفاء أي ملفات هوية أو رخص
     match /providers/{providerId}/{allPaths=**} {
-      allow read: if true;
+      allow read: if resource == null ||
+                     !resource.name.matches('(?i).*(id_card|identity|national_id|passport|license).*') ||
+                     isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isMetadataOwner() || isFirestoreEntityOwner('providers', providerId);
       allow create: if (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) ||
                         isFirestoreEntityOwner('providers', providerId) ||
                         (!firestore.exists(/databases/(default)/documents/providers/$(providerId)) && setsOwnerMetadata())) &&
@@ -257,7 +262,7 @@ service firebase.storage {
 
     // 7. مرفقات الطلبات العاجلة والبلاغات (منع قراءة/استعراض كل ملفات الطلبات العاجلة من بقية المستخدمين)
     match /urgent_requests/{allPaths=**} {
-      allow read: if isAdmin() || isRealUser();
+      allow read: if isAdmin() || isMetadataOwner();
       allow create: if (isAdmin() || setsOwnerMetadata()) &&
                        isRealUser() &&
                        isValidImageSize() &&

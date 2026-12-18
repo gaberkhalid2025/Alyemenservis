@@ -114,10 +114,19 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                 // Security migration: Cleanup legacy adminPassword from Firestore ONLY for signed-in staff/admin
                 val fbUser = FirebaseAuth.getInstance().currentUser
                 if (fbUser != null && !fbUser.isAnonymous && snapshot.contains("adminPassword")) {
-                    snapshot.reference.update("adminPassword", FieldValue.delete())
-                        .addOnFailureListener { e ->
-                            android.util.Log.w("RealtimeSyncHelper", "Skipped adminPassword cleanup: ${e.message}")
-                        }
+                    val emailLower = fbUser.email.orEmpty().trim().lowercase(java.util.Locale.ROOT)
+                    val isKnownStaffEmail = emailLower == com.example.utils.AdminSecurityManager.OWNER_EMAIL.lowercase(java.util.Locale.ROOT) ||
+                        emailLower == com.example.utils.AdminSecurityManager.ADMIN_EMAIL.lowercase(java.util.Locale.ROOT)
+                    val tokenTask = fbUser.getIdToken(false)
+                    val claimRole = if (tokenTask.isSuccessful) {
+                        com.example.utils.AdminSecurityManager.resolveRoleFromFirebaseClaims(tokenTask.result?.claims)
+                    } else null
+                    if (isKnownStaffEmail || (claimRole != null && com.example.utils.AdminSecurityManager.isStaffRole(claimRole))) {
+                        snapshot.reference.update("adminPassword", FieldValue.delete())
+                            .addOnFailureListener { e ->
+                                android.util.Log.w("RealtimeSyncHelper", "Skipped adminPassword cleanup: ${e.message}")
+                            }
+                    }
                 }
                 snapshot.toObject(AdminSettingsEntity::class.java)?.let {
                     appState._settings.value = it.copy(ownerPassword = "")

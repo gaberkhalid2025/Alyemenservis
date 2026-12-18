@@ -179,8 +179,8 @@ data class AdminSettingsEntity(
     val hideTelegram: Boolean = false,
     val hideWebsite: Boolean = false,
     
-    // Integrated payment configurations
-    val isPaymentEnabled: Boolean = true,
+    // Integrated payment configurations (disabled by default; controlled independently from Admin panel)
+    val isPaymentEnabled: Boolean = false,
     val isBookingPaymentRequired: Boolean = false,
     val requireAdvancePayment: Boolean = false,
     val advancePaymentPercent: Float = 0.30f,

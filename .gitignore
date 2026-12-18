@@ -24,3 +24,9 @@ local.properties
 # Batch Sync - Completed
 *-debug.log
 
+# Keystores, Archives & Local Caches
+*.keystore
+*.jks
+*.zip
+*.base64
+.kotlin/

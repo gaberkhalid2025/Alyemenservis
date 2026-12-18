@@ -80,13 +80,13 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            Toast.makeText(this, "🎙️ تم تفعيل الميكروفون بنجاح!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_mic_granted), Toast.LENGTH_SHORT).show()
             val pending = pendingVoicePermissionCallback ?: voiceResultCallback
             pendingVoicePermissionCallback = null
             pending?.let { startVoiceInput(it) }
         } else {
             pendingVoicePermissionCallback = null
-            Toast.makeText(this, "❌ تم رفض إذن الميكروفون. يمكنك البحث بالكتابة.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_mic_denied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -94,9 +94,9 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            Toast.makeText(this, "🔔 تم تفعيل الإشعارات بنجاح!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_notifications_granted), Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(this, "⚠️ تم رفض الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_notifications_denied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -146,13 +146,13 @@ class MainActivity : ComponentActivity() {
                     .setNegativeButton("إلغاء ❌") { dialog, _ ->
                         pendingVoicePermissionCallback = null
                         dialog.dismiss()
-                        Toast.makeText(this, "تم إلغاء منح إذن الصوت. يمكنك البحث بالكتابة بدلاً من ذلك.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, getString(R.string.toast_mic_cancelled), Toast.LENGTH_SHORT).show()
                     }
                     .create()
                     .show()
             } else {
                 recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
-                Toast.makeText(this, "⚠️ فضلاً وافق على إذن استخدام المايك في النافذة المنبثقة لخدمتك بالكامل", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.toast_mic_prompt), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
                                 } catch (err: Exception) {
                                     android.util.Log.d("MainActivity", "SpeechRecognizer error cleanup: ${err.message}")
                                 }
-                                Toast.makeText(this@MainActivity, "لم يتم التعرف على الصوت، يرجى المحاولة مجدداً بصوت مسموع", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@MainActivity, getString(R.string.toast_voice_unrecognized), Toast.LENGTH_SHORT).show()
                             }
                         }
                         override fun onResults(results: Bundle?) {
@@ -214,7 +214,7 @@ class MainActivity : ComponentActivity() {
                     recognizer.startListening(intent)
                 } catch (ex: Exception) {
                     android.util.Log.w("MainActivity", "SpeechRecognizer fallback error: ${ex.message}")
-                    Toast.makeText(this@MainActivity, "عذراً، نظام هاتفك لا يدعم التعرف الصوتي المباشر.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_voice_unsupported), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -344,7 +344,7 @@ class MainActivity : ComponentActivity() {
                             }
                             .setNegativeButton("إلغاء ❌") { dialog, _ ->
                                 dialog.dismiss()
-                                Toast.makeText(this, "تم إلغاء الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this, getString(R.string.toast_notifications_cancelled), Toast.LENGTH_SHORT).show()
                             }
                             .create()
                             .show()
@@ -551,7 +551,7 @@ class MainActivity : ComponentActivity() {
                         finish()
                     } else {
                         lastBackPressTime = now
-                        Toast.makeText(context, "اضغط مرة أخرى للخروج من التطبيق", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.toast_press_back_exit), Toast.LENGTH_SHORT).show()
                     }
                 }
             }

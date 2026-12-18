@@ -313,4 +313,16 @@
     <string name="about_website">Website</string>
     <string name="about_copyright">© %1$d All rights reserved</string>
 
+    <!-- PERMISSIONS & SYSTEM TOASTS -->
+    <string name="toast_mic_granted">Microphone enabled successfully</string>
+    <string name="toast_mic_denied">Microphone permission denied. You can search by typing.</string>
+    <string name="toast_mic_cancelled">Voice permission cancelled. You can search by typing instead.</string>
+    <string name="toast_mic_prompt">Please grant microphone permission in the popup dialog for full voice support</string>
+    <string name="toast_voice_unrecognized">Voice not recognized, please try again clearly</string>
+    <string name="toast_voice_unsupported">Sorry, your device does not support direct speech recognition.</string>
+    <string name="toast_notifications_granted">Notifications enabled successfully</string>
+    <string name="toast_notifications_denied">Notifications denied. You will not receive alerts for new messages.</string>
+    <string name="toast_notifications_cancelled">Notifications cancelled. You will not receive alerts for new messages.</string>
+    <string name="toast_press_back_exit">Press back again to exit</string>
+
 </resources>

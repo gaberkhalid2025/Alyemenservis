@@ -1,5 +1,5 @@
 // functions/index.js
-const functions = require('firebase-functions');
+const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { SecretManagerServiceClient } = require('@google-cloud/secret-manager');
@@ -777,7 +777,8 @@ exports.deleteChatChannel = functions.https.onCall(async (data, context) => {
 async function collectApprovedRatingsFromCollection(collectionName, targetId, seenMap) {
     let lastDoc = null;
     const PAGE_SIZE = 500;
-    for (let page = 0; page < 10; page++) {
+    const MAX_PAGES = 4; // cap at 2,000 docs per collection to prevent runaway reads
+    for (let page = 0; page < MAX_PAGES; page++) {
         let query = db.collection(collectionName)
             .where('targetId', '==', targetId)
             .limit(PAGE_SIZE);
@@ -902,7 +903,7 @@ function verifySinglePinCandidate(rawPin, storedValue) {
 
 function verifyBookingPin(pinInput, bookingData) {
     const hasConfiguredPin = Boolean(bookingData?.pinHash || bookingData?.pinCode);
-    if (!hasConfiguredPin) return true;
+    if (!hasConfiguredPin) return false;
     if (!pinInput || typeof pinInput !== 'string' || !pinInput.trim()) return false;
     return verifySinglePinCandidate(pinInput, bookingData.pinHash) ||
         verifySinglePinCandidate(pinInput, bookingData.pinCode);

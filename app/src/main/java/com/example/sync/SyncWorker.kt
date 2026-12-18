@@ -51,8 +51,10 @@ class SyncWorker(
                 FullSyncManager(applicationContext) to OfflineQueueManager(applicationContext)
             }
 
-            // 1. سحب أحدث الإعدادات من السحابة إلى الكاش المحلي بأمان (دون الكتابة الفوقية على Firestore)
-            syncManager.pullRemoteSettingsToLocalCache()
+            // 1. سحب أحدث الإعدادات من السحابة إلى الكاش المحلي فقط عند انتهاء صلاحية الكاش لتوفير حصة Spark
+            if (syncManager.isSyncRequired()) {
+                syncManager.pullRemoteSettingsToLocalCache()
+            }
 
             // 2. معالجة طابور وضع عدم الاتصال (Offline Queue) والانتظار الفعلي حتى اكتمال الإرسال
             val queueSuccess = offlineQueue.processQueueSuspend()

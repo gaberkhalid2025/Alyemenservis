@@ -62,23 +62,16 @@ jobs:
 
       - name: Deploy Firestore Rules & Indexes
         if: steps.check_secret.outputs.auth_mode != 'none'
-        continue-on-error: true
         id: deploy_firestore
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          set +e
           if [ -n "$FIREBASE_TOKEN" ] && [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
             firebase deploy --project al-yemen-services --only firestore:rules,firestore:indexes --token "$FIREBASE_TOKEN" --non-interactive
           else
             firebase deploy --project al-yemen-services --only firestore:rules,firestore:indexes --non-interactive
           fi
-          CODE=$?
-          if [ $CODE -ne 0 ]; then
-            echo "::warning::لم يتم نشر قواعد Firestore لأن حساب الخدمة يحتاج صلاحية Editor و Service Usage Admin في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
-          else
-            echo "✅ تم نشر قواعد وفهارس Firestore بنجاح!"
-          fi
+          echo "✅ تم نشر قواعد وفهارس Firestore بنجاح!"
 
       - name: Deploy Storage Rules
         if: steps.check_secret.outputs.auth_mode != 'none' && github.event_name == 'workflow_dispatch' && inputs.deploy_storage == true
@@ -97,7 +90,7 @@ jobs:
           CODE=$?
           if [ $CODE -ne 0 ]; then
             if grep -qiE "haven't used cloud storage|not found|bucket.*does not exist|storage.*not set up|could not find.*bucket" "$STORAGE_LOG"; then
-              echo "::warning::لم يتم تفعيل سلة التخزين بعد في كونسول فايربيس. الحل: ادخل إلى Firebase Console -> Storage واضغط على 'Get Started' (البدء) لإنشاء الـ Bucket الافتراضي مجاناً."
+              echo "::warning::لم يتم تفعيل سلة التخزين بعد في كونسول فايربيس (ملاحظة: Cloud Storage يتطلب ترقية المشروع إلى باقة Blaze في المشاريع الجديدة). تم تخطي الخطوة دون تعطيل البناء."
             else
               ERR_SNIP=$(grep -iE "error" "$STORAGE_LOG" | tail -n 1)
               echo "::warning::لم يتم نشر قواعد Storage: ${ERR_SNIP:-تأكد من تفعيل Storage في Firebase Console}. تم تخطي الخطوة دون تعطيل البناء."

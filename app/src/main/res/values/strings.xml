@@ -313,4 +313,16 @@
     <string name="about_website">الموقع الإلكتروني</string>
     <string name="about_copyright">© %1$d جميع الحقوق محفوظة</string>
 
+    <!-- PERMISSIONS & SYSTEM TOASTS -->
+    <string name="toast_mic_granted">تم تفعيل الميكروفون بنجاح</string>
+    <string name="toast_mic_denied">تم رفض إذن الميكروفون. يمكنك البحث بالكتابة.</string>
+    <string name="toast_mic_cancelled">تم إلغاء منح إذن الصوت. يمكنك البحث بالكتابة بدلاً من ذلك.</string>
+    <string name="toast_mic_prompt">فضلاً وافق على إذن استخدام الميكروفون في النافذة المنبثقة لخدمتك بالكامل</string>
+    <string name="toast_voice_unrecognized">لم يتم التعرف على الصوت، يرجى المحاولة مجدداً بصوت مسموع</string>
+    <string name="toast_voice_unsupported">عذراً، نظام هاتفك لا يدعم التعرف الصوتي المباشر.</string>
+    <string name="toast_notifications_granted">تم تفعيل الإشعارات بنجاح</string>
+    <string name="toast_notifications_denied">تم رفض الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.</string>
+    <string name="toast_notifications_cancelled">تم إلغاء الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.</string>
+    <string name="toast_press_back_exit">اضغط مرة أخرى للخروج من التطبيق</string>
+
 </resources>

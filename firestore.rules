@@ -107,16 +107,40 @@ service cloud.firestore {
         (!('points' in data) || data.points == 0);
     }
 
+    function isAppDomainEmail() {
+      return ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        request.auth.token.email.matches('^[^@]+@yemen-services\\.app$');
+    }
+
+    function appEmailLocalPart() {
+      return request.auth.token.email.split('@')[0];
+    }
+
     function isValidSparkRatingSummaryUpdate() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+      let keys = request.resource.data.diff(resource.data).affectedKeys();
+      let oldCount = ('numReviews' in resource.data && resource.data.numReviews is int) ? resource.data.numReviews : 0;
+      return keys.hasOnly([
           'rating', 'averageRating', 'numReviews', 'reviewsCount', 'updatedAt'
         ]) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasAll(['rating', 'numReviews']) &&
+        keys.hasAll(['rating', 'numReviews']) &&
         request.resource.data.rating is number &&
         request.resource.data.rating >= 1 &&
         request.resource.data.rating <= 5 &&
         request.resource.data.numReviews is int &&
-        request.resource.data.numReviews >= 0;
+        request.resource.data.numReviews >= 0 &&
+        request.resource.data.numReviews >= oldCount - 1 &&
+        request.resource.data.numReviews <= oldCount + 1;
+    }
+
+    function canAttachToStoreOrEntity(data) {
+      return matchesOwner(data) && (
+        !('storeId' in data) ||
+        !(data.storeId is string) ||
+        data.storeId.size() == 0 ||
+        !exists(/databases/$(db)/documents/stores/$(data.storeId)) ||
+        matchesOwner(get(/databases/$(db)/documents/stores/$(data.storeId)).data)
+      );
     }
 
     // 1. المتاجر ومزودي الخدمات والعقارات والمنتجات والمعارض والأطباء والعروض والأقسام والمدن والبانرات
@@ -143,23 +167,23 @@ service cloud.firestore {
     }
     match /products/{productId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(productId) && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(productId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
       allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'storeId']));
       allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /galleries/{itemId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(itemId) && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(itemId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
       allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /doctors/{doctorId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(doctorId) && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(doctorId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
       allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /special_offers/{offerId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(offerId) && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(offerId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
       allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     function matchesOfferOwner(data) {
@@ -193,8 +217,13 @@ service cloud.firestore {
           (('requestOwnerId' in resource.data) && resource.data.requestOwnerId == request.auth.uid)
         )
       );
-      allow create: if isRealUser() && isValidId(offerId) && (isStaff() || matchesOfferOwner(request.resource.data));
-      allow update: if isSignedIn() && (
+      allow create: if isRealUser() && isValidId(offerId) && (isStaff() || (
+        matchesOfferOwner(request.resource.data) &&
+        (!('requestId' in request.resource.data) || !(request.resource.data.requestId is string) ||
+          (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) &&
+            get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.status in ['WAITING_FOR_OFFERS', 'REVIEWING_OFFERS', 'PENDING']))
+      ));
+      allow update: if isRealUser() && (
         isStaff() ||
         matchesOfferOwner(resource.data) ||
         (('requestId' in resource.data) && resource.data.requestId is string &&
@@ -204,12 +233,12 @@ service cloud.firestore {
     }
     match /coupons/{couponId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(couponId) && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(couponId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
       allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /loyalty_programs/{programId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(programId) && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(programId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
       allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /inventory/{itemId} {
@@ -453,7 +482,7 @@ service cloud.firestore {
         isStaff() || (
           isBookingProvider(resource.data) &&
           !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'clientId', 'providerId', 'storeId', 'totalAmount', 'pinCode', 'pinHash', 'createdAt'
+            'clientId', 'providerId', 'storeId', 'totalAmount', 'isPaid', 'paymentStatus', 'pinCode', 'pinHash', 'createdAt'
           ]) &&
           !(resource.data.status in ['CLOSED', 'CANCELLED', 'REJECTED'])
         ) || (
@@ -613,7 +642,7 @@ service cloud.firestore {
         isStaff() || (
           isOrderStore(resource.data) &&
           !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'userId', 'storeId', 'totalAmount', 'subtotal', 'createdAt'
+            'userId', 'storeId', 'totalAmount', 'subtotal', 'isPaid', 'paymentStatus', 'createdAt'
           ]) &&
           !(resource.data.status in ['CANCELLED', 'REJECTED', 'CLOSED'])
         ) || (
@@ -650,7 +679,7 @@ service cloud.firestore {
         isStaff() || (
           isOrderStore(resource.data) &&
           !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'userId', 'storeId', 'totalAmount', 'subtotal', 'createdAt'
+            'userId', 'storeId', 'totalAmount', 'subtotal', 'isPaid', 'paymentStatus', 'createdAt'
           ]) &&
           !(resource.data.status in ['CANCELLED', 'REJECTED', 'CLOSED'])
         ) || (
@@ -729,18 +758,27 @@ service cloud.firestore {
         (!('targetType' in request.resource.data) || !(request.resource.data.targetType in ['ALL', 'USERS', 'PUBLIC', 'BROADCAST'])) &&
         (
           (('senderId' in request.resource.data) && (request.resource.data.senderId == request.auth.uid || emailMatchesPhoneOrId(request.resource.data.senderId))) ||
-          (('bookingId' in request.resource.data) && request.resource.data.bookingId is string && request.resource.data.bookingId.size() >= 4 && (exists(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)) || existsAfter(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)))) ||
-          (('requestId' in request.resource.data) && request.resource.data.requestId is string && request.resource.data.requestId.size() >= 4 && (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) || existsAfter(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)))) ||
-          (('orderId' in request.resource.data) && request.resource.data.orderId is string && request.resource.data.orderId.size() >= 4 && (exists(/databases/$(db)/documents/orders/$(request.resource.data.orderId)) || existsAfter(/databases/$(db)/documents/orders/$(request.resource.data.orderId)))) ||
-          (('targetType' in request.resource.data) && request.resource.data.targetType == 'ADMIN_ONLY')
+          (('bookingId' in request.resource.data) && request.resource.data.bookingId is string && request.resource.data.bookingId.size() >= 4 && (
+            (exists(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)) && (isBookingCustomer(get(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)).data) || isBookingProvider(get(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId)).data))) ||
+            existsAfter(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId))
+          )) ||
+          (('requestId' in request.resource.data) && request.resource.data.requestId is string && request.resource.data.requestId.size() >= 4 && (
+            (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) && (matchesOwner(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data) || request.auth.uid in [get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.acceptedTechnicianId])) ||
+            existsAfter(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId))
+          )) ||
+          (('orderId' in request.resource.data) && request.resource.data.orderId is string && request.resource.data.orderId.size() >= 4 && (
+            (exists(/databases/$(db)/documents/orders/$(request.resource.data.orderId)) && (isOrderCustomer(get(/databases/$(db)/documents/orders/$(request.resource.data.orderId)).data) || isOrderStore(get(/databases/$(db)/documents/orders/$(request.resource.data.orderId)).data))) ||
+            existsAfter(/databases/$(db)/documents/orders/$(request.resource.data.orderId))
+          )) ||
+          (('targetType' in request.resource.data) && request.resource.data.targetType == 'ADMIN_ONLY' && request.resource.data.targetValue == 'ADMIN' && request.resource.data.keys().size() <= 16)
         )
       ) || (
         isSignedIn() && isValidId(notifId) &&
-        request.resource.data.keys().size() <= 20 &&
+        request.resource.data.keys().size() <= 16 &&
         ('notificationType' in request.resource.data) &&
         request.resource.data.notificationType in ['JOIN_REQUEST', 'PASSWORD_RECOVERY', 'ACCOUNT_RECOVERY'] &&
-        request.resource.data.targetValue != 'ALL' &&
-        (!('targetType' in request.resource.data) || !(request.resource.data.targetType in ['ALL', 'USERS', 'PUBLIC', 'BROADCAST']))
+        request.resource.data.targetValue == 'ADMIN' &&
+        ('targetType' in request.resource.data) && request.resource.data.targetType == 'ADMIN_ONLY'
       );
       allow update, delete: if isSignedIn() && (
         isStaff() ||
@@ -841,11 +879,11 @@ service cloud.firestore {
         isStaff() ||
         (('participants' in chData) && request.auth.uid in chData.participants) ||
         (('participantUids' in chData) && request.auth.uid in chData.participantUids) ||
-        (('email' in request.auth.token) && request.auth.token.email is string && ('participants' in chData) && (
-          (request.auth.token.email.split('@')[0] in chData.participants) ||
-          (('prov_' + request.auth.token.email.split('@')[0]) in chData.participants) ||
-          (('store_' + request.auth.token.email.split('@')[0]) in chData.participants) ||
-          (('prop_' + request.auth.token.email.split('@')[0]) in chData.participants)
+        (isAppDomainEmail() && ('participants' in chData) && (
+          (appEmailLocalPart() in chData.participants) ||
+          (('prov_' + appEmailLocalPart()) in chData.participants) ||
+          (('store_' + appEmailLocalPart()) in chData.participants) ||
+          (('prop_' + appEmailLocalPart()) in chData.participants)
         ))
       );
     }
@@ -854,10 +892,10 @@ service cloud.firestore {
       return isSignedIn() && msgData != null && (
         msgData.senderId == request.auth.uid ||
         emailMatchesPhoneOrId(msgData.senderId) ||
-        (('email' in request.auth.token) && request.auth.token.email is string && (
-          msgData.senderId == ('prov_' + request.auth.token.email.split('@')[0]) ||
-          msgData.senderId == ('store_' + request.auth.token.email.split('@')[0]) ||
-          msgData.senderId == ('prop_' + request.auth.token.email.split('@')[0])
+        (isAppDomainEmail() && (
+          msgData.senderId == ('prov_' + appEmailLocalPart()) ||
+          msgData.senderId == ('store_' + appEmailLocalPart()) ||
+          msgData.senderId == ('prop_' + appEmailLocalPart())
         ))
       );
     }
@@ -943,12 +981,12 @@ service cloud.firestore {
       }
     }
     match /presence/{d} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && (d == request.auth.uid || isStaff());
+      allow read: if isRealUser();
+      allow write: if isRealUser() && (d == request.auth.uid || isStaff());
     }
     match /user_presence/{d} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && (d == request.auth.uid || isStaff());
+      allow read: if isRealUser();
+      allow write: if isRealUser() && (d == request.auth.uid || isStaff());
     }
     match /fcm_tokens/{d} {
       allow read, create, update: if isSignedIn() && (isStaff() || d == request.auth.uid || (resource != null && matchesOwner(resource.data)));
@@ -978,7 +1016,8 @@ service cloud.firestore {
       );
       allow update: if isStaff() || (
         isRealUser() && resource.data.userId == request.auth.uid &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'isApproved'])
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'targetId', 'isApproved']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rating']) || (request.resource.data.rating is number && request.resource.data.rating >= 1 && request.resource.data.rating <= 5))
       ) || (
         isRealUser() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyText', 'ownerReply', 'replyTimestamp', 'repliedAt', 'repliedByUid']) &&
@@ -992,7 +1031,9 @@ service cloud.firestore {
       ) || (
         isRealUser() &&
         resource.data.userId != request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulUserIds', 'unhelpfulUserIds', 'helpfulCount', 'unhelpfulCount'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulUserIds', 'unhelpfulUserIds', 'helpfulCount', 'unhelpfulCount']) &&
+        (!('helpfulCount' in request.resource.data) || (request.resource.data.helpfulCount is int && request.resource.data.helpfulCount >= 0 && request.resource.data.helpfulCount <= (('helpfulCount' in resource.data && resource.data.helpfulCount is int) ? resource.data.helpfulCount : 0) + 1)) &&
+        (!('unhelpfulCount' in request.resource.data) || (request.resource.data.unhelpfulCount is int && request.resource.data.unhelpfulCount >= 0 && request.resource.data.unhelpfulCount <= (('unhelpfulCount' in resource.data && resource.data.unhelpfulCount is int) ? resource.data.unhelpfulCount : 0) + 1))
       ) || (
         isRealUser() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isReported', 'reportReason']) &&
@@ -1013,7 +1054,8 @@ service cloud.firestore {
       );
       allow update: if isStaff() || (
         isRealUser() && resource.data.userId == request.auth.uid &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'isApproved'])
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'targetId', 'isApproved']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rating']) || (request.resource.data.rating is number && request.resource.data.rating >= 1 && request.resource.data.rating <= 5))
       ) || (
         isRealUser() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyText', 'ownerReply', 'replyTimestamp', 'repliedAt', 'repliedByUid']) &&
@@ -1027,7 +1069,9 @@ service cloud.firestore {
       ) || (
         isRealUser() &&
         resource.data.userId != request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulUserIds', 'unhelpfulUserIds', 'helpfulCount', 'unhelpfulCount'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulUserIds', 'unhelpfulUserIds', 'helpfulCount', 'unhelpfulCount']) &&
+        (!('helpfulCount' in request.resource.data) || (request.resource.data.helpfulCount is int && request.resource.data.helpfulCount >= 0 && request.resource.data.helpfulCount <= (('helpfulCount' in resource.data && resource.data.helpfulCount is int) ? resource.data.helpfulCount : 0) + 1)) &&
+        (!('unhelpfulCount' in request.resource.data) || (request.resource.data.unhelpfulCount is int && request.resource.data.unhelpfulCount >= 0 && request.resource.data.unhelpfulCount <= (('unhelpfulCount' in resource.data && resource.data.unhelpfulCount is int) ? resource.data.unhelpfulCount : 0) + 1))
       ) || (
         isRealUser() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isReported', 'reportReason']) &&
@@ -1142,7 +1186,19 @@ service cloud.firestore {
           'categories_v', 'cities_v', 'providers_v', 'stores_v', 'properties_v',
           'banners_v', 'custom_profile_tabs_v', 'color_themes_v', 'products_v',
           'job_listings_v', 'jobs_v', 'ai_guides_v', 'updatedAt'
-        ])
+        ]) &&
+        (!('categories_v' in request.resource.data) || request.resource.data.categories_v == 1) &&
+        (!('cities_v' in request.resource.data) || request.resource.data.cities_v == 1) &&
+        (!('providers_v' in request.resource.data) || request.resource.data.providers_v == 1) &&
+        (!('stores_v' in request.resource.data) || request.resource.data.stores_v == 1) &&
+        (!('properties_v' in request.resource.data) || request.resource.data.properties_v == 1) &&
+        (!('banners_v' in request.resource.data) || request.resource.data.banners_v == 1) &&
+        (!('custom_profile_tabs_v' in request.resource.data) || request.resource.data.custom_profile_tabs_v == 1) &&
+        (!('color_themes_v' in request.resource.data) || request.resource.data.color_themes_v == 1) &&
+        (!('products_v' in request.resource.data) || request.resource.data.products_v == 1) &&
+        (!('job_listings_v' in request.resource.data) || request.resource.data.job_listings_v == 1) &&
+        (!('jobs_v' in request.resource.data) || request.resource.data.jobs_v == 1) &&
+        (!('ai_guides_v' in request.resource.data) || request.resource.data.ai_guides_v == 1)
       );
       allow update: if isStaff() || (
         isRealUser() &&
@@ -1174,7 +1230,9 @@ service cloud.firestore {
       allow create: if isRealUser() &&
         isValidId(callId) &&
         request.resource.data.keys().hasAll(['id', 'providerId', 'timestamp']) &&
-        request.resource.data.keys().size() <= 15;
+        request.resource.data.keys().size() <= 15 &&
+        (!('callerId' in request.resource.data) || request.resource.data.callerId == request.auth.uid) &&
+        (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid);
       allow update, delete: if isStaff();
     }
 

@@ -184,13 +184,13 @@ class BookingRepository(
                         null
                     }
                 }
-                if (userId.isBlank()) {
-                    saveToCache(list)
+                val fetchedIds = list.map { it.id }.toSet()
+                val merged = if (userId.isBlank() && list.size >= safeLimit.toInt()) {
+                    list
                 } else {
-                    val fetchedIds = list.map { it.id }.toSet()
-                    val merged = list + _cachedBookings.value.filterNot { it.id in fetchedIds }
-                    saveToCache(merged)
+                    list + _cachedBookings.value.filterNot { it.id in fetchedIds }
                 }
+                saveToCache(merged)
                 trySend(list)
             }
         }

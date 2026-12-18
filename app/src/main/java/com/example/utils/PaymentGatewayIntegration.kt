@@ -218,7 +218,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val safeCtx = ctx ?: return@withContext Result.success(emptyList())
-                val snap = firestore.collection("payment_gateways").get().await()
+                val snap = firestore.collection("payment_gateways").limit(30).get().await()
                 val localById = getGateways(safeCtx).associateBy { it.id }.toMutableMap()
                 snap.documents.forEach { doc ->
                     val id = doc.getString("id")?.takeIf { it.isNotBlank() } ?: doc.id
@@ -278,7 +278,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
      */
     fun getDecryptedConfig(config: GatewayConfig): GatewayConfig {
         fun decIfNeeded(v: String): String =
-            if (v.startsWith("gcm:") || v.startsWith("gcm2:") || v.startsWith("gcmx:")) SecurityCryptoUtils.decryptCrossDevice(v) else v
+            if (v.startsWith("gcm:") || v.startsWith("gcm2:") || v.startsWith("gcm3:") || v.startsWith("gcmx:")) SecurityCryptoUtils.decryptCrossDevice(v) else v
         return config.copy(
             apiKey = decIfNeeded(config.apiKey),
             secret = decIfNeeded(config.secret),
@@ -330,7 +330,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 return Result.failure(IllegalArgumentException("المبلغ يتجاوز الحد الأقصى المسموح به للعملية الواحدة."))
             }
 
-            val isSystemEnabled = isPaymentEnabledFromBuild && (settings?.isPaymentEnabled ?: true)
+            val isSystemEnabled = isPaymentEnabledFromBuild && (settings?.isPaymentEnabled ?: false)
             val gateways = getGateways(context)
             val matchedGateway = gateways.find { it.id.equals(payment.method.trim(), ignoreCase = true) }
 

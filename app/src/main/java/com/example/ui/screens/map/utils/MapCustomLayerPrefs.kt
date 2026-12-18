@@ -54,7 +54,7 @@ object MapCustomLayerPrefs {
         val trimmed = raw.trim()
         if (trimmed.isBlank()) return ""
         val lower = trimmed.lowercase()
-        if (!lower.startsWith("https://") && !lower.startsWith("http://")) return ""
+        if (!lower.startsWith("https://")) return ""
         if (!trimmed.contains("{z}") || !trimmed.contains("{x}") || !trimmed.contains("{y}")) return ""
         return trimmed
     }

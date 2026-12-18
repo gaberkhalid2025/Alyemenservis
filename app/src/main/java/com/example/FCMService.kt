@@ -50,7 +50,7 @@ class FCMService : FirebaseMessagingService() {
             val name = data["name"] ?: "غير محدد"
             val accountType = data["accountType"] ?: "حساب"
             val notificationId = if (requestId.isNotBlank()) {
-                requestId.hashCode()
+                (requestId.hashCode() and 0x7FFFFFFF).coerceAtLeast(1000)
             } else {
                 nextNotificationId()
             }

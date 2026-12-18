@@ -67,7 +67,7 @@ class WalletManager(private val context: Context? = null) {
         // Try load cached transactions (supports AES-GCM encrypted & legacy plain JSON)
         sharedPrefs?.getString("cached_txs_json", null)?.let { raw ->
             try {
-                val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("gcm2:")) {
+                val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("gcm2:") || raw.startsWith("gcm3:")) {
                     SecurityCryptoUtils.decrypt(raw)
                 } else {
                     raw

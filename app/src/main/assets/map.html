@@ -478,7 +478,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     var tacVectorLoaded = false;
@@ -942,7 +943,8 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     if (!grid.tryPlace(item.lat, item.lng, estW, 20, 6)) continue;
 
                     placedCount++;
-                    var badgeCol = item.color || '#38BDF8';
+                    var rawCol = String(item.color || '');
+                    var badgeCol = /^#[0-9a-fA-F]{3,8}$/.test(rawCol) ? rawCol : '#38BDF8';
                     var el = document.createElement('div');
                     el.className = 'poi-wrap';
                     el.innerHTML = '<span class="poi-badge" style="background:' + escapeHtml(badgeCol) + ';">' + escapeHtml(item.icon || '📍') + '</span>' +

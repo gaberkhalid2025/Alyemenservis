@@ -66,7 +66,7 @@ fun CustomTileServerDialog(
                 onClick = {
                     val trimmedUrl = customUrl.trim()
                     if (trimmedUrl.isNotBlank() && MapCustomLayerPrefs.sanitizeTileTemplateUrl(trimmedUrl).isBlank()) {
-                        errorMsg = "رابط الخادم المخصص يجب أن يبدأ بـ http:// أو https:// ويحتوي {z} و {x} و {y}"
+                        errorMsg = "رابط الخادم المخصص يجب أن يبدأ بـ https:// ويحتوي {z} و {x} و {y}"
                         return@Button
                     }
                     MapCustomLayerPrefs.setCustomTileUrl(context, trimmedUrl)

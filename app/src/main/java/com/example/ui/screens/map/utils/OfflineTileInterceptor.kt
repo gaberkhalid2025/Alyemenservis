@@ -18,7 +18,7 @@ object OfflineTileInterceptor {
 
     private const val TAG = "TileInterceptor"
     private const val MBTILES_PATH = "maps/yemen.mbtiles"      // داخل filesDir
-    private const val USER_AGENT = "AlYemenServicesApp/1.0 (+https://alyemenservices.app; Android)"
+    private const val USER_AGENT = "AlYemenServicesApp/1.0 (Android; MapLibre)"
     private const val MAX_TILE_BYTES = 2 * 1024 * 1024
     private const val CACHE_TTL_MS = 30L * 24L * 3600L * 1000L // 30 يوماً لتوفير الباقة
     private const val MAX_DISK_CACHE_BYTES = 120L * 1024L * 1024L
@@ -66,7 +66,7 @@ object OfflineTileInterceptor {
     }
 
     private data class CachedTile(val bytes: ByteArray, val mime: String)
-    private val memoryCache = object : android.util.LruCache<String, CachedTile>(24 * 1024 * 1024) {
+    private val memoryCache = object : android.util.LruCache<String, CachedTile>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: CachedTile): Int = value.bytes.size
     }
     @Volatile private var lastPruneAt = 0L
@@ -224,7 +224,15 @@ object OfflineTileInterceptor {
                 .build()
             TileHttp.tileDownloadClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return null
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body?.use { b ->
+                    val maxBytes = 64 * 1024
+                    val src = b.source()
+                    src.request((maxBytes + 1).toLong())
+                    val buf = src.buffer
+                    if (buf.size > maxBytes) return null
+                    buf.readUtf8()
+                }.orEmpty()
+                if (body.isBlank()) return null
                 val tilesArr = org.json.JSONObject(body).optJSONArray("tiles") ?: return null
                 val first = tilesArr.optString(0).trim()
                 if (first.startsWith("https://") && first.contains("{z}")) {

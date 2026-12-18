@@ -31,13 +31,31 @@ object CdnCatalogSyncManager {
             .build()
     }
 
+    private const val MAX_CDN_BYTES = 5 * 1024 * 1024
+
+    private fun readStreamBounded(stream: java.io.InputStream, maxBytes: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val n = stream.read(buf)
+            if (n == -1) break
+            total += n
+            if (total > maxBytes) return null
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     fun decodeCdnPayload(bytes: ByteArray): String {
-        if (bytes.isEmpty()) return ""
+        if (bytes.isEmpty() || bytes.size > MAX_CDN_BYTES) return ""
         val isGzip = bytes.size >= 2 &&
             bytes[0] == 0x1f.toByte() &&
             bytes[1] == 0x8b.toByte()
         return if (isGzip) {
-            GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            GZIPInputStream(ByteArrayInputStream(bytes)).use { gz ->
+                readStreamBounded(gz, MAX_CDN_BYTES * 2)?.toString(Charsets.UTF_8).orEmpty()
+            }
         } else {
             bytes.toString(Charsets.UTF_8)
         }
@@ -69,17 +87,19 @@ object CdnCatalogSyncManager {
             return@withContext cached.filter { !it.isDeleted }
         }
 
-        if (cdnUrl.isNotBlank() && cache != null && strategy == FirestoreDeltaSyncManager.SyncStrategy.FULL) {
+        if (cdnUrl.isNotBlank() && cdnUrl.startsWith("https://", ignoreCase = true) && cache != null && strategy == FirestoreDeltaSyncManager.SyncStrategy.FULL) {
             val cdnItems = withTimeoutOrNull(8_000L) {
                 try {
                     val req = Request.Builder()
-                        .url(cdnUrl)
+                        .url(cdnUrl.trim())
                         .header("Accept-Encoding", "gzip")
                         .build()
                     httpClient.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) return@use emptyList()
-                        val rawBytes = resp.body?.bytes() ?: return@use emptyList()
+                        val rawBytes = resp.body?.byteStream()?.use { readStreamBounded(it, MAX_CDN_BYTES) }
+                            ?: return@use emptyList()
                         val jsonText = decodeCdnPayload(rawBytes)
+                        if (jsonText.isBlank()) return@use emptyList()
                         CatalogBundleSyncEngine.parseBundleJson(cache.moshi, jsonText, ProductEntity::class.java)
                     }
                 } catch (e: Exception) {

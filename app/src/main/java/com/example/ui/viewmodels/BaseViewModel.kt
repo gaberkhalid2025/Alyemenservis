@@ -118,6 +118,17 @@ open class BaseViewModel : ViewModel() {
         _toastMessage.value = null
     }
 
+    protected fun sanitizeUserErrorMessage(errorMessage: String, throwable: Throwable?): String {
+        val raw = throwable?.message.orEmpty().lowercase()
+        val hint = when {
+            "permission_denied" in raw || "permission denied" in raw -> "غير مصرح بتنفيذ هذا الإجراء."
+            "unavailable" in raw || "network" in raw || "unable to resolve" in raw -> "يرجى التحقق من اتصال الإنترنت والمحاولة لاحقاً."
+            "deadline" in raw || "timeout" in raw -> "استغرق الطلب وقتاً أطول من المعتاد، حاول مجدداً."
+            else -> null
+        }
+        return if (hint != null) "⚠️ $errorMessage — $hint" else "⚠️ $errorMessage"
+    }
+
     // دالة آمنة لعمليات Firestore مع معالجة الأخطاء
     protected open suspend fun <T> safeFirestoreCall(
         operation: suspend () -> T,
@@ -128,10 +139,12 @@ open class BaseViewModel : ViewModel() {
         try {
             val result = operation()
             onSuccess(result)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             android.util.Log.e("BaseViewModel", "safeFirestoreCall: ${e.message}", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCall", errorMessage, e)
-            triggerNotification("❌ $errorMessage: ${e.localizedMessage}")
+            triggerNotification(sanitizeUserErrorMessage(errorMessage, e))
             onError(e)
         }
     }
@@ -148,10 +161,12 @@ open class BaseViewModel : ViewModel() {
                 operation()
             }
             onSuccess(result)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             android.util.Log.e("BaseViewModel", "Coroutine error: $errorMessage", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCoroutineException", errorMessage, e)
-            triggerNotification("❌ $errorMessage: ${e.localizedMessage}")
+            triggerNotification(sanitizeUserErrorMessage(errorMessage, e))
             onError(e)
         }
     }
@@ -170,14 +185,14 @@ open class BaseViewModel : ViewModel() {
                 },
                 { exception ->
                     com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCallback", errorMessage, exception)
-                    triggerNotification("❌ $errorMessage: ${exception.localizedMessage}")
+                    triggerNotification(sanitizeUserErrorMessage(errorMessage, exception))
                     onError(exception)
                 }
             )
         } catch (e: Exception) {
             android.util.Log.e("BaseViewModel", "Callback error: $errorMessage", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreException", errorMessage, e)
-            triggerNotification("❌ $errorMessage: ${e.localizedMessage}")
+            triggerNotification(sanitizeUserErrorMessage(errorMessage, e))
             onError(e)
         }
     }
@@ -233,7 +248,8 @@ open class BaseViewModel : ViewModel() {
                 val res = com.example.utils.FirebaseStorageUploader.uploadImageUri(
                     context, uri, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
                 )
-                res.getOrDefault(input)
+                val uploaded = res.getOrDefault("")
+                if (uploaded.startsWith("content://") || uploaded.startsWith("file://")) "" else uploaded
             } else {
                 com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
                     input, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
@@ -243,7 +259,7 @@ open class BaseViewModel : ViewModel() {
             throw ce
         } catch (e: Exception) {
             android.util.Log.w("BaseViewModel", "uploadImageStringOrUri fallback: ${e.message}")
-            input
+            if (input.startsWith("content://") || input.startsWith("file://")) "" else input
         }
     }
 

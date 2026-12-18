@@ -70,9 +70,12 @@ class ChatPresenceManager(
         debouncePresenceJob?.cancel()
         debouncePresenceJob = scope.launch(Dispatchers.IO) {
             delay(600L) // Debounce network writes
+            var rtdbWritten = false
             try {
-                // 1. تحديث فوري عبر Realtime Database (صفر تكلفة لقراءة وكتابة المستندات في Firestore)
-                realtimeDb?.getReference("presence/$userId")?.let { ref ->
+                // 1. تحديث فوري عبر Realtime Database (صفر تكلفة لمستندات Firestore)
+                val rtdb = realtimeDb
+                if (rtdb != null) {
+                    val ref = rtdb.getReference("presence/$userId")
                     val now = System.currentTimeMillis()
                     ref.setValue(
                         mapOf(
@@ -85,13 +88,16 @@ class ChatPresenceManager(
                         ref.child("isOnline").onDisconnect().setValue(false)
                         ref.child("lastSeen").onDisconnect().setValue(com.google.firebase.database.ServerValue.TIMESTAMP)
                     }
+                    rtdbWritten = true
                 }
             } catch (e: Exception) {
                 Log.w("ChatPresenceManager", "RTDB presence update fallback: ${e.message}")
             }
 
-            // 2. مزامنة المستودع المحلي والسحابي كإجراء احتياطي
-            repository.setUserPresence(userId, isOnline)
+            // 2. مزامنة Firestore فقط كبديل عند عدم توفر RTDB لتفادي الكتابة المزدوجة وحماية حصة Spark
+            if (!rtdbWritten) {
+                repository.setUserPresence(userId, isOnline)
+            }
         }
     }
 

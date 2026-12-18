@@ -82,11 +82,11 @@ class FullSyncManager @Inject constructor(
         private const val DOC_MAIN_CONFIG = "main_settings"
         private const val DOC_FORMS_CONFIG = "forms_config"
         private const val DOC_THEME_CONFIG = "theme_config"
-        private const val SYNC_INTERVAL_MS = 5 * 60 * 1000L // 5 minutes
+        private const val SYNC_INTERVAL_MS = 60 * 60 * 1000L // 60 minutes (Spark quota friendly)
     }
 
     /**
-     * بدء المزامنة التلقائية كل 5 دقائق (استرجاع آمن من السحابة للكاش المحلي دون الكتابة العشوائية)
+     * بدء المزامنة التلقائية كل ساعة فقط عند الحاجة (استرجاع آمن للكاش المحلي)
      */
     fun startAutoSync() {
         autoSyncJob?.cancel()

@@ -22,7 +22,7 @@ class PeriodicSyncScheduler @Inject constructor(
 ) {
 
     companion object {
-        const val SYNC_INTERVAL_HOURS = 2L
+        const val SYNC_INTERVAL_HOURS = 24L
         const val BACKOFF_DELAY_MILLIS = 30_000L // 30 seconds backoff delay
     }
 

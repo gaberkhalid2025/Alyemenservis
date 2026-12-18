@@ -257,8 +257,9 @@ object FirestoreDeltaSyncManager {
                     .get()
                     .await()
                 val deltas = deltaSnap.documents.mapNotNull(parser)
-                if (deltas.isEmpty() && cachedItems.isNotEmpty() && remoteMeta.version > localMeta.version) {
-                    // Safety fallback: legacy write might have missed stamping updatedAt; perform full sync once.
+                val cacheAgeMs = if (localMeta.lastSyncAt > 0L) (now - localMeta.lastSyncAt) else Long.MAX_VALUE
+                if (deltas.isEmpty() && cachedItems.isNotEmpty() && remoteMeta.version > localMeta.version && cacheAgeMs >= 6 * 60 * 60 * 1000L) {
+                    // Safety fallback (throttled to 6h): legacy write might have missed stamping updatedAt.
                     val fullSnap = db.collection(collectionName).limit(limit).get().await()
                     fullSnap.documents.mapNotNull(parser)
                 } else {
