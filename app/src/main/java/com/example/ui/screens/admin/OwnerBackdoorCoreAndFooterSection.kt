@@ -53,7 +53,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
     OutlinedTextField(
         value = state.footerMessage,
         onValueChange = { state.footerMessage = it },
-        label = { Text("نص الفوتر الأوسط (افتراضي: wam777644)") },
+        label = { Text("نص الفوتر الأوسط") },
         modifier = Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
     )
@@ -228,7 +228,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
     OutlinedTextField(
         value = state.appDownloadUrl,
         onValueChange = { state.appDownloadUrl = it },
-        label = { Text("رابط خارجي لتحميل التطبيق (نسخة APK)") },
+        label = { Text("رابط التطبيق الرسمي على المتجر / المشاركة") },
         modifier = Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
     )

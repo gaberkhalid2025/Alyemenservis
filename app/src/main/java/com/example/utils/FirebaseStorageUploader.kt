@@ -26,6 +26,17 @@ object FirebaseStorageUploader {
         FirebaseStorage.getInstance()
     }
 
+    @Volatile
+    private var storageUnavailableUntilMs: Long = 0L
+
+    fun isStorageLikelyAvailable(): Boolean {
+        return System.currentTimeMillis() >= storageUnavailableUntilMs
+    }
+
+    fun markStorageUnavailable() {
+        storageUnavailableUntilMs = System.currentTimeMillis() + 15 * 60 * 1000L
+    }
+
     /**
      * Compress bitmap or Uri into WebP/JPEG byte array strictly respecting dimension and byte size limits.
      * @param maxDimension Maximum width or height (default 800px)
@@ -152,6 +163,7 @@ object FirebaseStorageUploader {
 
     /**
      * Uploads bytes to a specific storage path in Firebase Storage and returns the public download URL.
+     * Fast-fails when Spark plan has no Storage bucket so callers fall back smoothly in milliseconds.
      */
     suspend fun uploadBytesToStorage(
         bytes: ByteArray,
@@ -159,6 +171,9 @@ object FirebaseStorageUploader {
         mimeType: String = "image/webp",
         userType: String = "USER"
     ): Result<String> = withContext(Dispatchers.IO) {
+        if (!isStorageLikelyAvailable()) {
+            return@withContext Result.failure(IllegalStateException("التخزين السحابي غير مفعل في الخطة المجانية"))
+        }
         try {
             // Check quota guard first
             val (canUpload, quotaMsg) = FirebaseStorageQuotaGuard.canUpload(userType, bytes.size.toLong())
@@ -177,13 +192,21 @@ object FirebaseStorageUploader {
             }
             val metadata = metadataBuilder.build()
 
-            val downloadUrl = withTimeoutOrNull(12_000L) {
+            val downloadUrl = withTimeoutOrNull(4_000L) {
                 storageRef.putBytes(bytes, metadata).await()
                 storageRef.downloadUrl.await().toString()
-            } ?: return@withContext Result.failure(IllegalStateException("انتهت مهلة رفع الملف للتخزين السحابي"))
+            }
+            if (downloadUrl.isNullOrBlank()) {
+                markStorageUnavailable()
+                return@withContext Result.failure(IllegalStateException("انتهت مهلة رفع الملف للتخزين السحابي"))
+            }
             Result.success(downloadUrl)
         } catch (e: Exception) {
-            android.util.Log.e("FirebaseStorageUploader", "uploadBytesToStorage failed: ${e.message}", e)
+            val lower = e.message.orEmpty().lowercase()
+            if ("403" in lower || "404" in lower || "billing" in lower || "upgrade" in lower || "not exist" in lower || "bucket" in lower || "permission" in lower) {
+                markStorageUnavailable()
+            }
+            android.util.Log.w("FirebaseStorageUploader", "uploadBytesToStorage fallback (${e.message})")
             Result.failure(e)
         }
     }

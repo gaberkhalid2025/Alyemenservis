@@ -107,7 +107,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
     state.editingSupervisorObj?.let { supervisor ->
         var editSupName by rememberSaveable(supervisor.id) { mutableStateOf(supervisor.name) }
         var editSupRole by rememberSaveable(supervisor.id) { mutableStateOf(supervisor.role) }
-        var editSupPasscode by rememberSaveable(supervisor.id) { mutableStateOf(supervisor.passcodeHash) }
+        var editSupPasscode by rememberSaveable(supervisor.id) { mutableStateOf("") }
         var editSupPermissions by remember(supervisor.id) { mutableStateOf(supervisor.permissions) }
 
         Dialog(onDismissRequest = { state.editingSupervisorObj = null }) {
@@ -133,7 +133,10 @@ internal fun AdminSecurityAndSupervisorDialogs(
                     OutlinedTextField(
                         value = editSupPasscode,
                         onValueChange = { editSupPasscode = it },
-                        label = { Text("رمز المرور والدخول (Passcode)") },
+                        label = { Text("رمز دخول جديد (اختياري)") },
+                        placeholder = { Text("اتركه فارغاً للإبقاء على الرمز الحالي", fontSize = 11.sp, color = Color.Gray) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                     )
@@ -149,6 +152,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
                                     .clickable {
@@ -195,7 +199,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                     ) {
                         Button(
                             onClick = {
-                                if (editSupName.trim().isNotEmpty() && editSupPasscode.trim().isNotEmpty()) {
+                                if (editSupName.trim().isNotEmpty()) {
                                     viewModel.editSupervisor(
                                         id = supervisor.id,
                                         name = editSupName.trim(),
@@ -205,11 +209,11 @@ internal fun AdminSecurityAndSupervisorDialogs(
                                     )
                                     state.editingSupervisorObj = null
                                 } else {
-                                    viewModel.triggerNotification("⚠️ يرجى كتابة الاسم والرمز بالكامل")
+                                    viewModel.triggerNotification("⚠️ يرجى كتابة اسم المشرف بالكامل")
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Text("💾 حفظ التعديل والصلاحيات", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
@@ -217,7 +221,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         Button(
                             onClick = { state.editingSupervisorObj = null },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Text("إلغاء", color = Color.White, fontSize = 11.sp)
                         }

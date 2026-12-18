@@ -30,7 +30,10 @@ import java.util.UUID
 @Composable
 fun LoyaltyManager(
     ownerId: String = "",
-    viewModel: com.example.ui.screens.dashboard.viewmodels.DashboardExtensionsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = object : androidx.lifecycle.ViewModelProvider.Factory { override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T { return com.example.ui.screens.dashboard.viewmodels.DashboardExtensionsViewModel(ownerId) as T } }),
+    viewModel: com.example.ui.screens.dashboard.viewmodels.DashboardExtensionsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "dash_ext_$ownerId",
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory { override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T { return com.example.ui.screens.dashboard.viewmodels.DashboardExtensionsViewModel(ownerId) as T } }
+    ),
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier
 ) {
@@ -72,7 +75,8 @@ fun LoyaltyManager(
                     onClick = { showAddDialog = true },
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAB308), contentColor = Color(0xFF0F172A)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
@@ -122,20 +126,26 @@ fun LoyaltyManager(
                         }
 
                         Row {
-                            IconButton(onClick = {
-                                // ✨ م2-ج2: استخدام ViewModel بدلاً من Firestore المباشر
-                                viewModel.updateLoyaltyProgramStatus(program.id, !program.isEnabled)
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    // ✨ م2-ج2: استخدام ViewModel بدلاً من Firestore المباشر
+                                    viewModel.updateLoyaltyProgramStatus(program.id, !program.isEnabled)
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(
                                     if (program.isEnabled) Icons.Default.CheckCircle else Icons.Default.Close,
                                     contentDescription = if (program.isEnabled) "تعطيل البرنامج" else "تفعيل البرنامج",
                                     tint = if (program.isEnabled) Color(0xFF10B981) else Color(0xFF94A3B8)
                                 )
                             }
-                            IconButton(onClick = {
-                                // ✨ م2-ج2: استخدام ViewModel
-                                viewModel.deleteLoyaltyProgram(program.id)
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    // ✨ م2-ج2: استخدام ViewModel
+                                    viewModel.deleteLoyaltyProgram(program.id)
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(Icons.Default.Delete, contentDescription = "حذف البرنامج", tint = Color(0xFFEF4444))
                             }
                         }

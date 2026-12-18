@@ -288,14 +288,15 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         }
         val cleanName = name.trim()
         val cleanPasscode = passcode.trim()
-        if (id.isBlank() || cleanName.isBlank() || cleanPasscode.isBlank()) {
+        val existingHash = _supervisors.value.firstOrNull { it.id == id }?.passcodeHash.orEmpty()
+        if (id.isBlank() || cleanName.isBlank() || (cleanPasscode.isBlank() && existingHash.isBlank())) {
             triggerToast("❌ بيانات المشرف غير مكتملة")
             return
         }
-        val finalPass = if (SecureHasher.isValidHash(cleanPasscode)) {
-            cleanPasscode
-        } else {
-            SecureHasher.hashPassword(cleanPasscode)
+        val finalPass = when {
+            cleanPasscode.isBlank() -> existingHash
+            SecureHasher.isValidHash(cleanPasscode) -> cleanPasscode
+            else -> SecureHasher.hashPassword(cleanPasscode)
         }
         val updatedSup = SupervisorEntity(id = id, name = cleanName, role = role, passcodeHash = finalPass, permissions = permissions)
         db.collection("supervisors").document(id).set(updatedSup)

@@ -28,7 +28,13 @@
     background-color: #F1F3F4;
     background-image: linear-gradient(to bottom, #EAECEF 0%, #F1F3F4 100%);
   }
-  .maplibregl-ctrl-attrib { display: none !important; }
+  .maplibregl-ctrl-attrib {
+    font-size: 9px !important;
+    background: rgba(15, 23, 42, 0.68) !important;
+    color: #CBD5E1 !important;
+    border-radius: 10px !important;
+  }
+  .maplibregl-ctrl-attrib a { color: #94A3B8 !important; }
   .wp-badge {
     display: inline-flex;
     align-items: center;
@@ -937,7 +943,7 @@
         maxPitch: 75,
         touchPitch: true,
         canvasContextAttributes: { antialias: true },
-        attributionControl: false
+        attributionControl: { compact: true }
       });
 
       map.on('dataloading', function(e) {

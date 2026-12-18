@@ -56,58 +56,61 @@ fun MapBottomSheet(
 ) {
     val context = LocalContext.current
 
-    var title by remember { mutableStateOf("") }
-    var subtitle by remember { mutableStateOf("") }
-    var categoryLabel by remember { mutableStateOf("") }
-    var badgeColor by remember { mutableStateOf(Color(0xFF10B981)) }
-    var rating by remember { mutableDoubleStateOf(5.0) }
-    var phone by remember { mutableStateOf("") }
-    var imageUrl by remember { mutableStateOf("") }
-    var isAvailable by remember { mutableStateOf(true) }
-    var lat by remember { mutableDoubleStateOf(0.0) }
-    var lng by remember { mutableDoubleStateOf(0.0) }
-
-    when (entity) {
-        is ProviderEntity -> {
-            title = entity.name
-            subtitle = entity.customCategoryName.ifEmpty { entity.specialization.ifEmpty { entity.profession } }
-            categoryLabel = "👷 فني صيانة معتمد"
-            badgeColor = Color(0xFF10B981)
-            rating = entity.rating.toDouble()
-            phone = entity.phone
-            imageUrl = entity.profileImage.ifEmpty { entity.coverImage }
-            isAvailable = entity.isAvailable
-            lat = entity.latitude
-            lng = entity.longitude
-        }
-        is StoreEntity -> {
-            title = entity.name
-            val isMedical = entity.sectionId.contains("medical") || entity.categoryId.contains("medical") || entity.name.contains("طبي") || entity.name.contains("صيدلية")
-            val isRestaurant = !isMedical && (entity.sectionId.contains("restaurant") || entity.categoryId.contains("restaurant") || entity.name.contains("مطعم") || entity.name.contains("كافيه"))
-            
-            categoryLabel = if (isMedical) "🏥 مركز طبي / صيدلية" else if (isRestaurant) "🍔 مطعم / كافيه" else "🏪 متجر معتمد"
-            badgeColor = if (isMedical) Color(0xFFEC4899) else if (isRestaurant) Color(0xFFF59E0B) else Color(0xFF10B981)
-            subtitle = entity.description.take(50).ifEmpty { if (isMedical) "خدمات طبية وصيدلانية" else "محل تجاري معتمد" }
-            rating = entity.rating.toDouble()
-            phone = entity.phone
-            imageUrl = entity.logoImage.ifEmpty { entity.coverImage }
-            isAvailable = entity.isActive
-            lat = entity.latitude
-            lng = entity.longitude
-        }
-        is PropertyEntity -> {
-            title = entity.title
-            subtitle = "${entity.price} ${entity.currency} - ${entity.description.take(40)}"
-            categoryLabel = "🏠 عقار معروض"
-            badgeColor = Color(0xFF8B5CF6)
-            rating = 5.0
-            phone = entity.phone
-            imageUrl = entity.images.firstOrNull() ?: ""
-            isAvailable = entity.isActive
-            lat = entity.latitude
-            lng = entity.longitude
+    val entityInfo = remember(entity) {
+        when (entity) {
+            is ProviderEntity -> MapSheetDisplayInfo(
+                title = entity.name,
+                subtitle = entity.customCategoryName.ifEmpty { entity.specialization.ifEmpty { entity.profession } },
+                categoryLabel = "👷 فني صيانة معتمد",
+                badgeColor = Color(0xFF10B981),
+                rating = entity.rating.toDouble(),
+                phone = entity.phone,
+                imageUrl = entity.profileImage.ifEmpty { entity.coverImage },
+                isAvailable = entity.isAvailable,
+                lat = entity.latitude,
+                lng = entity.longitude
+            )
+            is StoreEntity -> {
+                val isMedical = entity.sectionId.contains("medical") || entity.categoryId.contains("medical") || entity.name.contains("طبي") || entity.name.contains("صيدلية")
+                val isRestaurant = !isMedical && (entity.sectionId.contains("restaurant") || entity.categoryId.contains("restaurant") || entity.name.contains("مطعم") || entity.name.contains("كافيه"))
+                MapSheetDisplayInfo(
+                    title = entity.name,
+                    subtitle = entity.description.take(50).ifEmpty { if (isMedical) "خدمات طبية وصيدلانية" else "محل تجاري معتمد" },
+                    categoryLabel = if (isMedical) "🏥 مركز طبي / صيدلية" else if (isRestaurant) "🍔 مطعم / كافيه" else "🏪 متجر معتمد",
+                    badgeColor = if (isMedical) Color(0xFFEC4899) else if (isRestaurant) Color(0xFFF59E0B) else Color(0xFF10B981),
+                    rating = entity.rating.toDouble(),
+                    phone = entity.phone,
+                    imageUrl = entity.logoImage.ifEmpty { entity.coverImage },
+                    isAvailable = entity.isActive,
+                    lat = entity.latitude,
+                    lng = entity.longitude
+                )
+            }
+            is PropertyEntity -> MapSheetDisplayInfo(
+                title = entity.title,
+                subtitle = "${entity.price} ${entity.currency} - ${entity.description.take(40)}",
+                categoryLabel = "🏠 عقار معروض",
+                badgeColor = Color(0xFF8B5CF6),
+                rating = 5.0,
+                phone = entity.phone,
+                imageUrl = entity.images.firstOrNull() ?: "",
+                isAvailable = entity.isActive,
+                lat = entity.latitude,
+                lng = entity.longitude
+            )
+            else -> MapSheetDisplayInfo()
         }
     }
+    val title = entityInfo.title
+    val subtitle = entityInfo.subtitle
+    val categoryLabel = entityInfo.categoryLabel
+    val badgeColor = entityInfo.badgeColor
+    val rating = entityInfo.rating
+    val phone = entityInfo.phone
+    val imageUrl = entityInfo.imageUrl
+    val isAvailable = entityInfo.isAvailable
+    val lat = entityInfo.lat
+    val lng = entityInfo.lng
     val hasValidCoords = lat != 0.0 && lng != 0.0 && !lat.isNaN() && !lng.isNaN()
     val hasUser = userLat != 0.0 && userLng != 0.0 && !userLat.isNaN() && !userLng.isNaN()
     val distanceMeters = if (hasValidCoords && hasUser)
@@ -291,7 +294,7 @@ fun MapBottomSheet(
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF0F172A), contentColor = Color(0xFF38BDF8)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("add_stop_main_btn")
             ) {
                 Icon(Icons.Default.AddLocationAlt, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -318,7 +321,7 @@ fun MapBottomSheet(
                     ),
                     modifier = Modifier
                         .weight(1.3f)
-                        .height(44.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("start_navigation_btn")
                 ) {
                     Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -341,7 +344,7 @@ fun MapBottomSheet(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
                         modifier = Modifier
                             .weight(0.9f)
-                            .height(44.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("call_action_btn")
                     ) {
                         Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -376,7 +379,7 @@ fun MapBottomSheet(
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
                     modifier = Modifier
                         .weight(0.9f)
-                        .height(44.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("book_entity_btn")
                 ) {
                     Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -387,3 +390,16 @@ fun MapBottomSheet(
         }
     }
 }
+
+private data class MapSheetDisplayInfo(
+    val title: String = "",
+    val subtitle: String = "",
+    val categoryLabel: String = "",
+    val badgeColor: Color = Color(0xFF10B981),
+    val rating: Double = 5.0,
+    val phone: String = "",
+    val imageUrl: String = "",
+    val isAvailable: Boolean = true,
+    val lat: Double = 0.0,
+    val lng: Double = 0.0
+)

@@ -96,12 +96,8 @@ class ChatAttachmentManager(private val context: Context) {
                 }
             }
 
-            var uploadAttempt = 0
-            var lastException: Exception? = null
-            while (uploadAttempt < 3) {
-                uploadAttempt++
+            if (com.example.utils.FirebaseStorageUploader.isStorageLikelyAvailable()) {
                 try {
-                    
                     val fileName = "${UUID.randomUUID()}_${System.currentTimeMillis()}.$extension"
                     val ref = storageRef.child("chats/$channelId/$type/$fileName")
                     val metadata = com.google.firebase.storage.StorageMetadata.Builder()
@@ -110,29 +106,58 @@ class ChatAttachmentManager(private val context: Context) {
                         .setCustomMetadata("type", type)
                         .build()
 
-                    android.util.Log.d("ChatAttachmentManager", "Uploading ${finalData.size / 1024} KB to Firebase at ${ref.path} (attempt $uploadAttempt)...")
-                    ref.putBytes(finalData, metadata).await()
-                    
-                    val url = ref.downloadUrl.await().toString()
-                    if (url.isBlank()) throw Exception("رابط التحميل فارغ")
-                    
-                    // تسجيل استهلاك الحصة اليومية بعد نجاح الرفع
-                    ChatValidationUtils.recordUploadToday(context)
-                    
-                    return@withContext Result.success(url)
+                    val url = kotlinx.coroutines.withTimeoutOrNull(4_500L) {
+                        ref.putBytes(finalData, metadata).await()
+                        ref.downloadUrl.await().toString()
+                    }
+                    if (!url.isNullOrBlank()) {
+                        ChatValidationUtils.recordUploadToday(context)
+                        return@withContext Result.success(url)
+                    } else {
+                        com.example.utils.FirebaseStorageUploader.markStorageUnavailable()
+                    }
                 } catch (ce: kotlinx.coroutines.CancellationException) {
                     throw ce
                 } catch (e: Exception) {
-                    lastException = e
-                    android.util.Log.e("ChatAttachmentManager", "Firebase Upload Attempt $uploadAttempt Error", e)
-                    if (uploadAttempt < 3) {
-                        kotlinx.coroutines.delay(800L * uploadAttempt)
+                    val lower = e.message.orEmpty().lowercase()
+                    if ("403" in lower || "404" in lower || "billing" in lower || "upgrade" in lower || "not exist" in lower || "bucket" in lower) {
+                        com.example.utils.FirebaseStorageUploader.markStorageUnavailable()
                     }
+                    android.util.Log.w("ChatAttachmentManager", "Storage unavailable, using Spark-free fallback: ${e.message}")
                 }
             }
-            // [إصلاح نهائي] منع إرسال Base64 data URL كحل نهائي وتغيير الحالة إلى FAILED عند الفشل بعد 3 محاولات
-            Result.failure(Exception("تعذر رفع الملف إلى السيرفر بعد 3 محاولات: ${lastException?.localizedMessage ?: "خطأ في الشبكة"}"))
+
+            // Spark-free fallback (no Blaze billing required): store compact media safely under 250KB
+            return@withContext when {
+                isImage -> {
+                    val compactBytes = com.example.utils.FirebaseStorageUploader.compressImageToBytes(
+                        context = context,
+                        imageUri = uri,
+                        maxDimension = 420,
+                        maxSizeBytes = 42 * 1024L
+                    ) ?: finalData
+                    if (compactBytes.size <= 160 * 1024) {
+                        val b64 = android.util.Base64.encodeToString(compactBytes, android.util.Base64.NO_WRAP)
+                        ChatValidationUtils.recordUploadToday(context)
+                        Result.success("data:image/webp;base64,$b64")
+                    } else {
+                        Result.failure(Exception("حجم الصورة كبير جداً بعد الضغط، يرجى اختيار صورة أصغر."))
+                    }
+                }
+                !isVideo -> {
+                    // Audio note fallback: AudioPlayerManager decodes data:audio/...;base64 cleanly (<180KB raw ≈ <240KB Base64)
+                    if (finalData.size <= 180 * 1024) {
+                        val b64 = android.util.Base64.encodeToString(finalData, android.util.Base64.NO_WRAP)
+                        ChatValidationUtils.recordUploadToday(context)
+                        Result.success("data:$mimeType;base64,$b64")
+                    } else {
+                        Result.failure(Exception("التسجيل الصوتي طويل جداً للخطة المجانية، يرجى إرسال رسالة صوتية أقصر (أقل من 20 ثانية)."))
+                    }
+                }
+                else -> {
+                    Result.failure(Exception("إرسال الفيديو يتطلب تخزيناً سحابياً مفعلاً؛ يمكنك إرسال صورة مضغوطة أو رسالة صوتية مجاناً."))
+                }
+            }
         }
     }
 }
-

@@ -143,6 +143,39 @@ fun MainViewModel.addNotification(
     }
 }
 
+fun MainViewModel.addNotificationsBatch(
+    items: List<Triple<String, String, String>>, // Triple(title, message, targetPhone)
+    notificationType: String = "VIP_EXPIRY"
+): Int {
+    val valid = items.filter { it.first.isNotBlank() && it.second.isNotBlank() && it.third.isNotBlank() }
+        .take(450)
+    if (valid.isEmpty()) return 0
+    val now = System.currentTimeMillis()
+    val batch = db.batch()
+    val built = valid.map { (title, message, targetPhone) ->
+        val notif = NotificationEntity(
+            id = "n_" + UUID.randomUUID().toString().take(8),
+            title = title.trim(),
+            message = message.trim(),
+            targetType = "USER",
+            targetValue = targetPhone.trim(),
+            senderId = "SYSTEM",
+            senderName = "الإدارة",
+            dedupKey = "${notificationType}_${targetPhone.trim()}_${now / (60 * 60 * 1000L)}",
+            timestamp = now,
+            notificationType = notificationType,
+            channel = "IN_APP"
+        )
+        batch.set(db.collection("notifications").document(notif.id), notif)
+        notif
+    }
+    _notifications.value = (built + _notifications.value).distinctBy { it.id }.take(200)
+    batch.commit().addOnFailureListener { e ->
+        android.util.Log.w("MainViewModel", "Batch notifications commit skipped: ${e.message}")
+    }
+    return built.size
+}
+
 fun MainViewModel.markNotificationAsRead(context: Context, notifId: String) {
     val currentRead = _readNotificationIds.value.toMutableSet()
     val updated = preferenceHelper.markNotificationAsRead(context, notifId, currentRead)

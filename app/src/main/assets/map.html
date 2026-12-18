@@ -26,7 +26,13 @@
         body.night-sat .maplibregl-canvas {
             filter: brightness(0.72) contrast(1.06);
         }
-        .maplibregl-ctrl-attrib { display: none !important; }
+        .maplibregl-ctrl-attrib {
+            font-size: 9px !important;
+            background: rgba(15, 23, 42, 0.68) !important;
+            color: #CBD5E1 !important;
+            border-radius: 10px !important;
+        }
+        .maplibregl-ctrl-attrib a { color: #94A3B8 !important; }
         .ent-lbl {
             padding: 2px 7px;
             border-radius: 8px;
@@ -1344,7 +1350,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
                 zoom: zoom || 15,
                 minZoom: 0,
                 maxZoom: effectiveMaxZoom(normalized),
-                attributionControl: false
+                attributionControl: { compact: true }
             });
         } catch (e) {
             notifyUnavailable('init_exception');

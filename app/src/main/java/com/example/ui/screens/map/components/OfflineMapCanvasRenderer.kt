@@ -104,6 +104,8 @@ internal class OfflineMapPaintCache {
         strokeWidth = 1.8f
         isAntiAlias = true
     }
+    val needlePath = Path()
+    val routePath = Path()
 }
 
 /**
@@ -149,6 +151,7 @@ internal fun DrawScope.renderOfflineMapScene(
     // 1.5. Draw Navigation Route Polyline
     drawNavigationRoute(
         route = route,
+        routePath = paints.routePath,
         safeCX = safeCX,
         safeCY = safeCY,
         safeMeters = safeMeters,
@@ -226,7 +229,8 @@ internal fun DrawScope.renderOfflineMapScene(
             )
 
             // Ground pointer needle
-            val needlePath = Path().apply {
+            val needlePath = paints.needlePath.apply {
+                reset()
                 moveTo(groundPoint.x, groundPoint.y)
                 lineTo(groundPoint.x - baseRadius * 0.55f, pinHeadCenter.y + baseRadius * 0.5f)
                 lineTo(groundPoint.x + baseRadius * 0.55f, pinHeadCenter.y + baseRadius * 0.5f)
@@ -365,6 +369,7 @@ internal fun DrawScope.renderOfflineMapScene(
 
 private fun DrawScope.drawNavigationRoute(
     route: NavRouteResult?,
+    routePath: Path,
     safeCX: Float,
     safeCY: Float,
     safeMeters: Float,
@@ -376,7 +381,7 @@ private fun DrawScope.drawNavigationRoute(
 ) {
     route?.let { res ->
         if (res.coordinates.size >= 2) {
-            val routePath = Path()
+            routePath.reset()
             val startCoords = res.coordinates[0]
             val startX = safeCX + (((startCoords.second - originLng) * metersPerDegreeLng).toFloat() / safeMeters)
             val startY = safeCY + (((-(startCoords.first - originLat) * metersPerDegreeLat)).toFloat() / safeMeters)

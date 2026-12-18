@@ -27,6 +27,51 @@ import com.example.ui.*
 import com.example.utils.PermissionGuard
 import com.example.utils.VisualThemePalette
 import com.example.utils.safeStartActivity
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private fun csvEscapeCell(raw: Any?): String {
+    val safe = (raw?.toString() ?: "").replace("\"", "\"\"")
+    return "\"$safe\""
+}
+
+private fun shareExportFile(
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    fileName: String,
+    mimeType: String,
+    subject: String,
+    chooserTitle: String,
+    contentProvider: () -> String
+) {
+    scope.launch(Dispatchers.IO) {
+        try {
+            val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val outFile = File(exportsDir, fileName)
+            outFile.writeText(contentProvider(), Charsets.UTF_8)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            withContext(Dispatchers.Main) {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = mimeType
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, subject)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.safeStartActivity(
+                    Intent.createChooser(shareIntent, chooserTitle),
+                    "لا يوجد تطبيق متاح لمشاركة الملف"
+                )
+            }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "تعذر تجهيز ملف التصدير للمشاركة", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
 
 internal fun LazyListScope.adminBackupAndCleanSection(
     activeSubTab: String,
@@ -316,6 +361,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
             }
 
             item {
+                val exportScope = rememberCoroutineScope()
                 Card(
                     colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                     modifier = Modifier.fillMaxWidth()
@@ -329,25 +375,27 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     Toast.makeText(context, "🔒 ليس لديك صلاحية تصدير التقارير", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
-                                val csv = buildString {
-                                    appendLine("ID,Name,Phone,Area,CityId,Profession,Rating,IsVerified,IsVip,IsBlocked")
-                                    activatedProviders.forEach { p ->
-                                        val cleanName = p.name.replace(",", " ")
-                                        val cleanArea = p.area.replace(",", " ")
-                                        val cleanProf = p.profession.replace(",", " ")
-                                        appendLine("${p.id},$cleanName,${p.phone},$cleanArea,${p.cityId},$cleanProf,${p.rating},${p.isVerified},${p.isVip},${p.isBlocked}")
+                                viewModel.adminViewModel.exportReport("PROVIDERS_CSV")
+                                shareExportFile(
+                                    context = context,
+                                    scope = exportScope,
+                                    fileName = "providers_report_${System.currentTimeMillis()}.csv",
+                                    mimeType = "text/csv",
+                                    subject = "دليل الفنيين ومقدمي الخدمات (CSV)",
+                                    chooserTitle = "تصدير ومشاركة دليل الفنيين CSV"
+                                ) {
+                                    buildString {
+                                        append('\uFEFF')
+                                        appendLine("ID,Name,Phone,Area,CityId,Profession,Rating,IsVerified,IsVip,IsBlocked")
+                                        activatedProviders.forEach { p ->
+                                            appendLine(
+                                                "${csvEscapeCell(p.id)},${csvEscapeCell(p.name)},${csvEscapeCell(p.phone)}," +
+                                                    "${csvEscapeCell(p.area)},${csvEscapeCell(p.cityId)},${csvEscapeCell(p.profession)}," +
+                                                    "${p.rating},${p.isVerified},${p.isVip},${p.isBlocked}"
+                                            )
+                                        }
                                     }
                                 }
-                                viewModel.adminViewModel.exportReport("PROVIDERS_CSV")
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/csv"
-                                    putExtra(Intent.EXTRA_SUBJECT, "دليل الفنيين ومقدمي الخدمات (CSV)")
-                                    putExtra(Intent.EXTRA_TEXT, csv)
-                                }
-                                context.safeStartActivity(
-                                    Intent.createChooser(shareIntent, "تصدير ومشاركة دليل الفنيين CSV"),
-                                    "لا يوجد تطبيق متاح لمشاركة ملف CSV"
-                                )
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -361,25 +409,27 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     Toast.makeText(context, "🔒 ليس لديك صلاحية تصدير التقارير", Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
-                                val csv = buildString {
-                                    appendLine("BookingID,CustomerName,CustomerPhone,ProviderName,Area,Date,Time,Status,EstimatedPrice")
-                                    bookings.forEach { b ->
-                                        val cleanCust = b.customerName.replace(",", " ")
-                                        val cleanProv = b.providerName.replace(",", " ")
-                                        val cleanArea = b.customerArea.replace(",", " ")
-                                        appendLine("${b.id},$cleanCust,${b.customerPhone},$cleanProv,$cleanArea,${b.date},${b.time},${b.status},${b.totalAmount}")
+                                viewModel.adminViewModel.exportReport("BOOKINGS_CSV")
+                                shareExportFile(
+                                    context = context,
+                                    scope = exportScope,
+                                    fileName = "bookings_report_${System.currentTimeMillis()}.csv",
+                                    mimeType = "text/csv",
+                                    subject = "سجل الحجوزات النشطة (CSV)",
+                                    chooserTitle = "تصدير ومشاركة سجل الحجوزات CSV"
+                                ) {
+                                    buildString {
+                                        append('\uFEFF')
+                                        appendLine("BookingID,CustomerName,CustomerPhone,ProviderName,Area,Date,Time,Status,EstimatedPrice")
+                                        bookings.forEach { b ->
+                                            appendLine(
+                                                "${csvEscapeCell(b.id)},${csvEscapeCell(b.customerName)},${csvEscapeCell(b.customerPhone)}," +
+                                                    "${csvEscapeCell(b.providerName)},${csvEscapeCell(b.customerArea)},${csvEscapeCell(b.date)}," +
+                                                    "${csvEscapeCell(b.time)},${csvEscapeCell(b.status)},${b.totalAmount}"
+                                            )
+                                        }
                                     }
                                 }
-                                viewModel.adminViewModel.exportReport("BOOKINGS_CSV")
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/csv"
-                                    putExtra(Intent.EXTRA_SUBJECT, "سجل الحجوزات النشطة (CSV)")
-                                    putExtra(Intent.EXTRA_TEXT, csv)
-                                }
-                                context.safeStartActivity(
-                                    Intent.createChooser(shareIntent, "تصدير ومشاركة سجل الحجوزات CSV"),
-                                    "لا يوجد تطبيق متاح لمشاركة ملف CSV"
-                                )
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -539,6 +589,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                             Text("📋 نسخ البيانات المحددة للحافظة (Clipboard)", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
+                        val jsonShareScope = rememberCoroutineScope()
                         Button(
                             onClick = {
                                 if (!PermissionGuard.hasPermission(state.adminRole, "CLN_SHARE_DATA", state.supervisorPermissions)) {
@@ -546,15 +597,14 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                                     return@Button
                                 }
                                 viewModel.exportSelectedCollectionsAsJson(buildSelectedCols()) { jsonString ->
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_SUBJECT, "نسخة احتياطية - دليل خدمات اليمن")
-                                        putExtra(Intent.EXTRA_TEXT, jsonString)
-                                    }
-                                    context.safeStartActivity(
-                                        Intent.createChooser(shareIntent, "تصدير نسخة البيانات الاحتياطية إلى:"),
-                                        "لا يوجد تطبيق متاح لمشاركة النسخة الاحتياطية"
-                                    )
+                                    shareExportFile(
+                                        context = context,
+                                        scope = jsonShareScope,
+                                        fileName = "yemen_services_export_${System.currentTimeMillis()}.json",
+                                        mimeType = "application/json",
+                                        subject = "نسخة احتياطية - دليل خدمات اليمن",
+                                        chooserTitle = "تصدير نسخة البيانات الاحتياطية إلى:"
+                                    ) { jsonString }
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),

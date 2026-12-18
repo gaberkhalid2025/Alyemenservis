@@ -9,7 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -209,50 +212,69 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     val allowedList = remember(state.voiceCallsAllowedProvidersInput) {
                         state.voiceCallsAllowedProvidersInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                     }
+                    val allowedSet = remember(allowedList) { allowedList.toSet() }
+                    var callPermSearch by remember { mutableStateOf("") }
+
+                    OutlinedTextField(
+                        value = callPermSearch,
+                        onValueChange = { callPermSearch = it },
+                        label = { Text("بحث بالاسم أو الهاتف في القائمة...", fontSize = 10.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    )
+
+                    val filteredCallProviders = remember(providersList, callPermSearch) {
+                        val q = callPermSearch.trim().lowercase()
+                        providersList.asSequence()
+                            .filter { !it.isDeleted && (q.isEmpty() || it.name.lowercase().contains(q) || it.phone.contains(q) || it.area.lowercase().contains(q)) }
+                            .take(40)
+                            .toList()
+                    }
+                    val filteredCallStores = remember(storesList, callPermSearch) {
+                        val q = callPermSearch.trim().lowercase()
+                        storesList.asSequence()
+                            .filter { !it.isDeleted && (q.isEmpty() || it.name.lowercase().contains(q) || it.phone.contains(q) || it.localNeighborhood.lowercase().contains(q)) }
+                            .take(40)
+                            .toList()
+                    }
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 160.dp)
+                            .heightIn(max = 200.dp)
                             .verticalScroll(rememberScrollState())
                             .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        if (providersList.isEmpty() && storesList.isEmpty()) {
-                            Text("لا يوجد مقدمي خدمات أو محلات مسجلة حالياً", fontSize = 10.sp, color = Color.Gray)
+                        if (filteredCallProviders.isEmpty() && filteredCallStores.isEmpty()) {
+                            Text("لا يوجد مقدمو خدمات أو محلات مطابقة حالياً", fontSize = 10.sp, color = Color.Gray)
                         } else {
-                            providersList.filter { !it.isDeleted }.forEach { p ->
+                            filteredCallProviders.forEach { p ->
                                 val identifier = if (p.phone.isNotEmpty()) p.phone else p.id
-                                val isChecked = allowedList.contains(identifier) || allowedList.contains(p.id) || allowedList.contains(p.phone)
+                                val isChecked = allowedSet.contains(identifier) || allowedSet.contains(p.id) || allowedSet.contains(p.phone)
+                                val toggleProv: (Boolean) -> Unit = { checked ->
+                                    val current = allowedList.toMutableList()
+                                    if (!checked) {
+                                        current.remove(p.phone)
+                                        current.remove(p.id)
+                                    } else {
+                                        if (p.phone.isNotEmpty()) current.add(p.phone) else current.add(p.id)
+                                    }
+                                    state.voiceCallsAllowedProvidersInput = current.distinct().joinToString(",")
+                                }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            val current = allowedList.toMutableList()
-                                            if (isChecked) {
-                                                current.remove(p.phone)
-                                                current.remove(p.id)
-                                            } else {
-                                                if (p.phone.isNotEmpty()) current.add(p.phone) else current.add(p.id)
-                                            }
-                                            state.voiceCallsAllowedProvidersInput = current.distinct().joinToString(",")
-                                        }
+                                        .heightIn(min = 48.dp)
+                                        .clickable { toggleProv(!isChecked) }
                                         .padding(vertical = 2.dp)
                                 ) {
                                     Checkbox(
                                         checked = isChecked,
-                                        onCheckedChange = { checked ->
-                                            val current = allowedList.toMutableList()
-                                            if (!checked) {
-                                                current.remove(p.phone)
-                                                current.remove(p.id)
-                                            } else {
-                                                if (p.phone.isNotEmpty()) current.add(p.phone) else current.add(p.id)
-                                            }
-                                            state.voiceCallsAllowedProvidersInput = current.distinct().joinToString(",")
-                                        },
+                                        onCheckedChange = toggleProv,
                                         colors = CheckboxDefaults.colors(checkedColor = themeColors.accent)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -260,37 +282,30 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                                 }
                             }
 
-                            storesList.filter { !it.isDeleted }.forEach { s ->
+                            filteredCallStores.forEach { s ->
                                 val identifier = if (s.phone.isNotEmpty()) s.phone else s.id
-                                val isChecked = allowedList.contains(identifier) || allowedList.contains(s.id) || allowedList.contains(s.phone)
+                                val isChecked = allowedSet.contains(identifier) || allowedSet.contains(s.id) || allowedSet.contains(s.phone)
+                                val toggleStore: (Boolean) -> Unit = { checked ->
+                                    val current = allowedList.toMutableList()
+                                    if (!checked) {
+                                        current.remove(s.phone)
+                                        current.remove(s.id)
+                                    } else {
+                                        if (s.phone.isNotEmpty()) current.add(s.phone) else current.add(s.id)
+                                    }
+                                    state.voiceCallsAllowedProvidersInput = current.distinct().joinToString(",")
+                                }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            val current = allowedList.toMutableList()
-                                            if (isChecked) {
-                                                current.remove(s.phone)
-                                                current.remove(s.id)
-                                            } else {
-                                                if (s.phone.isNotEmpty()) current.add(s.phone) else current.add(s.id)
-                                            }
-                                            state.voiceCallsAllowedProvidersInput = current.distinct().joinToString(",")
-                                        }
+                                        .heightIn(min = 48.dp)
+                                        .clickable { toggleStore(!isChecked) }
                                         .padding(vertical = 2.dp)
                                 ) {
                                     Checkbox(
                                         checked = isChecked,
-                                        onCheckedChange = { checked ->
-                                            val current = allowedList.toMutableList()
-                                            if (!checked) {
-                                                current.remove(s.phone)
-                                                current.remove(s.id)
-                                            } else {
-                                                if (s.phone.isNotEmpty()) current.add(s.phone) else current.add(s.id)
-                                            }
-                                            state.voiceCallsAllowedProvidersInput = current.distinct().joinToString(",")
-                                        },
+                                        onCheckedChange = toggleStore,
                                         colors = CheckboxDefaults.colors(checkedColor = themeColors.accent)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -380,7 +395,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                                 )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
                     Text("💾 حفظ ومزامنة كافة الإعدادات فورياً في Firestore", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)

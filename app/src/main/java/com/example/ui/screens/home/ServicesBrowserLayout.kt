@@ -231,7 +231,8 @@ fun ServicesBrowserLayout(
                         },
                         onOpenStoreDetails = { selectedStoreForDetails = it },
                         onOpenPropertyDetails = { selectedPropertyForDetails = it },
-                        onOpenChat = onChatOpen
+                        onOpenChat = onChatOpen,
+                        isEmbedded = true
                     )
                 }
                 "المحلات والمتاجر", "المحلات", settingsState.storesTabName -> {

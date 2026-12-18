@@ -81,6 +81,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
                                 .clickable {
@@ -95,7 +96,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                                     }
                                     state.supervisorInputRole = currentSelected.joinToString(",")
                                 }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(roleName, fontSize = 9.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
@@ -260,7 +261,8 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         onClick = { showAll538Matrix = !showAll538Matrix },
                         colors = ButtonDefaults.buttonColors(containerColor = if (showAll538Matrix) Color.DarkGray else themeColors.accent),
                         shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = if (showAll538Matrix) "إخفاء المصفوفة ▲" else "عرض الكل ($totalPermissionsCount) ▼",
@@ -292,18 +294,22 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         )
                     )
 
-                    PermissionCategory.values().forEach { cat ->
-                        var catItems = AdminPermissionsRegistry.getByCategory(cat)
-                        if (matrixSearchQuery.isNotBlank()) {
-                            val q = matrixSearchQuery.trim().lowercase()
-                            catItems = catItems.filter {
-                                it.name.lowercase().contains(q) ||
-                                    it.key.lowercase().contains(q) ||
-                                    it.description.lowercase().contains(q)
+                    val filteredCategories = remember(matrixSearchQuery) {
+                        val q = matrixSearchQuery.trim().lowercase()
+                        PermissionCategory.entries.mapNotNull { cat ->
+                            val baseItems = AdminPermissionsRegistry.getByCategory(cat)
+                            val matched = if (q.isEmpty()) baseItems else {
+                                baseItems.filter {
+                                    it.name.lowercase().contains(q) ||
+                                        it.key.lowercase().contains(q) ||
+                                        it.description.lowercase().contains(q)
+                                }
                             }
+                            if (matched.isNotEmpty()) cat to matched else null
                         }
+                    }
 
-                        if (catItems.isNotEmpty()) {
+                    filteredCategories.forEach { (cat, catItems) ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
@@ -356,7 +362,6 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                                     }
                                 }
                             }
-                        }
                     }
                 }
             }

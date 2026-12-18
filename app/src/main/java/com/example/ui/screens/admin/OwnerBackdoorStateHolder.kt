@@ -108,7 +108,7 @@ internal class OwnerBackdoorState(
     var bannerLocation by mutableStateOf(settingsState.bannerLocation)
     var bannerDurationSeconds by mutableStateOf(settingsState.bannerDurationSeconds.toString())
     var bannerDisplayStyle by mutableStateOf(settingsState.bannerDisplayStyle)
-    var selectedSimulatedLogo by mutableStateOf("شعار احترافي 🔧")
+    var selectedSimulatedLogo by mutableStateOf(settingsState.selectedSimulatedLogo.ifBlank { "شعار احترافي 🔧" })
 
     // Admin auth & diagnostics states
     var showLogsDialog by mutableStateOf(false)
@@ -207,7 +207,14 @@ internal class OwnerBackdoorState(
             hideFacebook = hideFacebook,
             hideTelegram = hideTelegram,
             hideWebsite = hideWebsite
-        )
+        ).apply {
+            selectedSimulatedLogo = this@OwnerBackdoorState.selectedSimulatedLogo
+        }
+        val combinedMediaLen = currentSettings.bannerBase64.length + currentSettings.aboutCoverBase64.length
+        if (combinedMediaLen > 700_000) {
+            Toast.makeText(context, "⚠️ حجم صور/فيديو الإعدادات يتجاوز حد التخزين المجاني (يرجى اختيار وسائط أصغر)", Toast.LENGTH_LONG).show()
+            return
+        }
         viewModel.saveCustomSettingsState(currentSettings)
 
         if (rememberLoginInput) {
@@ -247,12 +254,12 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
                     if (mimeType != null && mimeType.startsWith("video/")) {
                         val encoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             val bytes = context.contentResolver.openInputStream(it)?.use { stream ->
-                                ChatValidationUtils.readStreamBounded(stream, 2_000_000L)
+                                ChatValidationUtils.readStreamBounded(stream, 450_000L)
                             }
                             if (bytes == null) null else Base64.encodeToString(bytes, Base64.NO_WRAP)
                         }
                         if (encoded == null) {
-                            Toast.makeText(context, "⚠️ حجم الفيديو كبير جداً أو تعذرت قراءته (الحد الأقصى 2 ميجابايت)", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "⚠️ حجم الفيديو كبير على الخطة المجانية (الحد الأقصى 450 كيلوبايت)، استخدم رابطاً أو صورة مضغوطة.", Toast.LENGTH_LONG).show()
                         } else {
                             state.bannerBase64 = encoded
                             state.bannerType = "VIDEO"
@@ -260,12 +267,14 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
                         }
                     } else {
                         val base64Str = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            compressAndResizeImageUri(context, it, 800, 70)
+                            compressAndResizeImageUri(context, it, 480, 60)
                         }
-                        if (base64Str.isNotEmpty()) {
+                        if (base64Str.isNotEmpty() && base64Str.length <= 200_000) {
                             state.bannerBase64 = base64Str
                             state.bannerType = "IMAGE"
                             Toast.makeText(context, "📸 تم تحميل صورة البنر الإعلاني من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
+                        } else if (base64Str.length > 200_000) {
+                            Toast.makeText(context, "⚠️ الصورة كبيرة جداً بعد الضغط، اختر صورة أصغر.", Toast.LENGTH_SHORT).show()
                         }
                     }
                 } catch (e: Exception) {
@@ -282,12 +291,14 @@ internal fun rememberOwnerBackdoorState(settingsState: AdminSettingsEntity): Own
             coroutineScope.launch {
                 try {
                     val base64Str = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        compressAndResizeImageUri(context, it, 800, 70)
+                        compressAndResizeImageUri(context, it, 480, 60)
                     }
-                    if (base64Str.isNotEmpty()) {
+                    if (base64Str.isNotEmpty() && base64Str.length <= 200_000) {
                         state.aboutCoverBase64 = base64Str
                         state.aboutCoverType = "IMAGE"
                         Toast.makeText(context, "📸 تم تحميل صورة الغلاف من المعرض بنجاح!", Toast.LENGTH_SHORT).show()
+                    } else if (base64Str.length > 200_000) {
+                        Toast.makeText(context, "⚠️ صورة الغلاف كبيرة جداً بعد الضغط.", Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
                     android.util.Log.w("OwnerBackdoorState", "Cover media selection failed: ${e.message}")

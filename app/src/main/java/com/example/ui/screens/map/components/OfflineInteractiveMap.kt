@@ -136,6 +136,19 @@ fun OfflineInteractiveMap(
         val baseMetersPerPx = 4.0f
         val metersPerPx = (baseMetersPerPx / clampedZoom).coerceIn(0.4f, 25.0f)
 
+        val latestOnZoomChange by rememberUpdatedState(onZoomScaleChange)
+        val latestOnPanChange by rememberUpdatedState(onPanOffsetChange)
+        val latestOnProviderSelected by rememberUpdatedState(onProviderSelected)
+        val latestOnStoreSelected by rememberUpdatedState(onStoreSelected)
+        val latestOnPropertySelected by rememberUpdatedState(onPropertySelected)
+        val latestOnDeselect by rememberUpdatedState(onDeselect)
+        val zoomRef = remember { floatArrayOf(clampedZoom) }
+        val panRef = remember { arrayOf(panOffset) }
+        SideEffect {
+            zoomRef[0] = clampedZoom
+            panRef[0] = panOffset
+        }
+
         val screenPoints = remember(mapPoints, centerX, centerY, metersPerPx) {
             mapPoints.map { pt ->
                 pt.copy(
@@ -144,25 +157,31 @@ fun OfflineInteractiveMap(
                 )
             }
         }
+        val latestScreenPoints by rememberUpdatedState(screenPoints)
 
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
-                        val nextZoom = (zoomScale * zoom).coerceIn(0.25f, 8.0f)
-                        onZoomScaleChange(nextZoom)
-                        onPanOffsetChange(panOffset + pan)
+                        val nextZoom = (zoomRef[0] * zoom).coerceIn(0.25f, 8.0f)
+                        val nextPan = panRef[0] + pan
+                        zoomRef[0] = nextZoom
+                        panRef[0] = nextPan
+                        latestOnZoomChange(nextZoom)
+                        latestOnPanChange(nextPan)
                     }
                 }
-                .pointerInput(screenPoints) {
+                .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = {
-                            val nextZoom = (zoomScale * 1.4f).coerceIn(0.25f, 8.0f)
-                            onZoomScaleChange(nextZoom)
+                            val nextZoom = (zoomRef[0] * 1.4f).coerceIn(0.25f, 8.0f)
+                            zoomRef[0] = nextZoom
+                            latestOnZoomChange(nextZoom)
                         },
                         onTap = { tapOffset ->
-                            val clicked = screenPoints.minByOrNull { pt ->
+                            val pts = latestScreenPoints
+                            val clicked = pts.minByOrNull { pt ->
                                 val dx = tapOffset.x - pt.screenX
                                 val dy = tapOffset.y - pt.screenY
                                 dx * dx + dy * dy
@@ -174,15 +193,15 @@ fun OfflineInteractiveMap(
                                 )
                                 if (distPx < 54f) {
                                     when (val ent = clicked.originalEntity) {
-                                        is ProviderEntity -> onProviderSelected(ent)
-                                        is StoreEntity -> onStoreSelected(ent)
-                                        is PropertyEntity -> onPropertySelected(ent)
+                                        is ProviderEntity -> latestOnProviderSelected(ent)
+                                        is StoreEntity -> latestOnStoreSelected(ent)
+                                        is PropertyEntity -> latestOnPropertySelected(ent)
                                     }
                                 } else {
-                                    onDeselect()
+                                    latestOnDeselect()
                                 }
                             } else {
-                                onDeselect()
+                                latestOnDeselect()
                             }
                         }
                     )
@@ -253,9 +272,10 @@ fun OfflineInteractiveMap(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = 16.dp, top = 80.dp)
-                .size(38.dp)
+                .size(48.dp)
                 .clickable {
-                    onPanOffsetChange(Offset.Zero)
+                    panRef[0] = Offset.Zero
+                    latestOnPanChange(Offset.Zero)
                 }
         ) {
             Box(contentAlignment = Alignment.Center) {

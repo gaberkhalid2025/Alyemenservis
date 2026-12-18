@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.*
 import com.example.utils.VisualThemePalette
+import com.example.utils.safeStartActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal fun LazyListScope.adminChatManagementTab(
     state: AdminPanelState,
@@ -366,21 +370,65 @@ internal fun LazyListScope.adminChatManagementTab(
     }
 
     item {
+        val exportScope = rememberCoroutineScope()
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
                     viewModel.wipeOldChatChannels(30)
-                    Toast.makeText(context, "تمت تصفية كامل المحادثات بنجاح من الخادم السحابي والذاكرة المؤقتة 🧼", Toast.LENGTH_SHORT).show()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
-                modifier = Modifier.weight(1.5f)
+                modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
             ) {
-                Text("🧼 مسح أرشيف الشات بالكامل", fontSize = 10.sp, color = Color.White)
+                Text("🧹 تنظيف الأرشيف (+30 يوم)", fontSize = 10.sp, color = Color.White)
             }
             Button(
-                onClick = { Toast.makeText(context, "تم تصدير سجل المحادثات بنجاح للمصنف المالي 📁", Toast.LENGTH_SHORT).show() },
+                onClick = {
+                    if (chatChannels.isEmpty()) {
+                        Toast.makeText(context, "لا توجد محادثات لتصديرها حالياً", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    exportScope.launch(Dispatchers.IO) {
+                        try {
+                            fun esc(v: Any?): String = "\"${(v?.toString() ?: "").replace("\"", "\"\"")}\""
+                            val csv = buildString {
+                                append('\uFEFF')
+                                appendLine("ChannelID,Title,Type,UserName,TargetPhone,LastMessage,Blocked,LastMessageTime")
+                                chatChannels.forEach { ch ->
+                                    appendLine(
+                                        "${esc(ch.id)},${esc(ch.title)},${esc(ch.channelType)},${esc(ch.userName)}," +
+                                            "${esc(ch.targetPhone)},${esc(ch.lastMessage)},${ch.isBlocked},${ch.lastMessageTime}"
+                                    )
+                                }
+                            }
+                            val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+                            val file = java.io.File(dir, "chats_export_${System.currentTimeMillis()}.csv")
+                            file.writeText(csv, Charsets.UTF_8)
+                            val uri = androidx.core.content.FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                file
+                            )
+                            withContext(Dispatchers.Main) {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                    putExtra(android.content.Intent.EXTRA_SUBJECT, "سجل قنوات المحادثات (CSV)")
+                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.safeStartActivity(
+                                    android.content.Intent.createChooser(intent, "مشاركة سجل المحادثات CSV"),
+                                    "لا يوجد تطبيق متاح لمشاركة ملف CSV"
+                                )
+                            }
+                        } catch (_: Exception) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, "تعذر تصدير سجل المحادثات", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
             ) {
                 Text("تصدير CSV 📁", fontSize = 11.sp, color = Color.White)
             }
@@ -391,14 +439,16 @@ internal fun LazyListScope.adminChatManagementTab(
         Text("📋 قنوات المحادثة والدردشة النشطة حالياً (${chatChannels.size}):", fontSize = 12.sp, color = themeColors.textSecondary, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(4.dp))
 
-        val chatSubTabs = listOf(
-            Triple("SERVICES", "🔧 الخدمات", chatChannels.count { !it.isProvider || it.userName.contains("فني") || it.id.contains("service") }),
-            Triple("PROPERTIES", "🏠 العقارات", chatChannels.count { it.id.contains("property") || it.lastMessage.contains("عقار") }),
-            Triple("STORES", "🏪 المتاجر", chatChannels.count { it.id.contains("store") || it.lastMessage.contains("متجر") || it.lastMessage.contains("سلعة") }),
-            Triple("MEDICAL", "🏥 طبية", chatChannels.count { it.id.contains("medical") || it.lastMessage.contains("صيدلية") }),
-            Triple("RESTAURANTS", "🍔 مطاعم", chatChannels.count { it.id.contains("restaurant") || it.lastMessage.contains("وجبة") }),
-            Triple("JOBS", "💼 وظائف", chatChannels.count { it.id.contains("job") || it.lastMessage.contains("وظيفة") })
-        )
+        val chatSubTabs = remember(chatChannels) {
+            listOf(
+                Triple("SERVICES", "🔧 الخدمات", chatChannels.count { !it.isProvider || it.userName.contains("فني") || it.id.contains("service") }),
+                Triple("PROPERTIES", "🏠 العقارات", chatChannels.count { it.id.contains("property") || it.lastMessage.contains("عقار") }),
+                Triple("STORES", "🏪 المتاجر", chatChannels.count { it.id.contains("store") || it.lastMessage.contains("متجر") || it.lastMessage.contains("سلعة") }),
+                Triple("MEDICAL", "🏥 طبية", chatChannels.count { it.id.contains("medical") || it.lastMessage.contains("صيدلية") }),
+                Triple("RESTAURANTS", "🍔 مطاعم", chatChannels.count { it.id.contains("restaurant") || it.lastMessage.contains("وجبة") }),
+                Triple("JOBS", "💼 وظائف", chatChannels.count { it.id.contains("job") || it.lastMessage.contains("وظيفة") })
+            )
+        }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
             items(chatSubTabs.size) { index ->
@@ -406,11 +456,13 @@ internal fun LazyListScope.adminChatManagementTab(
                 val isSel = state.adminChatSubTab == st.first
                 Box(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSel) themeColors.accent else themeColors.surface)
                         .clickable { state.adminChatSubTab = st.first }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .border(1.dp, if (isSel) Color.White else Color.Gray.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text("${st.second} (${st.third})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) Color.Black else Color.White)
                 }
@@ -466,7 +518,8 @@ internal fun LazyListScope.adminChatManagementTab(
                         Button(
                             onClick = { state.showActiveChatChannelObj = ch },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("افتح المحادثة ورد كأدمن 💬", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                         }
@@ -476,14 +529,16 @@ internal fun LazyListScope.adminChatManagementTab(
                                 Toast.makeText(context, if (ch.isBlocked) "تم فك حظر المحادثة" else "تم حظر المحادثة ومنع أطرافها 🛑", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = if (ch.isBlocked) Color.Gray else Color(0xFFD97706)),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text(if (ch.isBlocked) "فك حظر الغرفة" else "حظر الغرفة 🛑", fontSize = 9.sp, color = Color.White)
                         }
                         Button(
                             onClick = { state.showDeleteChatConfirmId = ch.id },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("حذف المحادثة 🗑️", fontSize = 9.sp, color = Color.White)
                         }

@@ -309,6 +309,7 @@ data class AdminSettingsEntity(
     var voiceCallsDisabledAnnouncement: String = ""
     var mapLayersConfigJson: String = ""
     var selectedCityFilterId: String = "ALL"
+    var selectedSimulatedLogo: String = "شعار احترافي 🔧"
 }
 
 @Keep

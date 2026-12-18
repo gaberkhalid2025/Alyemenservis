@@ -214,10 +214,10 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
         batch.commit()
             .addOnSuccessListener {
                 vm.mainViewModel.triggerNotification("🔑 تم الموافقة على طلب إعادة تعيين كلمة المرور للهاتف ($cleanPhone)")
-                onResult(true, "تمت الموافقة وإعادة تعيين كلمة المرور المؤقتة بنجاح: $tempPassword")
+                onResult(true, "تمت الموافقة وإعادة تعيين كلمة المرور المؤقتة بنجاح")
             }
             .addOnFailureListener {
-                onResult(false, "فشل حفظ التحديثات: ${it.localizedMessage}")
+                onResult(false, "تعذر حفظ التحديثات، يرجى المحاولة مجدداً")
             }
     }
 

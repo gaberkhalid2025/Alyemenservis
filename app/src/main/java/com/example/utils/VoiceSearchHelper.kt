@@ -133,7 +133,7 @@ class VoiceSearchHelper(
             12, 13 ->
                 Triple("العربية غير متاحة في خدمة التعرف على جهازك. حدّث تطبيق Google أو استعمل ميكروفون لوحة المفاتيح.", true, true)
             else ->
-                Triple("تعذر التعرف الصوتي (رمز $code).", false, true)
+                Triple("التعرف الصوتي غير متاح حالياً؛ يمكنك استعمال ميكروفون لوحة المفاتيح أو الكتابة مباشرة.", false, true)
         }
         onState(VoiceState(VoiceStatus.ERROR, message = msg, canOpenSettings = settings, canUseKeyboard = keyboard))
         destroy()

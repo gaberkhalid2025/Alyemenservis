@@ -63,7 +63,8 @@ private fun CameraXPreview(modifier: Modifier = Modifier, onError: (String) -> U
                         preview
                     )
                 } catch (t: Throwable) {
-                    onError(t.message ?: "تعذر فتح الكاميرا")
+                    android.util.Log.w("ArVpsCameraOverlay", "Camera bind failed", t)
+                    onError("تعذر فتح الكاميرا، تأكد من منح الإذن")
                 }
             }, ContextCompat.getMainExecutor(ctx))
             previewView
@@ -105,7 +106,7 @@ fun ArVpsCameraOverlay(
         }
     }
 
-    val heading = rememberHeadingDegrees(enabled = true, lat = userLat, lng = userLng, cameraMode = true)
+    val heading = rememberHeadingDegrees(enabled = hasCameraPermission && hasUserLocation, lat = userLat, lng = userLng, cameraMode = true)
 
     val inView = remember(nearbyProviders, userLat, userLng, heading, hasUserLocation) {
         if (!hasUserLocation) emptyList()

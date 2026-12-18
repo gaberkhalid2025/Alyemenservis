@@ -179,7 +179,7 @@ fun DynamicPolymorphicProfileScreen(
 
     var previewAsCustomer by remember { mutableStateOf(false) }
     val isAdminUser = remember(adminRole) {
-        adminRole.isNotBlank() && !adminRole.equals("GUEST", ignoreCase = true)
+        com.example.utils.AdminSecurityManager.isStaffRole(adminRole)
     }
 
     if (liveStore != null && (!isOwner || previewAsCustomer)) {

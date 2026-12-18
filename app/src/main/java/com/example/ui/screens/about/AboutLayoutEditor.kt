@@ -126,7 +126,7 @@ fun AboutLayoutEditor(
                         viewModel.updateContactInfo(whatsappTemp, phoneTemp, emailTemp)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("💾 حفظ أرقام ووسائل الدعم", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -231,11 +231,11 @@ fun AboutLayoutEditor(
                     )
                 }
 
-                // Download APK URL
+                // Official Store / Web Share URL (Play-compliant)
                 OutlinedTextField(
                     value = downloadUrlTemp,
                     onValueChange = { downloadUrlTemp = it },
-                    label = { Text("رابط تنزيل وتحديث التطبيق المباشر (APK URL)") },
+                    label = { Text("رابط التطبيق الرسمي على المتجر / صفحة التحميل الرسمية") },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
                 )
@@ -253,7 +253,7 @@ fun AboutLayoutEditor(
                         )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
-                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text("💾 حفظ روابط التواصل والموقع", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -315,7 +315,7 @@ fun AboutLayoutEditor(
                     "TITLE" to "🏷️ اسم وإصدار التطبيق",
                     "ANNOUNCEMENT" to "📢 إعلان المنصة",
                     "ABOUT_CARD" to "ℹ️ كارت نبذة عن التطبيق",
-                    "DOWNLOAD_BTN" to "📥 زر تحميل وتحديث التطبيق",
+                    "DOWNLOAD_BTN" to "🌐 زر صفحة التطبيق الرسمية",
                     "CONTACTS" to "📞 أرقام وتثبيت الدعم (واتساب واتصال)",
                     "SOCIALS" to "🌐 شبكات التواصل الاجتماعي"
                 )
@@ -341,27 +341,29 @@ fun AboutLayoutEditor(
                             if (index > 0) {
                                 Box(
                                     modifier = Modifier
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(themeColors.primary)
                                         .clickable {
                                             viewModel.moveItem(index, moveUp = true)
                                         }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
                                 ) {
-                                    Text("⬆️ تقديم", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("⬆️ تقديم", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             if (index < currentList.size - 1) {
                                 Box(
                                     modifier = Modifier
+                                        .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(Color(0xFF334155))
                                         .clickable {
                                             viewModel.moveItem(index, moveUp = false)
                                         }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
                                 ) {
-                                    Text("⬇️ تأخير", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("⬇️ تأخير", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

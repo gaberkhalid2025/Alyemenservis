@@ -139,7 +139,7 @@ fun AdminSystemSettingsScreenContent(
                 OutlinedTextField(
                     value = updateDownloadUrl,
                     onValueChange = { updateDownloadUrl = it },
-                    label = { Text("رابط تنزيل التحديث المباشر (APK / Store URL)") },
+                    label = { Text("رابط المتجر الرسمي للتحديث (Google Play URL)") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
@@ -310,7 +310,8 @@ fun AdminSystemSettingsScreenContent(
                     Toast.makeText(context, "✅ تم حفظ ومزامنة إعدادات وتفضيلات النظام سحابياً!", Toast.LENGTH_SHORT).show()
                 }.addOnFailureListener { err ->
                     isSavingSettings = false
-                    Toast.makeText(context, "❌ فشل الحفظ: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
+                    android.util.Log.w("AdminSettings", "Failed saving main_settings", err)
+                    Toast.makeText(context, "❌ تعذر حفظ الإعدادات، تحقق من الاتصال وحاول مجدداً", Toast.LENGTH_LONG).show()
                 }
             },
             enabled = !isSavingSettings,

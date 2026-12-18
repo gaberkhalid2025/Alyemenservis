@@ -45,12 +45,24 @@ fun AdminUserManager(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val adminRoleStr by mainViewModel.adminRole.collectAsStateWithLifecycle()
+    val supervisorPermissions by mainViewModel.authViewModel.currentSupervisorPermissions.collectAsStateWithLifecycle()
+    val canAccessUsers = com.example.utils.PermissionGuard.hasPermission(adminRoleStr, "PROVIDERS", supervisorPermissions) ||
+        com.example.utils.PermissionGuard.hasPermission(adminRoleStr, "REG_REQ", supervisorPermissions) ||
+        com.example.utils.PermissionGuard.hasPermission(adminRoleStr, "BLOCKED", supervisorPermissions)
+    if (!canAccessUsers) {
+        com.example.utils.PermissionGuard.UnauthorizedView()
+        return
+    }
 
     val rawUsersList by mainViewModel.registeredUsersList.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("الكل") }
     val filters = listOf("الكل", "عميل", "فني", "متجر", "محظور")
+    var visibleLimit by remember(searchQuery, selectedFilter) { mutableIntStateOf(30) }
 
     var resetPasswordTargetUser by remember { mutableStateOf<Map<String, Any>?>(null) }
     var newTempPasswordInput by remember { mutableStateOf("") }
@@ -128,14 +140,29 @@ fun AdminUserManager(
                     Text("لا يوجد مستخدمون يطابقون خيارات البحث", color = Color.Gray, fontSize = 13.sp)
                 }
             } else {
-                // Safely render list based on mode to prevent nested scrollable crashes
+                // Safely render list based on mode to prevent nested scrollable crashes & ANRs on 10k+ users
                 if (isPanelMode) {
+                    val displayedUsers = remember(filteredUsers, visibleLimit) { filteredUsers.take(visibleLimit) }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        filteredUsers.forEachIndexed { index, userMap ->
+                        displayedUsers.forEachIndexed { index, userMap ->
                             UserItem(userMap, index, adminViewModel, scope, snackbarHostState, themeColors, { resetPasswordTargetUser = it }, { newTempPasswordInput = "" })
+                        }
+                        if (filteredUsers.size > displayedUsers.size) {
+                            OutlinedButton(
+                                onClick = { visibleLimit += 30 },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.6f))
+                            ) {
+                                Text(
+                                    "عرض المزيد (${displayedUsers.size} من ${filteredUsers.size})",
+                                    color = themeColors.accent,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 } else {
@@ -169,14 +196,50 @@ fun AdminUserManager(
                     },
                     actions = {
                         IconButton(onClick = {
-                            val csv = buildString {
-                                appendLine("Name,Phone,Role,City")
-                                rawUsersList.forEach { u ->
-                                    appendLine("${u["name"]},${u["phone"]},${u["role"]},${u["city"]}")
+                            scope.launch {
+                                val exportedOk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    try {
+                                        fun csvEscape(value: Any?): String {
+                                            val raw = (value?.toString() ?: "").replace("\"", "\"\"")
+                                            return "\"$raw\""
+                                        }
+                                        val csv = buildString {
+                                            append('\uFEFF')
+                                            appendLine("Name,Phone,Role,City")
+                                            rawUsersList.forEach { u ->
+                                                appendLine("${csvEscape(u["name"])},${csvEscape(u["phone"])},${csvEscape(u["role"])},${csvEscape(u["city"])}")
+                                            }
+                                        }
+                                        val exportsDir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+                                        val csvFile = java.io.File(exportsDir, "users_${System.currentTimeMillis()}.csv")
+                                        csvFile.writeText(csv, Charsets.UTF_8)
+                                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            csvFile
+                                        )
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/csv"
+                                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                                putExtra(android.content.Intent.EXTRA_SUBJECT, "تصدير بيانات المستخدمين - دليل خدمات اليمن")
+                                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, "مشاركة ملف المستخدمين CSV"))
+                                        }
+                                        true
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("AdminUserManager", "CSV export failed", e)
+                                        false
+                                    }
+                                }
+                                if (exportedOk) {
+                                    adminViewModel.recordAuditLog("EXPORT_USERS", "تصدير المستخدمين (${rawUsersList.size})")
+                                    snackbarHostState.showSnackbar("📥 تم تصدير ومشاركة ملف المستخدمين بنجاح")
+                                } else {
+                                    snackbarHostState.showSnackbar("⚠️ تعذر تصدير ملف المستخدمين")
                                 }
                             }
-                            adminViewModel.recordAuditLog("EXPORT_USERS", "تصدير المستخدمين")
-                            scope.launch { snackbarHostState.showSnackbar("📥 تم تصدير بيانات المستخدمين بنجاح") }
                         }) {
                             Icon(Icons.Default.Share, contentDescription = "تصدير", tint = themeColors.accent)
                         }
@@ -199,10 +262,11 @@ fun AdminUserManager(
             onDismiss = { resetPasswordTargetUser = null },
             onSave = { userId, phone, name, pass ->
                 val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                val cleanPhone = phone.replace("+", "").replace(" ", "").trim()
+                val normalized = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }
+                val cleanPhone = normalized.ifBlank { phone.replace("+", "").replace(" ", "").trim() }
                 val hashedPass = com.example.utils.SecureHasher.hashPassword(pass)
                 val passData = mapOf(
-                    "password" to hashedPass,
+                    "password" to "",
                     "passwordHash" to hashedPass,
                     "updatedAt" to System.currentTimeMillis()
                 )
@@ -220,9 +284,13 @@ fun AdminUserManager(
                                         android.util.Log.w("AdminUserManager", "Secondary registered_users/$cleanPhone update skipped/failed: ${e.message}")
                                     }
                             }
-                            db.collection("providers").document(cleanPhone).update(passData)
+                            val phoneVariants = listOf(cleanPhone, "0$cleanPhone", "+967$cleanPhone", "967$cleanPhone").distinct()
+                            db.collection("providers").whereIn("phone", phoneVariants).limit(10).get()
+                                .addOnSuccessListener { snap ->
+                                    snap.documents.forEach { doc -> doc.reference.update(passData) }
+                                }
                                 .addOnFailureListener { e ->
-                                    android.util.Log.w("AdminUserManager", "Secondary providers/$cleanPhone update skipped/failed: ${e.message}")
+                                    android.util.Log.w("AdminUserManager", "Secondary providers query update skipped/failed: ${e.message}")
                                 }
                         }
                         mainViewModel.addNotification(
@@ -236,11 +304,10 @@ fun AdminUserManager(
                         scope.launch { snackbarHostState.showSnackbar("✅ تم تحديث كلمة المرور وحفظ البصمة المشفرة بنجاح") }
                     }
                     .addOnFailureListener { e ->
+                        android.util.Log.w("AdminUserManager", "Reset password failed", e)
                         resetPasswordTargetUser = targetUserForReset
                         scope.launch {
-                            snackbarHostState.showSnackbar(
-                                "❌ فشل تحديث كلمة المرور سحابياً: ${e.localizedMessage ?: "تحقق من الاتصال بالإنترنت"}"
-                            )
+                            snackbarHostState.showSnackbar("❌ تعذر تحديث كلمة المرور سحابياً، تحقق من الاتصال بالإنترنت")
                         }
                     }
             },
@@ -424,7 +491,7 @@ fun UserItem(
                         },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, Color(0xFF25D366)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
                         Text("واتساب 💬", color = Color(0xFF25D366), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     }
@@ -438,7 +505,7 @@ fun UserItem(
                         },
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, Color(0xFF0088CC)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
                         Text("تيليجرام ✈️", color = Color(0xFF0088CC), fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     }

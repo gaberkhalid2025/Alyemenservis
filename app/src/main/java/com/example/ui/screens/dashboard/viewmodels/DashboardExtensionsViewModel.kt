@@ -7,6 +7,7 @@ import com.example.data.repositories.DashboardExtensionsRepositoryImpl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import com.example.data.SpecialOfferEntity
 import com.example.data.repositories.InventoryItem
@@ -35,19 +36,29 @@ class DashboardExtensionsViewModel(
 
     init {
         viewModelScope.launch {
-            repository.getSpecialOffers(ownerId).collect { _specialOffers.value = it }
+            repository.getSpecialOffers(ownerId)
+                .catch { emit(emptyList()) }
+                .collect { _specialOffers.value = it }
         }
         viewModelScope.launch {
-            repository.getCoupons(ownerId).collect { _coupons.value = it }
+            repository.getCoupons(ownerId)
+                .catch { emit(emptyList()) }
+                .collect { _coupons.value = it }
         }
         viewModelScope.launch {
-            repository.getInventory(ownerId).collect { _inventory.value = it }
+            repository.getInventory(ownerId)
+                .catch { emit(emptyList()) }
+                .collect { _inventory.value = it }
         }
         viewModelScope.launch {
-            repository.getLoyaltyPrograms(ownerId).collect { _loyaltyPrograms.value = it }
+            repository.getLoyaltyPrograms(ownerId)
+                .catch { emit(emptyList()) }
+                .collect { _loyaltyPrograms.value = it }
         }
         viewModelScope.launch {
-            repository.getStaff(ownerId).collect { _staff.value = it }
+            repository.getStaff(ownerId)
+                .catch { emit(emptyList()) }
+                .collect { _staff.value = it }
         }
     }
 

@@ -45,6 +45,11 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
     val jobs = state.jobs
     val passwordRecoveryRequests = state.passwordRecoveryRequests
 
+    if (!com.example.utils.PermissionGuard.hasPermission(state.adminRole, activeSubTab, state.supervisorPermissions)) {
+        item { com.example.utils.PermissionGuard.UnauthorizedView() }
+        return
+    }
+
     when (activeSubTab) {
         "PASSWORDS_RESET" -> {
             item {
@@ -115,17 +120,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                             val reqName = (req["name"] as? String) ?: "مستخدم"
                             val reqType = (req["accountType"] as? String) ?: "حساب"
                             val reqStatus = (req["status"] as? String) ?: "PENDING"
-                            val initialPassDisplay = remember(req["id"], req["newPassword"]) {
-                                val raw = (req["newPassword"] as? String).orEmpty()
-                                when {
-                                    raw.isBlank() -> ""
-                                    com.example.utils.SecureHasher.isValidHash(raw) -> ""
-                                    com.example.utils.SecurityCryptoUtils.isEncryptedPayload(raw) ->
-                                        com.example.utils.SecurityCryptoUtils.decryptCrossDevice(raw)
-                                    else -> raw
-                                }
-                            }
-                            var newPassInput by remember(req["id"], initialPassDisplay) { mutableStateOf(initialPassDisplay) }
+                            var newPassInput by remember(req["id"]) { mutableStateOf("") }
 
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
@@ -189,7 +184,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                         }
                                     }
 
-                                    Text("خيارات إرسال كلمة المرور للمستخدم فوراً:", fontSize = 10.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                                    Text("خيارات إشعار المستخدم بحالة الطلب:", fontSize = 10.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -198,11 +193,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                         val cleanReqPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(reqPhone)
                                         Button(
                                             onClick = {
-                                                if (newPassInput.isBlank()) {
-                                                    Toast.makeText(context, "يرجى إدخال أو توليد كلمة المرور أولاً", Toast.LENGTH_SHORT).show()
-                                                    return@Button
-                                                }
-                                                val text = "مرحباً $reqName، تم تعيين كلمة المرور الجديدة لحسابك في دليل اليمن: $newPassInput"
+                                                val text = "مرحباً $reqName، تمت معالجة طلب استعادة كلمة المرور لحسابك في دليل اليمن. يرجى فتح التطبيق والدخول إلى شاشة الاستعادة لتفعيل كلمة المرور بأمان."
                                                 val url = "https://wa.me/967$cleanReqPhone?text=${Uri.encode(text)}"
                                                 try {
                                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -213,18 +204,14 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1f).height(32.dp)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("واتساب", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("واتساب", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
 
                                         Button(
                                             onClick = {
-                                                if (newPassInput.isBlank()) {
-                                                    Toast.makeText(context, "يرجى إدخال أو توليد كلمة المرور أولاً", Toast.LENGTH_SHORT).show()
-                                                    return@Button
-                                                }
-                                                val text = "مرحباً $reqName، تم تعيين كلمة المرور الجديدة لحسابك في دليل اليمن: $newPassInput"
+                                                val text = "مرحباً $reqName، تمت معالجة طلب استعادة كلمة المرور لحسابك في دليل اليمن. يرجى فتح التطبيق وتفعيلها بأمان."
                                                 val url = "https://t.me/share/url?url=https://yemen-services.app&text=${Uri.encode(text)}"
                                                 try {
                                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -235,18 +222,14 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0088CC)),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1f).height(32.dp)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("تيليجرام", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("تيليجرام", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
 
                                         Button(
                                             onClick = {
-                                                if (newPassInput.isBlank()) {
-                                                    Toast.makeText(context, "يرجى إدخال أو توليد كلمة المرور أولاً", Toast.LENGTH_SHORT).show()
-                                                    return@Button
-                                                }
-                                                val text = "كلمة المرور الجديدة لحسابك في دليل اليمن هي: $newPassInput"
+                                                val text = "تمت معالجة طلب استعادة كلمة المرور لحسابك في دليل اليمن. يرجى فتح التطبيق لتفعيلها بأمان."
                                                 try {
                                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$reqPhone")).apply {
                                                         putExtra("sms_body", text)
@@ -259,9 +242,9 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1f).height(32.dp)
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("SMS", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("SMS", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
 
                                         Button(
@@ -278,9 +261,9 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1.1f).height(32.dp)
+                                            modifier = Modifier.weight(1.1f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("إشعار فوري 🔔", fontSize = 8.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                                            Text("إشعار فوري 🔔", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -464,7 +447,7 @@ fun PasswordEntityCard(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Text("تحديث 🔒", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
@@ -484,10 +467,10 @@ fun PasswordEntityCard(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                    modifier = Modifier.height(28.dp).weight(1f),
+                    modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Text("🟢 واتساب", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("🟢 واتساب", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Button(
@@ -502,10 +485,10 @@ fun PasswordEntityCard(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0088CC)),
-                    modifier = Modifier.height(28.dp).weight(1f),
+                    modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Text("✈️ تيليجرام", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("✈️ تيليجرام", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Button(
@@ -521,10 +504,10 @@ fun PasswordEntityCard(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
-                    modifier = Modifier.height(28.dp).weight(1f),
+                    modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Text("💬 SMS", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("💬 SMS", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

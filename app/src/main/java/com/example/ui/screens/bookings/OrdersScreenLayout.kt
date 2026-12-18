@@ -45,6 +45,9 @@ fun OrdersScreenLayout(
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
 
     var customPhoneInput by remember { mutableStateOf("") }
+    var guestVerifyInput by remember { mutableStateOf("") }
+    val isLoggedInByPhone = currentUserPhone.isNotBlank()
+    val hasValidGuestSessionId = currentUserId.isNotBlank() && !currentUserId.equals("guest", ignoreCase = true)
     val activePhone = remember(currentUserPhone, customPhoneInput) {
         currentUserPhone.ifEmpty { customPhoneInput }
     }
@@ -54,25 +57,39 @@ fun OrdersScreenLayout(
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    val myInstantRequests = remember(instantRequests, cleanActivePhone, currentUserId) {
-        if (cleanActivePhone.isBlank() && currentUserId.isBlank()) {
-            emptyList()
-        } else {
-            instantRequests.filter { req ->
-                val reqPhoneClean = AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
-                (cleanActivePhone.isNotBlank() && reqPhoneClean == cleanActivePhone) ||
-                    (currentUserId.isNotBlank() && req.userId == currentUserId)
-            }.sortedByDescending { it.createdAt }
-        }
+    val myInstantRequests = remember(instantRequests, cleanActivePhone, currentUserId, guestVerifyInput, isLoggedInByPhone) {
+        val verifyTrim = guestVerifyInput.trim()
+        instantRequests.filter { req ->
+            val ownedBySession = hasValidGuestSessionId && req.userId == currentUserId
+            val reqPhoneClean = AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
+            val phoneMatches = cleanActivePhone.length >= 7 && reqPhoneClean == cleanActivePhone
+            val guestVerified = isLoggedInByPhone || (
+                verifyTrim.length >= 3 && (
+                    req.requestCode.equals(verifyTrim, ignoreCase = true) ||
+                        req.id.endsWith(verifyTrim, ignoreCase = true) ||
+                        (req.userName.isNotBlank() && req.userName.trim().equals(verifyTrim, ignoreCase = true))
+                    )
+                )
+            ownedBySession || (phoneMatches && guestVerified)
+        }.sortedByDescending { it.createdAt }
     }
 
-    val myOrders = remember(orders, cleanActivePhone, activePhone) {
-        if (activePhone.isBlank()) {
+    val myOrders = remember(orders, cleanActivePhone, activePhone, guestVerifyInput, isLoggedInByPhone) {
+        if (cleanActivePhone.length < 7 && activePhone.isBlank()) {
             emptyList()
         } else {
-            orders.filter {
-                val orderPhoneClean = AppPreferenceHelper.normalizePhoneNumber(it.customerPhone)
-                (cleanActivePhone.isNotBlank() && orderPhoneClean == cleanActivePhone) || it.customerPhone.trim() == activePhone.trim()
+            val verifyTrim = guestVerifyInput.trim()
+            orders.filter { order ->
+                val orderPhoneClean = AppPreferenceHelper.normalizePhoneNumber(order.customerPhone)
+                val phoneMatches = (cleanActivePhone.length >= 7 && orderPhoneClean == cleanActivePhone) ||
+                    (isLoggedInByPhone && order.customerPhone.trim() == activePhone.trim())
+                val guestVerified = isLoggedInByPhone || (
+                    verifyTrim.length >= 3 && (
+                        order.id.endsWith(verifyTrim, ignoreCase = true) ||
+                            (order.customerName.isNotBlank() && order.customerName.trim().equals(verifyTrim, ignoreCase = true))
+                        )
+                    )
+                phoneMatches && guestVerified
             }.sortedByDescending { it.timestamp }
         }
     }
@@ -183,7 +200,7 @@ fun OrdersScreenLayout(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "🔐 استعراض فوري لطلباتك",
+                        text = "🔐 استعراض آمن لطلباتك",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent,
@@ -192,11 +209,28 @@ fun OrdersScreenLayout(
                     OutlinedTextField(
                         value = customPhoneInput,
                         onValueChange = { customPhoneInput = it },
-                        placeholder = { Text("أدخل رقم هاتفك لتصفح جميع طلباتك (مثال: 777123456)", color = Color.Gray, fontSize = 11.sp) },
+                        placeholder = { Text("رقم هاتفك (مثال: 777123456)", color = Color.Gray, fontSize = 11.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         leadingIcon = { Icon(Icons.Default.Phone, contentDescription = "الهاتف", tint = themeColors.accent, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = themeColors.accent,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
+                            focusedContainerColor = Color(0xFF1E293B),
+                            unfocusedContainerColor = Color(0xFF1E293B)
+                        ),
+                        singleLine = true,
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    OutlinedTextField(
+                        value = guestVerifyInput,
+                        onValueChange = { guestVerifyInput = it },
+                        placeholder = { Text("رمز التحقق (آخر 6 أحرف من الطلب أو اسمك المسجل)", color = Color.Gray, fontSize = 10.5.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,

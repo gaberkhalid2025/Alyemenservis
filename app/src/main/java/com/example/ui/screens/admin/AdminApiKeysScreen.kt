@@ -140,7 +140,7 @@ fun AdminApiKeysScreenContent(
                 }
 
                 Text(
-                    "يعمل المساعد الذكي تلقائياً عبر Firebase AI Logic (نموذج gemini-4-hydrogen مع التحويل التلقائي إلى gemini-3.5-flash-lite) مجاناً بالكامل وبدون أي مفاتيح API مدفوعة.",
+                    "يعمل المساعد الذكي مجاناً بالكامل عبر Firebase AI Logic (نموذج gemini-4-hydrogen مع تحويل تلقائي إلى gemini-3.5-flash-lite + محرك محلي ذكي) دون الحاجة لأي مفاتيح API أو بطاقة دفع.",
                     fontSize = 10.5.sp,
                     color = Color(0xFF10B981)
                 )
@@ -148,7 +148,7 @@ fun AdminApiKeysScreenContent(
                 OutlinedTextField(
                     value = geminiApiKey,
                     onValueChange = { geminiApiKey = it },
-                    label = { Text("Google Gemini API Key") },
+                    label = { Text("مفتاح Gemini احتياطي (اختياري — غير مطلوب)") },
                     visualTransformation = if (showGeminiKey) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
@@ -163,7 +163,7 @@ fun AdminApiKeysScreenContent(
                 OutlinedTextField(
                     value = openaiApiKey,
                     onValueChange = { openaiApiKey = it },
-                    label = { Text("OpenAI / DeepSeek API Key (اختياري)") },
+                    label = { Text("مفتاح مزوّد خارجي إضافي (اختياري — غير مطلوب)") },
                     visualTransformation = if (showOpenAiKey) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { showOpenAiKey = !showOpenAiKey }) {

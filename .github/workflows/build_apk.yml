@@ -32,7 +32,8 @@ jobs:
         mkdir -p app
         KEY_VAL="${FIREBASE_API_KEY}"
         if [ -z "$KEY_VAL" ]; then
-          KEY_VAL="AIza""SyBfVDnH4FfA_lR6HQFwOWSSBRcN__InczE"
+          echo "ERROR: FIREBASE_API_KEY secret is not configured." >&2
+          exit 1
         fi
         cat << EOF > app/google-services.json
         {

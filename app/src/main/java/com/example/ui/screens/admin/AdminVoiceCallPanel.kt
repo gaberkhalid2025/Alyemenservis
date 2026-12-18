@@ -107,7 +107,8 @@ fun AdminVoiceCallPanel(
             }
             .addOnFailureListener { e ->
                 isSaving = false
-                android.widget.Toast.makeText(context, "تعذر حفظ الإعدادات: ${e.localizedMessage}", android.widget.Toast.LENGTH_SHORT).show()
+                android.util.Log.w("AdminVoiceCallPanel", "Save failed", e)
+                android.widget.Toast.makeText(context, "تعذر حفظ الإعدادات، تحقق من الاتصال", android.widget.Toast.LENGTH_SHORT).show()
             }
     }
 

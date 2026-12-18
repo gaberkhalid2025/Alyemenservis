@@ -35,7 +35,10 @@ import java.util.UUID
 @Composable
 fun StaffManager(
     ownerId: String = "",
-    viewModel: DashboardExtensionsViewModel = viewModel(factory = object : ViewModelProvider.Factory { override fun <T : ViewModel> create(modelClass: Class<T>): T { return DashboardExtensionsViewModel(ownerId) as T } }),
+    viewModel: DashboardExtensionsViewModel = viewModel(
+        key = "dash_ext_$ownerId",
+        factory = object : ViewModelProvider.Factory { override fun <T : ViewModel> create(modelClass: Class<T>): T { return DashboardExtensionsViewModel(ownerId) as T } }
+    ),
     themeColors: VisualThemePalette,
     modifier: Modifier = Modifier
 ) {
@@ -76,7 +79,8 @@ fun StaffManager(
                     onClick = { showAddDialog = true },
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF), contentColor = Color(0xFF0F172A)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
@@ -125,11 +129,14 @@ fun StaffManager(
                             )
                         }
 
-                        IconButton(onClick = {
-                            // ✨ م2-ج2: استخدام ViewModel بدلاً من Firestore المباشر
-                            viewModel.deleteStaff(member.id)
-                        }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFEF4444))
+                        IconButton(
+                            onClick = {
+                                // ✨ م2-ج2: استخدام ViewModel بدلاً من Firestore المباشر
+                                viewModel.deleteStaff(member.id)
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(Icons.Default.Delete, contentDescription = "حذف الموظف", tint = Color(0xFFEF4444))
                         }
                     }
                 }

@@ -299,7 +299,11 @@ internal fun AboutSecurityAndLegalCards(
     }
 
     val validDownloadUrl = settingsState.appDownloadUrl.trim()
-    if (validDownloadUrl.isNotBlank() && !validDownloadUrl.contains("example.com", ignoreCase = true)) {
+    val isPlayCompliantStoreUrl = validDownloadUrl.isNotBlank() &&
+        !validDownloadUrl.contains("example.com", ignoreCase = true) &&
+        !validDownloadUrl.substringBefore("?").endsWith(".apk", ignoreCase = true) &&
+        (validDownloadUrl.startsWith("https://", ignoreCase = true) || validDownloadUrl.startsWith("market://", ignoreCase = true))
+    if (isPlayCompliantStoreUrl) {
         Button(
             onClick = { openUrl(validDownloadUrl) },
             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
@@ -316,7 +320,7 @@ internal fun AboutSecurityAndLegalCards(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "📥 تحميل وتحديث التطبيق المباشر (APK)",
+                text = "🌐 فتح صفحة التطبيق الرسمية والتحديثات",
                 color = Color.Black,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp

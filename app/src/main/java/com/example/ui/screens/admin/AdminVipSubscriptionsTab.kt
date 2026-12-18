@@ -28,6 +28,11 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
     val context = state.context
     val activatedProviders = state.activatedProviders
 
+    if (!com.example.utils.PermissionGuard.hasPermission(state.adminRole, "VIP", state.supervisorPermissions)) {
+        item { com.example.utils.PermissionGuard.UnauthorizedView() }
+        return
+    }
+
     item {
         Text("💳 لوحة التحكم باشتراكات الفنيين والتجديد", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
         Text("إدارة فترات الصلاحية وشارات الإعلانات، وبث إشعارات التحذير قبل الانتهاء بـ 48 ساعة:", fontSize = 11.sp, color = themeColors.textSecondary)
@@ -37,20 +42,19 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
     item {
         Button(
             onClick = {
-                var sentCount = 0
                 val fortyEightHoursMs = 48L * 60 * 60 * 1000
-                activatedProviders.forEach { p ->
-                    val timeLeft = p.subscriptionExpiry - System.currentTimeMillis()
-                    if (timeLeft > 0 && timeLeft <= fortyEightHoursMs) {
-                        viewModel.addNotification(
-                            title = "تنبيه هام بفترة تجديد الاشتراك",
-                            message = "عزيزنا الفني المعتمد ${p.name}، يرجى التنويه بأن اشتراكك الفني ينتهي خلال أقل من 48 ساعة. يرجى تجديد الاشتراك فوراً لتفادي تجميد حسابك.",
-                            targetType = "USER",
-                            targetValue = p.phone
+                val now = System.currentTimeMillis()
+                val batchTargets = activatedProviders.mapNotNull { p ->
+                    val timeLeft = p.subscriptionExpiry - now
+                    if (timeLeft > 0 && timeLeft <= fortyEightHoursMs && p.phone.isNotBlank()) {
+                        Triple(
+                            "تنبيه هام بفترة تجديد الاشتراك",
+                            "عزيزنا الفني المعتمد ${p.name}، يرجى التنويه بأن اشتراكك الفني ينتهي خلال أقل من 48 ساعة. يرجى تجديد الاشتراك فوراً لتفادي تجميد حسابك.",
+                            p.phone
                         )
-                        sentCount++
-                    }
+                    } else null
                 }
+                val sentCount = viewModel.addNotificationsBatch(batchTargets, notificationType = "VIP_EXPIRY")
                 if (sentCount > 0) {
                     Toast.makeText(context, "تم بث تنبيهات بوش تلقائية لعدد ($sentCount) فنيين اشتراكهم ينتهي خلال 48 ساعة!", Toast.LENGTH_LONG).show()
                 } else {
@@ -58,7 +62,7 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                 }
             },
             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Text("🚨 بث تلقائي لتنبيهات 48 ساعة لجميع الفنيين المستهدفين", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
@@ -99,15 +103,15 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                 Text("حالة الاشتراك الفني: ${p.subscriptionStatus}", fontSize = 11.sp, color = themeColors.accent)
 
                 Text("🔒 كلمة المرور محمية ومشفرة (لا تُعرض)", fontSize = 11.sp, color = themeColors.textSecondary)
-                val issuedTemp = state.issuedVipTempPasswords[p.id]
+                val issuedMarker = state.issuedVipTempPasswords[p.id]
 
                 Button(
                     onClick = {
                         val tempPass = SecurityCryptoUtils.generateStrongTempPassword(10)
                         viewModel.adminResolvePasswordReset(context, p.phone, tempPass) { ok ->
                             if (ok) {
-                                state.issuedVipTempPasswords[p.id] = tempPass
-                                Toast.makeText(context, "✅ تم إصدار كلمة مرور مؤقتة آمنة لـ ${p.name}", Toast.LENGTH_SHORT).show()
+                                state.issuedVipTempPasswords[p.id] = "ISSUED"
+                                Toast.makeText(context, "✅ تم إصدار كلمة مرور مؤقتة آمنة وإرسالها مشفرة لحساب ${p.name}", Toast.LENGTH_SHORT).show()
                             } else {
                                 Toast.makeText(context, "❌ تعذر تحديث كلمة المرور المؤقتة", Toast.LENGTH_SHORT).show()
                             }
@@ -120,14 +124,14 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                     Text("🔄 إصدار كلمة مرور مؤقتة جديدة", color = themeColors.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
 
-                if (!issuedTemp.isNullOrBlank()) {
+                if (!issuedMarker.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("🔑 كلمة المرور المؤقتة (للمشاركة الفورية): $issuedTemp", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                    Text("✅ تم توليد كلمة مرور مؤقتة آمنة (مشفرة ومخفية — يراها الفني داخل التطبيق فقط):", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
                             onClick = {
-                                val whatsappText = "مرحباً يا غالي، كلمة المرور المؤقتة الخاصة بحسابك الفني في دليل خدمات اليمن هي: $issuedTemp (يرجى تغييرها بعد الدخول)"
+                                val whatsappText = "مرحباً يا غالي، تم إصدار كلمة مرور مؤقتة آمنة لحسابك الفني في دليل خدمات اليمن. يرجى فتح التطبيق والدخول إلى شاشة استعادة كلمة المرور لتفعيلها بأمان."
                                 val whatsappUrl = "https://wa.me/967${p.phone.trim().removePrefix("0").removePrefix("+967")}?text=${Uri.encode(whatsappText)}"
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
@@ -145,7 +149,7 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
 
                         Button(
                             onClick = {
-                                val smsText = "مرحباً يا غالي، كلمة المرور المؤقتة الخاصة بحسابك الفني هي: $issuedTemp"
+                                val smsText = "تم إصدار كلمة مرور مؤقتة آمنة لحسابك في دليل خدمات اليمن. افتح التطبيق قسم الاستعادة لتفعيلها."
                                 try {
                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${p.phone}")).apply {
                                         putExtra("sms_body", smsText)
@@ -190,7 +194,7 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                             Toast.makeText(context, "تم تجديد اشتراك ${p.name} لمدة 30 يوماً بنجاح", Toast.LENGTH_SHORT).show()
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text("تجديد 30 يوم 🟢", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -207,7 +211,7 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                             Toast.makeText(context, "تم إرسال إشعار بوش يدوي ينبه الفني بالفترة المحددة بـ 48 ساعة", Toast.LENGTH_SHORT).show()
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text("تنبيه بـ 48 ساعة 🔔", color = Color.White, fontSize = 10.sp)

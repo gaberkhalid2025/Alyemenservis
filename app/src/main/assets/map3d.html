@@ -194,23 +194,7 @@
       if (!canvas || canvas.width < 10 || canvas.height < 10) return false;
       var gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
       if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) return false;
-      var px = new Uint8Array(4);
-      var samples = [
-        [0.25, 0.25], [0.5, 0.5], [0.75, 0.75],
-        [0.25, 0.75], [0.75, 0.25], [0.5, 0.35], [0.5, 0.65]
-      ];
-      var nonBgCount = 0;
-      for (var i = 0; i < samples.length; i++) {
-        var sx = Math.max(1, Math.min(canvas.width - 2, Math.floor(canvas.width * samples[i][0])));
-        var sy = Math.max(1, Math.min(canvas.height - 2, Math.floor(canvas.height * samples[i][1])));
-        gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        // أي بكسل يختلف عن الخلفية الفارغة #153252 أو #0F172A أو #E8E3D9 أو الأسود يعني وجود رسم فعلي
-        var isOceanOrDark = (px[0] <= 24 && px[1] <= 54 && px[2] <= 86);
-        var isSandBg = (px[0] >= 228 && px[0] <= 236 && px[1] >= 224 && px[1] <= 232 && px[2] >= 214 && px[2] <= 222);
-        var isDarkBg = isOceanOrDark || isSandBg || px[3] === 0;
-        if (!isDarkBg) nonBgCount++;
-      }
-      return nonBgCount > 0;
+      return baseTileLoaded || !!(map.loaded && map.loaded());
     } catch (e) {
       return baseTileLoaded;
     }
@@ -245,8 +229,7 @@
         pitch: 62,
         bearing: -20,
         maxPitch: 75,
-        canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
-        preserveDrawingBuffer: true,
+        canvasContextAttributes: { antialias: true },
         attributionControl: { compact: true }
       });
 

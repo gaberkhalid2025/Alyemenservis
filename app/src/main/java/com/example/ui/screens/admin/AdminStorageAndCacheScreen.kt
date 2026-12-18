@@ -90,13 +90,9 @@ fun AdminStorageAndCacheScreenContent(
             } catch (e: Exception) { 0L }
         }
         cacheSizeText = "${String.format(java.util.Locale.US, "%.1f", bytes / (1024.0 * 1024.0))} ميجابايت"
-        try {
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                .collection("chat_channels")
-                .count()
-                .get(com.google.firebase.firestore.AggregateSource.SERVER)
-                .addOnSuccessListener { snap -> chatChannelsCount = snap.count.toInt() }
-        } catch (_: Exception) {}
+        chatChannelsCount = try {
+            dataRepo.countDocuments("chat_channels")
+        } catch (_: Exception) { 0 }
     }
 
     val sectionsList = listOf(
@@ -318,8 +314,8 @@ fun AdminStorageAndCacheScreenContent(
                                     Toast.makeText(context, "💥 تم مسح $count سجل من بيانات $title بالكامل بنجاح!", Toast.LENGTH_LONG).show()
                                     sectionToWipe = null
                                 } else {
-                                    val err = result.exceptionOrNull()?.localizedMessage ?: "خطأ غير متوقع"
-                                    Toast.makeText(context, "❌ حدث خطأ أثناء الحذف: $err", Toast.LENGTH_LONG).show()
+                                    android.util.Log.w("AdminStorage", "Wipe failed", result.exceptionOrNull())
+                                    Toast.makeText(context, "❌ تعذر إتمام الحذف، يرجى المحاولة مجدداً", Toast.LENGTH_LONG).show()
                                 }
                             }
                         } else {

@@ -168,18 +168,23 @@ class AssistantViewModel : ViewModel() {
                     val matchedEntities = brain.findRelevantEntities(trimmedPrompt, snapshot)
                     val safetyInfo = brain.detectSafetyInfo(trimmedPrompt, snapshot.currentCityName)
 
-                    val aiText = GeminiAssistantService.streamAssistantReply(
-                        userPrompt = trimmedPrompt,
-                        historyTurns = priorHistoryTurns,
-                        snapshot = snapshot,
-                        matchedEntities = matchedEntities,
-                        onStreamChunk = { partialText ->
-                            _uiState.value = AssistantUiState.Streaming(partialText)
-                        }
-                    )
+                    val aiText = try {
+                        GeminiAssistantService.streamAssistantReply(
+                            userPrompt = trimmedPrompt,
+                            historyTurns = priorHistoryTurns,
+                            snapshot = snapshot,
+                            matchedEntities = matchedEntities,
+                            onStreamChunk = { partialText ->
+                                _uiState.value = AssistantUiState.Streaming(partialText)
+                            }
+                        )
+                    } catch (t: Throwable) {
+                        if (t is CancellationException || t is VirtualMachineError) throw t
+                        Log.w(TAG, "Cloud AI stream failed (${t.javaClass.simpleName}); using local guide fallback", t)
+                        ""
+                    }
 
                     if (aiText.isBlank()) {
-                        Log.w(TAG, "Gemini returned blank text; seamlessly falling back to LocalGuideBrain")
                         val fallbackMsg = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
                         val finalMsg = if (matchedEntities.isNotEmpty() && fallbackMsg.matchedEntities.isEmpty()) {
                             fallbackMsg.copy(
@@ -191,6 +196,7 @@ class AssistantViewModel : ViewModel() {
                         } else {
                             fallbackMsg
                         }
+                        cacheResponse(trimmedPrompt, finalMsg)
                         withContext(Dispatchers.Main) {
                             appendMessage(finalMsg)
                             _isGenerating.value = false
@@ -233,14 +239,19 @@ class AssistantViewModel : ViewModel() {
                         }
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Log silently for diagnostics only; never surface raw technical errors to the user
-                Log.w(TAG, "Cloud AI unavailable (${e.javaClass.simpleName}); seamlessly falling back to local guide", e)
-                val brain = getOrCreateBrain(context)
-                val snapshot = buildSnapshot(mainViewModel, settings)
-                val fallbackMsg = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
+            } catch (t: Throwable) {
+                if (t is CancellationException || t is VirtualMachineError) throw t
+                Log.w(TAG, "Assistant fallback triggered (${t.javaClass.simpleName})", t)
+                val fallbackMsg = runCatching {
+                    val brain = getOrCreateBrain(context)
+                    val snapshot = buildSnapshot(mainViewModel, settings)
+                    brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
+                }.getOrElse {
+                    AssistantMessage(
+                        text = "أهلاً بك في دليل خدمات اليمن 🇾🇪! يمكنك تصفح الأقسام الرئيسية أو طلب فني ومزود خدمة مباشرة من الشاشة الرئيسية وسنكون دائماً في خدمتك.",
+                        isUser = false
+                    )
+                }
                 cacheResponse(trimmedPrompt, fallbackMsg)
                 withContext(Dispatchers.Main) {
                     appendMessage(fallbackMsg)
@@ -248,6 +259,12 @@ class AssistantViewModel : ViewModel() {
                     _uiState.value = AssistantUiState.Success(fallbackMsg.text)
                     if (settings.allowTextToSpeechAssistant) {
                         onSpeechSpeak?.invoke(fallbackMsg.text)
+                    }
+                }
+            } finally {
+                if (_isGenerating.value) {
+                    withContext(Dispatchers.Main) {
+                        _isGenerating.value = false
                     }
                 }
             }

@@ -25,6 +25,7 @@ class NotificationRepository {
             val thirtyDaysAgo = System.currentTimeMillis() - (30L * 24 * 60 * 60 * 1000)
             val userNotifs = db.collection(AppConstants.COL_NOTIFICATIONS)
                 .whereEqualTo("targetValue", userPhone)
+                .limit(250)
                 .get()
                 .await()
 
@@ -33,11 +34,13 @@ class NotificationRepository {
                 ts < thirtyDaysAgo
             }
             if (expiredDocs.isNotEmpty()) {
-                val batch = db.batch()
-                for (doc in expiredDocs) {
-                    batch.delete(doc.reference)
+                expiredDocs.chunked(450).forEach { chunk ->
+                    val batch = db.batch()
+                    for (doc in chunk) {
+                        batch.delete(doc.reference)
+                    }
+                    batch.commit().await()
                 }
-                batch.commit().await()
             }
         } catch (e: Exception) {
             android.util.Log.e("NotificationRepository", "Error cleaning up old notifications: ${e.message}")

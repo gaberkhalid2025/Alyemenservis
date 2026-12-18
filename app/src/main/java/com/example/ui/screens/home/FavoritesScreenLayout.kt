@@ -86,6 +86,322 @@ fun FavoritesScreenLayout(
         "العقارات (${favoriteProperties.size}) 🏢" to 4
     )
 
+    var embeddedLimit by remember(selectedCategoryIndex) { mutableStateOf(20) }
+
+    @Composable
+    fun HeaderBannerCard() {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+            border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.4f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(4.dp, RoundedCornerShape(16.dp))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .shadow(6.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFFEF4444), Color(0xFFB91C1C))
+                                )
+                            )
+                            .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Favorite,
+                            contentDescription = "المفضلة",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = "قائمة المفضلة والعروض الحصرية ❤️",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "إدارة المفضلة وتلقي إشعارات التخفيضات داخل التطبيق فورياً",
+                            fontSize = 11.sp,
+                            color = Color.LightGray
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(Color.White.copy(alpha = 0.08f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "رجوع",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun FilterChipsBar() {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            categories.forEach { (title, idx) ->
+                val isSelected = selectedCategoryIndex == idx
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            if (isSelected) themeColors.accent
+                            else themeColors.surface
+                        )
+                        .clickable { selectedCategoryIndex = idx }
+                        .border(
+                            1.dp,
+                            if (isSelected) Color.White.copy(alpha = 0.6f) else Color.Gray.copy(alpha = 0.3f),
+                            RoundedCornerShape(20.dp)
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color.Black else Color.White
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun LoadingFavoritesView() {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(40.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircularProgressIndicator(color = themeColors.accent, modifier = Modifier.size(36.dp))
+                Text("جاري مزامنة قائمتك المفضلة...", color = Color.Gray, fontSize = 12.sp)
+            }
+        }
+    }
+
+    @Composable
+    fun EmptyFavoritesCard() {
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+            border = BorderStroke(1.dp, Color.Gray.copy(alpha = 0.25f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .shadow(8.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEF4444).copy(alpha = 0.15f))
+                        .border(1.5.dp, Color(0xFFEF4444).copy(alpha = 0.4f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("❤️", fontSize = 34.sp)
+                }
+
+                Text(
+                    text = "قائمة المفضلة فارغة حالياً 💔",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+
+                Text(
+                    text = "تصفح المتاجر والمطاعم والخدمات واضغط على زر القلب ❤️ في أي صفحة للوصول إليها بسرعة من هنا، وسنرسل لك إشعارات داخل التطبيق فور إضافة عروض جديدة!",
+                    fontSize = 12.sp,
+                    color = Color.LightGray,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                Button(
+                    onClick = onBackClick,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 11.dp),
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = "تصفح المتاجر والخدمات الآن 🚀",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
+            }
+        }
+    }
+
+    val showAll = selectedCategoryIndex == 0
+    val showStores = selectedCategoryIndex == 1
+    val showProviders = selectedCategoryIndex == 2
+    val showOffers = selectedCategoryIndex == 3
+    val showProperties = selectedCategoryIndex == 4
+
+    val hasAnyItems = when (selectedCategoryIndex) {
+        0 -> totalCount > 0
+        1 -> favoriteStores.isNotEmpty()
+        2 -> favoriteProviders.isNotEmpty()
+        3 -> favoriteOffers.isNotEmpty()
+        4 -> favoriteProperties.isNotEmpty()
+        else -> false
+    }
+
+    val dialPhone: (String) -> Unit = { phone ->
+        if (phone.isNotBlank()) {
+            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+            val launched = context.safeStartActivity(intent)
+            if (!launched) {
+                android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    if (isEmbedded) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(themeColors.background)
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            HeaderBannerCard()
+            FilterChipsBar()
+            if (isProvidersLoading && totalCount == 0) {
+                LoadingFavoritesView()
+            } else if (!hasAnyItems) {
+                EmptyFavoritesCard()
+            } else {
+                var remaining = embeddedLimit
+                if ((showAll || showProviders) && favoriteProviders.isNotEmpty() && remaining > 0) {
+                    Text(
+                        text = "🔧 الفنيون ومقدمو الخدمات (${favoriteProviders.size})",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = themeColors.accent
+                    )
+                    val slice = favoriteProviders.take(remaining)
+                    remaining -= slice.size
+                    slice.forEach { provider ->
+                        FavoriteProviderCard(
+                            provider = provider,
+                            themeColors = themeColors,
+                            onClick = { onOpenProviderDetails(provider) },
+                            onRemoveFavorite = { viewModel.toggleFavorite(provider.id) },
+                            onCall = { dialPhone(provider.phone) }
+                        )
+                    }
+                }
+                val targetStores = if (showOffers) favoriteOffers else favoriteStores
+                if ((showAll || showStores || showOffers) && targetStores.isNotEmpty() && remaining > 0) {
+                    Text(
+                        text = "🛍️ المتاجر والمطاعم (${targetStores.size})",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF34D399)
+                    )
+                    val slice = targetStores.take(remaining)
+                    remaining -= slice.size
+                    slice.forEach { store ->
+                        FavoriteStoreCard(
+                            store = store,
+                            themeColors = themeColors,
+                            onClick = { onOpenStoreDetails(store) },
+                            onRemoveFavorite = { viewModel.toggleFavorite(store.id) },
+                            onCall = { dialPhone(store.phone) }
+                        )
+                    }
+                }
+                if ((showAll || showProperties) && favoriteProperties.isNotEmpty() && remaining > 0) {
+                    Text(
+                        text = "🏢 العقارات والأراضي (${favoriteProperties.size})",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFA78BFA)
+                    )
+                    val slice = favoriteProperties.take(remaining)
+                    slice.forEach { property ->
+                        FavoritePropertyCard(
+                            property = property,
+                            themeColors = themeColors,
+                            onClick = { onOpenPropertyDetails(property) },
+                            onRemoveFavorite = { viewModel.toggleFavorite(property.id) },
+                            onCall = { dialPhone(property.phone) }
+                        )
+                    }
+                }
+                val activeTotal = when (selectedCategoryIndex) {
+                    1 -> favoriteStores.size
+                    2 -> favoriteProviders.size
+                    3 -> favoriteOffers.size
+                    4 -> favoriteProperties.size
+                    else -> totalCount
+                }
+                if (activeTotal > embeddedLimit) {
+                    OutlinedButton(
+                        onClick = { embeddedLimit += 20 },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("عرض المزيد (${activeTotal - embeddedLimit} متبقي)", color = themeColors.accent)
+                    }
+                }
+            }
+        }
+        return
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -93,214 +409,14 @@ fun FavoritesScreenLayout(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Header Banner Card (شريط المفضلة العلوي الفاخر)
-        item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.4f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(4.dp, RoundedCornerShape(16.dp))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .shadow(6.dp, CircleShape)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFFEF4444), Color(0xFFB91C1C))
-                                    )
-                                )
-                                .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Favorite,
-                                contentDescription = "المفضلة",
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Column {
-                            Text(
-                                text = "قائمة المفضلة والعروض الحصرية ❤️",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "إدارة المفضلة وتلقي إشعارات التخفيضات داخل التطبيق فورياً",
-                                fontSize = 11.sp,
-                                color = Color.LightGray
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .background(Color.White.copy(alpha = 0.08f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "رجوع",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // 2. Horizontal Scrollable Filter Chips (أزرار تصفية الأقسام)
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                categories.forEach { (title, idx) ->
-                    val isSelected = selectedCategoryIndex == idx
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                if (isSelected) themeColors.accent
-                                else themeColors.surface
-                            )
-                            .clickable { selectedCategoryIndex = idx }
-                            .border(
-                                1.dp,
-                                if (isSelected) Color.White.copy(alpha = 0.6f) else Color.Gray.copy(alpha = 0.3f),
-                                RoundedCornerShape(20.dp)
-                            )
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = title,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.Black else Color.White
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Content Area
-        val showAll = selectedCategoryIndex == 0
-        val showStores = selectedCategoryIndex == 1
-        val showProviders = selectedCategoryIndex == 2
-        val showOffers = selectedCategoryIndex == 3
-        val showProperties = selectedCategoryIndex == 4
-
-        val hasAnyItems = when (selectedCategoryIndex) {
-            0 -> totalCount > 0
-            1 -> favoriteStores.isNotEmpty()
-            2 -> favoriteProviders.isNotEmpty()
-            3 -> favoriteOffers.isNotEmpty()
-            4 -> favoriteProperties.isNotEmpty()
-            else -> false
-        }
+        item { HeaderBannerCard() }
+        item { FilterChipsBar() }
 
         if (isProvidersLoading && totalCount == 0) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(color = themeColors.accent, modifier = Modifier.size(36.dp))
-                        Text("جاري مزامنة قائمتك المفضلة...", color = Color.Gray, fontSize = 12.sp)
-                    }
-                }
-            }
+            item { LoadingFavoritesView() }
         } else if (!hasAnyItems) {
-            // Empty State Card (مطابقة لتصميم الصورة تماماً)
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                    border = BorderStroke(1.dp, Color.Gray.copy(alpha = 0.25f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(72.dp)
-                                .shadow(8.dp, CircleShape)
-                                .clip(CircleShape)
-                                .background(Color(0xFFEF4444).copy(alpha = 0.15f))
-                                .border(1.5.dp, Color(0xFFEF4444).copy(alpha = 0.4f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("❤️", fontSize = 34.sp)
-                        }
-
-                        Text(
-                            text = "قائمة المفضلة فارغة حالياً 💔",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-
-                        Text(
-                            text = "تصفح المتاجر والمطاعم والخدمات واضغط على زر القلب ❤️ في أي صفحة للوصول إليها بسرعة من هنا، وسنرسل لك إشعارات داخل التطبيق فور إضافة عروض جديدة!",
-                            fontSize = 12.sp,
-                            color = Color.LightGray,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 18.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-
-                        Button(
-                            onClick = onBackClick,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 11.dp),
-                            modifier = Modifier.padding(top = 6.dp)
-                        ) {
-                            Text(
-                                text = "تصفح المتاجر والخدمات الآن 🚀",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Black
-                            )
-                        }
-                    }
-                }
-            }
+            item { EmptyFavoritesCard() }
         } else {
-            // List of Favorited Items
             if (showAll || showProviders) {
                 if (favoriteProviders.isNotEmpty()) {
                     item {
@@ -317,15 +433,7 @@ fun FavoritesScreenLayout(
                             themeColors = themeColors,
                             onClick = { onOpenProviderDetails(provider) },
                             onRemoveFavorite = { viewModel.toggleFavorite(provider.id) },
-                            onCall = {
-                                if (provider.phone.isNotBlank()) {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${provider.phone}"))
-                                    val launched = context.safeStartActivity(intent)
-                                    if (!launched) {
-                                        android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
+                            onCall = { dialPhone(provider.phone) }
                         )
                     }
                 }
@@ -348,15 +456,7 @@ fun FavoritesScreenLayout(
                             themeColors = themeColors,
                             onClick = { onOpenStoreDetails(store) },
                             onRemoveFavorite = { viewModel.toggleFavorite(store.id) },
-                            onCall = {
-                                if (store.phone.isNotEmpty()) {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                    val launched = context.safeStartActivity(intent)
-                                    if (!launched) {
-                                        android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
+                            onCall = { dialPhone(store.phone) }
                         )
                     }
                 }
@@ -378,15 +478,7 @@ fun FavoritesScreenLayout(
                             themeColors = themeColors,
                             onClick = { onOpenPropertyDetails(property) },
                             onRemoveFavorite = { viewModel.toggleFavorite(property.id) },
-                            onCall = {
-                                if (property.phone.isNotEmpty()) {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${property.phone}"))
-                                    val launched = context.safeStartActivity(intent)
-                                    if (!launched) {
-                                        android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
+                            onCall = { dialPhone(property.phone) }
                         )
                     }
                 }
