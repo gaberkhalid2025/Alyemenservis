@@ -8,11 +8,15 @@ on:
         required: false
         default: false
         type: boolean
+      deploy_storage:
+        description: 'نشر قواعد Storage أيضاً (اختياري - يتطلب تفعيل سلة التخزين في باقة Blaze)'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [ "main", "master" ]
     paths:
       - 'firestore.rules'
-      - 'storage.rules'
       - 'firestore.indexes.json'
 
 jobs:
@@ -77,21 +81,27 @@ jobs:
           fi
 
       - name: Deploy Storage Rules
-        if: steps.check_secret.outputs.auth_mode != 'none'
+        if: steps.check_secret.outputs.auth_mode != 'none' && github.event_name == 'workflow_dispatch' && inputs.deploy_storage == true
         continue-on-error: true
         id: deploy_storage
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           set +e
+          STORAGE_LOG=$(mktemp)
           if [ -n "$FIREBASE_TOKEN" ] && [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
-            firebase deploy --project al-yemen-services --only storage --token "$FIREBASE_TOKEN" --non-interactive
+            firebase deploy --project al-yemen-services --only storage --token "$FIREBASE_TOKEN" --non-interactive 2>&1 | tee "$STORAGE_LOG"
           else
-            firebase deploy --project al-yemen-services --only storage --non-interactive
+            firebase deploy --project al-yemen-services --only storage --non-interactive 2>&1 | tee "$STORAGE_LOG"
           fi
           CODE=$?
           if [ $CODE -ne 0 ]; then
-            echo "::warning::لم يتم نشر قواعد Storage لأن حساب الخدمة يحتاج صلاحية Editor و Service Usage Admin في Google Cloud IAM. تم تخطي الخطوة دون تعطيل البناء."
+            if grep -qiE "haven't used cloud storage|not found|bucket.*does not exist|storage.*not set up|could not find.*bucket" "$STORAGE_LOG"; then
+              echo "::warning::لم يتم تفعيل سلة التخزين بعد في كونسول فايربيس. الحل: ادخل إلى Firebase Console -> Storage واضغط على 'Get Started' (البدء) لإنشاء الـ Bucket الافتراضي مجاناً."
+            else
+              ERR_SNIP=$(grep -iE "error" "$STORAGE_LOG" | tail -n 1)
+              echo "::warning::لم يتم نشر قواعد Storage: ${ERR_SNIP:-تأكد من تفعيل Storage في Firebase Console}. تم تخطي الخطوة دون تعطيل البناء."
+            fi
           else
             echo "✅ تم نشر قواعد Storage بنجاح!"
           fi

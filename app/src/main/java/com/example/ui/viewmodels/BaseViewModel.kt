@@ -235,15 +235,9 @@ open class BaseViewModel : ViewModel() {
                 )
                 res.getOrDefault(input)
             } else {
-                val bitmap = com.example.utils.ImageUtils.decodeBase64BitmapSafely(input, maxDimensionPx = 800)
-                if (bitmap != null) {
-                    val res = com.example.utils.FirebaseStorageUploader.uploadBitmap(
-                        bitmap, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
-                    )
-                    res.getOrDefault(input)
-                } else {
-                    input
-                }
+                com.example.utils.FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                    input, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
+                ).ifBlank { input }
             }
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce

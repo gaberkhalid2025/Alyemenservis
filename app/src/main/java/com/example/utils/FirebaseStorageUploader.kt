@@ -190,6 +190,8 @@ object FirebaseStorageUploader {
 
     /**
      * Uploads an image Uri directly with automatic compression and quota check.
+     * When Firebase Storage is unprovisioned on Spark, automatically falls back to an
+     * ultra-compact WebP data URL (< 35KB) stored safely in Firestore without failure.
      */
     suspend fun uploadImageUri(
         context: Context,
@@ -201,7 +203,18 @@ object FirebaseStorageUploader {
     ): Result<String> {
         val bytes = compressImageToBytes(context, uri, maxDimension, maxSizeBytes)
             ?: return Result.failure(Exception("فشل ضغط الصورة قبل الرفع."))
-        return uploadBytesToStorage(bytes, storagePath, "image/webp", userType)
+        val uploadRes = uploadBytesToStorage(bytes, storagePath, "image/webp", userType)
+        if (uploadRes.isSuccess) return uploadRes
+
+        // Spark-free fallback (No Blaze / No Storage bucket):
+        // Automatically encode to compact WebP thumbnail (< 35KB) so images persist in Firestore
+        return try {
+            val thumbBytes = compressImageToBytes(context, uri, maxDimension = 320, maxSizeBytes = 35 * 1024L) ?: bytes
+            val dataUrl = "data:image/webp;base64," + android.util.Base64.encodeToString(thumbBytes, android.util.Base64.NO_WRAP)
+            Result.success(dataUrl)
+        } catch (_: Exception) {
+            uploadRes
+        }
     }
 
     /**
@@ -215,7 +228,17 @@ object FirebaseStorageUploader {
         userType: String = "USER"
     ): Result<String> {
         val bytes = compressBitmapToBytes(bitmap, maxDimension, maxSizeBytes)
-        return uploadBytesToStorage(bytes, storagePath, "image/webp", userType)
+        val uploadRes = uploadBytesToStorage(bytes, storagePath, "image/webp", userType)
+        if (uploadRes.isSuccess) return uploadRes
+
+        // Spark-free fallback (No Blaze / No Storage bucket):
+        return try {
+            val thumbBytes = compressBitmapToBytes(bitmap, maxDimension = 320, maxSizeBytes = 35 * 1024L)
+            val dataUrl = "data:image/webp;base64," + android.util.Base64.encodeToString(thumbBytes, android.util.Base64.NO_WRAP)
+            Result.success(dataUrl)
+        } catch (_: Exception) {
+            uploadRes
+        }
     }
 
     // Helper functions for standard app entity paths
