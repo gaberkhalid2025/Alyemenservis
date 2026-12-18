@@ -84,7 +84,6 @@ class StatusViewModel(
 
     init {
         loadStatusData()
-        startAutoRefresh()
     }
 
     fun selectTab(tab: StatusTab) {
@@ -216,26 +215,6 @@ class StatusViewModel(
             val result = statusRepository.clearNotifications()
             result.onSuccess {
                 _eventFlow.emit(StatusEvent.ShowSnackbar("🧹 تم مسح كافة الإشعارات"))
-            }
-        }
-    }
-
-    private fun startAutoRefresh() {
-        autoRefreshJob?.cancel()
-        autoRefreshJob = viewModelScope.launch {
-            while (isActive) {
-                delay(30_000L) // 30 seconds auto refresh loop
-                if (isRefreshingGuard.compareAndSet(false, true)) {
-                    try {
-                        statusRepository.refreshSystemStatus()
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        // Silent fail on background refresh
-                    } finally {
-                        isRefreshingGuard.set(false)
-                    }
-                }
             }
         }
     }

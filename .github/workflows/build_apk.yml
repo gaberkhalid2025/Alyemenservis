@@ -31,11 +31,9 @@ jobs:
       run: |
         mkdir -p app
         KEY_VAL="${FIREBASE_API_KEY}"
-        if [ -z "$KEY_VAL" ]; then
-          echo "ERROR: FIREBASE_API_KEY secret is not configured." >&2
-          exit 1
-        fi
-        cat << EOF > app/google-services.json
+        if [ -n "$KEY_VAL" ]; then
+          echo "Writing google-services.json from FIREBASE_API_KEY secret..."
+          cat << EOF > app/google-services.json
         {
           "project_info": {
             "project_number": "896795585945",
@@ -66,6 +64,42 @@ jobs:
           "configuration_version": "1"
         }
         EOF
+        elif [ -f "app/google-services.json" ] && grep -q "current_key" app/google-services.json; then
+          echo "Using existing app/google-services.json from repository."
+        else
+          echo "Generating default app/google-services.json for project al-yemen-services..."
+          cat << 'EOF' > app/google-services.json
+        {
+          "project_info": {
+            "project_number": "896795585945",
+            "project_id": "al-yemen-services",
+            "storage_bucket": "al-yemen-services.firebasestorage.app"
+          },
+          "client": [
+            {
+              "client_info": {
+                "mobilesdk_app_id": "1:896795585945:android:fa9e452a045b811dca7708",
+                "android_client_info": {
+                  "package_name": "com.alyemenservices"
+                }
+              },
+              "oauth_client": [],
+              "api_key": [
+                {
+                  "current_key": "AIzaSyBfVDnH4FfA_lR6HQFwOWSSBRcN__InczE"
+                }
+              ],
+              "services": {
+                "appinvite_service": {
+                  "other_platform_oauth_client": []
+                }
+              }
+            }
+          ],
+          "configuration_version": "1"
+        }
+        EOF
+        fi
 
     - name: Setup Keystore
       env:

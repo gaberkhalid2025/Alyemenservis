@@ -1,0 +1,564 @@
+﻿2026-12-18T15:28:33.4103731Z Current runner version: '2.338.2'
+2026-12-18T15:28:33.4123673Z ##[group]Runner Image Provisioner
+2026-12-18T15:28:33.4124433Z Hosted Compute Agent
+2026-12-18T15:28:33.4124912Z Version: 20261207.648
+2026-12-18T15:28:33.4125486Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-18T15:28:33.4126123Z Build Date: 2026-12-07T12:11:09Z
+2026-12-18T15:28:33.4126656Z Worker ID: {887c2909-a57e-4949-a2e7-162e2509f4d2}
+2026-12-18T15:28:33.4127280Z Region: westus2
+2026-12-18T15:28:33.4127737Z Cloud: Azure
+2026-12-18T15:28:33.4128235Z ##[endgroup]
+2026-12-18T15:28:33.4129529Z ##[group]Operating System
+2026-12-18T15:28:33.4130338Z Ubuntu
+2026-12-18T15:28:33.4130841Z 26.04.1
+2026-12-18T15:28:33.4131271Z LTS
+2026-12-18T15:28:33.4131981Z ##[endgroup]
+2026-12-18T15:28:33.4132533Z ##[group]Runner Image
+2026-12-18T15:28:33.4133028Z Image: ubuntu-26.04
+2026-12-18T15:28:33.4133527Z Version: 20261214.36.1
+2026-12-18T15:28:33.4134572Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-18T15:28:33.4135784Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-18T15:28:33.4136552Z ##[endgroup]
+2026-12-18T15:28:33.4137519Z ##[group]GITHUB_TOKEN Permissions
+2026-12-18T15:28:33.4139305Z Contents: read
+2026-12-18T15:28:33.4140121Z Metadata: read
+2026-12-18T15:28:33.4140602Z Packages: read
+2026-12-18T15:28:33.4141052Z ##[endgroup]
+2026-12-18T15:28:33.4142806Z Secret source: Actions
+2026-12-18T15:28:33.4143599Z Cache mode: write
+2026-12-18T15:28:33.4144267Z Prepare workflow directory
+2026-12-18T15:28:33.4402360Z Prepare all required actions
+2026-12-18T15:28:33.4458407Z Getting action download info
+2026-12-18T15:28:33.9476704Z Download action repository 'actions/checkout@v6' (SHA:d23441a48e516b6c34aea4fa41551a30e30af803)
+2026-12-18T15:28:34.3173685Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+2026-12-18T15:28:34.7177945Z Download action repository 'gradle/actions@v6' (SHA:e8fca55a592a1b6a1217db26eec54c8faaf5aceb)
+2026-12-18T15:28:35.6863909Z Download action repository 'actions/upload-artifact@v6' (SHA:b7c566a772e6b6bfb58ed0dc250532a479d7789f)
+2026-12-18T15:28:35.8847786Z Complete job name: build
+2026-12-18T15:28:35.9485041Z ##[group]Run actions/checkout@v6
+2026-12-18T15:28:35.9485525Z with:
+2026-12-18T15:28:35.9485775Z   repository: gaberkhalid2025/Alyemenservis
+2026-12-18T15:28:35.9487710Z   token: ***
+2026-12-18T15:28:35.9487928Z   ssh-strict: true
+2026-12-18T15:28:35.9488145Z   ssh-user: git
+2026-12-18T15:28:35.9488363Z   persist-credentials: true
+2026-12-18T15:28:35.9488617Z   clean: true
+2026-12-18T15:28:35.9488836Z   sparse-checkout-cone-mode: true
+2026-12-18T15:28:35.9489092Z   fetch-depth: 1
+2026-12-18T15:28:35.9489306Z   fetch-tags: false
+2026-12-18T15:28:35.9489520Z   show-progress: true
+2026-12-18T15:28:35.9489876Z   lfs: false
+2026-12-18T15:28:35.9490071Z   submodules: false
+2026-12-18T15:28:35.9490284Z   set-safe-directory: true
+2026-12-18T15:28:35.9490541Z   allow-unsafe-pr-checkout: false
+2026-12-18T15:28:35.9490952Z ##[endgroup]
+2026-12-18T15:28:36.0295484Z Syncing repository: gaberkhalid2025/Alyemenservis
+2026-12-18T15:28:36.0370139Z ##[group]Getting Git version info
+2026-12-18T15:28:36.0370932Z Working directory is '/home/runner/work/Alyemenservis/Alyemenservis'
+2026-12-18T15:28:36.0371758Z [command]/usr/bin/git version
+2026-12-18T15:28:36.0377319Z git version 2.56.1
+2026-12-18T15:28:36.0382900Z ##[endgroup]
+2026-12-18T15:28:36.0388273Z Temporarily overriding HOME='/home/runner/work/_temp/d377e0e3-2626-4688-9d52-2a8a5a4ca31a' before making global git config changes
+2026-12-18T15:28:36.0389422Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-18T15:28:36.0390710Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Alyemenservis/Alyemenservis
+2026-12-18T15:28:36.0416696Z Deleting the contents of '/home/runner/work/Alyemenservis/Alyemenservis'
+2026-12-18T15:28:36.0420335Z ##[group]Determining repository object format
+2026-12-18T15:28:36.0427161Z ##[endgroup]
+2026-12-18T15:28:36.0428239Z ##[group]Initializing the repository
+2026-12-18T15:28:36.0440918Z [command]/usr/bin/git init /home/runner/work/Alyemenservis/Alyemenservis
+2026-12-18T15:28:36.0527783Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-18T15:28:36.0528486Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-18T15:28:36.0529187Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-18T15:28:36.0529976Z hint: call:
+2026-12-18T15:28:36.0530353Z hint:
+2026-12-18T15:28:36.0530861Z hint: 	git config --global init.defaultBranch <name>
+2026-12-18T15:28:36.0531349Z hint:
+2026-12-18T15:28:36.0531867Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-18T15:28:36.0532728Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-18T15:28:36.0533468Z hint:
+2026-12-18T15:28:36.0533995Z hint: 	git branch -m <name>
+2026-12-18T15:28:36.0534491Z hint:
+2026-12-18T15:28:36.0535101Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-18T15:28:36.0535996Z Initialized empty Git repository in /home/runner/work/Alyemenservis/Alyemenservis/.git/
+2026-12-18T15:28:36.0545889Z [command]/usr/bin/git remote add origin https://github.com/gaberkhalid2025/Alyemenservis
+2026-12-18T15:28:36.0592213Z ##[endgroup]
+2026-12-18T15:28:36.0592789Z ##[group]Disabling automatic garbage collection
+2026-12-18T15:28:36.0596207Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-18T15:28:36.0704776Z ##[endgroup]
+2026-12-18T15:28:36.0708173Z ##[group]Setting up auth
+2026-12-18T15:28:36.0708760Z Removing SSH command configuration
+2026-12-18T15:28:36.0715624Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-18T15:28:36.0767353Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-18T15:28:36.2947770Z Removing HTTP extra header
+2026-12-18T15:28:36.2953846Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-18T15:28:36.2981898Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-18T15:28:36.3240630Z Removing includeIf entries pointing to credentials config files
+2026-12-18T15:28:36.3246482Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-18T15:28:36.3275353Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-18T15:28:36.3508116Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-18T15:28:36.3541256Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git.path /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:28:36.3568366Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:28:36.3597656Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:28:36.3641120Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:28:36.3658580Z ##[endgroup]
+2026-12-18T15:28:36.3659155Z ##[group]Fetching the repository
+2026-12-18T15:28:36.3665701Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +762f074e46da1fe6b34ce371584d07608e6616c5:refs/remotes/origin/main
+2026-12-18T15:28:38.8774092Z From https://github.com/gaberkhalid2025/Alyemenservis
+2026-12-18T15:28:38.8774765Z  * [new ref]         762f074e46da1fe6b34ce371584d07608e6616c5 -> origin/main
+2026-12-18T15:28:38.8784394Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-18T15:28:38.8806692Z   origin/main
+2026-12-18T15:28:38.8813505Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-18T15:28:38.8833784Z 762f074e46da1fe6b34ce371584d07608e6616c5
+2026-12-18T15:28:38.8842455Z ##[endgroup]
+2026-12-18T15:28:38.8842902Z ##[group]Determining the checkout info
+2026-12-18T15:28:38.8843259Z ##[endgroup]
+2026-12-18T15:28:38.8844384Z [command]/usr/bin/git sparse-checkout disable
+2026-12-18T15:28:38.8889584Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-18T15:28:38.8916137Z ##[group]Checking out the ref
+2026-12-18T15:28:38.8919118Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-18T15:28:38.9771382Z Switched to a new branch 'main'
+2026-12-18T15:28:38.9774671Z branch 'main' set up to track 'origin/main'.
+2026-12-18T15:28:38.9784070Z ##[endgroup]
+2026-12-18T15:28:39.1130470Z [command]/usr/bin/git log -1 --format=%H
+2026-12-18T15:28:39.1152478Z 762f074e46da1fe6b34ce371584d07608e6616c5
+2026-12-18T15:28:39.1406448Z ##[group]Run actions/setup-java@v5
+2026-12-18T15:28:39.1406693Z with:
+2026-12-18T15:28:39.1406861Z   java-version: 17
+2026-12-18T15:28:39.1407041Z   distribution: temurin
+2026-12-18T15:28:39.1407223Z   java-package: jdk
+2026-12-18T15:28:39.1407394Z   check-latest: false
+2026-12-18T15:28:39.1407571Z   set-default: true
+2026-12-18T15:28:39.1407753Z   verify-signature: false
+2026-12-18T15:28:39.1407952Z   server-id: github
+2026-12-18T15:28:39.1408130Z   server-username: GITHUB_ACTOR
+2026-12-18T15:28:39.1408351Z   server-password: GITHUB_TOKEN
+2026-12-18T15:28:39.1408588Z   overwrite-settings: true
+2026-12-18T15:28:39.1408807Z   job-status: success
+2026-12-18T15:28:39.1410926Z   token: ***
+2026-12-18T15:28:39.1411115Z   show-download-progress: false
+2026-12-18T15:28:39.1411326Z ##[endgroup]
+2026-12-18T15:28:39.2613982Z ##[group]Installed distributions
+2026-12-18T15:28:39.2701866Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-18T15:28:39.2702350Z Setting Java 17.0.21+2 as the default
+2026-12-18T15:28:39.2710139Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-18T15:28:39.2764654Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-18T15:28:39.2765197Z 
+2026-12-18T15:28:39.2765388Z Java configuration:
+2026-12-18T15:28:39.2765717Z   Distribution: temurin
+2026-12-18T15:28:39.2766026Z   Version: 17.0.21+2
+2026-12-18T15:28:39.2790054Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:28:39.2790451Z 
+2026-12-18T15:28:39.2800858Z ##[endgroup]
+2026-12-18T15:28:39.2832095Z Creating settings.xml with server-id: github
+2026-12-18T15:28:39.2832610Z Writing to /home/runner/.m2/settings.xml
+2026-12-18T15:28:39.2833440Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+2026-12-18T15:28:39.3048200Z ##[group]Run gradle/actions/setup-gradle@v6
+2026-12-18T15:28:39.3048583Z with:
+2026-12-18T15:28:39.3048848Z   cache-provider: enhanced
+2026-12-18T15:28:39.3049148Z   cache-disabled: false
+2026-12-18T15:28:39.3049420Z   cache-read-only: false
+2026-12-18T15:28:39.3049861Z   cache-write-only: false
+2026-12-18T15:28:39.3050158Z   cache-overwrite-existing: false
+2026-12-18T15:28:39.3050475Z   cache-cleanup: on-success
+2026-12-18T15:28:39.3050813Z   gradle-home-cache-includes: caches
+notifications
+
+2026-12-18T15:28:39.3051192Z   add-job-summary: always
+2026-12-18T15:28:39.3051494Z   add-job-summary-as-pr-comment: never
+2026-12-18T15:28:39.3051840Z   dependency-graph: disabled
+2026-12-18T15:28:39.3052205Z   dependency-graph-report-dir: dependency-graph-reports
+2026-12-18T15:28:39.3052834Z   dependency-graph-continue-on-failure: true
+2026-12-18T15:28:39.3053189Z   build-scan-publish: false
+2026-12-18T15:28:39.3053484Z   validate-wrappers: true
+2026-12-18T15:28:39.3053827Z   allow-snapshot-wrappers: false
+2026-12-18T15:28:39.3054164Z   gradle-home-cache-strict-match: false
+2026-12-18T15:28:39.3054500Z   workflow-job-context: null
+2026-12-18T15:28:39.3057547Z   github-token: ***
+2026-12-18T15:28:39.3057810Z env:
+2026-12-18T15:28:39.3058161Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:28:39.3058747Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:28:39.3059215Z   MAVEN_ARGS: -ntp
+2026-12-18T15:28:39.3059455Z ##[endgroup]
+2026-12-18T15:28:41.6023038Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+2026-12-18T15:28:41.6027809Z Enhanced Caching: This build is using the proprietary 'gradle-actions-caching' provider for optimized caching support. See https://github.com/gradle/actions/blob/main/DISTRIBUTION.md for terms of use and opt-out instructions.
+2026-12-18T15:28:41.6703023Z ##[group]Restore Gradle state from cache
+2026-12-18T15:28:41.9114521Z Cache hit for restore-key: gradle-home-v2|Linux-X64|build[c4346d2f90cb10f39259e32865a43598]-cc63ee4c51503482f58592eba6b07c287ea731f1
+2026-12-18T15:28:43.1433401Z Received 12672759 of 12672759 (100.0%), 12.5 MBs/sec
+2026-12-18T15:28:43.1433887Z Cache Size: ~12 MB (12672759 B)
+2026-12-18T15:28:43.1567246Z [command]/usr/bin/tar -xf /home/runner/work/_temp/518f1d21-b6ff-46e3-871a-32a205a697c3/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:43.3635719Z Cache restored successfully
+2026-12-18T15:28:43.3644072Z Restored cache entry with key gradle-home-v2|Linux-X64|build[c4346d2f90cb10f39259e32865a43598]-762f074e46da1fe6b34ce371584d07608e6616c5 in 1694ms
+2026-12-18T15:28:43.6109035Z Cache hit for: gradle-dependencies-v2-d6f4f21945926a871e6e31c6afd6710b
+2026-12-18T15:28:43.6188122Z Cache hit for: gradle-groovy-dsl-v2-0027bab53be29ccdddd040e9ebe41f84
+2026-12-18T15:28:43.6208610Z Cache hit for: gradle-build-cache-v2-3ecf3d9da50b44e2331a40192e567739
+2026-12-18T15:28:43.6220025Z Cache hit for: gradle-generated-gradle-jars-v2-cb4b032a7d08b9bf1e84e9eacaebcc29
+2026-12-18T15:28:43.6262913Z Cache hit for: gradle-transforms-v2-3357a6b0f6cb3cfd69adcf12cfe438f6
+2026-12-18T15:28:43.6265126Z Cache hit for: gradle-instrumented-jars-v2-d984e01bfebbb22e57d7aa89ca6fc256
+2026-12-18T15:28:43.6266605Z Cache hit for: gradle-kotlin-dsl-v2-44b2f29cbfaf317de116ed9142aa7ee5
+2026-12-18T15:28:43.6333162Z Cache hit for: gradle-wrapper-zips-v2-8c0de4c6bda6041d6e054bf825a89c98
+2026-12-18T15:28:44.2834051Z Received 118539 of 118539 (100.0%), 0.3 MBs/sec
+2026-12-18T15:28:44.2834505Z Cache Size: ~0 MB (118539 B)
+2026-12-18T15:28:44.2855050Z [command]/usr/bin/tar -xf /home/runner/work/_temp/b7079be8-c091-416b-98bd-fa986adf2ef4/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:44.3034775Z Cache restored successfully
+2026-12-18T15:28:44.3037598Z Restored cache entry with key gradle-groovy-dsl-v2-0027bab53be29ccdddd040e9ebe41f84 in 937ms
+2026-12-18T15:28:44.3383653Z Received 74519 of 74519 (100.0%), 0.2 MBs/sec
+2026-12-18T15:28:44.3384179Z Cache Size: ~0 MB (74519 B)
+2026-12-18T15:28:44.3409914Z [command]/usr/bin/tar -xf /home/runner/work/_temp/23fe063e-a85f-4b4b-b951-b5ebb00b22c3/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:44.3525367Z Cache restored successfully
+2026-12-18T15:28:44.3526769Z Restored cache entry with key gradle-instrumented-jars-v2-d984e01bfebbb22e57d7aa89ca6fc256 in 987ms
+2026-12-18T15:28:44.4318801Z Received 158443 of 158443 (100.0%), 0.3 MBs/sec
+2026-12-18T15:28:44.4319365Z Cache Size: ~0 MB (158443 B)
+2026-12-18T15:28:44.4340563Z [command]/usr/bin/tar -xf /home/runner/work/_temp/09c65c4b-be14-4d6c-88de-613c6f14735a/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:44.4633186Z Cache restored successfully
+2026-12-18T15:28:44.4637827Z Restored cache entry with key gradle-kotlin-dsl-v2-44b2f29cbfaf317de116ed9142aa7ee5 in 1097ms
+2026-12-18T15:28:44.8688481Z Received 8388608 of 515431843 (1.6%), 8.0 MBs/sec
+2026-12-18T15:28:44.8935373Z Received 16827577 of 41993401 (40.1%), 15.9 MBs/sec
+2026-12-18T15:28:44.8935979Z Received 16777216 of 136351494 (12.3%), 16.0 MBs/sec
+2026-12-18T15:28:44.9230024Z Received 4194304 of 74300896 (5.6%), 3.9 MBs/sec
+2026-12-18T15:28:44.9230435Z Received 4194304 of 298801242 (1.4%), 4.0 MBs/sec
+2026-12-18T15:28:45.0804891Z Received 41993401 of 41993401 (100.0%), 33.4 MBs/sec
+2026-12-18T15:28:45.0805461Z Cache Size: ~40 MB (41993401 B)
+2026-12-18T15:28:45.1140639Z [command]/usr/bin/tar -xf /home/runner/work/_temp/2918d486-ba44-4609-bab6-0fe80bb42ca4/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:45.4686220Z Cache restored successfully
+2026-12-18T15:28:45.4720381Z Restored cache entry with key gradle-generated-gradle-jars-v2-cb4b032a7d08b9bf1e84e9eacaebcc29 in 2107ms
+2026-12-18T15:28:45.7034645Z Received 74300896 of 74300896 (100.0%), 39.5 MBs/sec
+2026-12-18T15:28:45.7036687Z Cache Size: ~71 MB (74300896 B)
+2026-12-18T15:28:45.7450778Z [command]/usr/bin/tar -xf /home/runner/work/_temp/8955e5ce-3a8e-4bff-8795-d4e2adf0108c/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:45.8700989Z Cache restored successfully
+2026-12-18T15:28:45.8730525Z Received 130023424 of 515431843 (25.2%), 61.8 MBs/sec
+2026-12-18T15:28:45.8795216Z Restored cache entry with key gradle-build-cache-v2-3ecf3d9da50b44e2331a40192e567739 in 2513ms
+2026-12-18T15:28:45.9161085Z Received 104857600 of 136351494 (76.9%), 49.4 MBs/sec
+2026-12-18T15:28:45.9302034Z Received 121634816 of 298801242 (40.7%), 57.5 MBs/sec
+2026-12-18T15:28:46.6230307Z Received 136351494 of 136351494 (100.0%), 47.6 MBs/sec
+2026-12-18T15:28:46.6230881Z Cache Size: ~130 MB (136351494 B)
+2026-12-18T15:28:46.6464918Z [command]/usr/bin/tar -xf /home/runner/work/_temp/64064dd3-8e3d-4ac9-9e55-461ced6b5c24/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:46.8727273Z Received 243269632 of 515431843 (47.2%), 77.2 MBs/sec
+2026-12-18T15:28:46.9048533Z Cache restored successfully
+2026-12-18T15:28:46.9132170Z Restored cache entry with key gradle-wrapper-zips-v2-8c0de4c6bda6041d6e054bf825a89c98 in 3547ms
+2026-12-18T15:28:46.9323367Z Received 251658240 of 298801242 (84.2%), 79.5 MBs/sec
+2026-12-18T15:28:47.2659126Z Received 298801242 of 298801242 (100.0%), 85.0 MBs/sec
+2026-12-18T15:28:47.2662064Z Cache Size: ~285 MB (298801242 B)
+2026-12-18T15:28:47.2766700Z [command]/usr/bin/tar -xf /home/runner/work/_temp/5a798114-e01f-4eef-b5ce-39e14b5935a1/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:47.8761076Z Received 331350016 of 515431843 (64.3%), 78.9 MBs/sec
+2026-12-18T15:28:48.8727419Z Received 402653184 of 515431843 (78.1%), 76.7 MBs/sec
+2026-12-18T15:28:50.5685965Z Received 515431843 of 515431843 (100.0%), 73.3 MBs/sec
+2026-12-18T15:28:50.5686848Z Cache Size: ~492 MB (515431843 B)
+2026-12-18T15:28:50.5825453Z [command]/usr/bin/tar -xf /home/runner/work/_temp/1a89c7c0-0458-4093-95e9-ceb539707111/cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --use-compress-program unzstd
+2026-12-18T15:28:52.3939503Z Cache restored successfully
+2026-12-18T15:28:52.4155827Z Restored cache entry with key gradle-transforms-v2-3357a6b0f6cb3cfd69adcf12cfe438f6 in 9049ms
+2026-12-18T15:28:54.3661433Z Cache restored successfully
+2026-12-18T15:28:54.3864721Z Restored cache entry with key gradle-dependencies-v2-d6f4f21945926a871e6e31c6afd6710b in 11021ms
+2026-12-18T15:28:54.3895040Z ##[endgroup]
+2026-12-18T15:28:54.4030479Z ##[group]All Gradle Wrapper jars are valid
+2026-12-18T15:28:54.4032765Z ✓ Found known Gradle Wrapper JAR files:
+2026-12-18T15:28:54.4033773Z   b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13 gradle/wrapper/gradle-wrapper.jar
+2026-12-18T15:28:54.4034712Z ##[endgroup]
+2026-12-18T15:28:54.4245134Z ##[group]Run gradle wrapper --gradle-version 9.3.1
+2026-12-18T15:28:54.4245588Z [36;1mgradle wrapper --gradle-version 9.3.1[0m
+2026-12-18T15:28:54.4245901Z [36;1mchmod +x gradlew[0m
+2026-12-18T15:28:54.4288136Z shell: /usr/bin/bash -e {0}
+2026-12-18T15:28:54.4288496Z env:
+2026-12-18T15:28:54.4288931Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:28:54.4289542Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:28:54.4290114Z   MAVEN_ARGS: -ntp
+2026-12-18T15:28:54.4290374Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-18T15:28:54.4290677Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-18T15:28:54.4290962Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-18T15:28:54.4291370Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-18T15:28:54.4291823Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-18T15:28:54.4292173Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-18T15:28:54.4292434Z ##[endgroup]
+2026-12-18T15:29:02.7601184Z Starting a Gradle Daemon (subsequent builds will be faster)
+2026-12-18T15:29:10.6583970Z Calculating task graph as no cached configuration is available for tasks: wrapper --gradle-version 9.3.1
+2026-12-18T15:29:21.7589331Z > Task :wrapper
+2026-12-18T15:29:22.0583094Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797607752081.json
+2026-12-18T15:29:22.1270843Z 
+2026-12-18T15:29:22.1285489Z [Incubating] Problems report is available at: file:///home/runner/work/Alyemenservis/Alyemenservis/build/reports/problems/problems-report.html
+2026-12-18T15:29:22.1286512Z 
+2026-12-18T15:29:22.1287043Z Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+2026-12-18T15:29:22.1287701Z 
+2026-12-18T15:29:22.1288434Z You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+2026-12-18T15:29:22.1291437Z 
+2026-12-18T15:29:22.1292356Z For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+2026-12-18T15:29:22.1293252Z 
+2026-12-18T15:29:22.1293545Z BUILD SUCCESSFUL in 27s
+2026-12-18T15:29:22.1294036Z 1 actionable task: 1 executed
+2026-12-18T15:29:22.1294552Z Configuration cache entry stored.
+2026-12-18T15:29:22.5198208Z ##[group]Run if [ -z "$FIREBASE_API_KEY" ]; then
+2026-12-18T15:29:22.5198600Z [36;1mif [ -z "$FIREBASE_API_KEY" ]; then[0m
+2026-12-18T15:29:22.5198970Z [36;1m  echo "ERROR: FIREBASE_API_KEY secret is not configured." >&2[0m
+2026-12-18T15:29:22.5199313Z [36;1m  exit 1[0m
+2026-12-18T15:29:22.5199528Z [36;1mfi[0m
+2026-12-18T15:29:22.5199986Z [36;1mmkdir -p app[0m
+2026-12-18T15:29:22.5200291Z [36;1mcat << EOF > app/google-services.json[0m
+2026-12-18T15:29:22.5200570Z [36;1m{[0m
+2026-12-18T15:29:22.5200788Z [36;1m  "project_info": {[0m
+2026-12-18T15:29:22.5201055Z [36;1m    "project_number": "896795585945",[0m
+2026-12-18T15:29:22.5201353Z [36;1m    "project_id": "al-yemen-services",[0m
+2026-12-18T15:29:22.5201726Z [36;1m    "storage_bucket": "al-yemen-services.firebasestorage.app"[0m
+2026-12-18T15:29:22.5202060Z [36;1m  },[0m
+2026-12-18T15:29:22.5202276Z [36;1m  "client": [[0m
+2026-12-18T15:29:22.5202504Z [36;1m    {[0m
+2026-12-18T15:29:22.5202775Z [36;1m      "client_info": {[0m
+2026-12-18T15:29:22.5203123Z [36;1m        "mobilesdk_app_id": "1:896795585945:android:fa9e452a045b811dca7708",[0m
+2026-12-18T15:29:22.5203498Z [36;1m        "android_client_info": {[0m
+2026-12-18T15:29:22.5203811Z [36;1m          "package_name": "com.alyemenservices"[0m
+2026-12-18T15:29:22.5204096Z [36;1m        }[0m
+2026-12-18T15:29:22.5204312Z [36;1m      },[0m
+2026-12-18T15:29:22.5204721Z [36;1m      "oauth_client": [],[0m
+2026-12-18T15:29:22.5204982Z [36;1m      "api_key": [[0m
+2026-12-18T15:29:22.5205216Z [36;1m        {[0m
+2026-12-18T15:29:22.5205455Z [36;1m          "current_key": "$FIREBASE_API_KEY"[0m
+2026-12-18T15:29:22.5205730Z [36;1m        }[0m
+2026-12-18T15:29:22.5205938Z [36;1m      ],[0m
+2026-12-18T15:29:22.5206144Z [36;1m      "services": {[0m
+2026-12-18T15:29:22.5206403Z [36;1m        "appinvite_service": {[0m
+2026-12-18T15:29:22.5206691Z [36;1m          "other_platform_oauth_client": [][0m
+2026-12-18T15:29:22.5206963Z [36;1m        }[0m
+2026-12-18T15:29:22.5207173Z [36;1m      }[0m
+2026-12-18T15:29:22.5207378Z [36;1m    }[0m
+2026-12-18T15:29:22.5207578Z [36;1m  ],[0m
+2026-12-18T15:29:22.5207851Z [36;1m  "configuration_version": "1"[0m
+2026-12-18T15:29:22.5208251Z [36;1m}[0m
+2026-12-18T15:29:22.5208547Z [36;1mEOF[0m
+2026-12-18T15:29:22.5241965Z shell: /usr/bin/bash -e {0}
+2026-12-18T15:29:22.5242225Z env:
+2026-12-18T15:29:22.5242539Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:29:22.5242977Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-18T15:29:22.5243316Z   MAVEN_ARGS: -ntp
+2026-12-18T15:29:22.5243570Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-18T15:29:22.5243874Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-18T15:29:22.5244162Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-18T15:29:22.5244569Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-18T15:29:22.5245014Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-18T15:29:22.5245320Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-18T15:29:22.5245585Z   FIREBASE_API_KEY: 
+2026-12-18T15:29:22.5245817Z ##[endgroup]
+2026-12-18T15:29:22.5372427Z ERROR: FIREBASE_API_KEY secret is not configured.
+2026-12-18T15:29:22.5382138Z ##[error]Process completed with exit code 1.
+2026-12-18T15:29:22.6248861Z Post job cleanup.
+2026-12-18T15:29:22.8418475Z In post-action step
+2026-12-18T15:29:22.8424878Z Enhanced Caching: This build is using the proprietary 'gradle-actions-caching' provider for optimized caching support. See https://github.com/gradle/actions/blob/main/DISTRIBUTION.md for terms of use and opt-out instructions.
+2026-12-18T15:29:22.9016651Z ##[group]Stopping Gradle daemons
+2026-12-18T15:29:22.9017255Z Stopping Gradle daemons for /usr/share/gradle-9.9.4
+2026-12-18T15:29:22.9031486Z [command]/usr/share/gradle-9.9.4/bin/gradle --stop
+2026-12-18T15:29:23.6352826Z Stopping Daemon(s)
+2026-12-18T15:29:23.6856646Z 1 Daemon stopped
+2026-12-18T15:29:23.8042436Z ##[endgroup]
+2026-12-18T15:29:23.8044120Z ##[group]Performing cache cleanup
+2026-12-18T15:29:26.3335144Z Removed 23 files excluded from the cache (e.g. locks)
+2026-12-18T15:29:26.3335637Z Removing Gradle User Home content that was not used during the build
+2026-12-18T15:29:26.6726893Z Removed 358 inactive cross-version entries
+2026-12-18T15:29:29.9805199Z Removed 4657 inactive version-scoped entries
+2026-12-18T15:29:29.9805682Z Active Gradle versions: 9.9.4
+2026-12-18T15:29:30.0290070Z Removed 1 inactive version directories
+2026-12-18T15:29:30.0899482Z Removed 1 inactive wrapper distributions
+2026-12-18T15:29:30.0906586Z ##[endgroup]
+2026-12-18T15:29:30.0906979Z ##[group]Caching Gradle state
+2026-12-18T15:29:30.1646074Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --files-from manifest.txt --use-compress-program zstdmt
+2026-12-18T15:29:30.1916828Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --files-from manifest.txt --use-compress-program zstdmt
+2026-12-18T15:29:30.1973978Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --files-from manifest.txt --use-compress-program zstdmt
+2026-12-18T15:29:30.2518738Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --files-from manifest.txt --use-compress-program zstdmt
+2026-12-18T15:29:30.4921034Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --files-from manifest.txt --use-compress-program zstdmt
+2026-12-18T15:29:30.8187860Z Sent 84284 of 84284 (100.0%), 0.2 MBs/sec
+2026-12-18T15:29:30.8226683Z Sent 69852 of 69852 (100.0%), 0.2 MBs/sec
+2026-12-18T15:29:30.9420825Z Sent 105718 of 105718 (100.0%), 0.2 MBs/sec
+2026-12-18T15:29:31.0843412Z Saved cache entry with key gradle-kotlin-dsl-v2-3f3fb0717b7f3d9c241b29f57f5b727c from /home/runner/.gradle/caches/*/kotlin-dsl/accessors/*/,/home/runner/.gradle/caches/*/kotlin-dsl/scripts/*/ in 926ms
+2026-12-18T15:29:31.1003607Z Saved cache entry with key gradle-instrumented-jars-v2-617880e686796c871cb700b4761f2aa1 from /home/runner/.gradle/caches/jars-*/*/ in 951ms
+2026-12-18T15:29:31.1876047Z Saved cache entry with key gradle-groovy-dsl-v2-0d8170ea2684b37021d19456e3bfea91 from /home/runner/.gradle/caches/*/groovy-dsl/*/ in 1018ms
+2026-12-18T15:29:31.8728767Z Sent 19202048 of 123061750 (15.6%), 18.3 MBs/sec
+2026-12-18T15:29:32.3290739Z Sent 19726336 of 66984646 (29.4%), 18.8 MBs/sec
+2026-12-18T15:29:32.8731702Z Sent 58851328 of 123061750 (47.8%), 28.1 MBs/sec
+2026-12-18T15:29:33.3282434Z Sent 59047936 of 66984646 (88.2%), 28.2 MBs/sec
+2026-12-18T15:29:33.8741777Z Sent 94765056 of 123061750 (77.0%), 30.1 MBs/sec
+2026-12-18T15:29:34.2229182Z Sent 66984646 of 66984646 (100.0%), 22.1 MBs/sec
+2026-12-18T15:29:34.4730624Z Saved cache entry with key gradle-transforms-v2-e388eff4db255a443365ed8fed3350a9 from /home/runner/.gradle/caches/transforms-4/*/,/home/runner/.gradle/caches/*/transforms/*/ in 4172ms
+2026-12-18T15:29:34.8749945Z Sent 123061750 of 123061750 (100.0%), 29.3 MBs/sec
+2026-12-18T15:29:35.3785353Z Saved cache entry with key gradle-dependencies-v2-f7166699090e45dd4e8da11fd279cf30 from /home/runner/.gradle/caches/modules-*/files-*/*/*/*/*/ in 5238ms
+2026-12-18T15:29:35.4301080Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Alyemenservis/Alyemenservis --files-from manifest.txt --use-compress-program zstdmt
+2026-12-18T15:29:36.5154751Z Sent 3409824 of 3409824 (100.0%), 4.4 MBs/sec
+2026-12-18T15:29:36.7617457Z Saved cache entry with key gradle-home-v2|Linux-X64|build[c4346d2f90cb10f39259e32865a43598]-762f074e46da1fe6b34ce371584d07608e6616c5 from /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 1342ms
+2026-12-18T15:29:36.7619124Z ##[endgroup]
+2026-12-18T15:29:36.7623258Z ##[group]Generating Job Summary
+2026-12-18T15:29:36.7631098Z 
+2026-12-18T15:29:36.7631105Z 
+2026-12-18T15:29:36.7631279Z <table>
+2026-12-18T15:29:36.7631628Z     <tr>
+2026-12-18T15:29:36.7631972Z         <th>Gradle Root Project</th>
+2026-12-18T15:29:36.7632305Z         <th>Requested Tasks</th>
+2026-12-18T15:29:36.7632611Z         <th>Gradle Version</th>
+2026-12-18T15:29:36.7632936Z         <th>Build Outcome</th>
+2026-12-18T15:29:36.7633465Z         <th>Build&nbsp;Scan®</th>
+2026-12-18T15:29:36.7633775Z     </tr>
+2026-12-18T15:29:36.7634007Z     <tr>
+2026-12-18T15:29:36.7634245Z         <td>AlYemenServices</td>
+2026-12-18T15:29:36.7634563Z         <td>wrapper --gradle-version 9.3.1</td>
+2026-12-18T15:29:36.7634897Z         <td align='center'>9.9.4</td>
+2026-12-18T15:29:36.7635237Z         <td align='center'>:white_check_mark:</td>
+2026-12-18T15:29:36.7636190Z         <td><a href="https://scans.gradle.com" rel="nofollow" target="_blank"><img src="https://img.shields.io/badge/Not%20published-lightgrey" alt="Build Scan not published" /></a></td>
+2026-12-18T15:29:36.7636928Z     </tr>
+2026-12-18T15:29:36.7637323Z </table>
+2026-12-18T15:29:36.7637571Z 
+2026-12-18T15:29:36.7637837Z ============================
+2026-12-18T15:29:36.7638391Z <h4>Gradle State Caching - ⚡ Enhanced</h4>
+2026-12-18T15:29:36.7638722Z 
+2026-12-18T15:29:36.7639671Z **[Enhanced Caching](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#enhanced-caching)** uses the proprietary `gradle-actions-caching` provider. See [DISTRIBUTION.md](https://github.com/gradle/actions/blob/main/DISTRIBUTION.md) for terms of use and opt-out instructions.
+2026-12-18T15:29:36.7641094Z 
+2026-12-18T15:29:36.7641262Z <details>
+2026-12-18T15:29:36.7641671Z <summary>Entries: 9 restored (1030Mb), 6 saved (185Mb) - Expand for more details</summary>
+2026-12-18T15:29:36.7641986Z 
+2026-12-18T15:29:36.7642960Z [Cache was enabled](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#caching-build-state-between-jobs) — Gradle User Home was restored from the cache and saved for use by subsequent jobs.
+2026-12-18T15:29:36.7643834Z 
+2026-12-18T15:29:36.7644471Z [Cache cleanup](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#configuring-cache-cleanup) purged stale files from Gradle User Home before saving.
+2026-12-18T15:29:36.7645231Z 
+2026-12-18T15:29:36.7645375Z <table>
+2026-12-18T15:29:36.7645840Z     <tr><td></td><th>Count</th><th>Total Size (Mb)</th><th>Total Time (ms)</th></tr>
+2026-12-18T15:29:36.7646390Z     <tr><td>Entries Restored</td>
+2026-12-18T15:29:36.7646783Z         <td>9</td>
+2026-12-18T15:29:36.7647174Z         <td>1030</td>
+2026-12-18T15:29:36.7647540Z         <td>32952</td>
+2026-12-18T15:29:36.7647928Z     </tr>
+2026-12-18T15:29:36.7648278Z     <tr><td>Entries Saved</td>
+2026-12-18T15:29:36.7648707Z         <td>6</td>
+2026-12-18T15:29:36.7649039Z         <td>185</td>
+2026-12-18T15:29:36.7649471Z         <td>13647</td>
+2026-12-18T15:29:36.7650022Z     </tr>
+2026-12-18T15:29:36.7650251Z </table>
+2026-12-18T15:29:36.7650372Z 
+2026-12-18T15:29:36.7650480Z <pre>
+2026-12-18T15:29:36.7650720Z Entry: Gradle User Home
+2026-12-18T15:29:36.7651208Z     Requested Key : gradle-home-v2|Linux-X64|build[c4346d2f90cb10f39259e32865a43598]-762f074e46da1fe6b34ce371584d07608e6616c5
+2026-12-18T15:29:36.7652105Z     Restored  Key : gradle-home-v2|Linux-X64|build[c4346d2f90cb10f39259e32865a43598]-cc63ee4c51503482f58592eba6b07c287ea731f1
+2026-12-18T15:29:36.7652625Z               Size: 12 MB (12672759 B)
+2026-12-18T15:29:36.7652933Z               Time: 1694 ms
+2026-12-18T15:29:36.7653239Z               (Entry restored: partial match found)
+2026-12-18T15:29:36.7653755Z     Saved     Key : gradle-home-v2|Linux-X64|build[c4346d2f90cb10f39259e32865a43598]-762f074e46da1fe6b34ce371584d07608e6616c5
+2026-12-18T15:29:36.7654232Z               Size: 3 MB (3409824 B)
+2026-12-18T15:29:36.7654521Z               Time: 1342 ms
+2026-12-18T15:29:36.7654778Z               (Entry saved)
+2026-12-18T15:29:36.7655032Z ---
+2026-12-18T15:29:36.7655346Z Entry: caches/9.3.1/generated-gradle-jars/gradle-api-9.3.1.jar
+2026-12-18T15:29:36.7655836Z     Requested Key : gradle-generated-gradle-jars-v2-cb4b032a7d08b9bf1e84e9eacaebcc29
+2026-12-18T15:29:36.7656374Z     Restored  Key : gradle-generated-gradle-jars-v2-cb4b032a7d08b9bf1e84e9eacaebcc29
+2026-12-18T15:29:36.7656802Z               Size: 40 MB (41993401 B)
+2026-12-18T15:29:36.7657099Z               Time: 2107 ms
+2026-12-18T15:29:36.7657383Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7657690Z     Saved     Key : 
+2026-12-18T15:29:36.7657941Z               Size: 
+2026-12-18T15:29:36.7658188Z               Time: 
+2026-12-18T15:29:36.7658473Z               (Entry not saved: reason unknown)
+2026-12-18T15:29:36.7658779Z ---
+2026-12-18T15:29:36.7659092Z Entry: wrapper/dists/gradle-9.3.1-bin/23ovyewtku6u96viwx3xl3oks
+2026-12-18T15:29:36.7659568Z     Requested Key : gradle-wrapper-zips-v2-8c0de4c6bda6041d6e054bf825a89c98
+2026-12-18T15:29:36.7660896Z     Restored  Key : gradle-wrapper-zips-v2-8c0de4c6bda6041d6e054bf825a89c98
+2026-12-18T15:29:36.7661467Z               Size: 130 MB (136351494 B)
+2026-12-18T15:29:36.7661797Z               Time: 3547 ms
+2026-12-18T15:29:36.7662100Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7662406Z     Saved     Key : 
+2026-12-18T15:29:36.7662654Z               Size: 
+2026-12-18T15:29:36.7662901Z               Time: 
+2026-12-18T15:29:36.7663166Z               (Entry not saved: reason unknown)
+2026-12-18T15:29:36.7663598Z ---
+2026-12-18T15:29:36.7663828Z Entry: dependencies
+2026-12-18T15:29:36.7664181Z     Requested Key : gradle-dependencies-v2-d6f4f21945926a871e6e31c6afd6710b
+2026-12-18T15:29:36.7664655Z     Restored  Key : gradle-dependencies-v2-d6f4f21945926a871e6e31c6afd6710b
+2026-12-18T15:29:36.7665047Z               Size: 492 MB (515431843 B)
+2026-12-18T15:29:36.7665353Z               Time: 11021 ms
+2026-12-18T15:29:36.7665656Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7666057Z     Saved     Key : gradle-dependencies-v2-f7166699090e45dd4e8da11fd279cf30
+2026-12-18T15:29:36.7666698Z               Size: 117 MB (123061750 B)
+2026-12-18T15:29:36.7667137Z               Time: 5238 ms
+2026-12-18T15:29:36.7667546Z               (Entry saved)
+2026-12-18T15:29:36.7667930Z ---
+2026-12-18T15:29:36.7668280Z Entry: instrumented-jars
+2026-12-18T15:29:36.7668684Z     Requested Key : gradle-instrumented-jars-v2-d984e01bfebbb22e57d7aa89ca6fc256
+2026-12-18T15:29:36.7669217Z     Restored  Key : gradle-instrumented-jars-v2-d984e01bfebbb22e57d7aa89ca6fc256
+2026-12-18T15:29:36.7669617Z               Size: 0 MB (74519 B)
+2026-12-18T15:29:36.7670096Z               Time: 987 ms
+2026-12-18T15:29:36.7670392Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7670811Z     Saved     Key : gradle-instrumented-jars-v2-617880e686796c871cb700b4761f2aa1
+2026-12-18T15:29:36.7671198Z               Size: 0 MB (69852 B)
+2026-12-18T15:29:36.7671478Z               Time: 951 ms
+2026-12-18T15:29:36.7671741Z               (Entry saved)
+2026-12-18T15:29:36.7672045Z ---
+2026-12-18T15:29:36.7672357Z Entry: build-cache
+2026-12-18T15:29:36.7672875Z     Requested Key : gradle-build-cache-v2-3ecf3d9da50b44e2331a40192e567739
+2026-12-18T15:29:36.7673633Z     Restored  Key : gradle-build-cache-v2-3ecf3d9da50b44e2331a40192e567739
+2026-12-18T15:29:36.7674229Z               Size: 71 MB (74300896 B)
+2026-12-18T15:29:36.7674952Z               Time: 2513 ms
+2026-12-18T15:29:36.7675395Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7675870Z     Saved     Key : 
+2026-12-18T15:29:36.7676236Z               Size: 
+2026-12-18T15:29:36.7676582Z               Time: 
+2026-12-18T15:29:36.7676980Z               (Entry not saved: reason unknown)
+2026-12-18T15:29:36.7677431Z ---
+2026-12-18T15:29:36.7677774Z Entry: kotlin-dsl
+2026-12-18T15:29:36.7678297Z     Requested Key : gradle-kotlin-dsl-v2-44b2f29cbfaf317de116ed9142aa7ee5
+2026-12-18T15:29:36.7679040Z     Restored  Key : gradle-kotlin-dsl-v2-44b2f29cbfaf317de116ed9142aa7ee5
+2026-12-18T15:29:36.7679632Z               Size: 0 MB (158443 B)
+2026-12-18T15:29:36.7680193Z               Time: 1097 ms
+2026-12-18T15:29:36.7680621Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7681250Z     Saved     Key : gradle-kotlin-dsl-v2-3f3fb0717b7f3d9c241b29f57f5b727c
+2026-12-18T15:29:36.7681818Z               Size: 0 MB (84284 B)
+2026-12-18T15:29:36.7682267Z               Time: 926 ms
+2026-12-18T15:29:36.7682657Z               (Entry saved)
+2026-12-18T15:29:36.7683037Z ---
+2026-12-18T15:29:36.7683360Z Entry: groovy-dsl
+2026-12-18T15:29:36.7683860Z     Requested Key : gradle-groovy-dsl-v2-0027bab53be29ccdddd040e9ebe41f84
+2026-12-18T15:29:36.7684682Z     Restored  Key : gradle-groovy-dsl-v2-0027bab53be29ccdddd040e9ebe41f84
+2026-12-18T15:29:36.7685271Z               Size: 0 MB (118539 B)
+2026-12-18T15:29:36.7685678Z               Time: 937 ms
+2026-12-18T15:29:36.7686075Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7686659Z     Saved     Key : gradle-groovy-dsl-v2-0d8170ea2684b37021d19456e3bfea91
+2026-12-18T15:29:36.7687193Z               Size: 0 MB (105718 B)
+2026-12-18T15:29:36.7687592Z               Time: 1018 ms
+2026-12-18T15:29:36.7687963Z               (Entry saved)
+2026-12-18T15:29:36.7688319Z ---
+2026-12-18T15:29:36.7688629Z Entry: transforms
+2026-12-18T15:29:36.7689120Z     Requested Key : gradle-transforms-v2-3357a6b0f6cb3cfd69adcf12cfe438f6
+2026-12-18T15:29:36.7689991Z     Restored  Key : gradle-transforms-v2-3357a6b0f6cb3cfd69adcf12cfe438f6
+2026-12-18T15:29:36.7690901Z               Size: 285 MB (298801242 B)
+2026-12-18T15:29:36.7691317Z               Time: 9049 ms
+2026-12-18T15:29:36.7691725Z               (Entry restored: exact match found)
+2026-12-18T15:29:36.7692312Z     Saved     Key : gradle-transforms-v2-e388eff4db255a443365ed8fed3350a9
+2026-12-18T15:29:36.7692870Z               Size: 64 MB (66984646 B)
+2026-12-18T15:29:36.7693291Z               Time: 4172 ms
+2026-12-18T15:29:36.7693667Z               (Entry saved)
+2026-12-18T15:29:36.7694031Z </pre>
+2026-12-18T15:29:36.7694347Z </details>
+2026-12-18T15:29:36.7694531Z 
+2026-12-18T15:29:36.7694931Z ##[endgroup]
+2026-12-18T15:29:36.7695300Z Completed post-action step
+2026-12-18T15:29:36.7931219Z Post job cleanup.
+2026-12-18T15:29:36.9135147Z Post job cleanup.
+2026-12-18T15:29:37.0090607Z [command]/usr/bin/git version
+2026-12-18T15:29:37.0161960Z git version 2.56.1
+2026-12-18T15:29:37.0217596Z Temporarily overriding HOME='/home/runner/work/_temp/b4167224-ac0b-489d-ae0e-d71afeb424ba' before making global git config changes
+2026-12-18T15:29:37.0218723Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-18T15:29:37.0226705Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Alyemenservis/Alyemenservis
+2026-12-18T15:29:37.0283954Z Removing SSH command configuration
+2026-12-18T15:29:37.0285389Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-18T15:29:37.0343129Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-18T15:29:37.0675221Z Removing HTTP extra header
+2026-12-18T15:29:37.0681679Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-18T15:29:37.0731185Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-18T15:29:37.1085271Z Removing includeIf entries pointing to credentials config files
+2026-12-18T15:29:37.1091566Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-18T15:29:37.1120485Z includeif.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git.path
+2026-12-18T15:29:37.1130687Z includeif.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git/worktrees/*.path
+2026-12-18T15:29:37.1146761Z includeif.gitdir:/github/workspace/.git.path
+2026-12-18T15:29:37.1163543Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-18T15:29:37.1187005Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git.path
+2026-12-18T15:29:37.1188593Z /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1191569Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git.path /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1227669Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git/worktrees/*.path
+2026-12-18T15:29:37.1251004Z /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1261265Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/Alyemenservis/Alyemenservis/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1296745Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-18T15:29:37.1317152Z /github/runner_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1326078Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1357796Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-18T15:29:37.1378282Z /github/runner_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1385620Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config
+2026-12-18T15:29:37.1421070Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-18T15:29:37.1674315Z Removing credentials config '/home/runner/work/_temp/git-credentials-df69e612-60b1-451e-bb38-d92a1a7490ae.config'
+2026-12-18T15:29:37.1819355Z Cleaning up orphan processes
