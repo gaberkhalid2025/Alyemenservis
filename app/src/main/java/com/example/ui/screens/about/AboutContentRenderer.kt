@@ -46,7 +46,13 @@ fun AboutContentRenderer(
     onOpenTermsOfService: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val appTitle = settingsState.appName.ifBlank { "دليل الخدمات الشامل في اليمن" }
+    val isEn = isEnglish()
+    val defaultTitle = tr("دليل الخدمات الشامل في اليمن", "Yemen Services Guide")
+    val appTitle = if (isEn && (settingsState.appName.isBlank() || settingsState.appName.contains("دليل الخدمات"))) {
+        "Yemen Services Guide"
+    } else {
+        settingsState.appName.ifBlank { defaultTitle }
+    }
     val appVersion = settingsState.appVersion.ifBlank { com.example.BuildConfig.VERSION_NAME }
     val supportPhone = settingsState.supportPhone.trim()
     val supportWhatsapp = settingsState.supportWhatsapp.trim()
@@ -70,7 +76,7 @@ fun AboutContentRenderer(
                 context.startActivity(intent)
             } catch (e: Exception) {
                 android.util.Log.w("AboutContentRenderer", "Failed to open URL: $url", e)
-                android.widget.Toast.makeText(context, "تعذر فتح الرابط على هذا الجهاز", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, trText("تعذر فتح الرابط على هذا الجهاز", "Unable to open link on this device", isEn), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -90,7 +96,7 @@ fun AboutContentRenderer(
             context.startActivity(intent)
         } catch (e: Exception) {
             android.util.Log.w("AboutContentRenderer", "Failed to open WhatsApp", e)
-            android.widget.Toast.makeText(context, "تطبيق واتساب أو المتصفح غير متاح", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, trText("تطبيق واتساب أو المتصفح غير متاح", "WhatsApp or browser unavailable", isEn), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -103,7 +109,7 @@ fun AboutContentRenderer(
             context.startActivity(intent)
         } catch (e: Exception) {
             android.util.Log.w("AboutContentRenderer", "Failed to open Dialer", e)
-            android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, trText("تعذر فتح تطبيق الاتصال", "Unable to open phone app", isEn), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -116,11 +122,11 @@ fun AboutContentRenderer(
             context.startActivity(intent)
         } catch (e: Exception) {
             android.util.Log.w("AboutContentRenderer", "Failed to open Email", e)
-            android.widget.Toast.makeText(context, "لا يوجد تطبيق بريد إلكتروني مثبت", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, trText("لا يوجد تطبيق بريد إلكتروني مثبت", "No email app installed", isEn), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (isEn) LayoutDirection.Ltr else LayoutDirection.Rtl) {
         Column(
             modifier = modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -150,7 +156,7 @@ fun AboutContentRenderer(
                                 "IMAGE" -> {
                                     coil.compose.AsyncImage(
                                         model = coverVal,
-                                        contentDescription = "غلاف صفحة عن التطبيق",
+                                        contentDescription = tr("غلاف صفحة عن التطبيق", "About page cover"),
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -168,8 +174,8 @@ fun AboutContentRenderer(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text("🎬 فيديو تعريفي عن المنصة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        Text("مشاهدة ↗", color = themeColors.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(tr("🎬 فيديو تعريفي عن المنصة", "🎬 Platform Intro Video"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text(tr("مشاهدة ↗", "Watch ↗"), color = themeColors.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
                                 else -> {
@@ -233,7 +239,7 @@ fun AboutContentRenderer(
                                     border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.6f))
                                 ) {
                                     Text(
-                                        text = "الإصدار: $appVersion • مرخص وموثق ✅",
+                                        text = tr("الإصدار: $appVersion • مرخص وموثق ✅", "Version: $appVersion • Verified ✅"),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = themeColors.accent,
@@ -273,14 +279,14 @@ fun AboutContentRenderer(
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "📖 نبذة عن المنصة",
+                                text = tr("📖 نبذة عن المنصة", "📖 About the Platform"),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = themeColors.accent
                             )
                             Text(
                                 text = settingsState.aboutCustomInfo.ifBlank {
-                                    settingsState.bannerContent.ifEmpty { "المنصة الذكية الأولى في اليمن لربط العملاء بالمهنيين، المحلات التجارية، المراكز الطبية، والمطاعم مباشرة." }
+                                    settingsState.bannerContent.ifEmpty { tr("المنصة الذكية الأولى في اليمن لربط العملاء بالمهنيين، المحلات التجارية، المراكز الطبية، والمطاعم مباشرة.", "The smart platform in Yemen connecting customers directly with technicians, stores, medical centers, and restaurants.") }
                                 },
                                 fontSize = 12.sp,
                                 color = Color.LightGray,
@@ -310,17 +316,17 @@ fun AboutContentRenderer(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Star, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("مميزات وخدمات التطبيق 🚀", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                    Text(tr("مميزات وخدمات التطبيق 🚀", "App Features & Services 🚀"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                 }
 
                 val features = listOf(
-                    "🔧 فنيون ومهنيون معتمدون في جميع المحافظات والمدن اليمنية",
-                    "🛍️ دليل المتاجر، المطاعم، والكافيهات مع أرقام التواصل وساعات العمل",
-                    "🏥 المراكز الطبية والعيادات التخصصية والصيدليات المناوبة",
-                    "🏢 عروض العقارات والشقق والأراضي المباشرة بدون وسيط",
-                    "💼 إعلانات الوظائف والفرص الوظيفية المباشرة",
-                    "⚡ مساعد ذكي فوري AI لتلبية طلباتك والبحث عن أي خدمة",
-                    "🔒 نظام تشفير وحماية متقدم لكافة بياناتك واتصالاتك"
+                    tr("🔧 فنيون ومهنيون معتمدون في جميع المحافظات والمدن اليمنية", "🔧 Verified technicians across all Yemeni governorates"),
+                    tr("🛍️ دليل المتاجر، المطاعم، والكافيهات مع أرقام التواصل وساعات العمل", "🛍️ Directory of stores, restaurants & cafes with contact info and hours"),
+                    tr("🏥 المراكز الطبية والعيادات التخصصية والصيدليات المناوبة", "🏥 Medical centers, specialty clinics, and pharmacies"),
+                    tr("🏢 عروض العقارات والشقق والأراضي المباشرة بدون وسيط", "🏢 Direct real estate listings for apartments, villas & land"),
+                    tr("💼 إعلانات الوظائف والفرص الوظيفية المباشرة", "💼 Direct job postings and career opportunities"),
+                    tr("⚡ مساعد ذكي فوري AI لتلبية طلباتك والبحث عن أي خدمة", "⚡ Smart AI assistant to find and request services quickly"),
+                    tr("🔒 نظام تشفير وحماية متقدم لكافة بياناتك واتصالاتك", "🔒 Security controls protecting your account and communications")
                 )
 
                 features.forEach { feature ->
@@ -360,7 +366,7 @@ fun AboutContentRenderer(
         )
 
         Text(
-            text = "جميع الحقوق محفوظة © ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} - ${appTitle}",
+            text = tr("جميع الحقوق محفوظة © ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} - $appTitle", "All rights reserved © ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} - $appTitle"),
             color = Color.Gray,
             fontSize = 10.5.sp,
             textAlign = TextAlign.Center,

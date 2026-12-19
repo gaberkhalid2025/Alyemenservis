@@ -59,7 +59,7 @@ fun ServicesSearchBar(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "بحث",
+                contentDescription = tr("بحث", "Search"),
                 tint = Color(0xFF00E5FF), // Cyan #00E5FF
                 modifier = Modifier.size(20.dp)
             )
@@ -104,7 +104,7 @@ fun ServicesSearchBar(
                     onClick = { onSearchQueryChange("") },
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Clear, contentDescription = "مسح", tint = Color.Gray, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Clear, contentDescription = tr("مسح", "Clear"), tint = Color.Gray, modifier = Modifier.size(18.dp))
                 }
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -119,7 +119,7 @@ fun ServicesSearchBar(
             ) {
                 Icon(
                     imageVector = Icons.Default.Mic,
-                    contentDescription = "بحث صوتي",
+                    contentDescription = tr("بحث صوتي", "Voice Search"),
                     tint = Color(0xFF00E5FF),
                     modifier = Modifier.size(20.dp)
                 )
@@ -211,10 +211,10 @@ fun ServicesFilterBottomSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Default.Settings, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(18.dp))
-                    Text("معايير التصفية والبحث المتقدم", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(tr("معايير التصفية والبحث المتقدم", "Filters & Advanced Search"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
                 IconButton(onClick = onDismissRequest, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Clear, contentDescription = tr("إغلاق", "Close"), tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -223,7 +223,7 @@ fun ServicesFilterBottomSheet(
             OutlinedTextField(
                 value = phoneOrNameFilter,
                 onValueChange = onPhoneOrNameFilterChange,
-                placeholder = { Text("البحث بالاسم أو رقم الهاتف...", fontSize = 11.sp, color = themeColors.textSecondary) },
+                placeholder = { Text(tr("البحث بالاسم أو رقم الهاتف...", "Search by name or phone..."), fontSize = 11.sp, color = themeColors.textSecondary) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -242,10 +242,13 @@ fun ServicesFilterBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("المدينة اليمنية:", fontSize = 10.sp, color = themeColors.textSecondary)
+                    val isEn = isEnglish()
+                    Text(tr("المدينة اليمنية:", "Yemeni City:"), fontSize = 10.sp, color = themeColors.textSecondary)
                     Spacer(modifier = Modifier.height(4.dp))
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        val selectedCityName = citiesList.firstOrNull { it.id == activeCityId }?.nameAr ?: (if (activeCityId.isNullOrEmpty()) "كل المدن" else activeCityId ?: "كل المدن")
+                        val rawCity = citiesList.firstOrNull { it.id == activeCityId }?.let {
+                            if (isEn && it.nameEn.isNotBlank()) it.nameEn else localizeCityName(it.nameAr, isEn)
+                        } ?: if (activeCityId.isNullOrEmpty()) tr("كل المدن", "All Cities") else localizeCityName(activeCityId, isEn)
                         Box(
                             modifier = Modifier
                                     .fillMaxWidth()
@@ -262,7 +265,7 @@ fun ServicesFilterBottomSheet(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = selectedCityName,
+                                    text = rawCity,
                                     fontSize = 11.sp,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold
@@ -282,13 +285,13 @@ fun ServicesFilterBottomSheet(
                         ) {
                             OutlinedTextField(
                                 value = citySearchQuery,
-                                onValueChange = { 
+                                onValueChange = {
                                     citySearchQuery = it
                                     if (it.isNotBlank()) {
                                         onCityIdFilterChange(it)
                                     }
                                 },
-                                placeholder = { Text("اكتب اسم المدينة...", fontSize = 10.sp, color = Color.Gray) },
+                                placeholder = { Text(tr("اكتب اسم المدينة...", "Type city name..."), fontSize = 10.sp, color = Color.Gray) },
                                 singleLine = true,
                                 modifier = Modifier
                                         .fillMaxWidth()
@@ -302,7 +305,7 @@ fun ServicesFilterBottomSheet(
                             )
 
                             DropdownMenuItem(
-                                text = { Text("🌍 كل المدن", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                text = { Text(tr("🌍 كل المدن", "🌍 All Cities"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
                                 onClick = {
                                     onCityIdFilterChange(null)
                                     citySearchQuery = ""
@@ -316,11 +319,14 @@ fun ServicesFilterBottomSheet(
                                 "عمران", "البيضاء", "الضالع", "ريمة", "المحويت", "سقطرى"
                             )
                             val dynamicCityNames = (citiesList.map { it.nameAr } + baseCities).distinct()
-                            val filteredCityNames = if (citySearchQuery.isBlank()) dynamicCityNames else dynamicCityNames.filter { it.contains(citySearchQuery, ignoreCase = true) }
+                            val filteredCityNames = if (citySearchQuery.isBlank()) dynamicCityNames else dynamicCityNames.filter {
+                                it.contains(citySearchQuery, ignoreCase = true) ||
+                                    localizeCityName(it, true).contains(citySearchQuery, ignoreCase = true)
+                            }
 
                             filteredCityNames.forEach { cityName ->
                                 DropdownMenuItem(
-                                    text = { Text("📍 $cityName", color = Color.White, fontSize = 11.sp) },
+                                    text = { Text("📍 ${localizeCityName(cityName, isEn)}", color = Color.White, fontSize = 11.sp) },
                                     onClick = {
                                         val matchingId = citiesList.firstOrNull { it.nameAr == cityName }?.id ?: cityName
                                         onCityIdFilterChange(matchingId)
@@ -334,12 +340,12 @@ fun ServicesFilterBottomSheet(
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("المنطقة / الحي:", fontSize = 10.sp, color = themeColors.textSecondary)
+                    Text(tr("المنطقة / الحي:", "Area / District:"), fontSize = 10.sp, color = themeColors.textSecondary)
                     Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
                         value = neighborFilter,
                         onValueChange = { if (it.length <= 50) onNeighborFilterChange(it) },
-                        placeholder = { Text("مثال: حدة، الحصبة...", fontSize = 11.sp, color = themeColors.textSecondary) },
+                        placeholder = { Text(tr("مثال: حدة، الحصبة...", "e.g., Hadda, Hasaba..."), fontSize = 11.sp, color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
@@ -360,8 +366,8 @@ fun ServicesFilterBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("نطاق البحث الجغرافي:", fontSize = 11.sp, color = Color.White)
-                    Text("$radiusKm كم", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                    Text(tr("نطاق البحث الجغرافي:", "Search Radius:"), fontSize = 11.sp, color = Color.White)
+                    Text("$radiusKm ${appStrings.km}", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                 }
                 Slider(
                     value = radiusKm.toFloat(),
@@ -382,7 +388,7 @@ fun ServicesFilterBottomSheet(
                         onCheckedChange = { onVipOnlyChange() },
                         colors = CheckboxDefaults.colors(checkedColor = themeColors.accent)
                     )
-                    Text("الذهبيون VIP", fontSize = 11.sp, color = Color.White)
+                    Text(tr("الذهبيون VIP", "VIP Partners"), fontSize = 11.sp, color = Color.White)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
@@ -390,7 +396,7 @@ fun ServicesFilterBottomSheet(
                         onCheckedChange = { onAvailableOnlyChange() },
                         colors = CheckboxDefaults.colors(checkedColor = Color(0xFF10B981))
                     )
-                    Text("المتاحون الآن ⚡", fontSize = 11.sp, color = Color.White)
+                    Text(tr("المتاحون الآن ⚡", "Available Now ⚡"), fontSize = 11.sp, color = Color.White)
                 }
             }
 
@@ -406,8 +412,13 @@ fun ServicesFilterBottomSheet(
                     onCheckedChange = onFilterByCurrentCityOnlyChange,
                     colors = CheckboxDefaults.colors(checkedColor = Color(0xFF10B981))
                 )
+                val isEn = isEnglish()
                 Text(
-                    text = if (currentUserResidence.isNotBlank()) "تصفية حسب مدينتي ($currentUserResidence)" else "تصفية عروض مدينتي القريبة",
+                    text = if (currentUserResidence.isNotBlank()) {
+                        tr("تصفية حسب مدينتي ($currentUserResidence)", "Filter by my city (${localizeCityName(currentUserResidence, isEn)})")
+                    } else {
+                        tr("تصفية عروض مدينتي القريبة", "Show nearby city offers only")
+                    },
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF10B981)
@@ -424,7 +435,7 @@ fun ServicesFilterBottomSheet(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("إعادة ضبط 🔄", color = Color.White, fontSize = 11.sp)
+                    Text(tr("إعادة ضبط 🔄", "Reset 🔄"), color = Color.White, fontSize = 11.sp)
                 }
 
                 Button(
@@ -433,7 +444,7 @@ fun ServicesFilterBottomSheet(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("تطبيق الفلاتر ✅", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(tr("تطبيق الفلاتر ✅", "Apply Filters ✅"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
             }
         }
@@ -452,8 +463,9 @@ fun ServicesCityTabs(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
+        val isEn = isEnglish()
         Text(
-            text = "🌍 اختر المدينة لعرض الخدمات المحلية:",
+            text = tr("🌍 اختر المدينة لعرض الخدمات المحلية:", "🌍 Select a city for local services:"),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = themeColors.textSecondary,
@@ -476,7 +488,7 @@ fun ServicesCityTabs(
                 border = BorderStroke(1.dp, if (isAllSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
             ) {
                 Text(
-                    text = "🌍 كل المدن",
+                    text = tr("🌍 كل المدن", "🌍 All Cities"),
                     color = if (isAllSelected) Color.Black else Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -495,7 +507,7 @@ fun ServicesCityTabs(
                     border = BorderStroke(1.dp, if (isSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
                 ) {
                     Text(
-                        text = city.nameAr,
+                        text = if (isEn && city.nameEn.isNotBlank()) city.nameEn else localizeCityName(city.nameAr, isEn),
                         color = if (isSelected) Color.Black else Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -542,14 +554,14 @@ fun ServicesCategoryChips(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "📂 الأقسام والتخصصات الرئيسية:",
+                text = tr("📂 الأقسام والتخصصات الرئيسية:", "📂 Main Categories:"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             if (selectedCategory != null) {
                 Text(
-                    text = "عرض الكل 🔄",
+                    text = tr("عرض الكل 🔄", "View All 🔄"),
                     fontSize = 10.sp,
                     color = themeColors.accent,
                     fontWeight = FontWeight.Bold,
@@ -632,15 +644,16 @@ fun ServicesCategoryChips(
                                     Column(
                                         verticalArrangement = Arrangement.Center
                                     ) {
+                                        val isEn = isEnglish()
                                         Text(
-                                            text = cat.name,
+                                            text = if (isEn && cat.nameEn.isNotBlank()) cat.nameEn else localizeServiceName(cat.name, isEn),
                                             color = Color.White,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         val subCount = categories.count { it.parentId == cat.id }
                                         Text(
-                                            text = if (subCount > 0) "📌 $subCount أقسام" else "💼 دليل الخدمة",
+                                            text = if (subCount > 0) tr("📌 $subCount أقسام", "📌 $subCount items") else tr("💼 دليل الخدمة", "💼 Service Guide"),
                                             color = Color(0xFF10B981), // Emerald Accent
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Medium
@@ -674,7 +687,7 @@ fun ServicesCategoryChips(
                     border = BorderStroke(1.dp, if (isAllSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
                 ) {
                     Text(
-                        text = "✨ الكل",
+                        text = tr("✨ الكل", "✨ All"),
                         color = if (isAllSelected) Color.Black else Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -711,8 +724,9 @@ fun ServicesCategoryChips(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(cat.icon, fontSize = 12.sp)
+                            val isEnChip = isEnglish()
                             Text(
-                                text = cat.name,
+                                text = if (isEnChip && cat.nameEn.isNotBlank()) cat.nameEn else localizeServiceName(cat.name, isEnChip),
                                 color = if (isSelected) Color.Black else Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
@@ -740,7 +754,7 @@ fun ServicesCategoryChips(
             ) {
                 Column(modifier = Modifier.padding(8.dp)) {
                     Text(
-                        text = "الخدمات الفرعية والتخصصات الدقيقة:",
+                        text = tr("الخدمات الفرعية والتخصصات الدقيقة:", "Subcategories & Specialties:"),
                         fontSize = 10.sp,
                         color = themeColors.accent,
                         fontWeight = FontWeight.Bold,

@@ -28,8 +28,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.PropertyEntity
 import com.example.domain.isAdmin
 import com.example.ui.MainViewModel
+import com.example.ui.isEnglish
+import com.example.ui.localizeCityName
 import com.example.ui.navigateToScreen
 import com.example.ui.openOrCreateChatChannel
+import com.example.ui.tr
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.TajawalFontFamily
@@ -51,6 +54,7 @@ fun PropertiesSectionView(
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
+    val isEn = isEnglish()
 
     val activeProperties = remember(properties, currentUserId, currentUserPhone, adminRole) {
         val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
@@ -64,14 +68,26 @@ fun PropertiesSectionView(
     }
     var selectedSubCategory by remember { mutableStateOf("الكل") }
 
-    val subCategories = listOf(
-        "الكل",
-        "🏢 شقق للإيجار",
-        "🏠 فلل للبيع",
-        "🏞️ أراضي واستثمارات",
-        "🏬 مكاتب ومحلات",
-        "🏘️ عماير وأبراج"
-    )
+    val subCategories = remember {
+        listOf(
+            "الكل",
+            "🏢 شقق للإيجار",
+            "🏠 فلل للبيع",
+            "🏞️ أراضي واستثمارات",
+            "🏬 مكاتب ومحلات",
+            "🏘️ عماير وأبراج"
+        )
+    }
+    val subCategoryLabelsEn = remember {
+        mapOf(
+            "الكل" to "All",
+            "🏢 شقق للإيجار" to "🏢 Apartments for Rent",
+            "🏠 فلل للبيع" to "🏠 Villas for Sale",
+            "🏞️ أراضي واستثمارات" to "🏞️ Land & Investment",
+            "🏬 مكاتب ومحلات" to "🏬 Offices & Shops",
+            "🏘️ عماير وأبراج" to "🏘️ Buildings & Towers"
+        )
+    }
 
     val filteredList = remember(activeProperties, selectedSubCategory) {
         if (selectedSubCategory == "الكل") activeProperties
@@ -98,14 +114,14 @@ fun PropertiesSectionView(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
-                    text = "🏢 العقارات والفرص السكنية والاستثمارية:",
+                    text = tr("🏢 العقارات والفرص السكنية والاستثمارية:", "🏢 Real Estate & Investments:"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
                     color = Color.White
                 )
                 Text(
-                    text = "تصفح الشقق والفلل والأراضي والمحلات المتاحة للإيجار والبيع باليمن",
+                    text = tr("تصفح الشقق والفلل والأراضي والمحلات المتاحة للإيجار والبيع باليمن", "Browse apartments, villas, land, and shops for rent or sale in Yemen"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
                     color = Color.Gray,
@@ -121,7 +137,7 @@ fun PropertiesSectionView(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("إضافة عقار", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة عقار", "Add Property"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -141,7 +157,7 @@ fun PropertiesSectionView(
                     border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        text = subCat,
+                        text = if (isEn) subCategoryLabelsEn[subCat] ?: subCat else subCat,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) Color.Black else Color.White,
@@ -158,7 +174,7 @@ fun PropertiesSectionView(
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
-                    text = "لا توجد عقارات معروضة في هذا القسم حالياً.",
+                    text = tr("لا توجد عقارات معروضة في هذا القسم حالياً.", "No properties are listed in this category yet."),
                     fontSize = 12.sp,
                     color = Color.Gray,
                     modifier = Modifier.padding(24.dp),
@@ -227,7 +243,7 @@ fun PropertiesSectionView(
                                         .padding(10.dp)
                                 ) {
                                     Text(
-                                        text = if (isSale) "للبيع 🏷️" else "للإيجار 🔑",
+                                        text = if (isSale) tr("للبيع 🏷️", "For Sale 🏷️") else tr("للإيجار 🔑", "For Rent 🔑"),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
@@ -244,7 +260,7 @@ fun PropertiesSectionView(
                                         .padding(10.dp)
                                 ) {
                                     Text(
-                                        text = "📍 ${property.cityId.ifBlank { "اليمن" }}",
+                                        text = "📍 ${if (property.cityId.isBlank()) tr("اليمن", "Yemen") else localizeCityName(property.cityId, isEn)}",
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = Color.White,
@@ -261,7 +277,7 @@ fun PropertiesSectionView(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = property.title.ifBlank { "عقار مميز في موقع استراتيجي" },
+                                    text = property.title.ifBlank { tr("عقار مميز في موقع استراتيجي", "Featured property in a prime location") },
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = CairoFontFamily,
@@ -282,7 +298,7 @@ fun PropertiesSectionView(
                                             color = Color.White.copy(alpha = 0.06f)
                                         ) {
                                             Text(
-                                                text = "📐 ${property.area} م²",
+                                                text = "📐 ${property.area} ${tr("م²", "m²")}",
                                                 fontSize = 10.sp,
                                                 color = Color(0xFFCBD5E1),
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -296,7 +312,7 @@ fun PropertiesSectionView(
                                             color = Color.White.copy(alpha = 0.06f)
                                         ) {
                                             Text(
-                                                text = "🚪 ${property.rooms} غرف",
+                                                text = "🚪 ${property.rooms} ${tr("غرف", "rooms")}",
                                                 fontSize = 10.sp,
                                                 color = Color(0xFFCBD5E1),
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -305,7 +321,7 @@ fun PropertiesSectionView(
                                     }
 
                                     Text(
-                                        text = property.localNeighborhood.ifBlank { "وسط المدينة" },
+                                        text = property.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") },
                                         fontSize = 10.5.sp,
                                         color = Color(0xFF94A3B8),
                                         maxLines = 1,
@@ -322,9 +338,9 @@ fun PropertiesSectionView(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        Text("السعر المطلوب", fontSize = 8.5.sp, color = Color(0xFF64748B))
+                                        Text(tr("السعر المطلوب", "Asking Price"), fontSize = 8.5.sp, color = Color(0xFF64748B))
                                         Text(
-                                            text = "${String.format(Locale.US, "%,.0f", property.price)} ${property.currency.ifBlank { "ر.ي" }}",
+                                            text = "${String.format(Locale.US, "%,.0f", property.price)} ${property.currency.ifBlank { tr("ر.ي", "YER") }}",
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color(0xFF10B981)
@@ -341,7 +357,7 @@ fun PropertiesSectionView(
                                         ) {
                                             Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("تفاصيل العقار", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                            Text(tr("تفاصيل العقار", "Property Details"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                         }
 
                                         if (com.example.utils.LandmarkAddress.isValid(property.latitude, property.longitude)) {
@@ -353,7 +369,7 @@ fun PropertiesSectionView(
                                                     .size(48.dp)
                                                     .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
                                             ) {
-                                                Icon(Icons.Default.LocationOn, contentDescription = "موقع على الخريطة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
                                             }
                                         }
 
@@ -378,7 +394,7 @@ fun PropertiesSectionView(
                                                 .size(48.dp)
                                                 .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }

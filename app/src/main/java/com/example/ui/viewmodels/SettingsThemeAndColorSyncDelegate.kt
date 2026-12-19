@@ -57,16 +57,30 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     fun loadCardSettings() {
         try {
             cardSettingsListener?.remove()
-            cardSettingsListener = vm.db.collection("settings").document("card_settings")
-                ?.addSnapshotListener { snapshot, error ->
-                    if (error != null) return@addSnapshotListener
-                    if (snapshot != null && snapshot.exists()) {
-                        val settings = snapshot.toObject(SettingsViewModel.CardSettings::class.java)
-                        if (settings != null) {
-                            vm._cardSettings.value = settings
-                        }
+            cardSettingsListener = null
+            val docRef = vm.db.collection("settings").document("card_settings")
+            docRef.get(com.google.firebase.firestore.Source.CACHE).addOnSuccessListener { snapshot ->
+                if (snapshot != null && snapshot.exists()) {
+                    snapshot.toObject(SettingsViewModel.CardSettings::class.java)?.let {
+                        vm._cardSettings.value = it
                     }
                 }
+            }
+            val prefs = com.example.MyApplication.instance?.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+            val lastSyncMs = prefs?.getLong("card_settings_last_sync_ms", 0L) ?: 0L
+            val ttlMs = 24L * 60L * 60L * 1000L
+            if (lastSyncMs == 0L || (System.currentTimeMillis() - lastSyncMs) >= ttlMs) {
+                docRef.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { snapshot ->
+                    prefs?.edit()?.putLong("card_settings_last_sync_ms", System.currentTimeMillis())?.apply()
+                    if (snapshot != null && snapshot.exists()) {
+                        snapshot.toObject(SettingsViewModel.CardSettings::class.java)?.let {
+                            vm._cardSettings.value = it
+                        }
+                    }
+                }.addOnFailureListener { e ->
+                    Log.w("SettingsViewModel", "Card settings TTL sync skipped: ${e.message}")
+                }
+            }
         } catch (e: Exception) {
             Log.e("SettingsViewModel", "Error loading card settings", e)
         }
@@ -85,14 +99,13 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                 ?.edit()?.putString("active_theme_id", cleanTheme)?.apply()
         } catch (_: Exception) {}
 
-        // 3. مزامنة الثيم سحابياً إذا كان المستخدم يملك صلاحيات الإشراف/الإدارة
+        // 3. مزامنة الثيم سحابياً مباشرة بدون قراءة إضافية مكررة (توفير حصة Spark)
         if (com.example.utils.AdminSecurityManager.hasSupervisorPermission(currentAdminRole())) {
-            vm.db.collection("settings").document("main_settings").get().addOnSuccessListener { snapshot ->
-                val s = snapshot.toObject(AdminSettingsEntity::class.java) ?: AdminSettingsEntity()
-                vm.db.collection("settings").document("main_settings").set(s.copy(activeThemeId = cleanTheme), SetOptions.merge())
-            }.addOnFailureListener {
-                vm.db.collection("settings").document("main_settings").set(updated, SetOptions.merge())
-            }
+            vm.db.collection("settings").document("main_settings")
+                .set(mapOf("activeThemeId" to cleanTheme), SetOptions.merge())
+                .addOnFailureListener { e ->
+                    Log.w("SettingsViewModel", "Theme merge warning: ${e.message}")
+                }
             vm.mainViewModel.triggerNotification("🎨 تم تغيير مظهر التطبيق ومزامنته سحابياً إلى $cleanTheme")
         } else {
             vm.mainViewModel.triggerNotification("🎨 تم تطبيق المظهر بنجاح")
@@ -222,131 +235,96 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
 
         vm._colorSyncLogs.value = ColorSyncManager.getSyncLogs(context)
 
-        vm._colorSyncStatus.value = ColorSyncStatus.SYNCING
+        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
         colorSchemeListener?.remove()
-        colorSchemeListener = vm.db.collection("app_settings").document("color_scheme")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    android.util.Log.w("ColorSyncDelegate", "Color scheme listener error: ${error.message}")
-                    vm._colorSyncStatus.value = ColorSyncStatus.NOT_SYNCED
-                    return@addSnapshotListener
-                }
+        colorSchemeListener = null
 
-                if (snapshot != null && snapshot.exists()) {
-                    try {
-                        val cloudScheme = snapshot.toObject(ColorSchemeEntity::class.java)
-                        if (cloudScheme != null) {
-                            val currentLocal = vm._colorScheme.value
-                            if (cloudScheme.version > currentLocal.version) {
-                                val cloudSerialized = ColorSyncManager.serializeColorScheme(cloudScheme)
-                                val localSerialized = ColorSyncManager.serializeColorScheme(currentLocal)
+        val prefs = context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+        val lastColorSyncMs = prefs.getLong("color_scheme_last_sync_ms", 0L)
+        val colorTtlMs = 24L * 60L * 60L * 1000L
+        val schemeRef = vm.db.collection("app_settings").document("color_scheme")
 
-                                if (cloudSerialized != localSerialized) {
-                                    vm._pendingConflictScheme.value = cloudScheme
-                                    vm._colorSyncStatus.value = ColorSyncStatus.CONFLICT
-                                    addNewSyncLog(
-                                        context,
-                                        "colors",
-                                        "conflict",
-                                        listOf("تعارض الإصدارات: محلي v${currentLocal.version} وسحابي v${cloudScheme.version}"),
-                                        currentLocal.version,
-                                        cloudScheme.version
-                                    )
+        if (lastColorSyncMs == 0L || (System.currentTimeMillis() - lastColorSyncMs) >= colorTtlMs) {
+            vm._colorSyncStatus.value = ColorSyncStatus.SYNCING
+            schemeRef.get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener { snapshot ->
+                    prefs.edit().putLong("color_scheme_last_sync_ms", System.currentTimeMillis()).apply()
+                    if (snapshot != null && snapshot.exists()) {
+                        try {
+                            val cloudScheme = snapshot.toObject(ColorSchemeEntity::class.java)
+                            if (cloudScheme != null) {
+                                val currentLocal = vm._colorScheme.value
+                                if (cloudScheme.version > currentLocal.version) {
+                                    val cloudSerialized = ColorSyncManager.serializeColorScheme(cloudScheme)
+                                    val localSerialized = ColorSyncManager.serializeColorScheme(currentLocal)
+                                    if (cloudSerialized != localSerialized) {
+                                        vm._pendingConflictScheme.value = cloudScheme
+                                        vm._colorSyncStatus.value = ColorSyncStatus.CONFLICT
+                                    } else {
+                                        ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
+                                        vm._colorScheme.value = cloudScheme
+                                        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                    }
+                                } else if (cloudScheme.version < currentLocal.version) {
+                                    if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
+                                        schemeRef.set(currentLocal)
+                                            .addOnSuccessListener { vm._colorSyncStatus.value = ColorSyncStatus.SYNCED }
+                                    } else {
+                                        ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
+                                        vm._colorScheme.value = cloudScheme
+                                        vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                                    }
                                 } else {
-                                    ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
-                                    vm._colorScheme.value = cloudScheme
-                                    vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                }
-                            } else if (cloudScheme.version < currentLocal.version) {
-                                if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
-                                    vm.db.collection("app_settings").document("color_scheme").set(currentLocal)
-                                        .addOnSuccessListener {
-                                            vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                            addNewSyncLog(
-                                                context,
-                                                "colors",
-                                                "success",
-                                                listOf("مزامنة تصاعدية: تحديث السحابة للإصدار v${currentLocal.version}"),
-                                                cloudScheme.version,
-                                                currentLocal.version
-                                            )
-                                        }
-                                } else {
-                                    ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
-                                    vm._colorScheme.value = cloudScheme
-                                    vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                }
-                            } else {
-                                val cloudSerialized = ColorSyncManager.serializeColorScheme(cloudScheme)
-                                val localSerialized = ColorSyncManager.serializeColorScheme(currentLocal)
-                                if (cloudSerialized != localSerialized) {
-                                    ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
-                                    vm._colorScheme.value = cloudScheme
-                                    vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                    addNewSyncLog(
-                                        context,
-                                        "colors",
-                                        "success",
-                                        listOf("مزامنة تلقائية: تم توحيد محتوى الألوان المتطابقة الإصدار"),
-                                        currentLocal.version,
-                                        cloudScheme.version
-                                    )
-                                } else {
+                                    val cloudSerialized = ColorSyncManager.serializeColorScheme(cloudScheme)
+                                    val localSerialized = ColorSyncManager.serializeColorScheme(currentLocal)
+                                    if (cloudSerialized != localSerialized) {
+                                        ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
+                                        vm._colorScheme.value = cloudScheme
+                                    }
                                     vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                                 }
                             }
+                        } catch (e: Exception) {
+                            android.util.Log.w("ColorSyncDelegate", "Color scheme parse failed: ${e.message}")
+                            vm._colorSyncStatus.value = ColorSyncStatus.NOT_SYNCED
                         }
-                    } catch (e: Exception) {
-                        android.util.Log.w("ColorSyncDelegate", "Color scheme parse failed: ${e.message}")
-                        vm._colorSyncStatus.value = ColorSyncStatus.NOT_SYNCED
-                    }
-                } else {
-                    val defaultScheme = ColorSchemeEntity(version = 1, lastUpdated = getCurrentTimestampString())
-                    if (com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())) {
-                        vm.db.collection("app_settings").document("color_scheme").set(defaultScheme)
-                            .addOnSuccessListener {
-                                vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
-                                vm._colorScheme.value = defaultScheme
-                                ColorSyncManager.saveLocalColorScheme(context, defaultScheme)
-                                addNewSyncLog(context, "colors", "success", listOf("تهيئة أولية لنظام الألوان السحابي"), 0, 1)
-                            }
                     } else {
                         vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                     }
                 }
-            }
-        colorSchemeListener?.let { vm.firestoreListeners.add(it) }
+                .addOnFailureListener { error ->
+                    android.util.Log.w("ColorSyncDelegate", "Color scheme TTL sync skipped: ${error.message}")
+                    vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
+                }
+        }
 
         vm.viewModelScope.launch {
             vm.mainViewModel.authViewModel._currentUserId.collect { userId ->
-                if (userId != "guest" && userId.isNotEmpty()) {
+                if (userId != "guest" && userId.isNotEmpty() && !userId.startsWith("USR_GUEST_")) {
                     userColorsListener?.remove()
-                    userColorsListener = vm.db.collection("users").document(userId)
-                        .addSnapshotListener { snapshot, error ->
-                            if (error == null && snapshot != null && snapshot.exists()) {
-                                try {
-                                    val cloudPersonal = snapshot.toObject(UserColorsEntity::class.java)
-                                    if (cloudPersonal != null) {
-                                        val localPersonalColors = vm._personalColors.value
-                                        if (cloudPersonal.colorsLastSynced != localPersonalColors.colorsLastSynced) {
-                                            ColorSyncManager.saveLocalPersonalColors(context, cloudPersonal)
-                                            vm._personalColors.value = cloudPersonal
-                                            addNewSyncLog(
-                                                context,
-                                                "personal",
-                                                "success",
-                                                listOf("تحديث الألوان الشخصية للمستخدم من السحابة"),
-                                                0,
-                                                0
-                                            )
+                    userColorsListener = null
+                    val lastUserColorSync = prefs.getLong("user_colors_sync_ms_$userId", 0L)
+                    if (lastUserColorSync == 0L || (System.currentTimeMillis() - lastUserColorSync) >= colorTtlMs) {
+                        vm.db.collection("users").document(userId)
+                            .get()
+                            .addOnSuccessListener { snapshot ->
+                                prefs.edit().putLong("user_colors_sync_ms_$userId", System.currentTimeMillis()).apply()
+                                if (snapshot != null && snapshot.exists()) {
+                                    try {
+                                        val cloudPersonal = snapshot.toObject(UserColorsEntity::class.java)
+                                        if (cloudPersonal != null) {
+                                            val localPersonalColors = vm._personalColors.value
+                                            if (cloudPersonal.colorsLastSynced != localPersonalColors.colorsLastSynced) {
+                                                ColorSyncManager.saveLocalPersonalColors(context, cloudPersonal)
+                                                vm._personalColors.value = cloudPersonal
+                                            }
                                         }
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("ColorSyncDelegate", "User colors parse failed: ${e.message}")
                                     }
-                                } catch (e: Exception) {
-                                    android.util.Log.w("ColorSyncDelegate", "User colors parse failed: ${e.message}")
                                 }
                             }
-                        }
-                    userColorsListener?.let { vm.firestoreListeners.add(it) }
+                    }
                 }
             }
         }

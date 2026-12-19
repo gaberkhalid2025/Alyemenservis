@@ -75,7 +75,7 @@ class MainViewModel @Inject constructor(
     }
 
     val auth: FirebaseAuth = FirebaseAuth.getInstance()
-    internal val _currentLanguage = MutableStateFlow("ar")
+    internal val _currentLanguage = MutableStateFlow(LocaleManager.currentLang.value.ifBlank { "ar" })
     val currentLanguage: StateFlow<String> = _currentLanguage.asStateFlow()
     internal val _favoriteIds = MutableStateFlow<Set<String>>(emptySet())
     val favoriteIds: StateFlow<Set<String>> = _favoriteIds.asStateFlow()
@@ -401,6 +401,13 @@ class MainViewModel @Inject constructor(
             authViewModel.currentSupervisorPermissions.collect { perms ->
                 if (adminViewModel.supervisorPermissions.value != perms) {
                     adminViewModel._supervisorPermissions.value = perms
+                }
+            }
+        }
+        viewModelScope.launch {
+            LocaleManager.currentLang.collect { lang ->
+                if (_currentLanguage.value != lang) {
+                    _currentLanguage.value = lang
                 }
             }
         }

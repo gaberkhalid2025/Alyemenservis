@@ -53,6 +53,7 @@ fun UserNotificationsContent(
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     val notifViewModel = viewModel.notificationViewModel
 
@@ -125,7 +126,7 @@ fun UserNotificationsContent(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "رجوع إلى الشاشة الرئيسية",
+                            contentDescription = tr("رجوع إلى الشاشة الرئيسية", "Back to Home"),
                             tint = Color.White
                         )
                     }
@@ -133,7 +134,7 @@ fun UserNotificationsContent(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("🔔", fontSize = 18.sp)
                             Text(
-                                "مركز الإشعارات والتنبيهات",
+                                tr("مركز الإشعارات والتنبيهات", "Notifications Center"),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
@@ -141,14 +142,14 @@ fun UserNotificationsContent(
                         }
                         if (unreadCount > 0) {
                             Text(
-                                "$unreadCount إشعار غير مقروء",
+                                tr("$unreadCount إشعار غير مقروء", "$unreadCount unread notifications"),
                                 fontSize = 11.sp,
                                 color = Color(0xFF10B981),
                                 fontWeight = FontWeight.Bold
                             )
                         } else {
                             Text(
-                                "جميع الإشعارات مقروءة ومحدثة",
+                                tr("جميع الإشعارات مقروءة ومحدثة", "All caught up"),
                                 fontSize = 10.5.sp,
                                 color = Color.LightGray
                             )
@@ -163,7 +164,7 @@ fun UserNotificationsContent(
                             onClick = {
                                 notifViewModel.markAllAsRead(context, validAndFilteredNotifs)
                                 coroutineScope.launch {
-                                    snackbarHostState.showSnackbar("تم تحديد جميع الإشعارات كمقروءة بنجاح ✓")
+                                    snackbarHostState.showSnackbar(trText("تم تحديد جميع الإشعارات كمقروءة بنجاح ✓", "All notifications marked as read ✓", isEn))
                                 }
                             },
                             colors = ButtonDefaults.filledTonalButtonColors(
@@ -176,7 +177,7 @@ fun UserNotificationsContent(
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("تحديد الكل", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("تحديد الكل", "Mark All"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -188,7 +189,7 @@ fun UserNotificationsContent(
                         ) {
                             Icon(
                                 Icons.Default.Clear,
-                                contentDescription = "مسح الكل",
+                                contentDescription = tr("مسح الكل", "Clear All"),
                                 tint = Color(0xFFEF4444)
                             )
                         }
@@ -199,12 +200,12 @@ fun UserNotificationsContent(
             HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
             // Tabs & Category Filter Chips
-            val tabCounts = remember(validAndFilteredNotifs.size, unreadCount) {
+            val tabCounts = remember(validAndFilteredNotifs.size, unreadCount, isEn) {
                 listOf(
-                    Triple("ALL", "الكل", validAndFilteredNotifs.size),
-                    Triple("UNREAD", "غير مقروءة", unreadCount),
-                    Triple("IMPORTANT", "الهامة ⭐", validAndFilteredNotifs.count { it.notificationType == "BOOKING" || it.title.contains("عاجل") }),
-                    Triple("READ", "مقروءة", validAndFilteredNotifs.size - unreadCount)
+                    Triple("ALL", trText("الكل", "All", isEn), validAndFilteredNotifs.size),
+                    Triple("UNREAD", trText("غير مقروءة", "Unread", isEn), unreadCount),
+                    Triple("IMPORTANT", trText("الهامة ⭐", "Important ⭐", isEn), validAndFilteredNotifs.count { it.notificationType == "BOOKING" || it.title.contains("عاجل") }),
+                    Triple("READ", trText("مقروءة", "Read", isEn), validAndFilteredNotifs.size - unreadCount)
                 )
             }
 
@@ -258,7 +259,7 @@ fun UserNotificationsContent(
                                             else -> "support"
                                         }
                                         val targetName = notif.senderName.takeIf { it.isNotBlank() && it != "النظام" }
-                                            ?: notif.title.ifBlank { "محادثة" }
+                                            ?: notif.title.ifBlank { trText("محادثة", "Chat", isEn) }
                                         viewModel.openDirectChat(
                                             targetUserId = targetUserId,
                                             targetUserName = targetName,
@@ -300,8 +301,8 @@ fun UserNotificationsContent(
                                 notifViewModel.deleteNotification(notif.id)
                                 coroutineScope.launch {
                                     val res = snackbarHostState.showSnackbar(
-                                        message = "تم حذف الإشعار",
-                                        actionLabel = "تراجع"
+                                        message = trText("تم حذف الإشعار", "Notification deleted", isEn),
+                                        actionLabel = trText("تراجع", "Undo", isEn)
                                     )
                                     if (res == SnackbarResult.ActionPerformed) {
                                         notifViewModel.addNotification(
@@ -333,15 +334,15 @@ fun UserNotificationsContent(
     // Confirmation Dialog for Clearing All Notifications
     ConfirmationDialog(
         isOpen = showClearAllConfirmDialog,
-        title = "مسح جميع الإشعارات",
-        message = "هل أنت متأكد من رغبتك في مسح كافة الإشعارات الظاهرة؟ لا يمكن التراجع عن هذا الإجراء.",
-        confirmLabel = "مسح الكل",
-        cancelLabel = "إلغاء",
+        title = tr("مسح جميع الإشعارات", "Clear All Notifications"),
+        message = tr("هل أنت متأكد من رغبتك في مسح كافة الإشعارات الظاهرة؟ لا يمكن التراجع عن هذا الإجراء.", "Are you sure you want to clear all visible notifications? This action cannot be undone."),
+        confirmLabel = tr("مسح الكل", "Clear All"),
+        cancelLabel = tr("إلغاء", "Cancel"),
         isDestructive = true,
         onConfirm = {
             notifViewModel.deleteAllNotifications()
             coroutineScope.launch {
-                snackbarHostState.showSnackbar("تم مسح جميع الإشعارات بنجاح 🗑️")
+                snackbarHostState.showSnackbar(trText("تم مسح جميع الإشعارات بنجاح 🗑️", "All notifications cleared 🗑️", isEn))
             }
         },
         onDismiss = { showClearAllConfirmDialog = false }
@@ -355,7 +356,7 @@ fun UserNotificationsContent(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("📋", fontSize = 20.sp)
                     Text(
-                        "تفاصيل الحجز #${booking.bookingNumber.ifEmpty { booking.id.take(8) }}",
+                        tr("تفاصيل الحجز #${booking.bookingNumber.ifEmpty { booking.id.take(8) }}", "Booking Details #${booking.bookingNumber.ifEmpty { booking.id.take(8) }}"),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -364,13 +365,13 @@ fun UserNotificationsContent(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val formattedPrice = if (booking.totalAmount > 0) "${java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(booking.totalAmount)} ريال يمني" else "غير محدد"
-                    Text("الخدمة: ${booking.serviceType.ifBlank { booking.category }}", color = Color.LightGray, fontSize = 13.sp)
-                    Text("العميل: ${booking.customerName.ifBlank { booking.clientName }} (${booking.clientPhone.ifBlank { booking.customerPhone }})", color = Color.LightGray, fontSize = 13.sp)
-                    Text("الفني / المزود: ${booking.providerName}", color = Color.LightGray, fontSize = 13.sp)
-                    Text("الموعد: ${booking.date.ifBlank { booking.dateString }} | ${booking.time.ifBlank { booking.timeString }}", color = Color(0xFF38BDF8), fontSize = 13.sp)
-                    Text("سعر الخدمة: $formattedPrice", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                    Text("حالة الحجز: ${booking.status}", color = Color(0xFFF59E0B), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val formattedPrice = if (booking.totalAmount > 0) "${java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(booking.totalAmount)} ${tr("ريال يمني", "YER")}" else tr("غير محدد", "Not specified")
+                    Text("${tr("الخدمة:", "Service:")} ${booking.serviceType.ifBlank { booking.category }}", color = Color.LightGray, fontSize = 13.sp)
+                    Text("${tr("العميل:", "Customer:")} ${booking.customerName.ifBlank { booking.clientName }} (${booking.clientPhone.ifBlank { booking.customerPhone }})", color = Color.LightGray, fontSize = 13.sp)
+                    Text("${tr("الفني / المزود:", "Provider:")} ${booking.providerName}", color = Color.LightGray, fontSize = 13.sp)
+                    Text("${tr("الموعد:", "Schedule:")} ${booking.date.ifBlank { booking.dateString }} | ${booking.time.ifBlank { booking.timeString }}", color = Color(0xFF38BDF8), fontSize = 13.sp)
+                    Text("${tr("سعر الخدمة:", "Price:")} $formattedPrice", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                    Text("${tr("حالة الحجز:", "Status:")} ${booking.status}", color = Color(0xFFF59E0B), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             },
             confirmButton = {
@@ -381,12 +382,12 @@ fun UserNotificationsContent(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text("الانتقال لجدول الحجوزات 🚀", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("الانتقال لجدول الحجوزات 🚀", "Go to Bookings 🚀"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { selectedBookingForDetails = null }) {
-                    Text("إغلاق", color = Color.White)
+                    Text(tr("إغلاق", "Close"), color = Color.White)
                 }
             },
             containerColor = Color(0xFF1E293B)
@@ -412,7 +413,7 @@ fun UserNotificationsContent(
                     onClick = { selectedGenericNotifForDetails = null },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text("حسناً", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(tr("حسناً", "OK"), color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             containerColor = Color(0xFF1E293B)

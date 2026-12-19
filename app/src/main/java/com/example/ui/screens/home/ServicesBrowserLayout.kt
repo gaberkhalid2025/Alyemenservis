@@ -197,6 +197,7 @@ fun ServicesBrowserLayout(
         } else {
             // Back button to Home when a section tab is active
             item {
+                val isEn = isEnglish()
                 Surface(
                     onClick = { viewModel.setActiveBrowserTab("الرئيسية") },
                     shape = RoundedCornerShape(12.dp),
@@ -208,10 +209,10 @@ fun ServicesBrowserLayout(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("←", color = themeColors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text("العودة للرئيسية", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isEn) "←" else "→", color = themeColors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("العودة للرئيسية", "Back to Home"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text("·", color = Color.Gray, fontSize = 12.sp)
-                        Text(activeTabName, color = themeColors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(localizeBrowserTab(activeTabName, isEn), color = themeColors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

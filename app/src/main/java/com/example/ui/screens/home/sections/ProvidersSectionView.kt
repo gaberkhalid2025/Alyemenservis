@@ -44,6 +44,7 @@ fun ProvidersSectionView(
     isFilterActive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val isEn = isEnglish()
     val hasActiveSearchOrFilter = searchQuery.isNotBlank() || isFilterActive ||
         (!selectedCategoryId.isNullOrBlank() && selectedCategoryId != "ALL" && selectedCategoryId != "الكل")
 
@@ -66,7 +67,7 @@ fun ProvidersSectionView(
                 border = BorderStroke(1.dp, if (isAll) themeColors.accent else Color.White.copy(alpha = 0.1f))
             ) {
                 Text(
-                    "⭐ كل الأقسام",
+                    tr("⭐ كل الأقسام", "⭐ All Categories"),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isAll) Color.Black else Color.White,
@@ -83,7 +84,7 @@ fun ProvidersSectionView(
                     border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        "${cat.icon.ifBlank { "🔧" }} ${cat.name}",
+                        "${cat.icon.ifBlank { "🔧" }} ${if (isEn && cat.nameEn.isNotBlank()) cat.nameEn else localizeServiceName(cat.name, isEn)}",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) Color.Black else Color.White,
@@ -124,13 +125,13 @@ fun ProvidersSectionView(
 
                     if (hasActiveSearchOrFilter) {
                         Text(
-                            text = "لا توجد نتائج مطابقة لبحثك",
+                            text = tr("لا توجد نتائج مطابقة لبحثك", "No matching results found"),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
-                            text = if (searchQuery.isNotBlank()) "لم نجد أي فنيين يطابقون \"$searchQuery\". جرب كلمات أخرى أو تغيير القسم." else "لا توجد نتائج تطابق الفلاتر المحددة حالياً.",
+                            text = if (searchQuery.isNotBlank()) tr("لم نجد أي فنيين يطابقون \"$searchQuery\". جرب كلمات أخرى أو تغيير القسم.", "No technicians matched \"$searchQuery\". Try different keywords or another category.") else tr("لا توجد نتائج تطابق الفلاتر المحددة حالياً.", "No results match your selected filters."),
                             fontSize = 11.5.sp,
                             color = Color(0xFF94A3B8),
                             textAlign = TextAlign.Center
@@ -143,17 +144,17 @@ fun ProvidersSectionView(
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("إعادة ضبط البحث والتصنيف 🔄", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("إعادة ضبط البحث والتصنيف 🔄", "Reset Search & Category 🔄"), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Text(
-                            text = "دليل الفنيين ومقدمي الخدمات المعتمدين",
+                            text = tr("دليل الفنيين ومقدمي الخدمات المعتمدين", "Verified Technicians & Service Providers"),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
-                            text = "يجري تحديث واعتماد فنيين جدد في منطقتك. يمكنك التسجيل وتقديم خدماتك كفني معتمد، أو تصفح المحلات والمطاعم المتاحة.",
+                            text = tr("يجري تحديث واعتماد فنيين جدد في منطقتك. يمكنك التسجيل وتقديم خدماتك كفني معتمد، أو تصفح المحلات والمطاعم المتاحة.", "New technicians are being verified in your area. Register to offer your services, or browse available stores and restaurants."),
                             fontSize = 11.sp,
                             color = Color(0xFF94A3B8),
                             textAlign = TextAlign.Center,
@@ -171,7 +172,7 @@ fun ProvidersSectionView(
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37)),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("سجل كفني الآن 🌟", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("سجل كفني الآن 🌟", "Join as Provider 🌟"), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { viewModel.setActiveBrowserTab("المحلات والمتاجر") },
@@ -179,7 +180,7 @@ fun ProvidersSectionView(
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("تصفح المتاجر 🏪", fontSize = 11.sp)
+                                Text(tr("تصفح المتاجر 🏪", "Browse Stores 🏪"), fontSize = 11.sp)
                             }
                         }
                     }
@@ -203,7 +204,7 @@ fun ProvidersSectionView(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth().height(42.dp)
                 ) {
-                    Text("عرض المزيد من الفنيين (${displayProviders.size - providersLimit} متبقي) ⬇️", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("عرض المزيد من الفنيين (${displayProviders.size - providersLimit} متبقي) ⬇️", "Load More Technicians (${displayProviders.size - providersLimit} left) ⬇️"), color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

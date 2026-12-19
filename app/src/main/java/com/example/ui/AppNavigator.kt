@@ -71,6 +71,8 @@ fun AppNavigator(
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+    val currentLang by viewModel.currentLanguage.collectAsStateWithLifecycle()
+    val isEn = currentLang == "en"
 
     val showNotificationsDialog by viewModel.showNotificationsDialog.collectAsStateWithLifecycle()
     val showRestoreAccountDialog by viewModel.showRestoreAccountDialog.collectAsStateWithLifecycle()
@@ -257,7 +259,7 @@ fun AppNavigator(
                                     } else {
                                         viewModel.openDirectChat(
                                             targetUserId = targetId,
-                                            targetUserName = "مقدم الخدمة",
+                                            targetUserName = trText("مقدم الخدمة", "Service Provider", isEn),
                                             relatedEntityId = targetId,
                                             relatedEntityType = "PROVIDER"
                                         )
@@ -299,7 +301,7 @@ fun AppNavigator(
                     when (activeScreen) {
                         AppScreens.PRODUCTS_MGMT_VIEW -> {
                             OwnerSubScreenScaffold(
-                                title = "إدارة المنتجات والخدمات",
+                                title = tr("إدارة المنتجات والخدمات", "Manage Products & Services"),
                                 themeColors = themeColors,
                                 onBack = { viewModel.goBack() }
                             ) {
@@ -312,7 +314,7 @@ fun AppNavigator(
                         }
                         AppScreens.PRICE_MGMT_VIEW -> {
                             OwnerSubScreenScaffold(
-                                title = "إدارة وتحديث الأسعار",
+                                title = tr("إدارة وتحديث الأسعار", "Manage & Update Prices"),
                                 themeColors = themeColors,
                                 onBack = { viewModel.goBack() }
                             ) {
@@ -325,7 +327,7 @@ fun AppNavigator(
                         }
                         AppScreens.OFFERS_MGMT_VIEW -> {
                             OwnerSubScreenScaffold(
-                                title = "إدارة العروض والكوبونات",
+                                title = tr("إدارة العروض والكوبونات", "Manage Offers & Coupons"),
                                 themeColors = themeColors,
                                 onBack = { viewModel.goBack() }
                             ) {
@@ -338,7 +340,7 @@ fun AppNavigator(
                         }
                         AppScreens.GALLERY_MGMT_VIEW -> {
                             OwnerSubScreenScaffold(
-                                title = "إدارة معرض الصور",
+                                title = tr("إدارة معرض الصور", "Manage Photo Gallery"),
                                 themeColors = themeColors,
                                 onBack = { viewModel.goBack() }
                             ) {
@@ -506,7 +508,7 @@ fun AppNavigator(
                         viewModel.targetChatChannelId = ch.id
                         val otherId = ch.participants.firstOrNull { it != currentUserId } ?: ch.targetPhone
                         viewModel.targetChatUserId = otherId
-                        viewModel.targetChatUserName = ch.participantNames[otherId] ?: ch.title.ifBlank { "محادثة" }
+                        viewModel.targetChatUserName = ch.participantNames[otherId] ?: ch.title.ifBlank { trText("محادثة", "Chat", isEn) }
                         viewModel.targetChatUserPhoto = ch.participantPhotos[otherId] ?: ch.groupAvatarUrl
                         viewModel.targetChatRelatedEntityId = ch.relatedEntityId
                         viewModel.targetChatRelatedEntityType = ch.relatedEntityType
@@ -549,11 +551,11 @@ fun AppNavigator(
                     if (settingsState.emergencyFreezeOrders && adminRole !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                                Text("⛔ تم تجميد استقبال الحجوزات الجديدة مؤقتاً", color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(tr("⛔ تم تجميد استقبال الحجوزات الجديدة مؤقتاً", "⛔ New bookings are temporarily paused"), color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Spacer(Modifier.height(8.dp))
                                 Text(settingsState.chatDisabledAnnouncement, color = Color.LightGray, fontSize = 12.sp)
                                 Spacer(Modifier.height(16.dp))
-                                Button(onClick = { viewModel.goBack() }) { Text("رجوع") }
+                                Button(onClick = { viewModel.goBack() }) { Text(appStrings.back) }
                             }
                         }
                     } else {
@@ -717,7 +719,7 @@ fun AppNavigator(
                                     if (!msg.isNullOrBlank()) {
                                         viewModel.triggerNotification(msg)
                                     } else if (success) {
-                                        viewModel.triggerNotification("✅ تم قبول العرض بنجاح")
+                                        viewModel.triggerNotification(trText("✅ تم قبول العرض بنجاح", "✅ Offer accepted successfully", isEn))
                                     }
                                 }
                             }
@@ -797,11 +799,11 @@ fun AppNavigator(
                     if (settingsState.emergencyFreezeOrders && !com.example.utils.AdminSecurityManager.isStaffRole(adminRole)) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                                Text("⛔ تم تجميد استقبال الطلبات الجديدة مؤقتاً", color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(tr("⛔ تم تجميد استقبال الطلبات الجديدة مؤقتاً", "⛔ New requests are temporarily paused"), color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Spacer(Modifier.height(8.dp))
                                 Text(settingsState.chatDisabledAnnouncement, color = Color.LightGray, fontSize = 12.sp)
                                 Spacer(Modifier.height(14.dp))
-                                Button(onClick = { viewModel.goBack() }) { Text("رجوع") }
+                                Button(onClick = { viewModel.goBack() }) { Text(appStrings.back) }
                             }
                         }
                     } else {

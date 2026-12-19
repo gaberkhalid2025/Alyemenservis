@@ -34,8 +34,12 @@ import com.example.data.ProductEntity
 import com.example.data.StoreEntity
 import com.example.domain.isAdmin
 import com.example.ui.MainViewModel
+import com.example.ui.isEnglish
+import com.example.ui.localizeCityName
 import com.example.ui.navigateToScreen
 import com.example.ui.openOrCreateChatChannel
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.screens.home.extensions.isCommercialStore
 import com.example.ui.theme.CairoFontFamily
@@ -59,6 +63,7 @@ fun StoresSectionView(
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
+    val isEn = isEnglish()
 
     val commercialStores = remember(allStores, currentUserId, currentUserPhone, adminRole) {
         val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
@@ -71,17 +76,19 @@ fun StoresSectionView(
         }
     }
 
-    data class SubCategoryItem(val label: String, val key: String?, val icon: String = "")
+    data class SubCategoryItem(val label: String, val labelEn: String, val key: String?, val icon: String = "")
 
-    val subCategories = listOf(
-        SubCategoryItem("الكل", null, "🔍"),
-        SubCategoryItem("ملابس وأزياء", "ملابس", "👔"),
-        SubCategoryItem("إلكترونيات وهواتف", "إلكترونيات", "📱"),
-        SubCategoryItem("أجهزة منزلية", "أجهزة", "📺"),
-        SubCategoryItem("سوبرماركت ومواد", "سوبرماركت", "🛒"),
-        SubCategoryItem("عطور وتجميل", "عطور", "💄"),
-        SubCategoryItem("قطع غيار ومستلزمات", "قطع غيار", "🚗")
-    )
+    val subCategories = remember {
+        listOf(
+            SubCategoryItem("الكل", "All", null, "🔍"),
+            SubCategoryItem("ملابس وأزياء", "Clothing & Fashion", "ملابس", "👔"),
+            SubCategoryItem("إلكترونيات وهواتف", "Electronics & Phones", "إلكترونيات", "📱"),
+            SubCategoryItem("أجهزة منزلية", "Home Appliances", "أجهزة", "📺"),
+            SubCategoryItem("سوبرماركت ومواد", "Supermarket & Groceries", "سوبرماركت", "🛒"),
+            SubCategoryItem("عطور وتجميل", "Perfumes & Beauty", "عطور", "💄"),
+            SubCategoryItem("قطع غيار ومستلزمات", "Spare Parts & Supplies", "قطع غيار", "🚗")
+        )
+    }
     
     var selectedSubCat by remember { mutableStateOf(subCategories[0]) }
 
@@ -106,14 +113,14 @@ fun StoresSectionView(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
-                    text = "🏪 المحلات والمراكز التجارية المعتمدة:",
+                    text = tr("🏪 المحلات والمراكز التجارية المعتمدة:", "🏪 Verified Stores & Shops:"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
                     color = Color.White
                 )
                 Text(
-                    text = "تصفح أفضل المحلات والمعارض والمتاجر مع العروض والتخفيضات",
+                    text = tr("تصفح أفضل المحلات والمعارض والمتاجر مع العروض والتخفيضات", "Browse top stores, showrooms, offers, and discounts"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
                     color = Color.Gray,
@@ -129,7 +136,7 @@ fun StoresSectionView(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("إضافة متجر", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة متجر", "Add Store"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -149,7 +156,7 @@ fun StoresSectionView(
                     border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        text = "${subCat.icon} ${subCat.label}",
+                        text = "${subCat.icon} ${if (isEn) subCat.labelEn else subCat.label}",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) Color.Black else Color.White,
@@ -166,7 +173,7 @@ fun StoresSectionView(
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
-                    text = "لا توجد محلات تجارية مسجلة في هذا القسم حالياً.",
+                    text = tr("لا توجد محلات تجارية مسجلة في هذا القسم حالياً.", "No stores are listed in this category yet."),
                     fontSize = 12.sp,
                     color = Color.Gray,
                     modifier = Modifier.padding(24.dp),
@@ -241,7 +248,7 @@ fun StoresSectionView(
                                             .padding(10.dp)
                                     ) {
                                         Text(
-                                            text = "🏷️ عروض وخصومات",
+                                            text = tr("🏷️ عروض وخصومات", "🏷️ Offers & Discounts"),
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
@@ -278,7 +285,7 @@ fun StoresSectionView(
                                         color = Color(0xFFFEF3C7)
                                     ) {
                                         Text(
-                                            text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else "جديد ✨",
+                                            text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else tr("جديد ✨", "New ✨"),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color(0xFFB45309),
@@ -311,7 +318,7 @@ fun StoresSectionView(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = "📍 ${store.cityId.ifBlank { "اليمن" }} - ${store.localNeighborhood.ifBlank { "وسط المدينة" }}",
+                                        text = "📍 ${if (store.cityId.isBlank()) tr("اليمن", "Yemen") else localizeCityName(store.cityId, isEn)} - ${store.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") }}",
                                         fontSize = 11.sp,
                                         color = Color(0xFF94A3B8)
                                     )
@@ -319,7 +326,7 @@ fun StoresSectionView(
 
                                 if (store.workingHours.isNotBlank()) {
                                     Text(
-                                        text = "⏱️ أوقات العمل: ${store.workingHours}",
+                                        text = "${tr("⏱️ أوقات العمل:", "⏱️ Working Hours:")} ${store.workingHours}",
                                         fontSize = 10.5.sp,
                                         color = Color(0xFF94A3B8)
                                     )
@@ -327,7 +334,7 @@ fun StoresSectionView(
 
                                 // المعرض المصغر للمنتجات
                                 Text(
-                                    text = "أبرز المعروضات والمنتجات:",
+                                    text = tr("أبرز المعروضات والمنتجات:", "Featured Products:"),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color(0xFFCBD5E1)
@@ -383,20 +390,20 @@ fun StoresSectionView(
                                     ) {
                                         Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("تصفح المتجر والمنتجات", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(tr("تصفح المتجر والمنتجات", "Browse Store & Products"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     }
 
                                     if (store.phone.isNotBlank()) {
                                         IconButton(
                                             onClick = {
                                                 val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                                context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
+                                                context.safeStartActivity(intent, trText("تعذر فتح تطبيق الاتصال", "Unable to open phone app", isEn))
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .background(Color(0xFF10B981), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -409,7 +416,7 @@ fun StoresSectionView(
                                                 .size(48.dp)
                                                 .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.LocationOn, contentDescription = "موقع على الخريطة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -434,7 +441,7 @@ fun StoresSectionView(
                                             .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }

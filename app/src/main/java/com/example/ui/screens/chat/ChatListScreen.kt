@@ -63,15 +63,18 @@ fun ChatListScreen(
     var channelToDelete by remember { mutableStateOf<ChatChannel?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var showTopMenu by remember { mutableStateOf(false) }
+    val isEn = isEnglish()
 
-    val filters = listOf(
-        Pair("ALL", "الكل"),
-        Pair("UNREAD", "غير مقروءة 🔔"),
-        Pair("SUPPORT", "الدعم الفني 🛠️"),
-        Pair("TECHNICIANS", "الفنيين 🧰"),
-        Pair("STORES", "المتاجر 🏬"),
-        Pair("RESTAURANTS", "المطاعم 🍽️")
-    )
+    val filters = remember(isEn) {
+        listOf(
+            Pair("ALL", trText("الكل", "All", isEn)),
+            Pair("UNREAD", trText("غير مقروءة 🔔", "Unread 🔔", isEn)),
+            Pair("SUPPORT", trText("الدعم الفني 🛠️", "Support 🛠️", isEn)),
+            Pair("TECHNICIANS", trText("الفنيين 🧰", "Technicians 🧰", isEn)),
+            Pair("STORES", trText("المتاجر 🏬", "Stores 🏬", isEn)),
+            Pair("RESTAURANTS", trText("المطاعم 🍽️", "Restaurants 🍽️", isEn))
+        )
+    }
 
     LaunchedEffect(currentUserId) {
         if (currentUserId.isNotBlank()) {
@@ -140,18 +143,18 @@ fun ChatListScreen(
                     .size(48.dp)
                     .background(themeColors.textPrimary.copy(alpha = 0.08f), CircleShape)
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = themeColors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("رجوع", "Back"), tint = themeColors.textPrimary)
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "المحادثات والرسائل",
+                    text = tr("المحادثات والرسائل", "Chats & Messages"),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = themeColors.textPrimary
                 )
                 Text(
-                    text = "تواصل فوري وآمن 🔒",
+                    text = tr("تواصل فوري وآمن 🔒", "Instant & secure messaging 🔒"),
                     fontSize = 11.sp,
                     color = themeColors.accent
                 )
@@ -160,7 +163,7 @@ fun ChatListScreen(
             if (channels.isNotEmpty()) {
                 Box {
                     IconButton(onClick = { showTopMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "خيارات", tint = themeColors.textPrimary)
+                        Icon(Icons.Default.MoreVert, contentDescription = tr("خيارات", "Options"), tint = themeColors.textPrimary)
                     }
                     DropdownMenu(
                         expanded = showTopMenu,
@@ -168,7 +171,7 @@ fun ChatListScreen(
                         modifier = Modifier.background(themeColors.surface)
                     ) {
                         DropdownMenuItem(
-                            text = { Text("حذف جميع المحادثات", color = Color(0xFFE53935), fontSize = 13.sp) },
+                            text = { Text(tr("حذف جميع المحادثات", "Delete All Chats"), color = Color(0xFFE53935), fontSize = 13.sp) },
                             onClick = {
                                 showTopMenu = false
                                 showDeleteAllDialog = true
@@ -184,8 +187,8 @@ fun ChatListScreen(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { chatListViewModel.setSearchQuery(it) },
-            placeholder = { Text("بحث في المحادثات...", fontSize = 12.sp, color = themeColors.textSecondary) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "بحث", tint = themeColors.textSecondary) },
+            placeholder = { Text(tr("بحث في المحادثات...", "Search chats..."), fontSize = 12.sp, color = themeColors.textSecondary) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = tr("بحث", "Search"), tint = themeColors.textSecondary) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -238,7 +241,7 @@ fun ChatListScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(color = themeColors.primary)
                     Text(
-                        text = "جاري تحميل المحادثات... ⏳",
+                        text = tr("جاري تحميل المحادثات... ⏳", "Loading chats... ⏳"),
                         fontSize = 13.sp,
                         color = themeColors.textSecondary
                     )
@@ -247,10 +250,10 @@ fun ChatListScreen(
         } else if (!isOnline && filteredChannels.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 UnifiedEmptyState(
-                    title = "لا يوجد اتصال بالإنترنت",
-                    description = "تعذر تحميل قائمة المحادثات. يرجى التأكد من اتصالك بالإنترنت والضغط على إعادة المحاولة.",
+                    title = tr("لا يوجد اتصال بالإنترنت", "No Internet Connection"),
+                    description = tr("تعذر تحميل قائمة المحادثات. يرجى التأكد من اتصالك بالإنترنت والضغط على إعادة المحاولة.", "Could not load chats. Please check your connection and retry."),
                     iconText = "📡",
-                    actionLabel = "إعادة المحاولة 🔄",
+                    actionLabel = tr("إعادة المحاولة 🔄", "Retry 🔄"),
                     onActionClick = {
                         if (currentUserId.isNotBlank()) {
                             chatListViewModel.loadUserChannels(currentUserId)
@@ -262,10 +265,10 @@ fun ChatListScreen(
         } else if (filteredChannels.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 UnifiedEmptyState(
-                    title = if (searchQuery.isNotBlank()) "لا توجد نتائج بحث مطابقة" else "لا توجد رسائل حالياً",
-                    description = if (searchQuery.isNotBlank()) "جرب البحث باسم آخر أو كلمة مختلفة." else "تواصل بأمان مع الفنيين ومزودي الخدمات أو فريق الدعم الفني.",
+                    title = if (searchQuery.isNotBlank()) tr("لا توجد نتائج بحث مطابقة", "No matching chats found") else tr("لا توجد رسائل حالياً", "No messages yet"),
+                    description = if (searchQuery.isNotBlank()) tr("جرب البحث باسم آخر أو كلمة مختلفة.", "Try searching with a different name or keyword.") else tr("تواصل بأمان مع الفنيين ومزودي الخدمات أو فريق الدعم الفني.", "Message technicians, service providers, or support securely."),
                     iconText = "💬",
-                    actionLabel = if (onStartSupportChat != null && searchQuery.isBlank()) "بدء محادثة مع الدعم الفني 🛠️" else null,
+                    actionLabel = if (onStartSupportChat != null && searchQuery.isBlank()) tr("بدء محادثة مع الدعم الفني 🛠️", "Chat with Support 🛠️") else null,
                     onActionClick = onStartSupportChat,
                     themeColors = themeColors
                 )
@@ -278,7 +281,7 @@ fun ChatListScreen(
             ) {
                 items(filteredChannels, key = { it.id }) { channel ->
                     val otherUserId = channel.participants.firstOrNull { it != currentUserId } ?: ""
-                    val otherName = channel.participantNames[otherUserId] ?: channel.title.ifBlank { "مستخدم" }
+                    val otherName = channel.participantNames[otherUserId] ?: channel.title.ifBlank { tr("مستخدم", "User") }
                     val otherPhoto = channel.participantPhotos[otherUserId] ?: channel.groupAvatarUrl
                     val unread = channel.getUnreadFor(currentUserId)
 
@@ -302,8 +305,8 @@ fun ChatListScreen(
     channelToDelete?.let { targetChannel ->
         AlertDialog(
             onDismissRequest = { channelToDelete = null },
-            title = { Text("حذف المحادثة", color = themeColors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
-            text = { Text("هل أنت متأكد من رغبتك في حذف هذه المحادثة بالكامل؟ لا يمكن التراجع بعد الحذف.", color = themeColors.textSecondary, fontSize = 13.sp) },
+            title = { Text(tr("حذف المحادثة", "Delete Chat"), color = themeColors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+            text = { Text(tr("هل أنت متأكد من رغبتك في حذف هذه المحادثة بالكامل؟ لا يمكن التراجع بعد الحذف.", "Are you sure you want to delete this conversation? This cannot be undone."), color = themeColors.textSecondary, fontSize = 13.sp) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -312,12 +315,12 @@ fun ChatListScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
                 ) {
-                    Text("حذف الآن", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("حذف الآن", "Delete"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { channelToDelete = null }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary)
                 }
             },
             containerColor = themeColors.surface
@@ -328,8 +331,8 @@ fun ChatListScreen(
     if (showDeleteAllDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteAllDialog = false },
-            title = { Text("حذف جميع المحادثات", color = themeColors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
-            text = { Text("سيتم حذف كافة المحادثات والرسائل الخاصة بك بشكل نهائي. هل تريد الاستمرار؟", color = themeColors.textSecondary, fontSize = 13.sp) },
+            title = { Text(tr("حذف جميع المحادثات", "Delete All Chats"), color = themeColors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+            text = { Text(tr("سيتم حذف كافة المحادثات والرسائل الخاصة بك بشكل نهائي. هل تريد الاستمرار؟", "All of your chats and messages will be permanently deleted. Continue?"), color = themeColors.textSecondary, fontSize = 13.sp) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -338,12 +341,12 @@ fun ChatListScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
                 ) {
-                    Text("نعم، حذف الكل", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("نعم، حذف الكل", "Yes, Delete All"), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAllDialog = false }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary)
                 }
             },
             containerColor = themeColors.surface
@@ -363,6 +366,7 @@ private fun ChannelItemCard(
     onClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    val isEn = isEnglish()
     // ✨ م2-ج3: استخدام DateFormatter
     val formattedTime = if (channel.lastMessageTime > 0) DateFormatter.formatTime(channel.lastMessageTime) else ""
 
@@ -447,7 +451,7 @@ private fun ChannelItemCard(
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
                         Text(
-                            text = otherName.ifBlank { "محادثة" },
+                            text = otherName.ifBlank { tr("محادثة", "Chat") },
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = themeColors.textPrimary,
@@ -457,14 +461,14 @@ private fun ChannelItemCard(
                         // [إصلاح نهائي] إظهار نص الحالة ديناميكياً (متصل / نشط مؤخراً)
                         if (isOnline) {
                             Text(
-                                text = "• متصل",
+                                text = tr("• متصل", "• Online"),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF00E676)
                             )
                         } else if (isAway) {
                             Text(
-                                text = "• نشط مؤخراً",
+                                text = tr("• نشط مؤخراً", "• Recently active"),
                                 fontSize = 10.5.sp,
                                 color = Color(0xFFFFB300)
                             )
@@ -479,14 +483,14 @@ private fun ChannelItemCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                val previewText = remember(channel.lastMessage) {
+                val previewText = remember(channel.lastMessage, isEn) {
                     val raw = channel.lastMessage.trim()
                     when {
-                        raw.isBlank() -> "بدء محادثة جديدة ✨"
-                        raw.startsWith("[صوت]") || raw.contains("تسجيل") || raw.endsWith(".m4a") || raw.endsWith(".mp3") -> "🎤 تسجيل صوتي"
-                        raw.startsWith("[صورة]") || raw.contains("صورة") || raw.endsWith(".jpg") || raw.endsWith(".png") -> "📷 صورة"
-                        raw.startsWith("[موقع]") || raw.contains("موقع") -> "📍 موقع جغرافي"
-                        raw.startsWith("[ملف]") -> "📎 ملف مرفق"
+                        raw.isBlank() -> trText("بدء محادثة جديدة ✨", "Start a new chat ✨", isEn)
+                        raw.startsWith("[صوت]") || raw.contains("تسجيل") || raw.endsWith(".m4a") || raw.endsWith(".mp3") -> trText("🎤 تسجيل صوتي", "🎤 Voice note", isEn)
+                        raw.startsWith("[صورة]") || raw.contains("صورة") || raw.endsWith(".jpg") || raw.endsWith(".png") -> trText("📷 صورة", "📷 Photo", isEn)
+                        raw.startsWith("[موقع]") || raw.contains("موقع") -> trText("📍 موقع جغرافي", "📍 Location", isEn)
+                        raw.startsWith("[ملف]") -> trText("📎 ملف مرفق", "📎 Attachment", isEn)
                         else -> raw
                     }
                 }
@@ -536,7 +540,7 @@ private fun ChannelItemCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "حذف المحادثة",
+                                contentDescription = tr("حذف المحادثة", "Delete Chat"),
                                 tint = themeColors.textSecondary.copy(alpha = 0.6f),
                                 modifier = Modifier.size(16.dp)
                             )

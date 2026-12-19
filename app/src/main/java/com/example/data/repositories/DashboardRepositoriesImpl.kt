@@ -394,6 +394,7 @@ class FavoritesRepositoryImpl(
         val listener: ListenerRegistration = firestore.collection("users")
             .document(cleanUserId)
             .collection("favorites")
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     trySend(emptyList())
@@ -524,6 +525,7 @@ class ProductsRepositoryImpl(
 
         val ownerListener: ListenerRegistration = firestore.collection(AppConstants.COL_PRODUCTS)
             .whereEqualTo("ownerId", cleanOwnerId)
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error == null && snapshot != null) {
                     byOwnerMap.clear()
@@ -536,6 +538,7 @@ class ProductsRepositoryImpl(
 
         val storeListener: ListenerRegistration = firestore.collection(AppConstants.COL_PRODUCTS)
             .whereEqualTo("storeId", cleanOwnerId)
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error == null && snapshot != null) {
                     byStoreMap.clear()
@@ -555,6 +558,7 @@ class ProductsRepositoryImpl(
     override fun getAllAvailableProducts(): Flow<List<ProductItemEntity>> = callbackFlow {
         val listener: ListenerRegistration = firestore.collection(AppConstants.COL_PRODUCTS)
             .whereEqualTo("isAvailable", true)
+            .limit(80)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     trySend(emptyList())
@@ -692,6 +696,7 @@ class RatingsRepositoryImpl(
 
         val listener: ListenerRegistration = firestore.collection(AppConstants.COL_RATINGS)
             .whereEqualTo("targetId", cleanTargetId)
+            .limit(60)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     trySend(emptyList())
@@ -812,6 +817,7 @@ class GalleryRepositoryImpl(
 
         val listener: ListenerRegistration = firestore.collection("galleries")
             .whereEqualTo("ownerId", cleanOwnerId)
+            .limit(50)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     trySend(emptyList())

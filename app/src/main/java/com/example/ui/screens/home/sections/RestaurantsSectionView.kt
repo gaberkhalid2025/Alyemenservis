@@ -33,8 +33,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StoreEntity
 import com.example.domain.isAdmin
 import com.example.ui.MainViewModel
+import com.example.ui.isEnglish
+import com.example.ui.localizeCityName
 import com.example.ui.navigateToScreen
 import com.example.ui.openOrCreateChatChannel
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.screens.home.extensions.isRestaurantOrCafe
 import com.example.ui.theme.CairoFontFamily
@@ -58,6 +62,7 @@ fun RestaurantsSectionView(
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
+    val isEn = isEnglish()
 
     val restaurantsList = remember(allStores, currentUserId, currentUserPhone, adminRole) {
         val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
@@ -70,17 +75,19 @@ fun RestaurantsSectionView(
         }
     }
 
-    data class SubCategoryItem(val label: String, val key: String?, val icon: String = "")
+    data class SubCategoryItem(val label: String, val labelEn: String, val key: String?, val icon: String = "")
 
-    val subCategories = listOf(
-        SubCategoryItem("الكل", null, "🔍"),
-        SubCategoryItem("مطاعم وشعبي", "مطاعم", "🍖"),
-        SubCategoryItem("كافيهات ومقاهي", "كافيه", "☕"),
-        SubCategoryItem("وجبات سريعة", "وجبات", "🍕"),
-        SubCategoryItem("حلويات ومخابز", "حلويات", "🍰"),
-        SubCategoryItem("عصائر وبوفيهات", "عصائر", "🧃"),
-        SubCategoryItem("مأكولات بحرية", "بحرية", "🍣")
-    )
+    val subCategories = remember {
+        listOf(
+            SubCategoryItem("الكل", "All", null, "🔍"),
+            SubCategoryItem("مطاعم وشعبي", "Restaurants & Traditional", "مطاعم", "🍖"),
+            SubCategoryItem("كافيهات ومقاهي", "Cafes & Coffee", "كافيه", "☕"),
+            SubCategoryItem("وجبات سريعة", "Fast Food", "وجبات", "🍕"),
+            SubCategoryItem("حلويات ومخابز", "Sweets & Bakeries", "حلويات", "🍰"),
+            SubCategoryItem("عصائر وبوفيهات", "Juices & Buffets", "عصائر", "🧃"),
+            SubCategoryItem("مأكولات بحرية", "Seafood", "بحرية", "🍣")
+        )
+    }
     
     var selectedSubCat by remember { mutableStateOf(subCategories[0]) }
 
@@ -105,14 +112,14 @@ fun RestaurantsSectionView(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
-                    text = "🍽️ المطاعم والكافيهات الشهيرة:",
+                    text = tr("🍽️ المطاعم والكافيهات الشهيرة:", "🍽️ Popular Restaurants & Cafes:"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
                     color = Color.White
                 )
                 Text(
-                    text = "تصفح أشهر المطاعم والوجبات والكافيهات والمخابز في اليمن",
+                    text = tr("تصفح أشهر المطاعم والوجبات والكافيهات والمخابز في اليمن", "Browse popular restaurants, cafes, and bakeries across Yemen"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
                     color = Color.Gray,
@@ -128,7 +135,7 @@ fun RestaurantsSectionView(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("إضافة مطعم", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة مطعم", "Add Restaurant"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -148,7 +155,7 @@ fun RestaurantsSectionView(
                     border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        text = "${subCat.icon} ${subCat.label}",
+                        text = "${subCat.icon} ${if (isEn) subCat.labelEn else subCat.label}",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) Color.Black else Color.White,
@@ -165,7 +172,7 @@ fun RestaurantsSectionView(
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
-                    text = "لا توجد مطاعم أو كافيهات مسجلة في هذا القسم حالياً.",
+                    text = tr("لا توجد مطاعم أو كافيهات مسجلة في هذا القسم حالياً.", "No restaurants or cafes are listed in this category yet."),
                     fontSize = 12.sp,
                     color = Color.Gray,
                     modifier = Modifier.padding(24.dp),
@@ -239,7 +246,7 @@ fun RestaurantsSectionView(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(12.dp))
-                                        Text("20-35 دقيقة", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(tr("20-35 دقيقة", "20-35 min"), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     }
                                 }
 
@@ -271,7 +278,7 @@ fun RestaurantsSectionView(
                                         color = Color(0xFFFEF3C7)
                                     ) {
                                         Text(
-                                            text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else "جديد ✨",
+                                            text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else tr("جديد ✨", "New ✨"),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color(0xFFB45309),
@@ -308,7 +315,7 @@ fun RestaurantsSectionView(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = if (minMealPrice != null) "تبدأ من ${com.example.utils.formatCurrencyYer(minMealPrice)}" else "أسعار تنافسية",
+                                        text = if (minMealPrice != null) "${tr("تبدأ من", "From")} ${com.example.utils.formatCurrencyYer(minMealPrice)}" else tr("أسعار تنافسية", "Competitive prices"),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF38BDF8)
@@ -322,7 +329,7 @@ fun RestaurantsSectionView(
                                         color = Color.White.copy(alpha = 0.06f)
                                     ) {
                                         Text(
-                                            text = "مأكولات طازجة",
+                                            text = tr("مأكولات طازجة", "Fresh Food"),
                                             fontSize = 9.5.sp,
                                             color = Color(0xFFCBD5E1),
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -333,7 +340,7 @@ fun RestaurantsSectionView(
                                         color = Color(0xFF10B981).copy(alpha = 0.15f)
                                     ) {
                                         Text(
-                                            text = "توصيل سريع",
+                                            text = tr("توصيل سريع", "Fast Delivery"),
                                             fontSize = 9.5.sp,
                                             color = Color(0xFF10B981),
                                             fontWeight = FontWeight.Bold,
@@ -349,7 +356,7 @@ fun RestaurantsSectionView(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "📍 ${store.cityId.ifBlank { "اليمن" }} - ${store.localNeighborhood.ifBlank { "وسط المدينة" }}",
+                                        text = "📍 ${if (store.cityId.isBlank()) tr("اليمن", "Yemen") else localizeCityName(store.cityId, isEn)} - ${store.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") }}",
                                         fontSize = 11.sp,
                                         color = Color(0xFF94A3B8)
                                     )
@@ -379,20 +386,20 @@ fun RestaurantsSectionView(
                                     ) {
                                         Icon(Icons.Default.RestaurantMenu, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("اطلب وجبتك / تصفح القائمة", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(tr("اطلب وجبتك / تصفح القائمة", "Order / View Menu"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     }
 
                                     if (store.phone.isNotBlank()) {
                                         IconButton(
                                             onClick = {
                                                 val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                                context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
+                                                context.safeStartActivity(intent, trText("تعذر فتح تطبيق الاتصال", "Unable to open phone app", isEn))
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .background(Color(0xFF10B981), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -405,7 +412,7 @@ fun RestaurantsSectionView(
                                                 .size(48.dp)
                                                 .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.LocationOn, contentDescription = "موقع على الخريطة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -430,7 +437,7 @@ fun RestaurantsSectionView(
                                             .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }

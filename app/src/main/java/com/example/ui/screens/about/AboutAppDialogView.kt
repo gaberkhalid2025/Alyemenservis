@@ -50,7 +50,7 @@ fun AboutAppScreenContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "معلومات عن التطبيق",
+                text = tr("معلومات عن التطبيق", "About the App"),
                 color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
@@ -63,7 +63,7 @@ fun AboutAppScreenContent(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "إغلاق",
+                    contentDescription = tr("إغلاق", "Close"),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )

@@ -38,6 +38,7 @@ fun JobsSectionView(
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole == "ADMIN" || adminRole == "SUPER_ADMIN" || adminRole == "MAIN_ADMIN" || adminRole == "OWNER"
+    val isEn = isEnglish()
     val normalizedUserPhone = remember(currentUserPhone) { com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone) }
     val activeJobs = remember(jobsList, currentUserId, normalizedUserPhone, isAdminUser) {
         jobsList.filter { job ->
@@ -47,17 +48,19 @@ fun JobsSectionView(
             !job.isDeleted && !job.isBlocked && (job.isApproved || job.isActive || isOwner || isAdminUser)
         }
     }
-    data class SubCategoryItem(val label: String, val key: String?, val icon: String = "")
+    data class SubCategoryItem(val label: String, val labelEn: String, val key: String?, val icon: String = "")
 
-    val subCategories = listOf(
-        SubCategoryItem("الكل", null, "🔍"),
-        SubCategoryItem("وظائف إدارية", "إدارية", "📊"),
-        SubCategoryItem("هندسة وتقنية", "تقنية", "💻"),
-        SubCategoryItem("تسويق ومبيعات", "تسويق", "📢"),
-        SubCategoryItem("تدريس وتعليم", "تعليم", "👨‍🏫"),
-        SubCategoryItem("حراسة وخدمات", "خدمات", "🛡️"),
-        SubCategoryItem("مهن وحرف", "مهن", "🛠️")
-    )
+    val subCategories = remember {
+        listOf(
+            SubCategoryItem("الكل", "All", null, "🔍"),
+            SubCategoryItem("وظائف إدارية", "Admin & Office", "إدارية", "📊"),
+            SubCategoryItem("هندسة وتقنية", "Engineering & Tech", "تقنية", "💻"),
+            SubCategoryItem("تسويق ومبيعات", "Marketing & Sales", "تسويق", "📢"),
+            SubCategoryItem("تدريس وتعليم", "Teaching & Education", "تعليم", "👨‍🏫"),
+            SubCategoryItem("حراسة وخدمات", "Security & Services", "خدمات", "🛡️"),
+            SubCategoryItem("مهن وحرف", "Trades & Crafts", "مهن", "🛠️")
+        )
+    }
     
     var selectedSubCat by remember { mutableStateOf(subCategories[0]) }
 
@@ -81,8 +84,8 @@ fun JobsSectionView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                Text("💼 إعلانات الوظائـف الشاغرة:", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("تصفح أحدث فرص العمل والوظائف الشاغرة باليمن", fontSize = 10.sp, color = Color.Gray, maxLines = 1)
+                Text(tr("💼 إعلانات الوظائـف الشاغرة:", "💼 Open Job Listings:"), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("تصفح أحدث فرص العمل والوظائف الشاغرة باليمن", "Browse the latest job opportunities across Yemen"), fontSize = 10.sp, color = Color.Gray, maxLines = 1)
             }
             Button(
                 onClick = onCreateJobClick,
@@ -93,7 +96,7 @@ fun JobsSectionView(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("نشر وظيفة", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("نشر وظيفة", "Post Job"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -112,7 +115,7 @@ fun JobsSectionView(
                     border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        "${subCat.icon} ${subCat.label}",
+                        "${subCat.icon} ${if (isEn) subCat.labelEn else subCat.label}",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) Color.Black else Color.White,
@@ -124,7 +127,7 @@ fun JobsSectionView(
 
         if (filteredList.isEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = themeColors.surface), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("لا توجد إعلانات وظائف معروضة في هذا القسم حالياً.", fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(16.dp), textAlign = TextAlign.Center)
+                Text(tr("لا توجد إعلانات وظائف معروضة في هذا القسم حالياً.", "No job listings are available in this category yet."), fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(16.dp), textAlign = TextAlign.Center)
             }
         } else {
             filteredList.forEach { job ->
@@ -153,9 +156,9 @@ fun JobsSectionView(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(job.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Text("🏢 ${job.companyName} - 📍 ${job.cityId}", fontSize = 10.5.sp, color = Color.LightGray)
+                            Text("🏢 ${job.companyName} - 📍 ${localizeCityName(job.cityId, isEn)}", fontSize = 10.5.sp, color = Color.LightGray)
                             if (job.salary.isNotEmpty()) {
-                                Text("💰 الراتب: ${job.salary}", fontSize = 10.sp, color = themeColors.accent)
+                                Text("${tr("💰 الراتب:", "💰 Salary:")} ${job.salary}", fontSize = 10.sp, color = themeColors.accent)
                             }
                         }
                         Surface(
@@ -163,7 +166,7 @@ fun JobsSectionView(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                "تقديم ←",
+                                tr("تقديم ←", "Apply →"),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = themeColors.accent,

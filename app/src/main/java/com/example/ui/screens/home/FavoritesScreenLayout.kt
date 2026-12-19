@@ -78,12 +78,13 @@ fun FavoritesScreenLayout(
 
     val totalCount = favoriteProviders.size + favoriteStores.size + favoriteProperties.size
 
+    val isEn = isEnglish()
     val categories = listOf(
-        "الكل (${totalCount})" to 0,
-        "المتاجر والمطاعم (${favoriteStores.size}) 🛍️" to 1,
-        "الفنيون والخدمات (${favoriteProviders.size}) 🔧" to 2,
-        "العروض والتخفيضات (${favoriteOffers.size}) 🔥" to 3,
-        "العقارات (${favoriteProperties.size}) 🏢" to 4
+        tr("الكل (${totalCount})", "All (${totalCount})") to 0,
+        tr("المتاجر والمطاعم (${favoriteStores.size}) 🛍️", "Stores & Food (${favoriteStores.size}) 🛍️") to 1,
+        tr("الفنيون والخدمات (${favoriteProviders.size}) 🔧", "Pros & Services (${favoriteProviders.size}) 🔧") to 2,
+        tr("العروض والتخفيضات (${favoriteOffers.size}) 🔥", "Offers & Deals (${favoriteOffers.size}) 🔥") to 3,
+        tr("العقارات (${favoriteProperties.size}) 🏢", "Real Estate (${favoriteProperties.size}) 🏢") to 4
     )
 
     var embeddedLimit by remember(selectedCategoryIndex) { mutableStateOf(20) }
@@ -125,7 +126,7 @@ fun FavoritesScreenLayout(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Favorite,
-                            contentDescription = "المفضلة",
+                            contentDescription = tr("المفضلة", "Favorites"),
                             tint = Color.White,
                             modifier = Modifier.size(24.dp)
                         )
@@ -133,14 +134,14 @@ fun FavoritesScreenLayout(
 
                     Column {
                         Text(
-                            text = "قائمة المفضلة والعروض الحصرية ❤️",
+                            text = tr("قائمة المفضلة والعروض الحصرية ❤️", "Favorites & Exclusive Offers ❤️"),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "إدارة المفضلة وتلقي إشعارات التخفيضات داخل التطبيق فورياً",
+                            text = tr("إدارة المفضلة وتلقي إشعارات التخفيضات داخل التطبيق فورياً", "Manage saved items and get deal alerts"),
                             fontSize = 11.sp,
                             color = Color.LightGray
                         )
@@ -155,7 +156,7 @@ fun FavoritesScreenLayout(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "رجوع",
+                        contentDescription = appStrings.back,
                         tint = Color.White,
                         modifier = Modifier.size(18.dp)
                     )
@@ -212,7 +213,7 @@ fun FavoritesScreenLayout(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(color = themeColors.accent, modifier = Modifier.size(36.dp))
-                Text("جاري مزامنة قائمتك المفضلة...", color = Color.Gray, fontSize = 12.sp)
+                Text(tr("جاري مزامنة قائمتك المفضلة...", "Syncing your favorites..."), color = Color.Gray, fontSize = 12.sp)
             }
         }
     }
@@ -247,14 +248,17 @@ fun FavoritesScreenLayout(
                 }
 
                 Text(
-                    text = "قائمة المفضلة فارغة حالياً 💔",
+                    text = tr("قائمة المفضلة فارغة حالياً 💔", "Your favorites list is empty 💔"),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
 
                 Text(
-                    text = "تصفح المتاجر والمطاعم والخدمات واضغط على زر القلب ❤️ في أي صفحة للوصول إليها بسرعة من هنا، وسنرسل لك إشعارات داخل التطبيق فور إضافة عروض جديدة!",
+                    text = tr(
+                        "تصفح المتاجر والمطاعم والخدمات واضغط على زر القلب ❤️ في أي صفحة للوصول إليها بسرعة من هنا، وسنرسل لك إشعارات داخل التطبيق فور إضافة عروض جديدة!",
+                        "Browse stores, restaurants, and services and tap the heart ❤️ button on any page for quick access here."
+                    ),
                     fontSize = 12.sp,
                     color = Color.LightGray,
                     textAlign = TextAlign.Center,
@@ -272,7 +276,7 @@ fun FavoritesScreenLayout(
                         .heightIn(min = 48.dp)
                 ) {
                     Text(
-                        text = "تصفح المتاجر والخدمات الآن 🚀",
+                        text = tr("تصفح المتاجر والخدمات الآن 🚀", "Browse Services Now 🚀"),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
@@ -302,7 +306,7 @@ fun FavoritesScreenLayout(
             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
             val launched = context.safeStartActivity(intent)
             if (!launched) {
-                android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, trText("تعذر فتح تطبيق الاتصال", "Unable to open phone dialer", isEn), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -325,7 +329,7 @@ fun FavoritesScreenLayout(
                 var remaining = embeddedLimit
                 if ((showAll || showProviders) && favoriteProviders.isNotEmpty() && remaining > 0) {
                     Text(
-                        text = "🔧 الفنيون ومقدمو الخدمات (${favoriteProviders.size})",
+                        text = tr("🔧 الفنيون ومقدمو الخدمات (${favoriteProviders.size})", "🔧 Technicians & Providers (${favoriteProviders.size})"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent
@@ -345,7 +349,7 @@ fun FavoritesScreenLayout(
                 val targetStores = if (showOffers) favoriteOffers else favoriteStores
                 if ((showAll || showStores || showOffers) && targetStores.isNotEmpty() && remaining > 0) {
                     Text(
-                        text = "🛍️ المتاجر والمطاعم (${targetStores.size})",
+                        text = tr("🛍️ المتاجر والمطاعم (${targetStores.size})", "🛍️ Stores & Restaurants (${targetStores.size})"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF34D399)
@@ -364,7 +368,7 @@ fun FavoritesScreenLayout(
                 }
                 if ((showAll || showProperties) && favoriteProperties.isNotEmpty() && remaining > 0) {
                     Text(
-                        text = "🏢 العقارات والأراضي (${favoriteProperties.size})",
+                        text = tr("🏢 العقارات والأراضي (${favoriteProperties.size})", "🏢 Real Estate (${favoriteProperties.size})"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFA78BFA)
@@ -394,7 +398,7 @@ fun FavoritesScreenLayout(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                     ) {
-                        Text("عرض المزيد (${activeTotal - embeddedLimit} متبقي)", color = themeColors.accent)
+                        Text(tr("عرض المزيد (${activeTotal - embeddedLimit} متبقي)", "Load More (${activeTotal - embeddedLimit} left)"), color = themeColors.accent)
                     }
                 }
             }
@@ -421,7 +425,7 @@ fun FavoritesScreenLayout(
                 if (favoriteProviders.isNotEmpty()) {
                     item {
                         Text(
-                            text = "🔧 الفنيون ومقدمو الخدمات (${favoriteProviders.size})",
+                            text = tr("🔧 الفنيون ومقدمو الخدمات (${favoriteProviders.size})", "🔧 Technicians & Providers (${favoriteProviders.size})"),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = themeColors.accent
@@ -444,7 +448,7 @@ fun FavoritesScreenLayout(
                 if (targetStores.isNotEmpty()) {
                     item {
                         Text(
-                            text = "🛍️ المتاجر والمطاعم (${targetStores.size})",
+                            text = tr("🛍️ المتاجر والمطاعم (${targetStores.size})", "🛍️ Stores & Restaurants (${targetStores.size})"),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF34D399)
@@ -466,7 +470,7 @@ fun FavoritesScreenLayout(
                 if (favoriteProperties.isNotEmpty()) {
                     item {
                         Text(
-                            text = "🏢 العقارات والأراضي (${favoriteProperties.size})",
+                            text = tr("🏢 العقارات والأراضي (${favoriteProperties.size})", "🏢 Real Estate (${favoriteProperties.size})"),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFA78BFA)
@@ -536,7 +540,7 @@ fun FavoriteProviderCard(
                     .size(48.dp)
                     .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
             }
 
             IconButton(
@@ -545,7 +549,7 @@ fun FavoriteProviderCard(
                     .size(48.dp)
                     .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Favorite, contentDescription = "إزالة من المفضلة", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -601,7 +605,7 @@ fun FavoriteStoreCard(
                         .size(48.dp)
                         .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -611,7 +615,7 @@ fun FavoriteStoreCard(
                     .size(48.dp)
                     .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Favorite, contentDescription = "إزالة من المفضلة", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -667,7 +671,7 @@ fun FavoritePropertyCard(
                         .size(48.dp)
                         .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -677,7 +681,7 @@ fun FavoritePropertyCard(
                     .size(48.dp)
                     .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Favorite, contentDescription = "إزالة من المفضلة", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
             }
         }
     }

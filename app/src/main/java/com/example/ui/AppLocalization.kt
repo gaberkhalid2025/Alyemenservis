@@ -201,14 +201,96 @@ val appStrings: AppStrings
     @ReadOnlyComposable
     get() = LocalAppStrings.current
 
+@Composable
+@ReadOnlyComposable
+fun isEnglish(): Boolean =
+    LocalAppStrings.current === EnStrings ||
+        LocalAppStrings.current.languageName.equals("English", ignoreCase = true)
+
+@Composable
+@ReadOnlyComposable
+fun tr(ar: String, en: String): String = if (isEnglish()) en else ar
+
+fun trText(ar: String, en: String, isEn: Boolean): String = if (isEn) en else ar
+
+fun localizeCityName(name: String, isEn: Boolean): String {
+    if (!isEn) return name
+    val trimmed = name.trim()
+    return when (trimmed) {
+        "", "الكل", "كل المدن" -> "All"
+        "🇾🇪 كل المدن والمحافظات", "كل المدن والمحافظات" -> "🇾🇪 All Cities & Governorates"
+        "صنعاء", "أمانة العاصمة" -> "Sana'a"
+        "عدن" -> "Aden"
+        "تعز" -> "Taiz"
+        "الحديدة" -> "Al Hudaydah"
+        "إب" -> "Ibb"
+        "حضرموت" -> "Hadhramaut"
+        "المكلا" -> "Al Mukalla"
+        "سيئون" -> "Seiyun"
+        "مأرب" -> "Marib"
+        "ذمار" -> "Dhamar"
+        "حجة" -> "Hajjah"
+        "صعدة" -> "Saada"
+        "أبين" -> "Abyan"
+        "لحج" -> "Lahj"
+        "شبوة" -> "Shabwah"
+        "المهرة" -> "Al Mahrah"
+        "عمران" -> "Amran"
+        "البيضاء" -> "Al Bayda"
+        "الضالع" -> "Al Dhale"
+        "ريمة" -> "Raymah"
+        "المحويت" -> "Al Mahwit"
+        "سقطرى" -> "Socotra"
+        "الجوف" -> "Al Jawf"
+        else -> trimmed
+    }
+}
+
+fun localizeBrowserTab(tab: String, isEn: Boolean): String {
+    if (!isEn) return tab
+    return when (tab.trim()) {
+        "الرئيسية" -> "Home"
+        "المحلات والمتاجر", "المحلات" -> "Stores & Shops"
+        "المطاعم والكافيهات", "المطاعم" -> "Restaurants & Cafes"
+        "المراكز الطبية", "المراكز" -> "Medical Centers"
+        "العقارات" -> "Real Estate"
+        "إعلانات الوظائف", "الوظائف" -> "Jobs"
+        "المفضلة" -> "Favorites"
+        "الفنيون والخدمات", "الفنيين" -> "Technicians"
+        "التوصيل" -> "Delivery"
+        "الخدمات المنزلية" -> "Home Services"
+        else -> tab
+    }
+}
+
+fun localizeServiceName(name: String, isEn: Boolean): String {
+    if (!isEn) return name
+    return when (name.trim()) {
+        "التوصيل" -> "Delivery"
+        "الخدمات المنزلية" -> "Home Services"
+        "سباكة", "سباك" -> "Plumbing"
+        "كهرباء", "كهربائي" -> "Electrical"
+        "تكييف", "تكييف وتبريد" -> "AC & Cooling"
+        "دهانات", "دهان" -> "Painting"
+        "نجارة", "نجار" -> "Carpentry"
+        "ألمنيوم", "حدادة" -> "Metalwork & Aluminum"
+        "صيانة جوالات", "صيانة أجهزة" -> "Electronics Repair"
+        "نظافة", "تنظيف" -> "Cleaning"
+        else -> localizeBrowserTab(name, true)
+    }
+}
+
 /**
  * LocaleManager: Centralized Localization System
  * Synchronizes selected language locally (SharedPreferences) and remotely (Firestore).
- * Dynamically fetches JSON/Map translations from Firestore to allow Admin override without APK update.
+ * Uses cache-first + 24h TTL fetch for app_translations to minimize Firebase Spark free-tier reads.
  */
 object LocaleManager {
     private const val PREFS_NAME = "yemen_service_prefs"
     private const val KEY_LANG = "app_language"
+    private const val KEY_TRANS_SYNC_MS = "app_translations_last_sync_ms"
+    private const val KEY_TRANS_CACHE_JSON = "app_translations_cache_json"
+    private const val TRANS_TTL_MS = 24L * 60L * 60L * 1000L
 
     private val _currentLang = MutableStateFlow("ar")
     val currentLang: StateFlow<String> = _currentLang.asStateFlow()
@@ -216,21 +298,38 @@ object LocaleManager {
     private val _dynamicTranslations = MutableStateFlow<Map<String, String>>(emptyMap())
     val dynamicTranslations: StateFlow<Map<String, String>> = _dynamicTranslations.asStateFlow()
 
-    private var translationsListener: com.google.firebase.firestore.ListenerRegistration? = null
+    @Volatile
+    private var translationsFetchedThisProcess = false
 
     fun init(context: Context) {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val savedLang = sp.getString(KEY_LANG, "ar") ?: "ar"
-        _currentLang.value = savedLang
+        _currentLang.value = if (savedLang == "en") "en" else "ar"
 
-        listenToFirestoreTranslations()
+        // Hydrate cached dynamic translations immediately (0 Firestore reads)
+        val cachedJson = sp.getString(KEY_TRANS_CACHE_JSON, null)
+        if (!cachedJson.isNullOrBlank() && _dynamicTranslations.value.isEmpty()) {
+            try {
+                val obj = org.json.JSONObject(cachedJson)
+                val map = mutableMapOf<String, String>()
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = obj.optString(k, "")
+                    if (v.isNotEmpty()) map[k] = v
+                }
+                if (map.isNotEmpty()) _dynamicTranslations.value = map
+            } catch (_: Exception) {}
+        }
+
+        fetchFirestoreTranslationsWithTtl(context, sp)
     }
 
     fun setLanguage(context: Context, langCode: String) {
         val cleanCode = if (langCode == "en") "en" else "ar"
-        _currentLang.value = cleanCode
-
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prevLang = sp.getString(KEY_LANG, "ar") ?: "ar"
+        _currentLang.value = cleanCode
         sp.edit().putString(KEY_LANG, cleanCode).apply()
 
         try {
@@ -238,7 +337,10 @@ object LocaleManager {
             java.util.Locale.setDefault(locale)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                 val localeManager = context.getSystemService(android.app.LocaleManager::class.java)
-                localeManager?.applicationLocales = android.os.LocaleList(locale)
+                val currentTags = localeManager?.applicationLocales?.toLanguageTags().orEmpty()
+                if (!currentTags.startsWith(cleanCode)) {
+                    localeManager?.applicationLocales = android.os.LocaleList(locale)
+                }
             }
             val res = context.resources
             val config = res.configuration
@@ -249,16 +351,22 @@ object LocaleManager {
             android.util.Log.e("AppLocalization", "Failed to apply system app locale: ${e.message}", e)
         }
 
-        // Sync with Firestore for remote backup / settings
-        try {
-            val db = FirebaseFirestore.getInstance()
-            val userId = sp.getString("user_id", "guest") ?: "guest"
-            if (userId.isNotEmpty() && userId != "guest") {
-                val decId = try { com.example.utils.SecurityCryptoUtils.decrypt(userId) } catch (e: Exception) { userId }
-                db.collection("registered_users").document(decId).update("preferredLanguage", cleanCode)
+        // Sync with Firestore only when changed by an authenticated non-guest user (Spark quota protection)
+        if (cleanCode != prevLang) {
+            try {
+                val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                val userId = sp.getString("user_id", "guest") ?: "guest"
+                if (fbUser != null && !fbUser.isAnonymous && userId.isNotEmpty() && userId != "guest" && !userId.startsWith("USR_GUEST_")) {
+                    val decId = try { com.example.utils.SecurityCryptoUtils.decrypt(userId) } catch (e: Exception) { userId }
+                    if (decId.isNotBlank() && decId != "guest" && !decId.startsWith("USR_GUEST_")) {
+                        FirebaseFirestore.getInstance()
+                            .collection("registered_users").document(decId)
+                            .update("preferredLanguage", cleanCode)
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("AppLocalization", "Failed to sync language to Firestore: ${e.message}", e)
             }
-        } catch (e: Exception) {
-            android.util.Log.e("AppLocalization", "Failed to sync language to Firestore: ${e.message}", e)
         }
     }
 
@@ -275,29 +383,56 @@ object LocaleManager {
         return customMap[fullKey] ?: customMap[key] ?: fallback
     }
 
-    private fun listenToFirestoreTranslations() {
+    private fun fetchFirestoreTranslationsWithTtl(context: Context, sp: android.content.SharedPreferences, force: Boolean = false) {
+        if (!force && translationsFetchedThisProcess) return
+        val lastSyncMs = sp.getLong(KEY_TRANS_SYNC_MS, 0L)
+        val nowMs = System.currentTimeMillis()
+        if (!force && lastSyncMs > 0L && (nowMs - lastSyncMs) < TRANS_TTL_MS) {
+            translationsFetchedThisProcess = true
+            return
+        }
+        translationsFetchedThisProcess = true
         try {
-            translationsListener?.remove()
-            val db = FirebaseFirestore.getInstance()
-            translationsListener = db.collection("settings").document("app_translations")
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        android.util.Log.e("AppLocalization", "Snapshot error in app_translations: ${error.message}", error)
-                        return@addSnapshotListener
-                    }
-                    if (snapshot != null && snapshot.exists()) {
-                        val data = snapshot.data
-                        if (data != null) {
-                            val map = mutableMapOf<String, String>()
-                            data.forEach { (k, v) ->
-                                if (v is String) map[k] = v
-                            }
-                            _dynamicTranslations.value = map
-                        }
+            val docRef = FirebaseFirestore.getInstance().collection("settings").document("app_translations")
+            // Cache-first read (0 network reads on Spark)
+            docRef.get(com.google.firebase.firestore.Source.CACHE).addOnSuccessListener { snap ->
+                applyTranslationsSnapshot(snap, sp, persistTimestamp = false)
+            }
+            // One-time server refresh max once per 24h instead of permanent live listener
+            docRef.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { snap ->
+                applyTranslationsSnapshot(snap, sp, persistTimestamp = true)
+            }.addOnFailureListener { error ->
+                android.util.Log.w("AppLocalization", "Translations TTL refresh skipped: ${error.message}")
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("AppLocalization", "Failed to fetch translations: ${e.message}", e)
+        }
+    }
+
+    private fun applyTranslationsSnapshot(
+        snapshot: com.google.firebase.firestore.DocumentSnapshot?,
+        sp: android.content.SharedPreferences,
+        persistTimestamp: Boolean
+    ) {
+        if (persistTimestamp) {
+            sp.edit().putLong(KEY_TRANS_SYNC_MS, System.currentTimeMillis()).apply()
+        }
+        if (snapshot != null && snapshot.exists()) {
+            val data = snapshot.data
+            if (data != null) {
+                val map = mutableMapOf<String, String>()
+                val json = org.json.JSONObject()
+                data.forEach { (k, v) ->
+                    if (v is String) {
+                        map[k] = v
+                        json.put(k, v)
                     }
                 }
-        } catch (e: Exception) {
-            android.util.Log.e("AppLocalization", "Failed to listen to translations: ${e.message}", e)
+                if (map.isNotEmpty()) {
+                    _dynamicTranslations.value = map
+                    sp.edit().putString(KEY_TRANS_CACHE_JSON, json.toString()).apply()
+                }
+            }
         }
     }
 
@@ -314,10 +449,7 @@ object LocaleManager {
     }
 
     fun close() {
-        try {
-            translationsListener?.remove()
-            translationsListener = null
-        } catch (_: Throwable) {}
+        translationsFetchedThisProcess = false
     }
 
     fun stopListening() = close()

@@ -43,6 +43,7 @@ fun OrdersScreenLayout(
     val instantRequests by viewModel.instantRequests.collectAsStateWithLifecycle()
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val isEn = isEnglish()
 
     var customPhoneInput by remember { mutableStateOf("") }
     var guestVerifyInput by remember { mutableStateOf("") }
@@ -124,13 +125,13 @@ fun OrdersScreenLayout(
                 }
                 Column {
                     Text(
-                        text = "📋 مركز متابعة طلباتي وضمان الخدمة",
+                        text = tr("📋 مركز متابعة طلباتي وضمان الخدمة", "📋 My Orders & Service Tracking"),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Text(
-                        text = "تتبع الطلبات الفورية العاجلة ومشتريات المتاجر والمطاعم",
+                        text = tr("تتبع الطلبات الفورية العاجلة ومشتريات المتاجر والمطاعم", "Track urgent service requests and store/restaurant orders"),
                         fontSize = 10.sp,
                         color = Color.LightGray
                     )
@@ -144,9 +145,9 @@ fun OrdersScreenLayout(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "حذف الكل", tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Delete, contentDescription = tr("حذف الكل", "Delete All"), tint = Color.White, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("حذف الكل 🗑️", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("حذف الكل 🗑️", "Delete All 🗑️"), fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -163,7 +164,7 @@ fun OrdersScreenLayout(
                 onClick = { selectedTab = 0 },
                 text = {
                     Text(
-                        "⚡ طلبات الخدمات العاجلة (${myInstantRequests.size})",
+                        tr("⚡ طلبات الخدمات العاجلة (${myInstantRequests.size})", "⚡ Urgent Requests (${myInstantRequests.size})"),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (selectedTab == 0) themeColors.accent else Color.LightGray
@@ -175,7 +176,7 @@ fun OrdersScreenLayout(
                 onClick = { selectedTab = 1 },
                 text = {
                     Text(
-                        "🛍️ مشتريات المتاجر (${myOrders.size})",
+                        tr("🛍️ مشتريات المتاجر (${myOrders.size})", "🛍️ Store Orders (${myOrders.size})"),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (selectedTab == 1) themeColors.accent else Color.LightGray
@@ -200,7 +201,7 @@ fun OrdersScreenLayout(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "🔐 استعراض آمن لطلباتك",
+                        text = tr("🔐 استعراض آمن لطلباتك", "🔐 Secure Order Lookup"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent,
@@ -209,9 +210,9 @@ fun OrdersScreenLayout(
                     OutlinedTextField(
                         value = customPhoneInput,
                         onValueChange = { customPhoneInput = it },
-                        placeholder = { Text("رقم هاتفك (مثال: 777123456)", color = Color.Gray, fontSize = 11.sp) },
+                        placeholder = { Text(tr("رقم هاتفك (مثال: 777123456)", "Your phone (e.g. 777123456)"), color = Color.Gray, fontSize = 11.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = "الهاتف", tint = themeColors.accent, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = tr("الهاتف", "Phone"), tint = themeColors.accent, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -228,7 +229,7 @@ fun OrdersScreenLayout(
                     OutlinedTextField(
                         value = guestVerifyInput,
                         onValueChange = { guestVerifyInput = it },
-                        placeholder = { Text("رمز التحقق (آخر 6 أحرف من الطلب أو اسمك المسجل)", color = Color.Gray, fontSize = 10.5.sp) },
+                        placeholder = { Text(tr("رمز التحقق (آخر 6 أحرف من الطلب أو اسمك المسجل)", "Verification code (last 6 chars of order or your name)"), color = Color.Gray, fontSize = 10.5.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -261,14 +262,14 @@ fun OrdersScreenLayout(
                     ) {
                         Text("⚡", fontSize = 52.sp)
                         Text(
-                            text = if (activePhone.isBlank()) "يرجى كتابة رقم هاتفك أعلى الشاشة لعرض طلباتك" else "لا توجد طلبات خدمات عاجلة مسجلة لهذا الرقم",
+                            text = if (activePhone.isBlank()) tr("يرجى كتابة رقم هاتفك أعلى الشاشة لعرض طلباتك", "Enter your phone number above to view your requests") else tr("لا توجد طلبات خدمات عاجلة مسجلة لهذا الرقم", "No urgent requests found for this phone number"),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = Color.White,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "يمكنك إطلاق طلب فوري للحصول على عروض أسعار ومزايدات مباشرة من الفنيين والمزودين خلال دقائق",
+                            text = tr("يمكنك إطلاق طلب فوري للحصول على عروض أسعار ومزايدات مباشرة من الفنيين والمزودين خلال دقائق", "Submit an instant request to receive quotes directly from technicians within minutes"),
                             fontSize = 11.sp,
                             color = Color.LightGray,
                             textAlign = TextAlign.Center
@@ -278,7 +279,7 @@ fun OrdersScreenLayout(
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = Color.Black),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("⚡ اطلب خدمتك الآن (المزاد العكسي)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(tr("⚡ اطلب خدمتك الآن (المزاد العكسي)", "⚡ Request Service Now"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }
@@ -311,19 +312,19 @@ fun OrdersScreenLayout(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🔴 $newCount", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
-                        Text("جديدة", fontSize = 9.sp, color = Color.LightGray)
+                        Text(tr("جديدة", "New"), fontSize = 9.sp, color = Color.LightGray)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🟡 $inProgressCount", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF59E0B))
-                        Text("قيد التجهيز", fontSize = 9.sp, color = Color.LightGray)
+                        Text(tr("قيد التجهيز", "In Progress"), fontSize = 9.sp, color = Color.LightGray)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🟢 $completedCount", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
-                        Text("مكتملة", fontSize = 9.sp, color = Color.LightGray)
+                        Text(tr("مكتملة", "Completed"), fontSize = 9.sp, color = Color.LightGray)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("⚫ $cancelledCount", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                        Text("ملغية", fontSize = 9.sp, color = Color.LightGray)
+                        Text(tr("ملغية", "Cancelled"), fontSize = 9.sp, color = Color.LightGray)
                     }
                 }
             }
@@ -337,7 +338,7 @@ fun OrdersScreenLayout(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("🛍️", fontSize = 48.sp)
-                        Text("اكتب رقم هاتفك أعلاه لعرض طلباتك", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Gray)
+                        Text(tr("اكتب رقم هاتفك أعلاه لعرض طلباتك", "Enter your phone number above to view your orders"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Gray)
                     }
                 }
             } else if (myOrders.isEmpty()) {
@@ -349,8 +350,8 @@ fun OrdersScreenLayout(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("📭", fontSize = 48.sp)
-                        Text("لا توجد أي طلبات شراء مسجلة لهذا الرقم", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Gray)
-                        Text("تأكد من رقم الهاتف أو اطلب سلعاً من المتاجر والمطاعم", fontSize = 11.sp, color = Color.Gray)
+                        Text(tr("لا توجد أي طلبات شراء مسجلة لهذا الرقم", "No store orders found for this phone number"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Gray)
+                        Text(tr("تأكد من رقم الهاتف أو اطلب سلعاً من المتاجر والمطاعم", "Check your phone number or order from stores & restaurants"), fontSize = 11.sp, color = Color.Gray)
                     }
                 }
             } else {
@@ -381,7 +382,7 @@ fun OrdersScreenLayout(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface)
                             ) {
-                                Text("تحميل المزيد من الطلبات (${paginatedOrders.size} من ${myOrders.size})", color = themeColors.accent, fontSize = 12.sp)
+                                Text(tr("تحميل المزيد من الطلبات (${paginatedOrders.size} من ${myOrders.size})", "Load More Orders (${paginatedOrders.size} of ${myOrders.size})"), color = themeColors.accent, fontSize = 12.sp)
                             }
                         }
                     }

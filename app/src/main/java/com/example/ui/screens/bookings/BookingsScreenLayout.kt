@@ -43,6 +43,7 @@ fun BookingsScreenLayout(
     var selectedBookingForPayment by remember { mutableStateOf<BookingEntity?>(null) }
 
     val isAdmin = adminRole.isAdmin()
+    val isEn = isEnglish()
 
     // Filter relevant bookings for the user or admin
     val relevantBookings = remember(bookings, currentUserPhone, currentUserId, isAdmin, joinRequestPhone) {
@@ -89,7 +90,7 @@ fun BookingsScreenLayout(
                 onBookingCreated = { newBooking ->
                     viewModel.createBooking(newBooking) { success ->
                         if (success) {
-                            Toast.makeText(context, "تم حفظ الحجز وتأكيده بنجاح!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, trText("تم حفظ الحجز وتأكيده بنجاح!", "Booking saved and confirmed!", isEn), Toast.LENGTH_SHORT).show()
                         }
                     }
                     isCreatingNewBooking = false
@@ -136,7 +137,7 @@ fun BookingsScreenLayout(
                     val isCurrentClient = (currentUserId.isNotBlank() && (booking.customerId == currentUserId || booking.clientId == currentUserId)) ||
                         (cleanUserP.isNotBlank() && cleanUserP == cleanBookingCustP)
                     val targetUserId = if (isCurrentClient) booking.providerId.ifBlank { booking.providerPhone } else booking.clientId.ifBlank { booking.customerId.ifBlank { booking.customerPhone } }
-                    val targetUserName = if (isCurrentClient) booking.providerName.ifBlank { "مقدم الخدمة" } else booking.customerName.ifBlank { booking.clientName.ifBlank { "العميل" } }
+                    val targetUserName = if (isCurrentClient) booking.providerName.ifBlank { trText("مقدم الخدمة", "Service Provider", isEn) } else booking.customerName.ifBlank { booking.clientName.ifBlank { trText("العميل", "Customer", isEn) } }
 
                     viewModel.openDirectChat(
                         targetUserId = targetUserId.ifBlank { "support" },

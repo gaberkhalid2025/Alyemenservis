@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.sp
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
 import com.example.ui.components.SmartAsyncImage
+import com.example.ui.isEnglish
+import com.example.ui.localizeServiceName
+import com.example.ui.tr
 import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.TajawalFontFamily
 import com.example.utils.VisualThemePalette
@@ -84,17 +87,18 @@ fun CategoryGridSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🛠️ اختر تخصص الفني المطلوب",
+                            text = tr("🛠️ اختر تخصص الفني المطلوب", "🛠️ Choose Technician Specialty"),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CairoFontFamily,
                             color = Color.White
                         )
                         IconButton(onClick = { showTechniciansSubGrid = false }) {
-                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
+                            Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = Color(0xFF94A3B8))
                         }
                     }
 
+                    val isEn = isEnglish()
                     val subCats = listOf(
                         Triple("كهرباء", "⚡", Brush.linearGradient(listOf(Color(0xFFD97706), Color(0xFFEA580C)))),
                         Triple("سباكة", "🔧", Brush.linearGradient(listOf(Color(0xFF0284C7), Color(0xFF0D9488)))),
@@ -111,6 +115,10 @@ fun CategoryGridSection(
                                 for (j in 0..1) {
                                     if (i + j < subCats.size) {
                                         val (name, icon, bgBrush) = subCats[i + j]
+                                        val displayName = when (name) {
+                                            "نجارة وألمنيوم" -> if (isEn) "Carpentry & Metal" else name
+                                            else -> localizeServiceName(name, isEn)
+                                        }
                                         Surface(
                                             onClick = {
                                                 showTechniciansSubGrid = false
@@ -140,11 +148,13 @@ fun CategoryGridSection(
                                                     Text(icon, fontSize = 16.sp)
                                                 }
                                                 Text(
-                                                    text = name,
+                                                    text = displayName,
                                                     fontSize = 12.5.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     fontFamily = CairoFontFamily,
-                                                    color = Color.White
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
@@ -162,50 +172,50 @@ fun CategoryGridSection(
             val categories = listOf(
                 // Row 1
                 CategoryItemData(
-                    title = "المتاجر",
+                    title = tr("المتاجر", "Stores"),
                     icon = "🏪",
                     gradient = Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFF7C3AED))),
                     id = "stores"
                 ),
                 CategoryItemData(
-                    title = "المطاعم",
+                    title = tr("المطاعم", "Food"),
                     icon = "🍔",
                     gradient = Brush.linearGradient(listOf(Color(0xFFE11D48), Color(0xFFF97316))),
                     id = "restaurants"
                 ),
                 CategoryItemData(
-                    title = "المراكز الطبية",
+                    title = tr("المراكز الطبية", "Medical"),
                     icon = "🏥",
                     gradient = Brush.linearGradient(listOf(Color(0xFF0D9488), Color(0xFF2DD4BF))),
                     id = "medical"
                 ),
                 CategoryItemData(
-                    title = "العقارات",
+                    title = tr("العقارات", "Real Estate"),
                     icon = "🏠",
                     gradient = Brush.linearGradient(listOf(Color(0xFF059669), Color(0xFF10B981))),
                     id = "properties"
                 ),
                 // Row 2
                 CategoryItemData(
-                    title = "الوظائف",
+                    title = tr("الوظائف", "Jobs"),
                     icon = "💼",
                     gradient = Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF6366F1))),
                     id = "jobs"
                 ),
                 CategoryItemData(
-                    title = "الفنيون",
+                    title = tr("الفنيون", "Pros"),
                     icon = "🛠️",
                     gradient = Brush.linearGradient(listOf(Color(0xFFD97706), Color(0xFFEA580C))),
                     id = "technicians"
                 ),
                 CategoryItemData(
-                    title = "خدمات منزلية",
+                    title = tr("خدمات منزلية", "Home Care"),
                     icon = "🧹",
                     gradient = Brush.linearGradient(listOf(Color(0xFF0284C7), Color(0xFF0D9488))),
                     id = "home_services"
                 ),
                 CategoryItemData(
-                    title = "نقل وتوصيل",
+                    title = tr("نقل وتوصيل", "Delivery"),
                     icon = "🚗",
                     gradient = Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF8B5CF6))),
                     id = "delivery"
@@ -312,7 +322,10 @@ fun CategoryGridSection(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "انضم كشريك أو مزود خدمة معتمد في دليل اليمن 🌟",
+                            text = tr(
+                                "انضم كشريك أو مزود خدمة معتمد في دليل اليمن 🌟",
+                                "Join as a verified partner or service provider 🌟"
+                            ),
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CairoFontFamily,
@@ -320,7 +333,10 @@ fun CategoryGridSection(
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = "وسّع نطاق عملك واستقبل آلاف الطلبات والحجوزات اليومية في جميع محافظات اليمن.",
+                            text = tr(
+                                "وسّع نطاق عملك واستقبل آلاف الطلبات والحجوزات اليومية في جميع محافظات اليمن.",
+                                "Grow your business and receive daily bookings and orders across all Yemen governorates."
+                            ),
                             fontSize = 10.5.sp,
                             fontFamily = TajawalFontFamily,
                             color = Color(0xFFCBD5E1),
@@ -347,7 +363,7 @@ fun CategoryGridSection(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "سجل نشاطك الآن",
+                                text = tr("سجل نشاطك الآن", "List Your Business"),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CairoFontFamily,

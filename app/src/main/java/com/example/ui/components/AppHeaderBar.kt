@@ -195,10 +195,23 @@ fun AppHeaderBar(
                         val selectedCityName by viewModel.homeViewModel.selectedCityName.collectAsStateWithLifecycle()
                         val activeCityId by viewModel.filterCityId.collectAsStateWithLifecycle()
                         var showCityMenu by remember { mutableStateOf(false) }
-                        val displayCityLabel = remember(selectedCityName, activeCityId, citiesList) {
+                        val displayCityLabel = remember(selectedCityName, activeCityId, citiesList, isEn) {
                             when {
-                                activeCityId.isNullOrBlank() || activeCityId == "ALL" -> selectedCityName.ifBlank { "الكل" }
-                                else -> citiesList.firstOrNull { it.id == activeCityId }?.nameAr ?: selectedCityName
+                                activeCityId.isNullOrBlank() || activeCityId == "ALL" -> {
+                                    if (selectedCityName.isBlank()) {
+                                        if (isEn) "All" else "الكل"
+                                    } else {
+                                        localizeCityName(selectedCityName, isEn)
+                                    }
+                                }
+                                else -> {
+                                    val cityObj = citiesList.firstOrNull { it.id == activeCityId }
+                                    if (cityObj != null) {
+                                        if (isEn && cityObj.nameEn.isNotBlank()) cityObj.nameEn else localizeCityName(cityObj.nameAr, isEn)
+                                    } else {
+                                        localizeCityName(selectedCityName.ifBlank { activeCityId.orEmpty() }, isEn)
+                                    }
+                                }
                             }
                         }
 
@@ -238,7 +251,14 @@ fun AppHeaderBar(
                                 containerColor = Color(0xFF0F172A)
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("🇾🇪 كل المدن والمحافظات", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 12.sp) },
+                                    text = {
+                                        Text(
+                                            tr("🇾🇪 كل المدن والمحافظات", "🇾🇪 All Cities & Governorates"),
+                                            color = Color(0xFF10B981),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                    },
                                     onClick = {
                                         viewModel.homeViewModel.setCityFilter(null)
                                         viewModel.homeViewModel.selectYemeniCity("صنعاء")
@@ -247,7 +267,7 @@ fun AppHeaderBar(
                                 )
                                 com.example.domain.YemenCities.list.forEach { gov ->
                                     DropdownMenuItem(
-                                        text = { Text(gov, color = Color.White, fontSize = 12.sp) },
+                                        text = { Text(localizeCityName(gov, isEn), color = Color.White, fontSize = 12.sp) },
                                         onClick = {
                                             val matchedCity = citiesList.firstOrNull {
                                                 it.nameAr.contains(gov, ignoreCase = true) || gov.contains(it.nameAr, ignoreCase = true)
@@ -270,7 +290,20 @@ fun AppHeaderBar(
                         "ABOUT_APP" -> strings.aboutApp
                         "BOOKINGS_VIEW" -> strings.bookings
                         "MAP_VIEW" -> strings.maps
-                        else -> settingsState.customAppName.ifEmpty { "دليل خدمات اليمن" }
+                        "ORDERS_VIEW" -> if (isEn) "My Orders" else "طلباتي"
+                        "NOTIFICATIONS_VIEW" -> strings.alerts
+                        "CHAT_LIST", "CHAT_DIRECT" -> strings.chats
+                        "UNIFIED_SEARCH" -> if (isEn) "Search" else "البحث"
+                        else -> {
+                            val rawTitle = settingsState.customAppName
+                            if (rawTitle.isBlank()) {
+                                tr("دليل خدمات اليمن", "Yemen Services Guide")
+                            } else if (isEn && rawTitle.contains("خدمات اليمن")) {
+                                "Yemen Services Guide"
+                            } else {
+                                rawTitle
+                            }
+                        }
                     }
 
                     Text(
@@ -311,7 +344,7 @@ fun AppHeaderBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Palette,
-                                contentDescription = "مظهر التطبيق والثيمات 3D",
+                                contentDescription = tr("مظهر التطبيق والثيمات 3D", "App Themes 3D"),
                                 tint = Color(0xFF34D399),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -336,7 +369,7 @@ fun AppHeaderBar(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(Icons.Default.Assignment, contentDescription = "طلباتي", tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Assignment, contentDescription = tr("طلباتي", "My Orders"), tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
                             Text(
                                 text = if (isEn) "Orders" else "طلباتي",
                                 fontSize = 10.5.sp,

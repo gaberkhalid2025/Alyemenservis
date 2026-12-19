@@ -140,11 +140,9 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
         }
     }
 
-    // 1.1 Navigation Settings (Sync download URL without modifying AdminSettingsEntity)
-    registerDocListener(db.collection("settings").document("navigation_settings")) { snapshot, error ->
-        if (error != null) {
-            return@registerDocListener
-        }
+    // 1.1 Navigation Settings (Cache-first + 24h TTL fetch to save Firebase Spark quota)
+    val navDocRef = db.collection("settings").document("navigation_settings")
+    fun applyNavSettings(snapshot: DocumentSnapshot?) {
         if (snapshot != null && snapshot.exists()) {
             try {
                 val url = snapshot.getString("valhallaTilesDownloadUrl")
@@ -161,6 +159,17 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
             } catch (e: Exception) {
                 android.util.Log.w("RealtimeSyncHelper", "navigation_settings sync warning: ${e.message}")
             }
+        }
+    }
+    navDocRef.get(com.google.firebase.firestore.Source.CACHE).addOnSuccessListener { applyNavSettings(it) }
+    val navPrefs = ctx?.getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
+    val lastNavSync = navPrefs?.getLong("nav_settings_last_sync_ms", 0L) ?: 0L
+    if (lastNavSync == 0L || (System.currentTimeMillis() - lastNavSync) >= 24L * 60L * 60L * 1000L) {
+        navDocRef.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { snap ->
+            navPrefs?.edit()?.putLong("nav_settings_last_sync_ms", System.currentTimeMillis())?.apply()
+            applyNavSettings(snap)
+        }.addOnFailureListener { e ->
+            android.util.Log.w("RealtimeSyncHelper", "navigation_settings TTL fetch skipped: ${e.message}")
         }
     }
 }

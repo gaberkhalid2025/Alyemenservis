@@ -32,8 +32,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StoreEntity
 import com.example.domain.isAdmin
 import com.example.ui.MainViewModel
+import com.example.ui.isEnglish
+import com.example.ui.localizeCityName
 import com.example.ui.navigateToScreen
 import com.example.ui.openOrCreateChatChannel
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.screens.home.extensions.isMedicalCenter
 import com.example.ui.theme.CairoFontFamily
@@ -57,6 +61,7 @@ fun MedicalCentersSectionView(
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdminUser = adminRole.isAdmin()
+    val isEn = isEnglish()
 
     val medicalList = remember(allStores, currentUserId, currentUserPhone, adminRole) {
         val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
@@ -70,14 +75,26 @@ fun MedicalCentersSectionView(
     }
     var selectedSubCategory by remember { mutableStateOf("الكل") }
 
-    val subCategories = listOf(
-        "الكل",
-        "🏥 مستشفيات ومجمعات",
-        "🩺 عيادات تخصصية",
-        "💊 صيدليات ومستلزمات",
-        "🔬 مختبرات وأشعة",
-        "🦷 مراكز أسنان وبصريات"
-    )
+    val subCategories = remember {
+        listOf(
+            "الكل",
+            "🏥 مستشفيات ومجمعات",
+            "🩺 عيادات تخصصية",
+            "💊 صيدليات ومستلزمات",
+            "🔬 مختبرات وأشعة",
+            "🦷 مراكز أسنان وبصريات"
+        )
+    }
+    val subCategoryLabelsEn = remember {
+        mapOf(
+            "الكل" to "All",
+            "🏥 مستشفيات ومجمعات" to "🏥 Hospitals & Complexes",
+            "🩺 عيادات تخصصية" to "🩺 Specialty Clinics",
+            "💊 صيدليات ومستلزمات" to "💊 Pharmacies & Supplies",
+            "🔬 مختبرات وأشعة" to "🔬 Labs & Radiology",
+            "🦷 مراكز أسنان وبصريات" to "🦷 Dental & Optical"
+        )
+    }
 
     val filteredList = remember(medicalList, selectedSubCategory) {
         if (selectedSubCategory == "الكل") medicalList
@@ -103,14 +120,14 @@ fun MedicalCentersSectionView(
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
-                    text = "🏥 المراكز والمجمعات الطبية المعتمدة:",
+                    text = tr("🏥 المراكز والمجمعات الطبية المعتمدة:", "🏥 Verified Medical Centers:"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
                     color = Color.White
                 )
                 Text(
-                    text = "تصفح المستشفيات والعيادات والمختبرات والصيدليات مع حجز المواعيد",
+                    text = tr("تصفح المستشفيات والعيادات والمختبرات والصيدليات مع حجز المواعيد", "Browse hospitals, clinics, labs, pharmacies & book appointments"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
                     color = Color.Gray,
@@ -126,7 +143,7 @@ fun MedicalCentersSectionView(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("إضافة مركز", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة مركز", "Add Center"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -146,7 +163,7 @@ fun MedicalCentersSectionView(
                     border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        text = subCat,
+                        text = if (isEn) subCategoryLabelsEn[subCat] ?: subCat else subCat,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) Color.Black else Color.White,
@@ -163,7 +180,7 @@ fun MedicalCentersSectionView(
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
-                    text = "لا توجد مراكز طبية أو عيادات مسجلة في هذا القسم حالياً.",
+                    text = tr("لا توجد مراكز طبية أو عيادات مسجلة في هذا القسم حالياً.", "No medical centers or clinics are listed in this category yet."),
                     fontSize = 12.sp,
                     color = Color.Gray,
                     modifier = Modifier.padding(24.dp),
@@ -243,7 +260,7 @@ fun MedicalCentersSectionView(
                                                     color = Color(0xFF10B981)
                                                 ) {
                                                     Text(
-                                                        text = "معتمد ✓",
+                                                        text = tr("معتمد ✓", "Verified ✓"),
                                                         fontSize = 9.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = Color.White,
@@ -253,7 +270,7 @@ fun MedicalCentersSectionView(
                                             }
                                         }
                                         Text(
-                                            text = store.description.ifBlank { "استشارات طبية ورعاية صحية متكاملة" },
+                                            text = store.description.ifBlank { tr("استشارات طبية ورعاية صحية متكاملة", "Medical consultations and comprehensive healthcare") },
                                             fontSize = 11.sp,
                                             color = Color(0xFF00E5FF),
                                             maxLines = 1,
@@ -268,7 +285,7 @@ fun MedicalCentersSectionView(
                                     border = BorderStroke(0.8.dp, Color(0xFF10B981).copy(alpha = 0.5f))
                                 ) {
                                     Text(
-                                        text = "متاح اليوم ✓",
+                                        text = tr("متاح اليوم ✓", "Available Today ✓"),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF10B981),
@@ -284,7 +301,7 @@ fun MedicalCentersSectionView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "📍 ${store.cityId.ifBlank { "اليمن" }} - ${store.localNeighborhood.ifBlank { "وسط المدينة" }}",
+                                    text = "📍 ${if (store.cityId.isBlank()) tr("اليمن", "Yemen") else localizeCityName(store.cityId, isEn)} - ${store.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") }}",
                                     fontSize = 11.sp,
                                     color = Color(0xFF94A3B8)
                                 )
@@ -303,7 +320,7 @@ fun MedicalCentersSectionView(
                                     color = Color.White.copy(alpha = 0.05f)
                                 ) {
                                     Text(
-                                        text = "📜 ترخيص طبي معتمد: ${store.medicalLicenseNo}",
+                                        text = "${tr("📜 ترخيص طبي معتمد:", "📜 Medical License:")} ${store.medicalLicenseNo}",
                                         fontSize = 10.sp,
                                         color = Color(0xFF2DD4BF),
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -324,9 +341,9 @@ fun MedicalCentersSectionView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
-                                    Text("رسوم الكشفية", fontSize = 9.sp, color = Color(0xFF64748B))
+                                    Text(tr("رسوم الكشفية", "Consultation Fee"), fontSize = 9.sp, color = Color(0xFF64748B))
                                     Text(
-                                        text = if (minConsultFee != null) "من ${com.example.utils.formatCurrencyYer(minConsultFee)}" else "حسب العيادة والتخصص",
+                                        text = if (minConsultFee != null) "${tr("من", "From")} ${com.example.utils.formatCurrencyYer(minConsultFee)}" else tr("حسب العيادة والتخصص", "By clinic & specialty"),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Color(0xFF10B981),
@@ -351,20 +368,20 @@ fun MedicalCentersSectionView(
                                     ) {
                                         Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("حجز موعد", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(tr("حجز موعد", "Book Appointment"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     }
 
                                     if (store.phone.isNotBlank()) {
                                         IconButton(
                                             onClick = {
                                                 val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}"))
-                                                context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
+                                                context.safeStartActivity(intent, trText("تعذر فتح تطبيق الاتصال", "Unable to open phone app", isEn))
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .background(Color(0xFF10B981), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = "اتصال", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -377,7 +394,7 @@ fun MedicalCentersSectionView(
                                                 .size(48.dp)
                                                 .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.LocationOn, contentDescription = "موقع على الخريطة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -402,7 +419,7 @@ fun MedicalCentersSectionView(
                                             .size(48.dp)
                                             .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = "محادثة", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }

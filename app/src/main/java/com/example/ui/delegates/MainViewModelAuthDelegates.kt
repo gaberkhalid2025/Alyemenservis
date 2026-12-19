@@ -222,18 +222,13 @@ fun MainViewModel.toggleLanguage(context: Context) {
 }
 
 fun MainViewModel.setLanguage(lang: String) {
-    _currentLanguage.value = lang
+    val cleanLang = if (lang == "en") "en" else "ar"
+    _currentLanguage.value = cleanLang
     val ctx = appContext
     if (ctx != null) {
-        LocaleManager.setLanguage(ctx, lang)
+        LocaleManager.setLanguage(ctx, cleanLang)
     }
-    val newSettings = _settings.value.copy(appLanguage = lang)
-    _settings.value = newSettings
-    try {
-        settingsViewModel.updateAppLanguage(lang)
-    } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "Error: ", e)
-    }
+    _settings.value = _settings.value.copy(appLanguage = cleanLang)
 }
 
 fun MainViewModel.setLanguage(context: Context, lang: String) {

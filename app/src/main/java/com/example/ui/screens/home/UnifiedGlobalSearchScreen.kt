@@ -171,7 +171,7 @@ fun UnifiedGlobalSearchScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "رجوع",
+                    contentDescription = appStrings.back,
                     tint = themeColors.textPrimary
                 )
             }
@@ -179,12 +179,12 @@ fun UnifiedGlobalSearchScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("بحث موحد في جميع الأقسام والخدمات...", fontSize = 13.sp) },
+                placeholder = { Text(tr("بحث موحد في جميع الأقسام والخدمات...", "Search all categories and services..."), fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = themeColors.accent) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "مسح", tint = themeColors.textSecondary)
+                            Icon(Icons.Default.Close, contentDescription = tr("مسح", "Clear"), tint = themeColors.textSecondary)
                         }
                     }
                 },
@@ -232,13 +232,16 @@ fun UnifiedGlobalSearchScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "🔎 ابحث عن أي شيء في اليمن",
+                        text = tr("🔎 ابحث عن أي شيء في اليمن", "🔎 Search anything in Yemen"),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent
                     )
                     Text(
-                        text = "أدخل اسم فني، مهنة، متجر، عقار، أو إعلان وظيفة للبدء بالبحث المباشر الفوري والمستقر.",
+                        text = tr(
+                            "أدخل اسم فني، مهنة، متجر، عقار، أو إعلان وظيفة للبدء بالبحث المباشر الفوري والمستقر.",
+                            "Enter a technician, profession, store, property, or job to start searching."
+                        ),
                         fontSize = 13.sp,
                         color = themeColors.textSecondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -279,13 +282,16 @@ fun UnifiedGlobalSearchScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "⚠️ لا توجد نتائج مطابقة",
+                        text = tr("⚠️ لا توجد نتائج مطابقة", "⚠️ No matching results"),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.textSecondary
                     )
                     Text(
-                        text = "لم نجد أي نتائج لـ \"$debouncedQuery\". حاول استخدام كلمات بحث مختلفة.",
+                        text = tr(
+                            "لم نجد أي نتائج لـ \"$debouncedQuery\". حاول استخدام كلمات بحث مختلفة.",
+                            "No results found for \"$debouncedQuery\". Try different keywords."
+                        ),
                         fontSize = 13.sp,
                         color = themeColors.textSecondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -304,12 +310,12 @@ fun UnifiedGlobalSearchScreen(
                 // 1. Technicians / Providers Section
                 if (filteredProviders.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "الفنيون ومزودو الخدمات 👷", themeColors = themeColors)
+                        SearchSectionHeader(title = tr("الفنيون ومزودو الخدمات 👷", "Technicians & Providers 👷"), themeColors = themeColors)
                     }
                     items(filteredProviders, key = { "prov_${it.id}" }) { provider ->
                         SearchItemCard(
-                            title = provider.name.ifBlank { "فني دليل اليمن" },
-                            subtitle = provider.profession.ifBlank { "فني صيانة معتمد" },
+                            title = provider.name.ifBlank { tr("فني دليل اليمن", "Verified Technician") },
+                            subtitle = provider.profession.ifBlank { tr("فني صيانة معتمد", "Certified Technician") },
                             extraInfo = "📱 ${provider.phone} | ⭐ ${if (provider.rating > 0) provider.rating else 5.0}",
                             imageUrl = provider.profileImage,
                             fallbackEmoji = "👷",
@@ -328,7 +334,7 @@ fun UnifiedGlobalSearchScreen(
                 // 2. Stores / Businesses Section
                 if (filteredStores.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "المحلات والمتاجر والمطاعم 🏪", themeColors = themeColors)
+                        SearchSectionHeader(title = tr("المحلات والمتاجر والمطاعم 🏪", "Stores & Restaurants 🏪"), themeColors = themeColors)
                     }
                     items(filteredStores, key = { "store_${it.id}" }) { store ->
                         val isMedical = store.sectionId.contains("medical") || store.categoryId.contains("medical") || store.categoryId.contains("pharmacy") || store.name.contains("طبي") || store.name.contains("صيدلية")
@@ -339,9 +345,9 @@ fun UnifiedGlobalSearchScreen(
                             else -> "🏪"
                         }
                         SearchItemCard(
-                            title = store.name.ifBlank { "متجر معتمد" },
-                            subtitle = store.description.ifBlank { "متجر معتمد في دليل اليمن" },
-                            extraInfo = "📍 ${store.localNeighborhood.ifBlank { "اليمن" }} | 📱 ${store.phone}",
+                            title = store.name.ifBlank { tr("متجر معتمد", "Verified Store") },
+                            subtitle = store.description.ifBlank { tr("متجر معتمد في دليل اليمن", "Verified business in Yemen") },
+                            extraInfo = "📍 ${store.localNeighborhood.ifBlank { tr("اليمن", "Yemen") }} | 📱 ${store.phone}",
                             imageUrl = store.logoImage.ifBlank { store.coverImage },
                             fallbackEmoji = emoji,
                             themeColors = themeColors,
@@ -359,13 +365,13 @@ fun UnifiedGlobalSearchScreen(
                 // 3. Properties Section
                 if (filteredProperties.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "العقارات والمكاتب المعروضة 🏠", themeColors = themeColors)
+                        SearchSectionHeader(title = tr("العقارات والمكاتب المعروضة 🏠", "Real Estate Listings 🏠"), themeColors = themeColors)
                     }
                     items(filteredProperties, key = { "prop_${it.id}" }) { property ->
-                        val priceStr = if (property.price > 0) "${property.price} ${property.currency}" else "حسب الاتفاق"
+                        val priceStr = if (property.price > 0) "${property.price} ${property.currency}" else tr("حسب الاتفاق", "Negotiable")
                         SearchItemCard(
-                            title = property.title.ifBlank { "عقار معروض" },
-                            subtitle = property.description.ifBlank { "عقار متاح بجميع التفاصيل" },
+                            title = property.title.ifBlank { tr("عقار معروض", "Property Listing") },
+                            subtitle = property.description.ifBlank { tr("عقار متاح بجميع التفاصيل", "Available property") },
                             extraInfo = "📍 ${property.localNeighborhood.ifBlank { property.cityId }} | 💰 $priceStr",
                             imageUrl = property.images.firstOrNull() ?: "",
                             fallbackEmoji = "🏠",
@@ -384,13 +390,13 @@ fun UnifiedGlobalSearchScreen(
                 // 4. Jobs Section
                 if (filteredJobs.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "إعلانات الوظائف والفرص 💼", themeColors = themeColors)
+                        SearchSectionHeader(title = tr("إعلانات الوظائف والفرص 💼", "Jobs & Opportunities 💼"), themeColors = themeColors)
                     }
                     items(filteredJobs, key = { "job_${it.id}" }) { job ->
                         SearchItemCard(
-                            title = job.title.ifBlank { "إعلان وظيفة" },
-                            subtitle = job.companyName.ifBlank { "جهة غير محددة" },
-                            extraInfo = "💼 ${job.jobType} | 💰 ${job.salary.ifBlank { "غير محدد" }}",
+                            title = job.title.ifBlank { tr("إعلان وظيفة", "Job Posting") },
+                            subtitle = job.companyName.ifBlank { tr("جهة غير محددة", "Company") },
+                            extraInfo = "💼 ${job.jobType} | 💰 ${job.salary.ifBlank { tr("غير محدد", "TBD") }}",
                             imageUrl = "",
                             fallbackEmoji = "💼",
                             themeColors = themeColors,
@@ -408,13 +414,13 @@ fun UnifiedGlobalSearchScreen(
                 // 5. Products Section
                 if (filteredProducts.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "المنتجات والخدمات المعروضة 🛍️", themeColors = themeColors)
+                        SearchSectionHeader(title = tr("المنتجات والخدمات المعروضة 🛍️", "Products & Services 🛍️"), themeColors = themeColors)
                     }
                     items(filteredProducts, key = { "prod_${it.id}" }) { product ->
                         SearchItemCard(
                             title = product.name,
                             subtitle = product.description,
-                            extraInfo = "💰 ${com.example.utils.formatCurrencyYer(product.price, "ريال يمني")}",
+                            extraInfo = "💰 ${com.example.utils.formatCurrencyYer(product.price, tr("ريال يمني", "YER"))}",
                             imageUrl = product.imageUrl,
                             fallbackEmoji = "🛍️",
                             themeColors = themeColors,

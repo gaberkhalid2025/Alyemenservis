@@ -54,6 +54,7 @@ fun BookingListScreen(
     onSubmitPaymentClick: ((BookingEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     androidx.activity.compose.BackHandler(onBack = onBackClick)
 
     var selectedTabFilter by remember { mutableStateOf("ALL") } // ALL, ACTIVE, COMPLETED, CANCELLED
@@ -154,13 +155,13 @@ fun BookingListScreen(
                 }
                 Column {
                     Text(
-                        text = "سجل حجوزاتي",
+                        text = tr("سجل حجوزاتي", "My Bookings"),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = themeColors.textPrimary
                     )
                     Text(
-                        text = "الإجمالي: $totalCount حجز  •  الحالية: $activeCount",
+                        text = tr("الإجمالي: $totalCount حجز  •  الحالية: $activeCount", "Total: $totalCount bookings  •  Active: $activeCount"),
                         fontSize = 11.sp,
                         color = themeColors.textSecondary
                     )
@@ -182,9 +183,9 @@ fun BookingListScreen(
                             .defaultMinSize(minHeight = 40.dp)
                             .testTag("bookings_export_btn")
                     ) {
-                        Icon(Icons.Default.Share, contentDescription = "تصدير التقرير", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Share, contentDescription = tr("تصدير التقرير", "Export report"), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("تصدير", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("تصدير", "Export"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                     DropdownMenu(
                         expanded = showExportMenu,
@@ -192,41 +193,41 @@ fun BookingListScreen(
                         containerColor = themeColors.surface
                     ) {
                         DropdownMenuItem(
-                            text = { Text("📄 تصدير مستند PDF", color = themeColors.textPrimary) },
+                            text = { Text(tr("📄 تصدير مستند PDF", "📄 Export PDF"), color = themeColors.textPrimary) },
                             onClick = {
                                 showExportMenu = false
                                 val result = com.example.utils.BookingExportHelper.exportBookingsToPdf(context, filteredBookings)
                                 result.onSuccess { file ->
-                                    com.example.utils.BookingExportHelper.shareExportedFile(context, file, "تقرير PDF للحجوزات")
-                                    Toast.makeText(context, "تم تجهيز تقرير PDF بنجاح", Toast.LENGTH_SHORT).show()
+                                    com.example.utils.BookingExportHelper.shareExportedFile(context, file, trText("تقرير PDF للحجوزات", "Bookings PDF Report", isEn))
+                                    Toast.makeText(context, trText("تم تجهيز تقرير PDF بنجاح", "PDF report ready", isEn), Toast.LENGTH_SHORT).show()
                                 }.onFailure {
-                                    Toast.makeText(context, "فشل تصدير PDF", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, trText("فشل تصدير PDF", "PDF export failed", isEn), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("📊 تصدير ملف Excel (XLS)", color = themeColors.textPrimary) },
+                            text = { Text(tr("📊 تصدير ملف Excel (XLS)", "📊 Export Excel (XLS)"), color = themeColors.textPrimary) },
                             onClick = {
                                 showExportMenu = false
                                 val result = com.example.utils.BookingExportHelper.exportBookingsToExcel(context, filteredBookings)
                                 result.onSuccess { file ->
-                                    com.example.utils.BookingExportHelper.shareExportedFile(context, file, "تقرير Excel للحجوزات")
-                                    Toast.makeText(context, "تم تجهيز ملف Excel بنجاح", Toast.LENGTH_SHORT).show()
+                                    com.example.utils.BookingExportHelper.shareExportedFile(context, file, trText("تقرير Excel للحجوزات", "Bookings Excel Report", isEn))
+                                    Toast.makeText(context, trText("تم تجهيز ملف Excel بنجاح", "Excel file ready", isEn), Toast.LENGTH_SHORT).show()
                                 }.onFailure {
-                                    Toast.makeText(context, "فشل تصدير Excel", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, trText("فشل تصدير Excel", "Excel export failed", isEn), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("📝 تصدير ملف CSV", color = themeColors.textPrimary) },
+                            text = { Text(tr("📝 تصدير ملف CSV", "📝 Export CSV"), color = themeColors.textPrimary) },
                             onClick = {
                                 showExportMenu = false
                                 val result = com.example.utils.BookingExportHelper.exportBookingsToCsv(context, filteredBookings)
                                 result.onSuccess { file ->
-                                    com.example.utils.BookingExportHelper.shareExportedFile(context, file, "تقرير CSV للحجوزات")
-                                    Toast.makeText(context, "تم تجهيز ملف CSV بنجاح", Toast.LENGTH_SHORT).show()
+                                    com.example.utils.BookingExportHelper.shareExportedFile(context, file, trText("تقرير CSV للحجوزات", "Bookings CSV Report", isEn))
+                                    Toast.makeText(context, trText("تم تجهيز ملف CSV بنجاح", "CSV file ready", isEn), Toast.LENGTH_SHORT).show()
                                 }.onFailure {
-                                    Toast.makeText(context, "فشل تصدير CSV", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, trText("فشل تصدير CSV", "CSV export failed", isEn), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )
@@ -247,7 +248,7 @@ fun BookingListScreen(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("حجز جديد", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("حجز جديد", "New Booking"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -258,7 +259,7 @@ fun BookingListScreen(
             onValueChange = { searchQuery = it },
             placeholder = {
                 Text(
-                    "بحث برقم الحجز، الاسم، أو الهاتف...",
+                    tr("بحث برقم الحجز، الاسم، أو الهاتف...", "Search by booking code, name, or phone..."),
                     color = themeColors.textSecondary.copy(alpha = 0.75f),
                     fontSize = 13.sp
                 )
@@ -269,7 +270,7 @@ fun BookingListScreen(
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Clear, contentDescription = "مسح البحث", tint = themeColors.textSecondary)
+                        Icon(Icons.Default.Clear, contentDescription = tr("مسح البحث", "Clear search"), tint = themeColors.textSecondary)
                     }
                 }
             },
@@ -327,28 +328,28 @@ fun BookingListScreen(
                 onClick = { selectedTabFilter = "ALL" },
                 selectedContentColor = themeColors.accent,
                 unselectedContentColor = themeColors.textSecondary,
-                text = { Text("الكل ($totalCount)", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                text = { Text(tr("الكل ($totalCount)", "All ($totalCount)"), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             )
             Tab(
                 selected = selectedTabFilter == "ACTIVE",
                 onClick = { selectedTabFilter = "ACTIVE" },
                 selectedContentColor = themeColors.accent,
                 unselectedContentColor = themeColors.textSecondary,
-                text = { Text("الحالية ($activeCount)", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                text = { Text(tr("الحالية ($activeCount)", "Active ($activeCount)"), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             )
             Tab(
                 selected = selectedTabFilter == "COMPLETED",
                 onClick = { selectedTabFilter = "COMPLETED" },
                 selectedContentColor = themeColors.accent,
                 unselectedContentColor = themeColors.textSecondary,
-                text = { Text("المكتملة ($completedCount)", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                text = { Text(tr("المكتملة ($completedCount)", "Completed ($completedCount)"), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             )
             Tab(
                 selected = selectedTabFilter == "CANCELLED",
                 onClick = { selectedTabFilter = "CANCELLED" },
                 selectedContentColor = themeColors.accent,
                 unselectedContentColor = themeColors.textSecondary,
-                text = { Text("الملغاة ($cancelledCount)", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                text = { Text(tr("الملغاة ($cancelledCount)", "Cancelled ($cancelledCount)"), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
             )
         }
 
@@ -381,13 +382,13 @@ fun BookingListScreen(
                         )
                     }
                     Text(
-                        text = if (searchQuery.isNotBlank()) "لا توجد نتائج مطابقة لبحثك" else "لا توجد حجوزات مسجلة في هذا التبويب",
+                        text = if (searchQuery.isNotBlank()) tr("لا توجد نتائج مطابقة لبحثك", "No matching results") else tr("لا توجد حجوزات مسجلة في هذا التبويب", "No bookings in this tab"),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.textPrimary
                     )
                     Text(
-                        text = "يمكنك حجز موعد جديد مع الفنيين والمحلات والمراكز بسهولة",
+                        text = tr("يمكنك حجز موعد جديد مع الفنيين والمحلات والمراكز بسهولة", "Easily book appointments with technicians, stores, and centers"),
                         fontSize = 12.sp,
                         color = themeColors.textSecondary
                     )
@@ -404,7 +405,7 @@ fun BookingListScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("إنشاء طلب حجز جديد", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(tr("إنشاء طلب حجز جديد", "Create New Booking"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }
@@ -455,7 +456,7 @@ fun BookingListScreen(
                             )
                         ) {
                             Text(
-                                "تحميل المزيد من الحجوزات (${paginatedList.size} من ${filteredBookings.size})",
+                                tr("تحميل المزيد من الحجوزات (${paginatedList.size} من ${filteredBookings.size})", "Load More Bookings (${paginatedList.size} of ${filteredBookings.size})"),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -476,7 +477,7 @@ fun BookingListScreen(
             onConfirmEdit = { updatedBooking, pass ->
                 onUpdateBooking(updatedBooking)
                 bookingToEdit = null
-                Toast.makeText(context, "تم تحديث بيانات الحجز بنجاح", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, trText("تم تحديث بيانات الحجز بنجاح", "Booking updated", isEn), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -491,7 +492,7 @@ fun BookingListScreen(
             onConfirmCancel = { pass, reason ->
                 onCancelBooking(bk, reason, pass)
                 bookingToCancel = null
-                Toast.makeText(context, "تم إرسال طلب إلغاء الحجز", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, trText("تم إرسال طلب إلغاء الحجز", "Cancellation request sent", isEn), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -505,14 +506,14 @@ fun BookingListScreen(
             containerColor = themeColors.surface,
             title = {
                 Text(
-                    "تأكيد حذف الحجز النهائي",
+                    tr("تأكيد حذف الحجز النهائي", "Confirm Permanent Deletion"),
                     fontWeight = FontWeight.Bold,
                     color = themeColors.textPrimary
                 )
             },
             text = {
                 Text(
-                    "هل أنت متأكد من رغبتك في حذف الحجز رقم (${bk.bookingCode}) بشكل نهائي؟",
+                    tr("هل أنت متأكد من رغبتك في حذف الحجز رقم (${bk.bookingCode}) بشكل نهائي؟", "Are you sure you want to permanently delete booking (${bk.bookingCode})?"),
                     color = themeColors.textSecondary
                 )
             },
@@ -521,14 +522,14 @@ fun BookingListScreen(
                     onClick = {
                         onDeleteBooking(bk)
                         bookingToDelete = null
-                        Toast.makeText(context, "تم حذف الحجز بنجاح", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, trText("تم حذف الحجز بنجاح", "Booking deleted", isEn), Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFEF4444),
                         contentColor = Color.White
                     )
                 ) {
-                    Text("حذف نهائي", fontWeight = FontWeight.Bold)
+                    Text(tr("حذف نهائي", "Delete"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -536,7 +537,7 @@ fun BookingListScreen(
                     onClick = { bookingToDelete = null },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = themeColors.textSecondary)
                 ) {
-                    Text("إلغاء")
+                    Text(tr("إلغاء", "Cancel"))
                 }
             }
         )

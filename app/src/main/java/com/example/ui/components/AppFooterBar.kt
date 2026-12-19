@@ -180,7 +180,8 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                         ) {
                             Text(
                                 text = if (settingsState.footerMessage.startsWith("card_custom_") || settingsState.footerMessage.isBlank() || settingsState.footerMessage == "WAM2026") {
-                                    settingsState.customAppName.ifBlank { settingsState.appName.ifBlank { "دليل خدمات اليمن" } }
+                                    val fallback = settingsState.customAppName.ifBlank { settingsState.appName.ifBlank { "دليل خدمات اليمن" } }
+                                    if (isEn && (fallback.contains("خدمات اليمن") || fallback == "دليل خدمات اليمن")) "Yemen Services" else fallback
                                 } else {
                                     settingsState.footerMessage
                                 },

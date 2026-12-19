@@ -27,6 +27,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.ui.appStrings
+import com.example.ui.isEnglish
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.utils.VisualThemePalette
 
 /**
@@ -44,13 +48,24 @@ fun ComingSoonServiceScreen(
     BackHandler { onBackClick() }
 
     val context = LocalContext.current
-    val isDelivery = serviceName.contains("توصيل")
+    val isEn = isEnglish()
+    val isDelivery = serviceName.contains("توصيل") || serviceName.contains("Delivery", ignoreCase = true)
     val serviceEmoji = if (isDelivery) "🛵" else "🏠"
-    val serviceTitle = if (isDelivery) "خدمات التوصيل والشحن السريع" else "الخدمات المنزلية والإنشائية"
-    val serviceDesc = if (isDelivery) {
-        "نعمل حالياً على بناء أسطول مناديب وكباتن توصيل معتمدين لتغطية كافة أحياء صنعاء وعدن وبقية المحافظات اليمنية بأسرع وقت وأقل تكلفة."
+    val serviceTitle = if (isDelivery) {
+        tr("خدمات التوصيل والشحن السريع", "Fast Delivery & Shipping")
     } else {
-        "يجري حالياً تجهيز باقات الصيانة المنزلية الشاملة وتنظيف المنازل والخزانات ومكافحة الحشرات وفق أعلى معايير الجودة والضمان."
+        tr("الخدمات المنزلية والإنشائية", "Home & Maintenance Services")
+    }
+    val serviceDesc = if (isDelivery) {
+        tr(
+            "نعمل حالياً على بناء أسطول مناديب وكباتن توصيل معتمدين لتغطية كافة أحياء صنعاء وعدن وبقية المحافظات اليمنية بأسرع وقت وأقل تكلفة.",
+            "We are building a fleet of verified delivery couriers to cover Sana'a, Aden, and all Yemen governorates quickly and affordably."
+        )
+    } else {
+        tr(
+            "يجري حالياً تجهيز باقات الصيانة المنزلية الشاملة وتنظيف المنازل والخزانات ومكافحة الحشرات وفق أعلى معايير الجودة والضمان.",
+            "We are preparing comprehensive home maintenance, cleaning, tank sanitation, and pest control packages with quality guarantees."
+        )
     }
 
     // Pulsing animation for badge
@@ -92,7 +107,7 @@ fun ComingSoonServiceScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "الرجوع",
+                    contentDescription = appStrings.back,
                     tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
@@ -168,7 +183,7 @@ fun ComingSoonServiceScreen(
                         ) {
                             Text("⏳", fontSize = 12.sp)
                             Text(
-                                text = "سيتم توفير هذه الخدمات قريبا",
+                                text = tr("سيتم توفير هذه الخدمات قريبا", "Coming soon!"),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFF59E0B)
@@ -219,13 +234,13 @@ fun ComingSoonServiceScreen(
                                 }
                                 Toast.makeText(
                                     context,
-                                    "🔔 تم تسجيل اهتمامك وحفظه بنجاح! سنقوم بإشعارك فور إطلاق الخدمة.",
+                                    trText("🔔 تم تسجيل اهتمامك وحفظه بنجاح! سنقوم بإشعارك فور إطلاق الخدمة.", "🔔 Interest saved! We'll notify you at launch.", isEn),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } else {
                                 Toast.makeText(
                                     context,
-                                    "✅ تنبيه الإطلاق مفعل بالفعل لحسابك.",
+                                    trText("✅ تنبيه الإطلاق مفعل بالفعل لحسابك.", "✅ Launch alert is already enabled.", isEn),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -249,7 +264,7 @@ fun ComingSoonServiceScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (hasSubscribedAlert) "✅ تم تفعيل التنبيه بنجاح" else "إشعارني فور الإطلاق 🔔",
+                                text = if (hasSubscribedAlert) tr("✅ تم تفعيل التنبيه بنجاح", "✅ Alert Enabled") else tr("إشعارني فور الإطلاق 🔔", "Notify Me at Launch 🔔"),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -268,7 +283,7 @@ fun ComingSoonServiceScreen(
                             .height(44.dp)
                     ) {
                         Text(
-                            text = "العودة للرئيسية 🏠",
+                            text = tr("العودة للرئيسية 🏠", "Back to Home 🏠"),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium
                         )
