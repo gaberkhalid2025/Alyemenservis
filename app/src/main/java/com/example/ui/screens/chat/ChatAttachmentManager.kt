@@ -96,6 +96,22 @@ class ChatAttachmentManager(private val context: Context) {
                 }
             }
 
+            // 1. Primary FREE CDN path: ImageKit via authenticated Cloudflare Worker for chat images
+            if (isImage && com.example.utils.ImageUploadClient.isConfigured()) {
+                val safeName = com.example.utils.ImageUploadClient.buildSafeFileName(channelId, extension)
+                val ikResult = com.example.utils.ImageUploadClient.uploadBytes(
+                    bytes = finalData,
+                    folder = "chat/$channelId",
+                    fileName = safeName,
+                    mimeType = mimeType
+                )
+                if (ikResult.isSuccess) {
+                    ChatValidationUtils.recordUploadToday(context)
+                    return@withContext Result.success(ikResult.getOrThrow().url)
+                }
+                android.util.Log.w("ChatAttachmentManager", "ImageKit chat upload fallback: ${ikResult.exceptionOrNull()?.message}")
+            }
+
             if (com.example.utils.FirebaseStorageUploader.isStorageLikelyAvailable()) {
                 try {
                     val fileName = "${UUID.randomUUID()}_${System.currentTimeMillis()}.$extension"

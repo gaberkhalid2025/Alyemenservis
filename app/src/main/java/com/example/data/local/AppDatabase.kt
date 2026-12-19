@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         ChatMessageRoomEntity::class,
         BookingRoomEntity::class,
         InstantRequestRoomEntity::class,
-        RequestOfferRoomEntity::class
+        RequestOfferRoomEntity::class,
+        CatalogItemEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -21,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bookingDao(): BookingDao
     abstract fun requestDao(): RequestDao
     abstract fun offerDao(): OfferDao
+    abstract fun catalogDao(): CatalogDao
 
     companion object {
         @Volatile
@@ -190,6 +192,48 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `catalog_items` (
+                        `key` TEXT NOT NULL PRIMARY KEY,
+                        `section` TEXT NOT NULL,
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `normalizedName` TEXT NOT NULL,
+                        `categoryId` TEXT NOT NULL,
+                        `cityId` TEXT NOT NULL,
+                        `lat` REAL,
+                        `lng` REAL,
+                        `phone` TEXT,
+                        `whatsapp` TEXT,
+                        `address` TEXT,
+                        `imageUrl` TEXT,
+                        `isVerified` INTEGER NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `extraJson` TEXT
+                    )
+                    """.trimIndent()
+                )
+                val catalogIndices = listOf(
+                    "CREATE INDEX IF NOT EXISTS `index_catalog_items_section_categoryId` ON `catalog_items` (`section`, `categoryId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_catalog_items_section_cityId` ON `catalog_items` (`section`, `cityId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_catalog_items_section_normalizedName` ON `catalog_items` (`section`, `normalizedName`)",
+                    "CREATE INDEX IF NOT EXISTS `index_catalog_items_section_sortOrder` ON `catalog_items` (`section`, `sortOrder`)",
+                    "CREATE INDEX IF NOT EXISTS `index_catalog_items_updatedAt` ON `catalog_items` (`updatedAt`)"
+                )
+                for (sql in catalogIndices) {
+                    try {
+                        db.execSQL(sql)
+                    } catch (e: Exception) {
+                        android.util.Log.e("AppDatabase", "Catalog index creation failed: $sql", e)
+                    }
+                }
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -198,7 +242,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "yemen_services_room_db"
                 )
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
                 INSTANCE = instance
                 instance

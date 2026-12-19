@@ -76,7 +76,7 @@ class MyApplication : Application() {
             val firestore = FirebaseFirestore.getInstance()
             val settings = FirebaseFirestoreSettings.Builder()
                 .setPersistenceEnabled(true)
-                .setCacheSizeBytes(100 * 1024 * 1024L) // 🚨 M-06: 100MB limit to prevent storage bloat
+                .setCacheSizeBytes(40 * 1024 * 1024L) // Spark-friendly 40MB cache limit
                 .build()
             firestore.firestoreSettings = settings
             Log.d("MyApplication", "✅ FirebaseFirestore settings initialized successfully")

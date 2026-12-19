@@ -143,38 +143,63 @@ service cloud.firestore {
       );
     }
 
+    function okImageUrl(val) {
+      return val is string && (
+        val.size() == 0 ||
+        val.matches('^https://ik\\.imagekit\\.io/alyemenservices/.+') ||
+        val.matches('^https://firebasestorage\\.googleapis\\.com/.+') ||
+        (val.matches('^data:image/(webp|jpeg|png);base64,.+') && val.size() <= 160000)
+      );
+    }
+
+    function validOptionalImageOnCreate(data) {
+      return (!('imageUrl' in data) || okImageUrl(data.imageUrl)) &&
+        (!('logoImage' in data) || okImageUrl(data.logoImage)) &&
+        (!('coverImage' in data) || okImageUrl(data.coverImage)) &&
+        (!('profileImage' in data) || okImageUrl(data.profileImage));
+    }
+
+    function validOptionalImageOnUpdate() {
+      let keys = request.resource.data.diff(resource.data).affectedKeys();
+      return (!keys.hasAny(['imageUrl']) || okImageUrl(request.resource.data.imageUrl)) &&
+        (!keys.hasAny(['logoImage']) || okImageUrl(request.resource.data.logoImage)) &&
+        (!keys.hasAny(['coverImage']) || okImageUrl(request.resource.data.coverImage)) &&
+        (!keys.hasAny(['profileImage']) || okImageUrl(request.resource.data.profileImage));
+    }
+
     // 1. المتاجر ومزودي الخدمات والعقارات والمنتجات والمعارض والأطباء والعروض والأقسام والمدن والبانرات
     match /stores/{d} {
       allow read: if true;
       allow create, delete: if isStaff();
       allow update: if isStaff() ||
-        (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged()) ||
+        (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged() && validOptionalImageOnUpdate()) ||
         (isRealUser() && !matchesOwner(resource.data) && isValidSparkRatingSummaryUpdate());
     }
     match /providers/{d} {
       allow read: if true;
       allow create, delete: if isStaff();
       allow update: if isStaff() ||
-        (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged()) ||
+        (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged() && validOptionalImageOnUpdate()) ||
         (isRealUser() && !matchesOwner(resource.data) && isValidSparkRatingSummaryUpdate());
     }
     match /properties/{d} {
       allow read: if true;
       allow create, delete: if isStaff();
       allow update: if isStaff() ||
-        (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged()) ||
+        (isRealUser() && matchesOwner(resource.data) && !isProtectedEntityFieldChanged() && validOptionalImageOnUpdate()) ||
         (isRealUser() && !matchesOwner(resource.data) && isValidSparkRatingSummaryUpdate());
     }
     match /products/{productId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(productId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
-      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'storeId']));
+      allow create: if isRealUser() && isValidId(productId) && (isStaff() || (canAttachToStoreOrEntity(request.resource.data) && validOptionalImageOnCreate(request.resource.data)));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'storeId']) && validOptionalImageOnUpdate());
       allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /galleries/{itemId} {
       allow read: if true;
-      allow create: if isRealUser() && isValidId(itemId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
-      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
+      allow create: if isRealUser() && isValidId(itemId) && (isStaff() || (canAttachToStoreOrEntity(request.resource.data) && validOptionalImageOnCreate(request.resource.data)));
+      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && validOptionalImageOnUpdate());
+      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
     }
     match /doctors/{doctorId} {
       allow read: if true;

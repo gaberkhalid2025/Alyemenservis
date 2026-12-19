@@ -45,11 +45,12 @@ fun SmartAsyncImage(
 ) {
     val rawModelStr = (model as? String)?.trim() ?: ""
     val modelStr = remember(rawModelStr) {
-        if (rawModelStr.startsWith("http://", ignoreCase = true)) {
+        val httpsUrl = if (rawModelStr.startsWith("http://", ignoreCase = true)) {
             "https://" + rawModelStr.substring(7)
         } else {
             rawModelStr
         }
+        com.example.utils.ImageKitUrl.thumb(httpsUrl, widthPx = 400)
     }
 
     val isBase64 = remember(modelStr) {

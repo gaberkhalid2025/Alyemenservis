@@ -138,12 +138,13 @@ class ProductionHardeningUnitTest {
 
         val supportConfig = androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
             .name(dbFile.absolutePath)
-            .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(4) {
+            .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(5) {
                 override fun onCreate(db: SupportSQLiteDatabase) {}
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
                     AppDatabase.MIGRATION_1_2.migrate(db)
                     AppDatabase.MIGRATION_2_3.migrate(db)
                     AppDatabase.MIGRATION_3_4.migrate(db)
+                    AppDatabase.MIGRATION_4_5.migrate(db)
                 }
             })
             .build()
@@ -158,6 +159,17 @@ class ProductionHardeningUnitTest {
         }
         assertTrue("bookings must include scheduledAt after migration", cols.contains("scheduledAt"))
         assertTrue("bookings must include customerPhone after migration", cols.contains("customerPhone"))
+
+        val catalogCols = mutableSetOf<String>()
+        migratedDb.query("PRAGMA table_info(`catalog_items`)").use { cursor ->
+            val idx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                catalogCols.add(cursor.getString(idx))
+            }
+        }
+        assertTrue("catalog_items must include key after MIGRATION_4_5", catalogCols.contains("key"))
+        assertTrue("catalog_items must include normalizedName after MIGRATION_4_5", catalogCols.contains("normalizedName"))
+        assertTrue("catalog_items must include imageUrl after MIGRATION_4_5", catalogCols.contains("imageUrl"))
         migratedDb.close()
         dbFile.delete()
     }

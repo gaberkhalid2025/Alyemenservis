@@ -162,8 +162,9 @@ object FirebaseStorageUploader {
     }
 
     /**
-     * Uploads bytes to a specific storage path in Firebase Storage and returns the public download URL.
-     * Fast-fails when Spark plan has no Storage bucket so callers fall back smoothly in milliseconds.
+     * Uploads bytes to ImageKit (via authenticated Worker) for non-sensitive public images when configured,
+     * falling back cleanly to compact WebP thumbnails on Spark without waiting on a Blaze-gated bucket.
+     * Sensitive KYC paths (id_card / selfie / license / passport / kyc) are NEVER sent to public ImageKit CDN.
      */
     suspend fun uploadBytesToStorage(
         bytes: ByteArray,
@@ -171,6 +172,35 @@ object FirebaseStorageUploader {
         mimeType: String = "image/webp",
         userType: String = "USER"
     ): Result<String> = withContext(Dispatchers.IO) {
+        val isSensitive = ImageUploadClient.isSensitivePath(storagePath)
+        val isImageMime = mimeType.startsWith("image/", ignoreCase = true)
+
+        // 1. Primary FREE CDN path: ImageKit via authenticated Cloudflare Worker (non-sensitive images only)
+        if (!isSensitive && isImageMime && ImageUploadClient.isConfigured()) {
+            val folder = ImageUploadClient.folderFromStoragePath(storagePath)
+            val ext = when {
+                mimeType.contains("png", ignoreCase = true) -> "png"
+                mimeType.contains("jpeg", ignoreCase = true) || mimeType.contains("jpg", ignoreCase = true) -> "jpg"
+                else -> "webp"
+            }
+            val fileName = ImageUploadClient.buildSafeFileName(
+                entityId = storagePath.substringAfterLast('/').substringBeforeLast('.'),
+                extension = ext
+            )
+            val ikResult = ImageUploadClient.uploadBytes(
+                bytes = bytes,
+                folder = folder,
+                fileName = fileName,
+                mimeType = mimeType,
+                userType = userType
+            )
+            if (ikResult.isSuccess) {
+                return@withContext Result.success(ikResult.getOrThrow().url)
+            }
+            android.util.Log.w("FirebaseStorageUploader", "ImageKit upload fallback: ${ikResult.exceptionOrNull()?.message}")
+        }
+
+        // 2. Skip Blaze-gated Firebase Storage when marked unavailable
         if (!isStorageLikelyAvailable()) {
             return@withContext Result.failure(IllegalStateException("التخزين السحابي غير مفعل في الخطة المجانية"))
         }

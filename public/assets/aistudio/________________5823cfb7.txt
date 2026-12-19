@@ -1,0 +1,145 @@
+# 05 – الخطة النهائية المختصرة: Firebase كما هو • الصور على ImageKit • توفير الاستهلاك داخل التطبيق
+> **هذا المستند هو المرجع.** يحل محل المسارات التي تحتاج بنية خارجية (خط النشر/CDN للكتالوجات: اختياري ومؤجَّل). لا خطوات نشر هنا.
+## 1) القرار
+| الخدمة | القرار |
+|---|---|
+| **Auth، Firestore، FCM، Crashlytics، Remote Config، App Check** | **تبقى Firebase كما هي** (لا استبدال) |
+| **Storage** (يتطلب ترقية وبطاقة) | **يُستبدل بـ ImageKit** (`https://ik.imagekit.io/alyemenservices`) للصور العامة فقط |
+| قراءات Firestore | **تُخفَّض داخل التطبيق**: Room + Seed + مزامنة تفاضلية مباشرة من Firestore + انضباط المستمعات + حماية |
+**لا مفاتيح ImageKit داخل التطبيق** (المفتاح الخاص سر خارجه). التطبيق يتصل بالـWorker الجاهز (`worker.js` + `ImageUploadClient.kt` في هذا المجلد) فقط.
+## 2) الصور: ما يتغير في التطبيق (فقط)
+1. أضف `ImageUploadClient.kt` و`NavConfig.IMAGE_WORKER_URL` واستبدل كل رفع إلى Storage بـ`ImageUploadClient.upload(context, uri, ImageKinds.X)`.
+2. خزّن في وثيقة النشاط الحقلين `imageUrl` و`imageFileId` (الرابط يبدأ بـ`https://ik.imagekit.io/alyemenservices/`)، واحذف الصورة القديمة عند الاستبدال بـ`ImageUploadClient.delete(oldFileId)`.
+3. اعرض الصور دائماً مصغّرة: `AsyncImage(model = ImageKitUrl.thumb(url, 400))` (يوفّر النقل والسرعة)، مع `placeholder/error` وكاش Coil.
+4. أبقِ **الوثائق الحساسة (هوية/سيلفي/رخصة) خارج ImageKit**: كما هي صغيرة ومشفّرة في وثيقة الطلب وتُحذف بعد الاعتماد/الرفض.
+5. هجرة الصور القديمة (Base64 داخل Firestore) إلى روابط ImageKit بأداة أدمن لمرة واحدة، ثم حذف حقول Base64 (يخفض التخزين والنقل).
+6. قاعدة Firestore: `imageUrl` لا يُقبل إلا من مضيفنا (المستند 03-§7 `okImg`). أزل اعتماد `firebase-storage` من Gradle بعد التأكد.
+## 3) توفير القراءات داخل التطبيق (بلا CDN ولا Actions)
+**المبدأ:** الكتالوجات (مدن، فئات، أنشطة معتمدة) تُعرض وتُبحث **من Room بصفر قراءات**، وتتحدّث من Firestore **بالمتغيّر فقط**؛ أما الحي والحساس فيبقى في Firestore على الطلب.
+### 3-1) الجدول والتهجير (المستند 03: §2 Room + Migration إضافية، §3 المحلل)
+أضف إلى `CatalogDao`:
+```kotlin
+@Query("DELETE FROM catalog_items WHERE `key` IN (:keys)") suspend fun deleteByKeys(keys: List<String>)
+```
+وإلى `CatalogParser.Header` حقل `maxUpdatedAt: Long = 0` وفي `parse` الحالة `"maxUpdatedAt" -> h.maxUpdatedAt = r.nextLong()`.
+### 3-2) Seed: بداية بلا قراءة ثم المتابعة من آخر تحديث
+`assets/seed/<section>.json` بصيغة `{version, section, maxUpdatedAt, items:[…]}`. عند أول تشغيل `SeedRepository.seedIfEmpty()` (03-§4) ثم `prefs.setLastUpdated(sec, h.maxUpdatedAt)` فتبدأ المزامنة من لحظة اللقطة **فلا تُعاد قراءة الكتالوج كله**.
+**توليد Seed بلا أدوات خارجية** (أدمن، مرة قبل كل إصدار):
+```kotlin
+object SeedExporter {
+    /** يقرأ كل قسم مرة واحدة ويكتب ملفات seed في cacheDir/exports (تُشارك عبر FileProvider). */
+    suspend fun export(context: Context): List<java.io.File> = withContext(Dispatchers.IO) {
+        val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+        CatalogSection.values().map { sec ->
+            val docs = mutableListOf<DocumentSnapshot>(); var last: DocumentSnapshot? = null
+            while (true) {
+                var q = FirebaseFirestore.getInstance().collection(sec.collection).orderBy("updatedAt").limit(500)
+                if (last != null) q = q.startAfter(last)
+                val s = q.get().await(); if (s.isEmpty) break
+                docs += s.documents; last = s.documents.last(); if (s.size() < 500) break
+            }
+            val items = org.json.JSONArray(); var maxMs = 0L
+            docs.filter { it.getBoolean("isActive") != false && it.getBoolean("isVerified") == true }.forEach { d ->
+                CatalogMapper.fromDoc(sec, d)?.let { e ->
+                    maxMs = maxOf(maxMs, e.updatedAt)
+                    items.put(org.json.JSONObject().put("id", e.id).put("name", e.name).put("categoryId", e.categoryId).put("cityId", e.cityId)
+                        .put("lat", e.lat ?: org.json.JSONObject.NULL).put("lng", e.lng ?: org.json.JSONObject.NULL).put("phone", e.phone ?: org.json.JSONObject.NULL)
+                        .put("whatsapp", e.whatsapp ?: org.json.JSONObject.NULL).put("address", e.address ?: org.json.JSONObject.NULL).put("imageUrl", e.imageUrl ?: org.json.JSONObject.NULL)
+                        .put("isVerified", true).put("sortOrder", e.sortOrder).put("updatedAt", e.updatedAt))
+                }
+            }
+            maxMs = maxOf(maxMs, docs.maxOfOrNull { it.getTimestamp("updatedAt")?.toDate()?.time ?: 0L } ?: 0L)
+            java.io.File(dir, sec.seedFile).also { it.writeText(org.json.JSONObject().put("version", 1).put("section", sec.name).put("maxUpdatedAt", maxMs).put("items", items).toString()) }
+        }
+    }
+}
+```
+(شغّله من شاشة الأدمن في نسخة Debug؛ ضع الملفات الناتجة في `assets/seed/` قبل بناء الإصدار.)
+### 3-3) المزامنة التفاضلية المباشرة من Firestore (تقرأ المتغيّر فقط)
+```kotlin
+class CatalogDeltaSync(private val db: AppDatabase, private val dao: CatalogDao, private val prefs: DeltaPrefs,
+                       private val fs: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private val mutex = kotlinx.coroutines.sync.Mutex()
+
+    /** يعيد عدد الوثائق المقروءة. فشل الشبكة/الحصة لا يوقف التطبيق (تبقى بيانات Room). */
+    suspend fun sync(section: CatalogSection, force: Boolean = false): Int = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val now = System.currentTimeMillis()
+            if (!force && now - prefs.lastRun(section) < MIN_INTERVAL_MS) return@withLock 0
+            if (QuotaGuard.isExhausted()) return@withLock 0
+            var read = 0
+            try {
+                var since = maxOf(0L, prefs.lastUpdated(section) - 2_000L)                  // تداخل ثانيتين لتفادي سباق الكتابة
+                var last: DocumentSnapshot? = null; var maxMs = prefs.lastUpdated(section)
+                while (true) {
+                    var q = fs.collection(section.collection).whereGreaterThan("updatedAt", com.google.firebase.Timestamp(java.util.Date(since)))
+                        .orderBy("updatedAt").limit(PAGE)
+                    if (last != null) q = q.startAfter(last)                                   // ترقيم بلا فقد عند تساوي الزمن
+                    val snap = q.get(Source.SERVER).await(); if (snap.isEmpty) break
+                    val up = ArrayList<CatalogItemEntity>(); val del = ArrayList<String>()
+                    for (d in snap.documents) {
+                        val ms = d.getTimestamp("updatedAt")?.toDate()?.time ?: continue
+                        if (ms > maxMs) maxMs = ms
+                        val key = "${section.name}:${d.id}"
+                        if (d.getBoolean("isActive") == false || d.getBoolean("isVerified") != true) del += key
+                        else CatalogMapper.fromDoc(section, d)?.let { up += it }
+                    }
+                    db.withTransaction { del.chunked(500).forEach { dao.deleteByKeys(it) }; if (up.isNotEmpty()) dao.insertAll(up) }
+                    read += snap.size(); last = snap.documents.last(); FsMeter.add("catalog:${section.name}", snap.size())
+                    prefs.setLastUpdated(section, maxMs)                                       // يتقدم بعد نجاح الحفظ فقط
+                    if (snap.size() < PAGE) break
+                }
+                prefs.setLastRun(section, now)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: FirebaseFirestoreException) { if (e.code == FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED) QuotaGuard.markExhausted() }
+            catch (e: Exception) { /* يبقى Room */ }
+            read
+        }
+    }
+    private companion object { const val PAGE = 300L; const val MIN_INTERVAL_MS = 6 * 60 * 60 * 1000L }
+}
+```
+`DeltaPrefs` (SharedPreferences) فيه `lastUpdated(section)` و`setLastUpdated` و`lastRun` و`setLastRun`. **التكلفة = عدد الوثائق المتغيّرة فقط** (لا الكتالوج كاملاً).
+**متطلبات الكتابة (تفرضها القواعد):** كل كتابة على نشاط تضع `updatedAt = serverTimestamp()`، **ولا حذف صلب**: التعطيل = `isActive=false` + `updatedAt` (المستند 03-§7: `allow delete: if false`).
+### 3-4) `CatalogMapper` (يطابق أسماء حقول وثائقك؛ عدّلها)
+```kotlin
+object CatalogMapper {
+    private const val IMG = "https://ik.imagekit.io/alyemenservices/"
+    fun fromDoc(section: CatalogSection, d: DocumentSnapshot): CatalogItemEntity? {
+        val name = d.getString("name")?.trim().orEmpty(); if (name.isBlank() || name.length > 160) return null
+        val gp = d.getGeoPoint("location")
+        val lat = d.getDouble("lat") ?: d.getDouble("latitude") ?: gp?.latitude
+        val lng = d.getDouble("lng") ?: d.getDouble("longitude") ?: gp?.longitude
+        val okGeo = lat != null && lng != null && lat in -90.0..90.0 && lng in -180.0..180.0 && !(lat == 0.0 && lng == 0.0)
+        fun tel(s: String?) = s?.filter { it.isDigit() || it == '+' }?.takeIf { it.length in 6..16 }
+        return CatalogItemEntity("${section.name}:${d.id}", section.name, d.id, name, ArabicNormalizer.normalize(name),
+            d.getString("categoryId").orEmpty(), d.getString("cityId").orEmpty(), if (okGeo) lat else null, if (okGeo) lng else null,
+            tel(d.getString("phone")), tel(d.getString("whatsapp")), d.getString("address")?.take(200),
+            d.getString("imageUrl")?.takeIf { it.startsWith(IMG) }, d.getBoolean("isVerified") == true,
+            (d.getLong("sortOrder") ?: 0L).toInt(), d.getTimestamp("updatedAt")?.toDate()?.time ?: 0L, null)
+    }
+}
+```
+**ممنوع** نسخ أي حقل خاص (كلمات مرور، مالك، أرصدة) إلى الكتالوج المحلي.
+### 3-5) الربط بشاشاتك بلا كسر
+القوائم والبحث والفلاتر (المدينة/الفئة) تقرأ من `CatalogDao`؛ **تفاصيل العنصر والحي** (مفتوح/متاح، عروض، أسعار) من Firestore **عند فتح العنصر** (قراءة واحدة)؛ استعلام «فنيون متاحون» `limit(10)` عند طلب الخدمة. كيانات `ProviderEntity/StoreEntity...` الحالية تبقى (التحويل قسماً قسماً خلف علم `CatalogFlags`، ومقارنة الظل في Debug).
+## 4) الانضباط في الاستهلاك (يُطبَّق على كل الشاشات)
+| البند | القاعدة |
+|---|---|
+| المستمعات | مستمع لكل شاشة مفتوحة فقط، يُلغى في `onDispose/onStop`، و`limit` دائماً؛ لا مستمعات خلفية (إعادة الربط بعد ≥ 30 دقيقة تُحسب استعلاماً جديداً) |
+| الدردشة | قائمة واحدة `limit(20)` بمستند فيه `lastMessage/unread`؛ الرسائل `limit(30)` داخل المحادثة المفتوحة فقط وبترقيم للأقدم؛ لا `get()` في القواعد (`participantUids`) |
+| الإشعارات/الحجوزات | `limit(20)`/`limit(10)` وترقيم صفحات |
+| الكاش | Firestore `persistentCacheSettings` 40MB، و«الكاش أولاً» لغير الحرج |
+| الإعدادات والأعلام | كاش + TTL 12 ساعة، والأعلام عبر Remote Config |
+| المحفظة | عند الفتح فقط وبلا كاش للرصيد |
+| الكتابة | دمج التحديثات في `WriteBatch`؛ لا تحديث متكرر لـ«آخر ظهور» |
+## 5) الحماية والتدهور (المستند 04: §3–§5)
+- **عدّاد `FsMeter` (Debug)** لكل شاشة، وأي شاشة > 30 قراءة/فتح تُراجَع.
+- **`QuotaGuard`:** عند `RESOURCE_EXHAUSTED` تظهر لافتة هادئة ويبقى المحلي يعمل (كتالوج، بحث، خرائط، ملاحة، فزعة)، وتُرسل الكتابات بالطابور لاحقاً (SOS أولاً).
+- **الإساءة:** `join_requests` بمعرّف حتمي `uid_section` وإعادة إرسال كل 10 دقائق وحدود أحجام، App Check (مراقبة ثم إلزام)، تعطيل الدخول المجهول بعد الدخول الثابت.
+## 6) ترتيب التنفيذ داخل التطبيق
+1. `ImageUploadClient` والصور الجديدة (القسم 2) ← 2. جدول `catalog_items` + Migration + المحلل (03-§2،§3) ← 3. `SeedExporter` ثم Seed في assets ← 4. `CatalogDeltaSync` + `DeltaPrefs` + `QuotaGuard` ← 5. وضع الظل ثم تحويل الفئات/المدن ثم الأقسام ← 6. انضباط المستمعات والدردشة (القسم 4) ← 7. `FsMeter` وقياس قبل/بعد ← 8. القواعد والحماية ← 9. هجرة صور Base64.
+## 7) القبول
+أول تشغيل بلا إنترنت: الكتالوج يظهر • إعادة الفتح بلا تغيير: **0 قراءة** للكتالوج • بعد اعتماد نشاط: يصل بقراءة واحدة تقريباً • رفع صورة: رابط `ik.imagekit.io/alyemenservices/...` وتُعرض مصغّرة • لا `catalog:*` أعلى من عدد المتغيّر في `FsMeter` • عند نفاد الحصة المحاكى تبقى الأقسام المحلية تعمل.
+## 8) ما لا أضمنه
+سعة Spark تقريبية ≈ 450–1200 مستخدم نشط يومياً حسب سلوك الدردشة (قِسها بالعدّاد). عند الاقتراب: ضبط الحدود ثم طوارئ Blaze بقرارك. وحدود ImageKit المجانية (تخزين/نقل) تُراجَع من لوحته.
