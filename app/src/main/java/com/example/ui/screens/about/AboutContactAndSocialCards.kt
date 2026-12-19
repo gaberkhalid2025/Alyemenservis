@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdminSettingsEntity
+import com.example.ui.tr
 import com.example.utils.VisualThemePalette
 
 @Composable
@@ -45,7 +46,7 @@ internal fun AboutSupportContactCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "📞 اتصل وتواصل مع إدارة التطبيق والدعم الفني:",
+                    text = tr("📞 اتصل وتواصل مع إدارة التطبيق والدعم الفني:", "📞 Contact App Management & Support:"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -72,7 +73,7 @@ internal fun AboutSupportContactCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("💬 واتساب الدعم", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                Text(tr("💬 واتساب الدعم", "💬 WhatsApp"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                             }
                         }
 
@@ -92,7 +93,7 @@ internal fun AboutSupportContactCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("📞 اتصال مباشر", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                Text(tr("📞 اتصال مباشر", "📞 Direct Call"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                             }
                         }
                     }
@@ -107,7 +108,7 @@ internal fun AboutSupportContactCard(
                     ) {
                         Icon(Icons.Default.Email, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("📧 مراسلة عبر البريد: $supportEmail", color = Color.LightGray, fontSize = 11.sp)
+                        Text(tr("📧 مراسلة عبر البريد: $supportEmail", "📧 Email Support: $supportEmail"), color = Color.LightGray, fontSize = 11.sp)
                     }
                 }
             }
@@ -134,15 +135,15 @@ internal fun AboutSocialChannelsCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Share, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("🌐 تابعنا عبر المنصات وموقعنا الرسمي:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
+                Text(tr("🌐 تابعنا عبر المنصات وموقعنا الرسمي:", "🌐 Follow Us & Official Website:"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!settingsState.hideTelegram && settingsState.telegramUrl.isNotBlank()) {
                     AboutSocialLinkRow(
                         emoji = "✈️",
-                        title = "قناة تيليجرام الرسمية (Telegram)",
-                        actionText = "انضمام ↗",
+                        title = tr("قناة تيليجرام الرسمية (Telegram)", "Official Telegram Channel"),
+                        actionText = tr("انضمام ↗", "Join ↗"),
                         accentColor = Color(0xFF0088CC),
                         actionColor = Color(0xFF38BDF8),
                         onClick = { openUrl(settingsState.telegramUrl) }
@@ -152,8 +153,8 @@ internal fun AboutSocialChannelsCard(
                 if (!settingsState.hideWebsite && settingsState.websiteUrl.isNotBlank()) {
                     AboutSocialLinkRow(
                         emoji = "🌐",
-                        title = "الموقع الإلكتروني الرسمي للمنصة",
-                        actionText = "زيارة ↗",
+                        title = tr("الموقع الإلكتروني الرسمي للمنصة", "Official Platform Website"),
+                        actionText = tr("زيارة ↗", "Visit ↗"),
                         accentColor = Color(0xFF059669),
                         actionColor = Color(0xFF34D399),
                         onClick = { openUrl(settingsState.websiteUrl) }
@@ -163,8 +164,8 @@ internal fun AboutSocialChannelsCard(
                 if (!settingsState.hideFacebook && settingsState.facebookUrl.isNotBlank()) {
                     AboutSocialLinkRow(
                         emoji = "📘",
-                        title = "صفحة فيسبوك الرسمية (Facebook)",
-                        actionText = "متابعة ↗",
+                        title = tr("صفحة فيسبوك الرسمية (Facebook)", "Official Facebook Page"),
+                        actionText = tr("متابعة ↗", "Follow ↗"),
                         accentColor = Color(0xFF1877F2),
                         actionColor = Color(0xFF60A5FA),
                         onClick = { openUrl(settingsState.facebookUrl) }
@@ -174,8 +175,8 @@ internal fun AboutSocialChannelsCard(
                 if (!settingsState.hideTwitter && settingsState.twitterUrl.isNotBlank()) {
                     AboutSocialLinkRow(
                         emoji = "𝕏",
-                        title = "حساب إكس / تويتر الرسمي (Twitter/X)",
-                        actionText = "متابعة ↗",
+                        title = tr("حساب إكس / تويتر الرسمي (Twitter/X)", "Official X / Twitter Account"),
+                        actionText = tr("متابعة ↗", "Follow ↗"),
                         accentColor = Color(0xFF1DA1F2),
                         actionColor = Color(0xFF38BDF8),
                         boldEmoji = true,
@@ -186,8 +187,8 @@ internal fun AboutSocialChannelsCard(
                 if (!settingsState.hideInstagram && settingsState.instagramUrl.isNotBlank()) {
                     AboutSocialLinkRow(
                         emoji = "📸",
-                        title = "حساب انستغرام الرسمي (Instagram)",
-                        actionText = "متابعة ↗",
+                        title = tr("حساب انستغرام الرسمي (Instagram)", "Official Instagram Account"),
+                        actionText = tr("متابعة ↗", "Follow ↗"),
                         accentColor = Color(0xFFE1306C),
                         actionColor = Color(0xFFF472B6),
                         onClick = { openUrl(settingsState.instagramUrl) }
@@ -197,8 +198,8 @@ internal fun AboutSocialChannelsCard(
                 if (!settingsState.hideYoutube && settingsState.youtubeUrl.isNotBlank()) {
                     AboutSocialLinkRow(
                         emoji = "▶️",
-                        title = "قناة يوتيوب الرسمية (YouTube)",
-                        actionText = "اشتراك ↗",
+                        title = tr("قناة يوتيوب الرسمية (YouTube)", "Official YouTube Channel"),
+                        actionText = tr("اشتراك ↗", "Subscribe ↗"),
                         accentColor = Color(0xFFFF0000),
                         actionColor = Color(0xFFF87171),
                         onClick = { openUrl(settingsState.youtubeUrl) }
@@ -264,32 +265,37 @@ internal fun AboutSecurityAndLegalCards(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("معلومات النظام والأمان 🛡️", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
+                Text(tr("معلومات النظام والأمان 🛡️", "System & Security Info 🛡️"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("مستوى التشفير والحماية:", fontSize = 11.5.sp, color = Color.LightGray)
-                Text("AES-256 Cloud End-to-End", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("الخوادم وقواعد البيانات:", fontSize = 11.5.sp, color = Color.LightGray)
-                Text("Google Cloud & Firestore Enterprise", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("حالة المزامنة والاتصال:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text(tr("مستوى التشفير والحماية:", "Encryption & Protection:"), fontSize = 11.5.sp, color = Color.LightGray)
                 Text(
-                    text = if (isConnected) "متصل ومحدث آنياً 🟢" else "وضع العمل المحلي (أوفلاين) 🟡",
+                    tr("نقل مشفّر TLS • تخزين محلي محمي", "TLS in transit • Protected storage"),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF10B981)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(tr("الخوادم وقواعد البيانات:", "Backend & Database:"), fontSize = 11.5.sp, color = Color.LightGray)
+                Text("Firebase Cloud Firestore", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(tr("حالة المزامنة والاتصال:", "Connection & Sync Status:"), fontSize = 11.5.sp, color = Color.LightGray)
+                Text(
+                    text = if (isConnected) tr("متصل ومحدث آنياً 🟢", "Connected & Synced 🟢") else tr("وضع العمل المحلي (أوفلاين) 🟡", "Offline Local Mode 🟡"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isConnected) Color(0xFF10B981) else Color(0xFFF59E0B)
@@ -320,7 +326,7 @@ internal fun AboutSecurityAndLegalCards(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "🌐 فتح صفحة التطبيق الرسمية والتحديثات",
+                text = tr("🌐 فتح صفحة التطبيق الرسمية والتحديثات", "🌐 Open Official App Page & Updates"),
                 color = Color.Black,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp
@@ -340,7 +346,7 @@ internal fun AboutSecurityAndLegalCards(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "📜 الشروط والسياسات القانونية:",
+                    text = tr("📜 الشروط والسياسات القانونية:", "📜 Legal Policies & Terms:"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = themeColors.accent
@@ -360,7 +366,7 @@ internal fun AboutSecurityAndLegalCards(
                         ) {
                             Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("سياسة الخصوصية", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("سياسة الخصوصية", "Privacy Policy"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (onOpenTermsOfService != null) {
@@ -374,7 +380,7 @@ internal fun AboutSecurityAndLegalCards(
                         ) {
                             Icon(Icons.Default.Info, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("شروط الاستخدام", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("شروط الاستخدام", "Terms of Use"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

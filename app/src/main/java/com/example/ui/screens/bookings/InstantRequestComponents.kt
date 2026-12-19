@@ -66,7 +66,7 @@ fun InstantRequestList(
             ) {
                 CircularProgressIndicator(color = themeColors.accent)
                 Text(
-                    text = "جاري تحميل الطلبات الفورية... ⏳",
+                    text = tr("جاري تحميل الطلبات الفورية... ⏳", "Loading instant requests... ⏳"),
                     fontSize = 13.sp,
                     color = themeColors.textSecondary
                 )
@@ -80,10 +80,13 @@ fun InstantRequestList(
             contentAlignment = Alignment.Center
         ) {
             UnifiedEmptyState(
-                title = "لا يوجد اتصال بالإنترنت",
-                description = "تعذر تحميل الطلبات لعدم توفر اتصال بالشبكة. يرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+                title = tr("لا يوجد اتصال بالإنترنت", "No Internet Connection"),
+                description = tr(
+                    "تعذر تحميل الطلبات لعدم توفر اتصال بالشبكة. يرجى التحقق من الاتصال والمحاولة مرة أخرى.",
+                    "Could not load requests without a network connection. Check your connection and try again."
+                ),
                 iconText = "📡",
-                actionLabel = "إعادة المحاولة 🔄",
+                actionLabel = tr("إعادة المحاولة 🔄", "Retry 🔄"),
                 onActionClick = onRetryClick,
                 themeColors = themeColors
             )
@@ -96,10 +99,13 @@ fun InstantRequestList(
             contentAlignment = Alignment.Center
         ) {
             UnifiedEmptyState(
-                title = "لا توجد طلبات فورية حالياً",
-                description = "يمكنك تقديم طلب جديد وتلقي عروض أسعار تنافسية من الفنيين والمزودين خلال ساعتين.",
+                title = tr("لا توجد طلبات فورية حالياً", "No Instant Requests Yet"),
+                description = tr(
+                    "يمكنك تقديم طلب جديد وتلقي عروض أسعار تنافسية من الفنيين والمزودين خلال ساعتين.",
+                    "Post a new request to receive competitive quotes from providers within 2 hours."
+                ),
                 iconText = "⚡",
-                actionLabel = "اطلب خدمتك الآن ⚡",
+                actionLabel = tr("اطلب خدمتك الآن ⚡", "Request a Service Now ⚡"),
                 onActionClick = onCreateRequestClick,
                 themeColors = themeColors
             )
@@ -134,6 +140,17 @@ fun InstantRequestCard(
     onViewOffers: () -> Unit,
     onSubmitOffer: () -> Unit
 ) {
+    val isEn = isEnglish()
+    val statusDisplay = when (req.status.uppercase()) {
+        "WAITING_FOR_OFFERS" -> trText("بانتظار العروض", "Waiting for Offers", isEn)
+        "REVIEWING_OFFERS" -> trText("مراجعة العروض", "Reviewing Offers", isEn)
+        "OFFER_ACCEPTED", "ACCEPTED" -> trText("تم قبول عرض", "Offer Accepted", isEn)
+        "IN_PROGRESS" -> trText("قيد التنفيذ", "In Progress", isEn)
+        "COMPLETED" -> trText("مكتمل", "Completed", isEn)
+        "CANCELLED", "CANCELED" -> trText("ملغي", "Cancelled", isEn)
+        "EXPIRED" -> trText("منتهي", "Expired", isEn)
+        else -> req.status
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -143,12 +160,12 @@ fun InstantRequestCard(
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(req.serviceTitle, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
-                Text(req.status, color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(statusDisplay, color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             Text(req.description, color = Color.LightGray, fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("المدينة: ${req.userCity}", color = Color.Gray, fontSize = 11.sp)
-                Text("العروض: $offersCount", color = Color(0xFFF59E0B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("المدينة: ${localizeCityName(req.userCity, isEn)}", "City: ${localizeCityName(req.userCity, isEn)}"), color = Color.Gray, fontSize = 11.sp)
+                Text(tr("العروض: $offersCount", "Offers: $offersCount"), color = Color(0xFFF59E0B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             
             Spacer(modifier = Modifier.height(4.dp))
@@ -160,7 +177,7 @@ fun InstantRequestCard(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                     ) {
-                        Text("مراجعة العروض", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("مراجعة العروض", "Review Offers"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 } else if (req.status == "WAITING_FOR_OFFERS" || req.status == "REVIEWING_OFFERS") {
                     Button(
@@ -168,7 +185,7 @@ fun InstantRequestCard(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6))
                     ) {
-                        Text("تقديم عرض سعر", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("تقديم عرض سعر", "Submit Quote"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -188,13 +205,14 @@ fun CreateInstantRequestDialog(
     val isRealLoc by viewModel.isUserLocationReal.collectAsStateWithLifecycle()
     val hasGps = isRealLoc && LandmarkAddress.isValid(userLat, userLng)
 
-    val sectionOptions = remember {
+    val isEn = isEnglish()
+    val sectionOptions = remember(isEn) {
         listOf(
-            "SERVICES" to "🔧 الخدمات والفنيين والصيانة",
-            "STORES" to "🏬 المتاجر والسلع والمحلات",
-            "RESTAURANTS" to "🍽️ المطاعم والكافيهات والوجبات",
-            "MEDICAL" to "🏥 المراكز الطبية والصيدليات",
-            "PROPERTIES" to "🏢 العقارات والشقق والأراضي"
+            Triple("SERVICES", "الخدمات والفنيين والصيانة", trText("🔧 الخدمات والفنيين والصيانة", "🔧 Services & Technicians", isEn)),
+            Triple("STORES", "المتاجر والسلع والمحلات", trText("🏬 المتاجر والسلع والمحلات", "🏬 Stores & Products", isEn)),
+            Triple("RESTAURANTS", "المطاعم والكافيهات والوجبات", trText("🍽️ المطاعم والكافيهات والوجبات", "🍽️ Restaurants & Cafes", isEn)),
+            Triple("MEDICAL", "المراكز الطبية والصيدليات", trText("🏥 المراكز الطبية والصيدليات", "🏥 Medical Centers & Pharmacies", isEn)),
+            Triple("PROPERTIES", "العقارات والشقق والأراضي", trText("🏢 العقارات والشقق والأراضي", "🏢 Real Estate & Apartments", isEn))
         )
     }
 
@@ -211,12 +229,14 @@ fun CreateInstantRequestDialog(
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    val selectedSectionLabel = sectionOptions.find { it.first == selectedSection }?.second ?: "🔧 الخدمات والفنيين"
+    val selectedSectionEntry = sectionOptions.find { it.first == selectedSection }
+    val selectedSectionLabel = selectedSectionEntry?.third ?: tr("🔧 الخدمات والفنيين", "🔧 Services & Technicians")
+    val selectedSectionCanonical = selectedSectionEntry?.second ?: "الخدمات والفنيين والصيانة"
     val hasPickedCoords = LandmarkAddress.isValid(pickedLat, pickedLng)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("طلب خدمة أو سلعة فورية", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        title = { Text(tr("طلب خدمة أو سلعة فورية", "Request Instant Service or Item"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column(
                 modifier = Modifier
@@ -229,10 +249,10 @@ fun CreateInstantRequestDialog(
                         value = selectedSectionLabel,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("القسم المختص") },
+                        label = { Text(tr("القسم المختص", "Section")) },
                         trailingIcon = {
                             IconButton(onClick = { sectionDropdownExpanded = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار القسم", tint = Color.White)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = tr("اختيار القسم", "Select section"), tint = Color.White)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -242,7 +262,7 @@ fun CreateInstantRequestDialog(
                         expanded = sectionDropdownExpanded,
                         onDismissRequest = { sectionDropdownExpanded = false }
                     ) {
-                        sectionOptions.forEach { (code, label) ->
+                        sectionOptions.forEach { (code, _, label) ->
                             DropdownMenuItem(
                                 text = { Text(label, fontWeight = FontWeight.Medium) },
                                 onClick = {
@@ -257,14 +277,14 @@ fun CreateInstantRequestDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("عنوان الطلب / السلعة / الخدمة *") },
+                    label = { Text(tr("عنوان الطلب / السلعة / الخدمة *", "Request / Item / Service Title *")) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = LocalTextStyle.current.copy(color = Color.White)
                 )
                 OutlinedTextField(
                     value = details,
                     onValueChange = { details = it },
-                    label = { Text("التفاصيل والمواصفات المطلوبة") },
+                    label = { Text(tr("التفاصيل والمواصفات المطلوبة", "Details & Specifications")) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     textStyle = LocalTextStyle.current.copy(color = Color.White)
@@ -272,21 +292,21 @@ fun CreateInstantRequestDialog(
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it },
-                    label = { Text("المدينة / المحافظة *") },
+                    label = { Text(tr("المدينة / المحافظة *", "City / Governorate *")) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = LocalTextStyle.current.copy(color = Color.White)
                 )
                 OutlinedTextField(
                     value = neighborhood,
                     onValueChange = { neighborhood = it },
-                    label = { Text("الحي / المعلم / عنوان التوصيل") },
+                    label = { Text(tr("الحي / المعلم / عنوان التوصيل", "Neighborhood / Landmark / Address")) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = LocalTextStyle.current.copy(color = Color.White)
                 )
                 OutlinedTextField(
                     value = phoneInput,
                     onValueChange = { phoneInput = it },
-                    label = { Text("رقم الهاتف للتواصل *") },
+                    label = { Text(tr("رقم الهاتف للتواصل *", "Contact Phone Number *")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -300,9 +320,12 @@ fun CreateInstantRequestDialog(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (hasPickedCoords) {
-                            "تم تحديد الموقع: ${OfflineYemenGazetteer.formatCoordinates(pickedLat, pickedLng)}"
+                            tr(
+                                "تم تحديد الموقع: ${OfflineYemenGazetteer.formatCoordinates(pickedLat, pickedLng)}",
+                                "Location set: ${OfflineYemenGazetteer.formatCoordinates(pickedLat, pickedLng)}"
+                            )
                         } else {
-                            "📍 تحديد الموقع على خريطة التطبيق"
+                            tr("📍 تحديد الموقع على خريطة التطبيق", "📍 Pick Location on Map")
                         },
                         color = Color(0xFF10B981),
                         fontSize = 12.sp
@@ -314,12 +337,12 @@ fun CreateInstantRequestDialog(
             Button(
                 onClick = {
                     if (title.isBlank() || city.isBlank()) {
-                        Toast.makeText(context, "الرجاء تعبئة العنوان والمدينة", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, trText("الرجاء تعبئة العنوان والمدينة", "Please fill in the title and city", isEn), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(phoneInput).trim()
                     if (cleanPhone.length < 9) {
-                        Toast.makeText(context, "يرجى إدخال رقم هاتف صحيح للتواصل", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, trText("يرجى إدخال رقم هاتف صحيح للتواصل", "Please enter a valid contact phone number", isEn), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     val finalLat = when {
@@ -340,7 +363,7 @@ fun CreateInstantRequestDialog(
                         userCity = city.trim(),
                         userNeighborhood = neighborhood.ifBlank { city.trim() },
                         categoryId = selectedSection,
-                        categoryName = selectedSectionLabel.drop(2).trim(),
+                        categoryName = selectedSectionCanonical,
                         serviceTitle = title.trim(),
                         description = details.trim(),
                         images = emptyList(),
@@ -351,10 +374,18 @@ fun CreateInstantRequestDialog(
                     ) { success, reqCode, _ ->
                         isSubmitting = false
                         if (success) {
-                            Toast.makeText(context, "✅ تم إرسال طلبك ($reqCode) وإشعار المختصين بنجاح", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                trText("✅ تم إرسال طلبك ($reqCode) وإشعار المختصين بنجاح", "✅ Request ($reqCode) sent and providers notified", isEn),
+                                Toast.LENGTH_SHORT
+                            ).show()
                             onDismiss()
                         } else {
-                            Toast.makeText(context, "❌ تعذر إرسال الطلب، يرجى التأكد من اتصال الإنترنت والمحاولة ثانية", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                trText("❌ تعذر إرسال الطلب، يرجى التأكد من اتصال الإنترنت والمحاولة ثانية", "❌ Could not send request. Check your connection and try again", isEn),
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                     }
                 },
@@ -362,11 +393,11 @@ fun CreateInstantRequestDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
             ) {
                 if (isSubmitting) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(16.dp))
-                else Text("نشر الطلب 🚀", color = Color.Black, fontWeight = FontWeight.Bold)
+                else Text(tr("نشر الطلب 🚀", "Post Request 🚀"), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء", color = Color.Gray) }
+            TextButton(onClick = onDismiss) { Text(tr("إلغاء", "Cancel"), color = Color.Gray) }
         },
         containerColor = Color(0xFF1E293B)
     )
@@ -378,7 +409,7 @@ fun CreateInstantRequestDialog(
             hasGps = hasGps,
             gpsLat = userLat,
             gpsLng = userLng,
-            title = "📍 تحديد موقع الطلب على الخريطة",
+            title = tr("📍 تحديد موقع الطلب على الخريطة", "📍 Pick Request Location on Map"),
             onDismiss = { showMapPicker = false },
             onLocationPicked = { res ->
                 pickedLat = res.latitude
@@ -404,10 +435,11 @@ fun SubmitOfferDialog(
     var notes by rememberSaveable { mutableStateOf("") }
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("تقديم عرض سعر", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        title = { Text(tr("تقديم عرض سعر", "Submit Quote"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column(
                 modifier = Modifier
@@ -415,11 +447,11 @@ fun SubmitOfferDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("الطلب: ${request.serviceTitle}", color = Color.LightGray, fontSize = 12.sp)
+                Text(tr("الطلب: ${request.serviceTitle}", "Request: ${request.serviceTitle}"), color = Color.LightGray, fontSize = 12.sp)
                 OutlinedTextField(
                     value = price,
                     onValueChange = { input -> if (input.all { it.isDigit() || it == '.' }) price = input },
-                    label = { Text("السعر المقترح (ريال) *") },
+                    label = { Text(tr("السعر المقترح (ريال) *", "Proposed Price (YER) *")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -428,7 +460,7 @@ fun SubmitOfferDialog(
                 OutlinedTextField(
                     value = time,
                     onValueChange = { time = it },
-                    label = { Text("وقت الوصول / التوصيل المتوقع (دقائق)") },
+                    label = { Text(tr("وقت الوصول / التوصيل المتوقع (دقائق)", "Estimated Arrival / Delivery (minutes)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -437,7 +469,7 @@ fun SubmitOfferDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("ملاحظات إضافية للعميل") },
+                    label = { Text(tr("ملاحظات إضافية للعميل", "Additional Notes for Customer")) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     textStyle = LocalTextStyle.current.copy(color = Color.White)
@@ -449,13 +481,13 @@ fun SubmitOfferDialog(
                 onClick = {
                     val priceVal = price.toDoubleOrNull()
                     if (priceVal == null || priceVal <= 0.0) {
-                        Toast.makeText(context, "الرجاء إدخال سعر صحيح أكبر من صفر", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, trText("الرجاء إدخال سعر صحيح أكبر من صفر", "Please enter a valid price greater than zero", isEn), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     val arrivalText = time.trim().let { raw ->
                         when {
                             raw.isBlank() -> "خلال 30 دقيقة"
-                            raw.contains("دقيق") || raw.contains("ساع") -> raw
+                            raw.contains("دقيق") || raw.contains("ساع") || raw.contains("min", true) || raw.contains("hr", true) -> raw
                             else -> "$raw دقيقة"
                         }
                     }
@@ -475,10 +507,10 @@ fun SubmitOfferDialog(
                         onResult = { ok, msg ->
                             isSubmitting = false
                             if (ok) {
-                                Toast.makeText(context, "✅ تم تقديم عرضك بنجاح للعميل", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, trText("✅ تم تقديم عرضك بنجاح للعميل", "✅ Quote submitted to the customer", isEn), Toast.LENGTH_SHORT).show()
                                 onDismiss()
                             } else {
-                                Toast.makeText(context, "❌ ${msg.ifBlank { "تعذر تقديم العرض" }}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, "❌ ${msg.ifBlank { trText("تعذر تقديم العرض", "Could not submit quote", isEn) }}", Toast.LENGTH_LONG).show()
                             }
                         }
                     )
@@ -487,11 +519,11 @@ fun SubmitOfferDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
             ) {
                 if (isSubmitting) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(16.dp))
-                else Text("إرسال العرض 📤", color = Color.Black, fontWeight = FontWeight.Bold)
+                else Text(tr("إرسال العرض 📤", "Send Quote 📤"), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء", color = Color.Gray) }
+            TextButton(onClick = onDismiss) { Text(tr("إلغاء", "Cancel"), color = Color.Gray) }
         },
         containerColor = Color(0xFF1E293B)
     )

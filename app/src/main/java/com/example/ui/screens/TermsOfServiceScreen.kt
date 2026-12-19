@@ -37,10 +37,10 @@ fun TermsOfServiceScreen(
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
-                title = { Text("شروط وأحكام الاستخدام") },
+                title = { Text(tr("شروط وأحكام الاستخدام", "Terms & Conditions")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("رجوع", "Back"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -77,13 +77,13 @@ fun TermsOfServiceScreen(
                         )
                         Column {
                             Text(
-                                "شروط وأحكام الاستخدام",
+                                tr("شروط وأحكام الاستخدام", "Terms & Conditions"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = textColor
                             )
                             Text(
-                                "القواعد المنظمة لاستخدام منصة دليل خدمات اليمن",
+                                tr("القواعد المنظمة لاستخدام منصة دليل خدمات اليمن", "Rules governing the use of Yemen Services Directory"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = textColor.copy(alpha = 0.7f)
                             )
@@ -93,7 +93,10 @@ fun TermsOfServiceScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
                     Text(
-                        "استخدامك لتطبيق دليل خدمات اليمن يعني موافقتك التامة على الالتزام بالقوانين المعمول بها، واحترام مقدمي الخدمات، ودفع التكاليف المقرة عبر وسائل الدفع المعتمدة.",
+                        tr(
+                            "استخدامك لتطبيق دليل خدمات اليمن يعني موافقتك التامة على الالتزام بالقوانين المعمول بها، واحترام مقدمي الخدمات، ودفع التكاليف المقرة عبر وسائل الدفع المعتمدة.",
+                            "By using Yemen Services Directory, you agree to comply with applicable laws, respect service providers, and settle agreed service fees through approved payment methods."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor,
                         lineHeight = 22.sp
@@ -109,15 +112,21 @@ fun TermsOfServiceScreen(
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TermItem(
                         icon = Icons.Default.CheckCircle,
-                        title = "1. التزامات العميل ومقدم الخدمة",
-                        desc = "الالتزام بالمواعيد المحددة والتعامل بأمانة وشفافية في تحديد المشاكل وتقديم الأسعار.",
+                        title = tr("1. التزامات العميل ومقدم الخدمة", "1. Customer & Provider Obligations"),
+                        desc = tr(
+                            "الالتزام بالمواعيد المحددة والتعامل بأمانة وشفافية في تحديد المشاكل وتقديم الأسعار.",
+                            "Respect scheduled appointments and act honestly and transparently when describing issues and quoting prices."
+                        ),
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
                     TermItem(
                         icon = Icons.Default.Info,
-                        title = "2. سياسة الإلغاء والضمان",
-                        desc = "تخضع الخدمات لضمان الفني أو المحل المباشر، وتحدد إدارة التطبيق شروط استرداد العربون وفقاً للحالة.",
+                        title = tr("2. سياسة الإلغاء والضمان", "2. Cancellation & Warranty Policy"),
+                        desc = tr(
+                            "تخضع الخدمات لضمان الفني أو المحل المباشر، وتحدد إدارة التطبيق شروط استرداد العربون وفقاً للحالة.",
+                            "Services are covered by the direct warranty of the technician or store, and deposit refunds are reviewed based on the case."
+                        ),
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
@@ -141,11 +150,20 @@ fun TermsOfServiceScreen(
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("الإصدار: 2.0 • محدث لعام 2026", fontSize = 11.sp, color = textColor.copy(alpha = 0.65f))
+                    Text(
+                        tr("الإصدار: 2.0 • محدث لعام 2026", "Version 2.0 • Updated for 2026"),
+                        fontSize = 11.sp,
+                        color = textColor.copy(alpha = 0.65f)
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = hasAgreedTerms, onCheckedChange = { hasAgreedTerms = it })
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("أوافق على شروط وأحكام الاستخدام", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = textColor)
+                        Text(
+                            tr("أوافق على شروط وأحكام الاستخدام", "I agree to the Terms & Conditions"),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = textColor
+                        )
                     }
                     Button(
                         onClick = {
@@ -161,7 +179,7 @@ fun TermsOfServiceScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("حفظ الموافقة والمتابعة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(tr("حفظ الموافقة والمتابعة", "Save Consent & Continue"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }

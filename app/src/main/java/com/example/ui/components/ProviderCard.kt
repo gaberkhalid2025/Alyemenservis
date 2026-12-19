@@ -48,6 +48,7 @@ fun ProviderCard(
     onChatOpen: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val currentUserIdState by viewModel.currentUserId.collectAsStateWithLifecycle()
 
@@ -142,7 +143,7 @@ fun ProviderCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (provider.isVip) "👑 VIP" else "موثق ✓",
+                                    text = if (provider.isVip) "👑 VIP" else tr("موثق ✓", "Verified ✓"),
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = themeColors.accent
@@ -230,7 +231,7 @@ fun ProviderCard(
                                 Text("✔️", fontSize = 11.sp, color = themeColors.accent)
                             }
                         }
-                        val profText = if (provider.profession.isBlank()) "صيانة فنية وخدمات" else provider.profession
+                        val profText = if (provider.profession.isBlank()) tr("صيانة فنية وخدمات", "Technical Maintenance & Services") else provider.profession
                         Text(
                             text = profText,
                             fontSize = 10.sp,
@@ -255,7 +256,8 @@ fun ProviderCard(
                     ) {
                         Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(12.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        val locText = if (provider.localNeighborhood.isNotBlank()) "${provider.area} - ${provider.localNeighborhood}" else provider.area.ifBlank { "اليمن" }
+                        val areaDisplay = localizeCityName(provider.area.ifBlank { "اليمن" }, isEn)
+                        val locText = if (provider.localNeighborhood.isNotBlank()) "$areaDisplay - ${provider.localNeighborhood}" else areaDisplay
                         Text(
                             text = locText,
                             fontSize = 9.5.sp,
@@ -267,7 +269,7 @@ fun ProviderCard(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (provider.isAvailable) "🟢 متاح الآن" else "🔴 مشغول",
+                            text = if (provider.isAvailable) tr("🟢 متاح الآن", "🟢 Available") else tr("🔴 مشغول", "🔴 Busy"),
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (provider.isAvailable) Color(0xFF10B981) else Color(0xFFEF5350)
@@ -292,7 +294,7 @@ fun ProviderCard(
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                     ) {
-                        Text("محادثة 💬", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text(tr("محادثة 💬", "Chat 💬"), fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     // زر التفاصيل (شاشة كاملة)
@@ -303,7 +305,7 @@ fun ProviderCard(
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                     ) {
-                        Text("التفاصيل 📋", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text(tr("التفاصيل 📋", "Details 📋"), fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     // زر حجز الموعد
@@ -320,10 +322,11 @@ fun ProviderCard(
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                     ) {
-                        Text("حجز 📅", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text(tr("حجز 📅", "Book 📅"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     // زر الآراء والتقييمات
+                    val reviewsCd = trText("عرض الآراء والتقييمات", "View reviews and ratings", isEn)
                     OutlinedButton(
                         onClick = { showReviewsListDialog = true },
                         border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.6f)),
@@ -333,7 +336,7 @@ fun ProviderCard(
                             .weight(0.9f)
                             .heightIn(min = 48.dp)
                             .semantics {
-                                contentDescription = "عرض الآراء والتقييمات"
+                                contentDescription = reviewsCd
                             },
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                     ) {

@@ -309,14 +309,7 @@ fun StoresTabContent(
                     Box(modifier = Modifier.weight(1f)) {
                         var expanded by remember { mutableStateOf(false) }
                         val catLabel = sectionCategories.find { it.id == selectedCatId }?.let { cat ->
-                            if (isEn) {
-                                when (cat.name) {
-                                    "المحلات والمراكز" -> "Malls & Stores"
-                                    "المطاعم والكافيهات" -> "Restaurants & Cafes"
-                                    "عقارات وأراضي" -> "Real Estate"
-                                    else -> cat.name
-                                }
-                            } else cat.name
+                            if (isEn) localizeServiceName(cat.name, true) else cat.name
                         } ?: (if (isEn) "All Categories" else "كل الفئات")
                         Button(
                             onClick = { expanded = true },
@@ -331,14 +324,7 @@ fun StoresTabContent(
                                 onClick = { selectedCatId = ""; expanded = false }
                             )
                             sectionCategories.forEach { cat ->
-                                val catName = if (isEn) {
-                                    when (cat.name) {
-                                        "المحلات والمراكز" -> "Malls & Stores"
-                                        "المطاعم والكافيهات" -> "Restaurants & Cafes"
-                                        "عقارات وأراضي" -> "Real Estate"
-                                        else -> cat.name
-                                    }
-                                } else cat.name
+                                val catName = if (isEn) localizeServiceName(cat.name, true) else cat.name
                                 DropdownMenuItem(
                                     text = { Text("${cat.icon} $catName") },
                                     onClick = { selectedCatId = cat.id; expanded = false }

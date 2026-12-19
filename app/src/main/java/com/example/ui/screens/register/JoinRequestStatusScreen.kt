@@ -53,11 +53,13 @@ fun JoinRequestStatusScreen(
 
     var activeChatChannel by remember { mutableStateOf<ChatChannelEntity?>(null) }
 
+    val isEn = isEnglish()
+
     LaunchedEffect(activeChatChannel) {
         val ch = activeChatChannel ?: return@LaunchedEffect
         viewModel.targetChatChannelId = ch.id
         viewModel.targetChatUserId = ch.targetPhone.ifBlank { ch.clientId }
-        viewModel.targetChatUserName = ch.title.ifBlank { ch.targetName.ifBlank { "المحادثة" } }
+        viewModel.targetChatUserName = ch.title.ifBlank { ch.targetName.ifBlank { trText("المحادثة", "Chat", isEn) } }
         activeChatChannel = null
         viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
     }
@@ -112,30 +114,37 @@ fun JoinRequestStatusScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            val unspecified = tr("غير محدد", "Unspecified")
             when (currentStatus) {
                 is JoinStatus.Rejected -> {
                     RejectedView(
-                        reason = currentStatus.reason ?: "تم رفض الطلب لعدم استيفاء الشروط الخاصة بالخدمة.",
+                        reason = currentStatus.reason ?: tr(
+                            "تم رفض الطلب لعدم استيفاء الشروط الخاصة بالخدمة.",
+                            "The request was rejected for not meeting service requirements."
+                        ),
                         onReapply = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
                     )
                 }
                 is JoinStatus.PendingStore -> {
                     val store = currentStatus.store
-                    val storeName = store.name.ifBlank { "متجر جديد" }
-                    val ownerName = store.ownerName.ifBlank { "غير محدد" }
-                    val phone = store.phone.ifBlank { "غير محدد" }
-                    val city = store.cityId.ifBlank { "صنعاء" }
+                    val storeName = store.name.ifBlank { tr("متجر جديد", "New Store") }
+                    val ownerName = store.ownerName.ifBlank { unspecified }
+                    val phone = store.phone.ifBlank { unspecified }
+                    val city = localizeCityName(store.cityId.ifBlank { "صنعاء" }, isEn)
                     val neighborhood = store.localNeighborhood
                     
                     PendingApprovalView(
-                        title = "🏪 طلب انضمام المتجر / المحل قيد المراجعة",
-                        message = "تم استلام طلب انضمام المتجر '${storeName}' وهو قيد المراجعة والاعتماد التجاري حالياً.",
+                        title = tr("🏪 طلب انضمام المتجر / المحل قيد المراجعة", "🏪 Store / Shop Join Request Under Review"),
+                        message = tr(
+                            "تم استلام طلب انضمام المتجر '${storeName}' وهو قيد المراجعة والاعتماد التجاري حالياً.",
+                            "Your join request for store '${storeName}' has been received and is currently under commercial review."
+                        ),
                         detailsList = listOf(
-                            "اسم المتجر / المحل" to storeName,
-                            "اسم المالك / المسؤول" to ownerName,
-                            "رقم الهاتف" to phone,
-                            "المنطقة والحي" to "$city - $neighborhood"
+                            tr("اسم المتجر / المحل", "Store / Shop Name") to storeName,
+                            tr("اسم المالك / المسؤول", "Owner / Manager") to ownerName,
+                            tr("رقم الهاتف", "Phone Number") to phone,
+                            tr("المنطقة والحي", "City & District") to if (neighborhood.isNotBlank()) "$city - $neighborhood" else city
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -143,20 +152,23 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingRestaurant -> {
                     val store = currentStatus.store
-                    val storeName = store.name.ifBlank { "مطعم / كافيه جديد" }
-                    val ownerName = store.ownerName.ifBlank { "غير محدد" }
-                    val phone = store.phone.ifBlank { "غير محدد" }
-                    val city = store.cityId.ifBlank { "صنعاء" }
+                    val storeName = store.name.ifBlank { tr("مطعم / كافيه جديد", "New Restaurant / Cafe") }
+                    val ownerName = store.ownerName.ifBlank { unspecified }
+                    val phone = store.phone.ifBlank { unspecified }
+                    val city = localizeCityName(store.cityId.ifBlank { "صنعاء" }, isEn)
                     val neighborhood = store.localNeighborhood
                     
                     PendingApprovalView(
-                        title = "🍽️ طلب انضمام المطعم / الكافيه قيد المراجعة",
-                        message = "تم استلام طلب انضمام المطعم '${storeName}' وجاري مراجعته والتحقق من القوائم والبيانات من قِبل إدارة التطبيق.",
+                        title = tr("🍽️ طلب انضمام المطعم / الكافيه قيد المراجعة", "🍽️ Restaurant / Cafe Request Under Review"),
+                        message = tr(
+                            "تم استلام طلب انضمام المطعم '${storeName}' وجاري مراجعته والتحقق من القوائم والبيانات من قِبل إدارة التطبيق.",
+                            "Your request for restaurant '${storeName}' has been received and its menu and details are under review."
+                        ),
                         detailsList = listOf(
-                            "اسم المطعم / الكافيه" to storeName,
-                            "اسم المالك / المدير" to ownerName,
-                            "رقم الهاتف" to phone,
-                            "المنطقة والحي" to "$city - $neighborhood"
+                            tr("اسم المطعم / الكافيه", "Restaurant / Cafe Name") to storeName,
+                            tr("اسم المالك / المدير", "Owner / Manager") to ownerName,
+                            tr("رقم الهاتف", "Phone Number") to phone,
+                            tr("المنطقة والحي", "City & District") to if (neighborhood.isNotBlank()) "$city - $neighborhood" else city
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -164,20 +176,23 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingMedical -> {
                     val store = currentStatus.store
-                    val storeName = store.name.ifBlank { "مركز طبي / عيادة جديدة" }
-                    val ownerName = store.ownerName.ifBlank { "غير محدد" }
-                    val phone = store.phone.ifBlank { "غير محدد" }
-                    val city = store.cityId.ifBlank { "صنعاء" }
+                    val storeName = store.name.ifBlank { tr("مركز طبي / عيادة جديدة", "New Medical Center / Clinic") }
+                    val ownerName = store.ownerName.ifBlank { unspecified }
+                    val phone = store.phone.ifBlank { unspecified }
+                    val city = localizeCityName(store.cityId.ifBlank { "صنعاء" }, isEn)
                     val neighborhood = store.localNeighborhood
                     
                     PendingApprovalView(
-                        title = "🏥 طلب انضمام المركز الطبي / العيادة قيد المراجعة",
-                        message = "تم استلام طلب انضمام '${storeName}' وجاري مراجعة التراخيص والاعتماد الطبي من قِبل إدارة التطبيق.",
+                        title = tr("🏥 طلب انضمام المركز الطبي / العيادة قيد المراجعة", "🏥 Medical Center / Clinic Request Under Review"),
+                        message = tr(
+                            "تم استلام طلب انضمام '${storeName}' وجاري مراجعة التراخيص والاعتماد الطبي من قِبل إدارة التطبيق.",
+                            "Your request for '${storeName}' has been received and its medical licenses are being reviewed."
+                        ),
                         detailsList = listOf(
-                            "اسم المركز / العيادة" to storeName,
-                            "اسم المسؤول / الطبيب" to ownerName,
-                            "رقم الهاتف" to phone,
-                            "المنطقة والحي" to "$city - $neighborhood"
+                            tr("اسم المركز / العيادة", "Center / Clinic Name") to storeName,
+                            tr("اسم المسؤول / الطبيب", "Doctor / Manager") to ownerName,
+                            tr("رقم الهاتف", "Phone Number") to phone,
+                            tr("المنطقة والحي", "City & District") to if (neighborhood.isNotBlank()) "$city - $neighborhood" else city
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -185,18 +200,21 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingJob -> {
                     val job = currentStatus.job
-                    val title = job.title.ifBlank { "وظيفة جديدة" }
-                    val company = job.companyName.ifBlank { "منشأة غير محددة" }
-                    val phone = job.phone.ifBlank { "غير محدد" }
-                    val city = job.cityId.ifBlank { "صنعاء" }
+                    val title = job.title.ifBlank { tr("وظيفة جديدة", "New Job") }
+                    val company = job.companyName.ifBlank { tr("منشأة غير محددة", "Unspecified Company") }
+                    val phone = job.phone.ifBlank { unspecified }
+                    val city = localizeCityName(job.cityId.ifBlank { "صنعاء" }, isEn)
                     PendingApprovalView(
-                        title = "💼 طلب نشر الوظيفة قيد المراجعة",
-                        message = "تم استلام طلب نشر الشاغر الوظيفي '$title' وجاري مراجعته ونشره في قسم الوظائف.",
+                        title = tr("💼 طلب نشر الوظيفة قيد المراجعة", "💼 Job Posting Under Review"),
+                        message = tr(
+                            "تم استلام طلب نشر الشاغر الوظيفي '$title' وجاري مراجعته ونشره في قسم الوظائف.",
+                            "Your job posting '$title' has been received and is under review before publishing."
+                        ),
                         detailsList = listOf(
-                            "المسمى الوظيفي" to title,
-                            "اسم المنشأة / الشركة" to company,
-                            "رقم التواصل" to phone,
-                            "المدينة" to city
+                            tr("المسمى الوظيفي", "Job Title") to title,
+                            tr("اسم المنشأة / الشركة", "Company / Organization") to company,
+                            tr("رقم التواصل", "Contact Phone") to phone,
+                            tr("المدينة", "City") to city
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -204,20 +222,23 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingProperty -> {
                     val prop = currentStatus.property
-                    val title = prop.title.ifBlank { "عقار جديد" }
+                    val title = prop.title.ifBlank { tr("عقار جديد", "New Property") }
                     val price = prop.price
-                    val currency = prop.currency.ifBlank { "ريال يمني" }
-                    val phone = prop.phone.ifBlank { "غير محدد" }
-                    val city = prop.cityId.ifBlank { "صنعاء" }
+                    val currency = prop.currency.ifBlank { tr("ريال يمني", "YER") }
+                    val phone = prop.phone.ifBlank { unspecified }
+                    val city = localizeCityName(prop.cityId.ifBlank { "صنعاء" }, isEn)
                     val neighborhood = prop.localNeighborhood
                     PendingApprovalView(
-                        title = "🏢 طلب إدراج العقار قيد المراجعة",
-                        message = "تم استلام بيانات العقار/المكتب '$title' وهو قيد المراجعة والاعتماد.",
+                        title = tr("🏢 طلب إدراج العقار قيد المراجعة", "🏢 Property Listing Under Review"),
+                        message = tr(
+                            "تم استلام بيانات العقار/المكتب '$title' وهو قيد المراجعة والاعتماد.",
+                            "Your property listing '$title' has been received and is under review."
+                        ),
                         detailsList = listOf(
-                            "عنوان العقار" to title,
-                            "السعر" to if (price > 0) "$price $currency" else "حسب الاتفاق",
-                            "رقم التواصل" to phone,
-                            "المنطقة والحي" to "$city - $neighborhood"
+                            tr("عنوان العقار", "Property Title") to title,
+                            tr("السعر", "Price") to if (price > 0) "$price $currency" else tr("حسب الاتفاق", "Negotiable"),
+                            tr("رقم التواصل", "Contact Phone") to phone,
+                            tr("المنطقة والحي", "City & District") to if (neighborhood.isNotBlank()) "$city - $neighborhood" else city
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -225,19 +246,22 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingTechnician -> {
                     val pending = currentStatus.provider
-                    val name = pending.name.ifBlank { "فني جديد" }
-                    val phone = pending.phone.ifBlank { "غير محدد" }
-                    val area = pending.area.ifBlank { "صنعاء" }
+                    val name = pending.name.ifBlank { tr("فني جديد", "New Technician") }
+                    val phone = pending.phone.ifBlank { unspecified }
+                    val area = localizeCityName(pending.area.ifBlank { "صنعاء" }, isEn)
                     val neighborhood = pending.localNeighborhood
-                    val profession = pending.profession.ifBlank { pending.specialization }.ifBlank { "مهنة فنية" }
+                    val profession = pending.profession.ifBlank { pending.specialization }.ifBlank { tr("مهنة فنية", "Technical Trade") }
                     PendingApprovalView(
-                        title = "🔧 طلب الانضمام كفني / مهني قيد المراجعة",
-                        message = "تم استلام بياناتك بنجاح وجاري مراجعة المؤهلات وتفعيل ملفك المهني في الدليل.",
+                        title = tr("🔧 طلب الانضمام كفني / مهني قيد المراجعة", "🔧 Technician Join Request Under Review"),
+                        message = tr(
+                            "تم استلام بياناتك بنجاح وجاري مراجعة المؤهلات وتفعيل ملفك المهني في الدليل.",
+                            "Your details have been received. Your qualifications are under review to activate your profile."
+                        ),
                         detailsList = listOf(
-                            "الاسم" to name,
-                            "المهنة / التخصص" to profession,
-                            "رقم التواصل" to phone,
-                            "المنطقة والحي" to "$area - $neighborhood"
+                            tr("الاسم", "Name") to name,
+                            tr("المهنة / التخصص", "Profession / Specialty") to profession,
+                            tr("رقم التواصل", "Contact Phone") to phone,
+                            tr("المنطقة والحي", "City & District") to if (neighborhood.isNotBlank()) "$area - $neighborhood" else area
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -245,22 +269,25 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingJobSeeker -> {
                     val pending = currentStatus.provider
-                    val name = pending.name.ifBlank { "متقدم للوظيفة" }
-                    val phone = pending.phone.ifBlank { "غير محدد" }
-                    val area = pending.area.ifBlank { "صنعاء" }
+                    val name = pending.name.ifBlank { tr("متقدم للوظيفة", "Job Applicant") }
+                    val phone = pending.phone.ifBlank { unspecified }
+                    val area = localizeCityName(pending.area.ifBlank { "صنعاء" }, isEn)
                     val neighborhood = pending.localNeighborhood
-                    val customCat = pending.customCategoryName.ifBlank { pending.specialization }.ifBlank { "باحث عن عمل" }
-                    val qual = pending.qualification.ifBlank { "مؤهل مهني" }
-                    val exp = pending.experienceYears.takeIf { it.isNotBlank() } ?: "غير محدد"
+                    val customCat = pending.customCategoryName.ifBlank { pending.specialization }.ifBlank { tr("باحث عن عمل", "Job Seeker") }
+                    val qual = pending.qualification.ifBlank { tr("مؤهل مهني", "Professional Qualification") }
+                    val exp = pending.experienceYears.takeIf { it.isNotBlank() } ?: unspecified
                     PendingApprovalView(
-                        title = "👨‍💼 طلب التقديم للوظائف قيد المراجعة والاعتماد",
-                        message = "تم استلام ملفك المهني بنجاح وجاري مراجعة مؤهلاتك من قِبل إدارة المنصة لربطك بالفرص المناسبة.",
+                        title = tr("👨‍💼 طلب التقديم للوظائف قيد المراجعة والاعتماد", "👨‍💼 Job Seeker Application Under Review"),
+                        message = tr(
+                            "تم استلام ملفك المهني بنجاح وجاري مراجعة مؤهلاتك من قِبل إدارة المنصة لربطك بالفرص المناسبة.",
+                            "Your profile has been received and is under review to match you with relevant opportunities."
+                        ),
                         detailsList = listOf(
-                            "اسم المتقدم" to name,
-                            "المجال والتخصص" to customCat,
-                            "المؤهل وسنوات الخبرة" to "$qual ($exp)",
-                            "رقم التواصل" to phone,
-                            "المدينة والحي" to "$area - $neighborhood"
+                            tr("اسم المتقدم", "Applicant Name") to name,
+                            tr("المجال والتخصص", "Field & Specialty") to customCat,
+                            tr("المؤهل وسنوات الخبرة", "Qualification & Experience") to "$qual ($exp)",
+                            tr("رقم التواصل", "Contact Phone") to phone,
+                            tr("المدينة والحي", "City & District") to if (neighborhood.isNotBlank()) "$area - $neighborhood" else area
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -268,16 +295,19 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingClient -> {
                     val userMap = currentStatus.userMap
-                    val name = (userMap["name"] as? String)?.ifBlank { "عميل جديد" } ?: "عميل جديد"
-                    val phone = (userMap["phone"] as? String)?.ifBlank { "غير محدد" } ?: "غير محدد"
-                    val res = (userMap["residence"] as? String)?.ifBlank { "صنعاء" } ?: "صنعاء"
+                    val name = (userMap["name"] as? String)?.ifBlank { tr("عميل جديد", "New Customer") } ?: tr("عميل جديد", "New Customer")
+                    val phone = (userMap["phone"] as? String)?.ifBlank { unspecified } ?: unspecified
+                    val res = localizeCityName((userMap["residence"] as? String)?.ifBlank { "صنعاء" } ?: "صنعاء", isEn)
                     PendingApprovalView(
-                        title = "👤 طلب تسجيل حساب العميل قيد المراجعة",
-                        message = "تم استلام بيانات تسجيلك كعميل وجاري تفعيل حسابك للاستفادة من كافة خدمات التطبيق والعروض.",
+                        title = tr("👤 طلب تسجيل حساب العميل قيد المراجعة", "👤 Customer Account Registration Under Review"),
+                        message = tr(
+                            "تم استلام بيانات تسجيلك كعميل وجاري تفعيل حسابك للاستفادة من كافة خدمات التطبيق والعروض.",
+                            "Your customer registration has been received and your account is being activated."
+                        ),
                         detailsList = listOf(
-                            "الاسم الكامل" to name,
-                            "رقم الهاتف" to phone,
-                            "المدينة / المحافظة" to res
+                            tr("الاسم الكامل", "Full Name") to name,
+                            tr("رقم الهاتف", "Phone Number") to phone,
+                            tr("المدينة / المحافظة", "City / Governorate") to res
                         ),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
@@ -285,9 +315,12 @@ fun JoinRequestStatusScreen(
                 }
                 is JoinStatus.PendingGeneric -> {
                     PendingApprovalView(
-                        title = "⏳ طلب الانضمام قيد المراجعة والتدقيق",
-                        message = "طلبك قيد المراجعة الإدارية. سيصلك إشعار فور الاعتماد وتفعيل حسابك.",
-                        detailsList = listOf("رقم الهاتف المسجل" to (currentStatus.phone ?: "غير محدد")),
+                        title = tr("⏳ طلب الانضمام قيد المراجعة والتدقيق", "⏳ Join Request Under Review"),
+                        message = tr(
+                            "طلبك قيد المراجعة الإدارية. سيصلك إشعار فور الاعتماد وتفعيل حسابك.",
+                            "Your request is under admin review. You will be notified once your account is activated."
+                        ),
+                        detailsList = listOf(tr("رقم الهاتف المسجل", "Registered Phone") to (currentStatus.phone ?: unspecified)),
                         onCancelRequest = { viewModel.cancelOrResetJoinRequest(context) },
                         themeColors = themeColors
                     )
@@ -302,13 +335,13 @@ fun JoinRequestStatusScreen(
                     ) {
                         Text("📋", fontSize = 42.sp)
                         Text(
-                            text = "لا يوجد طلب انضمام مسجل حالياً",
+                            text = tr("لا يوجد طلب انضمام مسجل حالياً", "No join request registered"),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = themeColors.textPrimary
                         )
                         Text(
-                            text = "يمكنك تقديم طلب انضمام جديد أو استعادة حسابك برقم الهاتف.",
+                            text = tr("يمكنك تقديم طلب انضمام جديد أو استعادة حسابك برقم الهاتف.", "You can submit a new join request or recover your account with your phone number."),
                             fontSize = 12.sp,
                             color = themeColors.textSecondary
                         )
@@ -316,10 +349,10 @@ fun JoinRequestStatusScreen(
                             onClick = { viewModel.cancelOrResetJoinRequest(context) },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                         ) {
-                            Text("بدء التسجيل الآن", color = androidx.compose.ui.graphics.Color.Black, fontWeight = FontWeight.Bold)
+                            Text(tr("بدء التسجيل الآن", "Start Registration"), color = androidx.compose.ui.graphics.Color.Black, fontWeight = FontWeight.Bold)
                         }
                         TextButton(onClick = { viewModel.goBack() }) {
-                            Text("رجوع", color = themeColors.textSecondary)
+                            Text(tr("رجوع", "Back"), color = themeColors.textSecondary)
                         }
                     }
                 }

@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.domain.YemenCities
+import com.example.ui.isEnglish
+import com.example.ui.localizeCityName
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.utils.VisualThemePalette
 
 /**
@@ -44,6 +48,7 @@ fun UnifiedRegistrationForm(
     onRegistrationSuccess: (Map<String, String>) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val isEn = isEnglish()
     val normalizedRole = role.uppercase()
 
     // الحقول الأساسية المشتركة
@@ -83,7 +88,7 @@ fun UnifiedRegistrationForm(
         try {
             val locationManager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
             if (locationManager == null) {
-                locationErrorText = "خدمة الموقع غير متاحة في هذا الجهاز — حدد موقعك من الخريطة"
+                locationErrorText = trText("خدمة الموقع غير متاحة في هذا الجهاز — حدد موقعك من الخريطة", "Location service unavailable — pick your location on the map", isEn)
                 isLocating = false
                 return
             }
@@ -119,22 +124,22 @@ fun UnifiedRegistrationForm(
                         applyPickedCoordinates(fresh.latitude, fresh.longitude)
                     } else if (bestLoc != null) {
                         applyPickedCoordinates(bestLoc.latitude, bestLoc.longitude)
-                        locationErrorText = "تم استخدام آخر موقع معروف — يمكنك تعديله من الخريطة"
+                        locationErrorText = trText("تم استخدام آخر موقع معروف — يمكنك تعديله من الخريطة", "Using last known location — you can adjust it on the map", isEn)
                     } else {
-                        locationErrorText = "تعذر التقاط إشارة GPS حالياً — يرجى التحديد من الخريطة أو إدخال الإحداثيات"
+                        locationErrorText = trText("تعذر التقاط إشارة GPS حالياً — يرجى التحديد من الخريطة أو إدخال الإحداثيات", "Could not get GPS signal — please pick on the map or enter coordinates", isEn)
                     }
                 }
             } else if (bestLoc != null) {
                 applyPickedCoordinates(bestLoc.latitude, bestLoc.longitude)
-                locationErrorText = "تم استخدام آخر موقع محفوظ — يُنصح بتأكيده عبر الخريطة"
+                locationErrorText = trText("تم استخدام آخر موقع محفوظ — يُنصح بتأكيده عبر الخريطة", "Using last saved location — please confirm on the map", isEn)
                 isLocating = false
             } else {
                 isLocating = false
-                locationErrorText = "لم تتوفر إشارة GPS بعد — استخدم زر الخريطة لتحديد موقعك بدقة"
+                locationErrorText = trText("لم تتوفر إشارة GPS بعد — استخدم زر الخريطة لتحديد موقعك بدقة", "No GPS signal yet — use the map button to pin your location", isEn)
             }
         } catch (e: Exception) {
             isLocating = false
-            locationErrorText = "تعذر جلب الموقع: ${e.message}"
+            locationErrorText = trText("تعذر جلب الموقع: ${e.message}", "Failed to get location: ${e.message}", isEn)
         }
     }
 
@@ -147,7 +152,7 @@ fun UnifiedRegistrationForm(
             fetchDeviceLocation()
         } else {
             isLocating = false
-            locationErrorText = "يرجى منح إذن الموقع لتحديد إحداثياتك بدقة على الخريطة"
+            locationErrorText = trText("يرجى منح إذن الموقع لتحديد إحداثياتك بدقة على الخريطة", "Please grant location permission to pin your coordinates", isEn)
         }
     }
 
@@ -210,16 +215,16 @@ fun UnifiedRegistrationForm(
         ) {
             // 🎯 رأس الاستمارة
             val headerTitle = when (normalizedRole) {
-                "CLIENT" -> "استمارة تسجيل العميل (مستخدم عادي)"
-                "PROVIDER", "TECHNICIAN" -> "استمارة انضمام الفني / مقدم الخدمة"
-                "JOB_SEEKER" -> "استمارة المتقدم للوظائف (باحث عن عمل)"
-                "STORE" -> "استمارة انضمام المتجر / المحل"
-                "MALL" -> "استمارة انضمام مول / مركز تجاري"
-                "RESTAURANT" -> "استمارة انضمام المطعم / الكافيه"
-                "MEDICAL" -> "استمارة انضمام المركز الطبي / الصيدلية"
-                "PROPERTY" -> "استمارة انضمام المكتب العقاري / العقارات"
-                "JOB", "JOB_POSTER" -> "استمارة تسجيل معلن الوظائف (شركة / منشأة)"
-                else -> "استمارة التسجيل والانضمام"
+                "CLIENT" -> tr("استمارة تسجيل العميل (مستخدم عادي)", "Customer Registration Form")
+                "PROVIDER", "TECHNICIAN" -> tr("استمارة انضمام الفني / مقدم الخدمة", "Technician / Service Provider Form")
+                "JOB_SEEKER" -> tr("استمارة المتقدم للوظائف (باحث عن عمل)", "Job Seeker Registration Form")
+                "STORE" -> tr("استمارة انضمام المتجر / المحل", "Store / Shop Registration Form")
+                "MALL" -> tr("استمارة انضمام مول / مركز تجاري", "Mall / Shopping Center Form")
+                "RESTAURANT" -> tr("استمارة انضمام المطعم / الكافيه", "Restaurant / Cafe Form")
+                "MEDICAL" -> tr("استمارة انضمام المركز الطبي / الصيدلية", "Medical Center / Pharmacy Form")
+                "PROPERTY" -> tr("استمارة انضمام المكتب العقاري / العقارات", "Real Estate Office Form")
+                "JOB", "JOB_POSTER" -> tr("استمارة تسجيل معلن الوظائف (شركة / منشأة)", "Employer / Job Poster Form")
+                else -> tr("استمارة التسجيل والانضمام", "Registration Form")
             }
 
             Text(
@@ -230,7 +235,7 @@ fun UnifiedRegistrationForm(
             )
 
             Text(
-                text = "جميع الحقول بعلامة (*) إجبارية وسيتم مراجعتها من قِبل الإدارة.",
+                text = tr("جميع الحقول بعلامة (*) إجبارية وسيتم مراجعتها من قِبل الإدارة.", "All fields marked (*) are required and will be reviewed by admins."),
                 fontSize = 11.sp,
                 color = Color.LightGray
             )
@@ -257,14 +262,14 @@ fun UnifiedRegistrationForm(
             // 📸 مربع تحميل الشعار أو الصورة (إذا كانت مدعومة لهذه الفئة)
             if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val photoLabel = when (normalizedRole) {
-                    "PROVIDER", "TECHNICIAN" -> "الصورة الشخصية (اختياري)"
-                    "STORE" -> "شعار المتجر (اختياري)"
-                    "MALL" -> "شعار المول التجاري (اختياري)"
-                    "RESTAURANT" -> "شعار المطعم (اختياري)"
-                    "MEDICAL" -> "شعار المركز / الصيدلية (اختياري)"
-                    "PROPERTY" -> "شعار المكتب العقاري (اختياري)"
-                    "JOB", "JOB_POSTER" -> "شعار الشركة (اختياري)"
-                    else -> "صورة الحساب / الشعار (اختياري)"
+                    "PROVIDER", "TECHNICIAN" -> tr("الصورة الشخصية (اختياري)", "Profile Photo (optional)")
+                    "STORE" -> tr("شعار المتجر (اختياري)", "Store Logo (optional)")
+                    "MALL" -> tr("شعار المول التجاري (اختياري)", "Mall Logo (optional)")
+                    "RESTAURANT" -> tr("شعار المطعم (اختياري)", "Restaurant Logo (optional)")
+                    "MEDICAL" -> tr("شعار المركز / الصيدلية (اختياري)", "Center / Pharmacy Logo (optional)")
+                    "PROPERTY" -> tr("شعار المكتب العقاري (اختياري)", "Office Logo (optional)")
+                    "JOB", "JOB_POSTER" -> tr("شعار الشركة (اختياري)", "Company Logo (optional)")
+                    else -> tr("صورة الحساب / الشعار (اختياري)", "Account Photo / Logo (optional)")
                 }
 
                 Card(
@@ -303,7 +308,7 @@ fun UnifiedRegistrationForm(
                             }
                             Column {
                                 Text(photoLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                Text(if (imageUri.isNotBlank()) "تم اختيار الصورة بنجاح ✅" else "انقر للاختيار من المعرض", fontSize = 10.sp, color = Color.Gray)
+                                Text(if (imageUri.isNotBlank()) tr("تم اختيار الصورة بنجاح ✅", "Photo selected ✅") else tr("انقر للاختيار من المعرض", "Tap to pick from gallery"), fontSize = 10.sp, color = Color.Gray)
                             }
                         }
                         Button(
@@ -312,7 +317,7 @@ fun UnifiedRegistrationForm(
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = Color.Black),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text(if (imageUri.isNotBlank()) "تغيير 🔄" else "اختيار 📷", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(if (imageUri.isNotBlank()) tr("تغيير 🔄", "Change 🔄") else tr("اختيار 📷", "Choose 📷"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -320,16 +325,16 @@ fun UnifiedRegistrationForm(
 
             // 1️⃣ حقل الاسم الأساسي
             val nameFieldLabel = when (normalizedRole) {
-                "STORE", "MALL", "RESTAURANT", "PROPERTY" -> "الاسم الثلاثي للمالك *"
-                "MEDICAL" -> "الاسم الثلاثي للمدير *"
-                "JOB", "JOB_POSTER" -> "الاسم الثلاثي للمسؤول *"
-                else -> "الاسم الثلاثي *"
+                "STORE", "MALL", "RESTAURANT", "PROPERTY" -> tr("الاسم الثلاثي للمالك *", "Owner Full Name *")
+                "MEDICAL" -> tr("الاسم الثلاثي للمدير *", "Director Full Name *")
+                "JOB", "JOB_POSTER" -> tr("الاسم الثلاثي للمسؤول *", "Contact Person Name *")
+                else -> tr("الاسم الثلاثي *", "Full Name *")
             }
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { fullName = it },
                 label = { Text(nameFieldLabel, fontSize = 12.sp) },
-                placeholder = { Text("مثال: محمد علي الأحمدي", fontSize = 11.sp) },
+                placeholder = { Text(tr("مثال: محمد علي الأحمدي", "e.g. Mohammed Ali Al-Ahmadi"), fontSize = 11.sp) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -337,13 +342,13 @@ fun UnifiedRegistrationForm(
             // 2️⃣ حقل اسم المنشأة / المتجر / المركز / الشركة (للفئات التجارية)
             if (normalizedRole in listOf("STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val entityLabel = when (normalizedRole) {
-                    "STORE" -> "اسم المتجر *"
-                    "MALL" -> "اسم المول / المركز التجاري *"
-                    "RESTAURANT" -> "اسم المطعم / الكافيه *"
-                    "MEDICAL" -> "اسم المركز / الصيدلية *"
-                    "PROPERTY" -> "اسم المكتب العقاري *"
-                    "JOB", "JOB_POSTER" -> "اسم الشركة *"
-                    else -> "اسم المنشأة *"
+                    "STORE" -> tr("اسم المتجر *", "Store Name *")
+                    "MALL" -> tr("اسم المول / المركز التجاري *", "Mall / Center Name *")
+                    "RESTAURANT" -> tr("اسم المطعم / الكافيه *", "Restaurant / Cafe Name *")
+                    "MEDICAL" -> tr("اسم المركز / الصيدلية *", "Medical Center / Pharmacy Name *")
+                    "PROPERTY" -> tr("اسم المكتب العقاري *", "Real Estate Office Name *")
+                    "JOB", "JOB_POSTER" -> tr("اسم الشركة *", "Company Name *")
+                    else -> tr("اسم المنشأة *", "Business Name *")
                 }
                 OutlinedTextField(
                     value = entityName,
@@ -358,8 +363,8 @@ fun UnifiedRegistrationForm(
             OutlinedTextField(
                 value = phone,
                 onValueChange = { phone = it },
-                label = { Text("رقم الهاتف *", fontSize = 12.sp) },
-                placeholder = { Text("77XXXXXXX أو 73XXXXXXX (9 أرقام)", fontSize = 11.sp) },
+                label = { Text(tr("رقم الهاتف *", "Phone Number *"), fontSize = 12.sp) },
+                placeholder = { Text(tr("77XXXXXXX أو 73XXXXXXX (9 أرقام)", "77XXXXXXX or 73XXXXXXX (9 digits)"), fontSize = 11.sp) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -369,15 +374,15 @@ fun UnifiedRegistrationForm(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("كلمة المرور *", fontSize = 12.sp) },
-                placeholder = { Text("7 خانات على الأقل (حروف وأرقام)", fontSize = 11.sp) },
+                label = { Text(tr("كلمة المرور *", "Password *"), fontSize = 12.sp) },
+                placeholder = { Text(tr("7 خانات على الأقل (حروف وأرقام)", "Min 7 chars (letters & digits)"), fontSize = 11.sp) },
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = if (passwordVisible) "إخفاء كلمة المرور" else "إظهار كلمة المرور",
+                            contentDescription = if (passwordVisible) tr("إخفاء كلمة المرور", "Hide password") else tr("إظهار كلمة المرور", "Show password"),
                             tint = themeColors.accent
                         )
                     }
@@ -390,15 +395,15 @@ fun UnifiedRegistrationForm(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("تأكيد كلمة المرور *", fontSize = 12.sp) },
-                placeholder = { Text("إعادة كتابة كلمة المرور", fontSize = 11.sp) },
+                label = { Text(tr("تأكيد كلمة المرور *", "Confirm Password *"), fontSize = 12.sp) },
+                placeholder = { Text(tr("إعادة كتابة كلمة المرور", "Re-enter password"), fontSize = 11.sp) },
                 visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
                     IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
                         Icon(
                             imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = if (confirmPasswordVisible) "إخفاء تأكيد كلمة المرور" else "إظهار تأكيد كلمة المرور",
+                            contentDescription = if (confirmPasswordVisible) tr("إخفاء تأكيد كلمة المرور", "Hide confirm password") else tr("إظهار تأكيد كلمة المرور", "Show confirm password"),
                             tint = themeColors.accent
                         )
                     }
@@ -410,26 +415,26 @@ fun UnifiedRegistrationForm(
             // 6️⃣ حقل التخصص / النشاط / المجال
             if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "JOB_SEEKER", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val specLabel = when (normalizedRole) {
-                    "PROVIDER", "TECHNICIAN" -> "المهنة والتخصص *"
-                    "JOB_SEEKER" -> "المجال المطلوب *"
-                    "STORE" -> "نوع النشاط *"
-                    "MALL" -> "تصنيف المركز التجاري *"
-                    "RESTAURANT" -> "نوع المأكولات *"
-                    "MEDICAL" -> "التخصصات الطبيّة *"
-                    "PROPERTY" -> "أنواع العقارات *"
-                    "JOB", "JOB_POSTER" -> "مجال الشركة *"
-                    else -> "التخصص والنشاط *"
+                    "PROVIDER", "TECHNICIAN" -> tr("المهنة والتخصص *", "Profession & Specialty *")
+                    "JOB_SEEKER" -> tr("المجال المطلوب *", "Desired Field *")
+                    "STORE" -> tr("نوع النشاط *", "Business Type *")
+                    "MALL" -> tr("تصنيف المركز التجاري *", "Mall Category *")
+                    "RESTAURANT" -> tr("نوع المأكولات *", "Cuisine Type *")
+                    "MEDICAL" -> tr("التخصصات الطبيّة *", "Medical Specialties *")
+                    "PROPERTY" -> tr("أنواع العقارات *", "Property Types *")
+                    "JOB", "JOB_POSTER" -> tr("مجال الشركة *", "Company Sector *")
+                    else -> tr("التخصص والنشاط *", "Specialty / Activity *")
                 }
                 val specPlaceholder = when (normalizedRole) {
-                    "PROVIDER", "TECHNICIAN" -> "مثال: كهربائي منازل، سباك"
-                    "JOB_SEEKER" -> "مثال: محاسبة، تسويق، إدارة"
-                    "STORE" -> "مثال: إلكترونيات، مواد غذائية"
-                    "MALL" -> "مثال: مول تسوق متكامل، أزياء وعطور ومطاعم"
-                    "RESTAURANT" -> "مثال: مأكولات شعبية، وجبات سريعة"
-                    "MEDICAL" -> "مثال: باطنية، أسنان، صيدلية"
-                    "PROPERTY" -> "مثال: شقق تمليك، أراضي، إيجارات"
-                    "JOB", "JOB_POSTER" -> "مثال: تقنية معلومات، مقاولات"
-                    else -> "أدخل التخصص أو النشاط"
+                    "PROVIDER", "TECHNICIAN" -> tr("مثال: كهربائي منازل، سباك", "e.g. Electrician, Plumber")
+                    "JOB_SEEKER" -> tr("مثال: محاسبة، تسويق، إدارة", "e.g. Accounting, Marketing")
+                    "STORE" -> tr("مثال: إلكترونيات، مواد غذائية", "e.g. Electronics, Groceries")
+                    "MALL" -> tr("مثال: مول تسوق متكامل، أزياء وعطور ومطاعم", "e.g. Shopping mall, fashion & dining")
+                    "RESTAURANT" -> tr("مثال: مأكولات شعبية، وجبات سريعة", "e.g. Yemeni food, fast food")
+                    "MEDICAL" -> tr("مثال: باطنية، أسنان، صيدلية", "e.g. Dental, Internal, Pharmacy")
+                    "PROPERTY" -> tr("مثال: شقق تمليك، أراضي، إيجارات", "e.g. Apartments, Land, Rentals")
+                    "JOB", "JOB_POSTER" -> tr("مثال: تقنية معلومات، مقاولات", "e.g. IT, Construction")
+                    else -> tr("أدخل التخصص أو النشاط", "Enter specialty or activity")
                 }
                 OutlinedTextField(
                     value = specialization,
@@ -446,8 +451,8 @@ fun UnifiedRegistrationForm(
                 OutlinedTextField(
                     value = experienceYears,
                     onValueChange = { experienceYears = it },
-                    label = { Text("سنوات الخبرة *", fontSize = 12.sp) },
-                    placeholder = { Text("مثال: 3 سنوات", fontSize = 11.sp) },
+                    label = { Text(tr("سنوات الخبرة *", "Years of Experience *"), fontSize = 12.sp) },
+                    placeholder = { Text(tr("مثال: 3 سنوات", "e.g. 3 years"), fontSize = 11.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -455,12 +460,12 @@ fun UnifiedRegistrationForm(
 
             // 8️⃣ حقل ساعات العمل
             if (normalizedRole in listOf("RESTAURANT", "STORE", "MALL")) {
-                val hoursLabel = if (normalizedRole == "RESTAURANT") "ساعات العمل *" else "ساعات العمل (اختياري)"
+                val hoursLabel = if (normalizedRole == "RESTAURANT") tr("ساعات العمل *", "Working Hours *") else tr("ساعات العمل (اختياري)", "Working Hours (optional)")
                 OutlinedTextField(
                     value = workingHours,
                     onValueChange = { workingHours = it },
                     label = { Text(hoursLabel, fontSize = 12.sp) },
-                    placeholder = { Text("مثال: 8:00 ص - 12:00 م", fontSize = 11.sp) },
+                    placeholder = { Text(tr("مثال: 8:00 ص - 12:00 م", "e.g. 8:00 AM - 12:00 PM"), fontSize = 11.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -473,10 +478,10 @@ fun UnifiedRegistrationForm(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 OutlinedTextField(
-                    value = city,
+                    value = localizeCityName(city, isEn),
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("المدينة / المحافظة *", fontSize = 12.sp) },
+                    label = { Text(tr("المدينة / المحافظة *", "City / Governorate *"), fontSize = 12.sp) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCity) },
                     singleLine = true,
                     modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -487,7 +492,7 @@ fun UnifiedRegistrationForm(
                 ) {
                     cities.forEach { c ->
                         DropdownMenuItem(
-                            text = { Text(c) },
+                            text = { Text(localizeCityName(c, isEn)) },
                             onClick = {
                                 city = c
                                 if (!locationDetected) {
@@ -506,8 +511,8 @@ fun UnifiedRegistrationForm(
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it },
-                label = { Text("الحي والعنوان *", fontSize = 12.sp) },
-                placeholder = { Text("مثال: شارع الستين - بجوار جولة عصر", fontSize = 11.sp) },
+                label = { Text(tr("الحي والعنوان *", "District & Address *"), fontSize = 12.sp) },
+                placeholder = { Text(tr("مثال: شارع الستين - بجوار جولة عصر", "e.g. 60th St - near Asr roundabout"), fontSize = 11.sp) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -541,13 +546,13 @@ fun UnifiedRegistrationForm(
                             )
                             Column {
                                 Text(
-                                    "تحديد الموقع الجغرافي (GPS) *",
+                                    tr("تحديد الموقع الجغرافي (GPS) *", "Set GPS Location *"),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
                                 Text(
-                                    if (locationDetected) "تم تثبيت الإحداثيات بنجاح ✅" else "انقر لتحديد موقعك بدقة على الخريطة",
+                                    if (locationDetected) tr("تم تثبيت الإحداثيات بنجاح ✅", "Coordinates saved ✅") else tr("انقر لتحديد موقعك بدقة على الخريطة", "Tap to pin your exact location"),
                                     fontSize = 10.sp,
                                     color = if (locationDetected) Color(0xFF10B981) else Color.LightGray
                                 )
@@ -587,7 +592,7 @@ fun UnifiedRegistrationForm(
                                 CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
                                 Text(
-                                    if (locationDetected) "تحديث الموقع 🔄" else "تحديد موقعي الآن 📍",
+                                    if (locationDetected) tr("تحديث الموقع 🔄", "Update 🔄") else tr("تحديد موقعي الآن 📍", "Locate Me 📍"),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -605,7 +610,7 @@ fun UnifiedRegistrationForm(
                             border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.55f)),
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
-                            Text("🗺️ اختيار من الخريطة", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                            Text(tr("🗺️ اختيار من الخريطة", "🗺️ Pick on Map"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                         }
                         OutlinedButton(
                             onClick = { showManualCoords = true },
@@ -613,7 +618,7 @@ fun UnifiedRegistrationForm(
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
-                            Text("🔢 إحداثيات يدوياً", fontSize = 11.sp, color = Color.White)
+                            Text(tr("🔢 إحداثيات يدوياً", "🔢 Manual Coords"), fontSize = 11.sp, color = Color.White)
                         }
                     }
 
@@ -627,7 +632,7 @@ fun UnifiedRegistrationForm(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("📍 الإحداثيات:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                            Text(tr("📍 الإحداثيات:", "📍 Coords:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
                             Text(gpsCoords, fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Medium)
                         }
                     }
@@ -645,7 +650,7 @@ fun UnifiedRegistrationForm(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("خدمة التوصيل للمنازل (اختياري)", fontSize = 12.sp, color = Color.White)
+                    Text(tr("خدمة التوصيل للمنازل (اختياري)", "Home Delivery (optional)"), fontSize = 12.sp, color = Color.White)
                     Switch(
                         checked = extraOption1,
                         onCheckedChange = { extraOption1 = it },
@@ -660,7 +665,7 @@ fun UnifiedRegistrationForm(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("خدمة الطوارئ 24 ساعة (اختياري)", fontSize = 12.sp, color = Color.White)
+                    Text(tr("خدمة الطوارئ 24 ساعة (اختياري)", "24/7 Emergency Service (optional)"), fontSize = 12.sp, color = Color.White)
                     Switch(
                         checked = extraOption1,
                         onCheckedChange = { extraOption1 = it },
@@ -674,8 +679,8 @@ fun UnifiedRegistrationForm(
                 OutlinedTextField(
                     value = cvUrlOrQualification,
                     onValueChange = { cvUrlOrQualification = it },
-                    label = { Text("المؤهل العلمي / التخصص الأكاديمي *", fontSize = 12.sp) },
-                    placeholder = { Text("مثال: بكالوريوس هندسة كهربائية أو دبلوم صيانة", fontSize = 11.sp) },
+                    label = { Text(tr("المؤهل العلمي / التخصص الأكاديمي *", "Qualification / Degree *"), fontSize = 12.sp) },
+                    placeholder = { Text(tr("مثال: بكالوريوس هندسة كهربائية أو دبلوم صيانة", "e.g. B.Sc. Electrical Engineering"), fontSize = 11.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -683,21 +688,21 @@ fun UnifiedRegistrationForm(
 
             if (normalizedRole in listOf("JOB_SEEKER", "PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val notesLabel = when (normalizedRole) {
-                    "PROVIDER", "TECHNICIAN" -> "نبذة عن الخدمات (اختياري)"
-                    "JOB_SEEKER" -> "رابط السيرة الذاتية أو نبذة عن مهاراتك (اختياري)"
-                    "STORE" -> "وصف مختصر للمتجر (اختياري)"
-                    "MALL" -> "وصف المول والأقسام والطوابق المتاحة (اختياري)"
-                    "RESTAURANT" -> "وصف مختصر للمطعم (اختياري)"
-                    "MEDICAL" -> "وصف المركز الطبي والتجهيزات (اختياري)"
-                    "PROPERTY" -> "نبذة عن المكتب العقاري (اختياري)"
-                    "JOB", "JOB_POSTER" -> "نبذة عن الشركة ومزايا العمل (اختياري)"
-                    else -> "ملاحظات إضافية (اختياري)"
+                    "PROVIDER", "TECHNICIAN" -> tr("نبذة عن الخدمات (اختياري)", "About your services (optional)")
+                    "JOB_SEEKER" -> tr("رابط السيرة الذاتية أو نبذة عن مهاراتك (اختياري)", "CV link or skills summary (optional)")
+                    "STORE" -> tr("وصف مختصر للمتجر (اختياري)", "Short store description (optional)")
+                    "MALL" -> tr("وصف المول والأقسام والطوابق المتاحة (اختياري)", "Mall description & sections (optional)")
+                    "RESTAURANT" -> tr("وصف مختصر للمطعم (اختياري)", "Short restaurant description (optional)")
+                    "MEDICAL" -> tr("وصف المركز الطبي والتجهيزات (اختياري)", "Center description & equipment (optional)")
+                    "PROPERTY" -> tr("نبذة عن المكتب العقاري (اختياري)", "About your office (optional)")
+                    "JOB", "JOB_POSTER" -> tr("نبذة عن الشركة ومزايا العمل (اختياري)", "About company & benefits (optional)")
+                    else -> tr("ملاحظات إضافية (اختياري)", "Additional notes (optional)")
                 }
                 OutlinedTextField(
                     value = notesOrDescription,
                     onValueChange = { notesOrDescription = it },
                     label = { Text(notesLabel, fontSize = 12.sp) },
-                    placeholder = { Text("أدخل تفاصيل إضافية هنا...", fontSize = 11.sp) },
+                    placeholder = { Text(tr("أدخل تفاصيل إضافية هنا...", "Enter additional details here..."), fontSize = 11.sp) },
                     singleLine = false,
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
@@ -707,9 +712,9 @@ fun UnifiedRegistrationForm(
             // 1️⃣3️⃣ بطاقة الهوية أو السجل التجاري / الترخيص لجميع الفئات التجارية والمهنية
             if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER")) {
                 val docTitle = when (normalizedRole) {
-                    "PROVIDER", "TECHNICIAN" -> "صورة البطاقة الشخصية / رخصة المهنة (اختياري)"
-                    "MEDICAL" -> "ترخيص المزاولة / السجل التجاري (اختياري)"
-                    else -> "السجل التجاري / البطاقة الشخصية للمالك (اختياري)"
+                    "PROVIDER", "TECHNICIAN" -> tr("صورة البطاقة الشخصية / رخصة المهنة (اختياري)", "ID Card / Trade License (optional)")
+                    "MEDICAL" -> tr("ترخيص المزاولة / السجل التجاري (اختياري)", "Medical License / Reg (optional)")
+                    else -> tr("السجل التجاري / البطاقة الشخصية للمالك (اختياري)", "Commercial Reg / Owner ID (optional)")
                 }
                 Card(
                     shape = RoundedCornerShape(10.dp),
@@ -724,7 +729,7 @@ fun UnifiedRegistrationForm(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(docTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Text(if (idCardUri.isNotBlank()) "تم إرفاق المستند بنجاح ✅" else "لزيادة موثوقية حسابك وتسريع الاعتماد", fontSize = 10.sp, color = Color.Gray)
+                            Text(if (idCardUri.isNotBlank()) tr("تم إرفاق المستند بنجاح ✅", "Document attached ✅") else tr("لزيادة موثوقية حسابك وتسريع الاعتماد", "Helps verify your account faster"), fontSize = 10.sp, color = Color.Gray)
                         }
                         Button(
                             onClick = { idCardPickerLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -732,7 +737,7 @@ fun UnifiedRegistrationForm(
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = Color.Black),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text(if (idCardUri.isNotBlank()) "تغيير 🔄" else "إرفاق 📄", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(if (idCardUri.isNotBlank()) tr("تغيير 🔄", "Change 🔄") else tr("إرفاق 📄", "Attach 📄"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -753,43 +758,43 @@ fun UnifiedRegistrationForm(
                     val cleanPass = password.trim()
                     
                     if (fullName.trim().isBlank()) {
-                        errorMessage = "يرجى تعبئة الاسم الثلاثي كاملاً"
+                        errorMessage = trText("يرجى تعبئة الاسم الثلاثي كاملاً", "Please enter your full name", isEn)
                         return@Button
                     }
                     if (normalizedRole in listOf("STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY", "JOB", "JOB_POSTER") && entityName.trim().isBlank()) {
-                        errorMessage = "يرجى إدخال اسم المنشأة أو المحل"
+                        errorMessage = trText("يرجى إدخال اسم المنشأة أو المحل", "Please enter the business or store name", isEn)
                         return@Button
                     }
                     if (cleanPhone.length != 9 || !yemenPhoneRegex.matches(cleanPhone)) {
-                        errorMessage = "رقم الهاتف غير صحيح. يجب أن يتكون من 9 أرقام ويبدأ بـ (77, 78, 73, 71, 70)"
+                        errorMessage = trText("رقم الهاتف غير صحيح. يجب أن يتكون من 9 أرقام ويبدأ بـ (77, 78, 73, 71, 70)", "Invalid phone. Must be 9 digits starting with 77, 78, 73, 71, or 70", isEn)
                         return@Button
                     }
                     if (cleanPass.length < 7 || !cleanPass.any { it.isLetter() } || !cleanPass.any { it.isDigit() }) {
-                        errorMessage = "يجب أن تتكون كلمة المرور من 7 خانات على الأقل وتحتوي حروفاً وأرقاماً"
+                        errorMessage = trText("يجب أن تتكون كلمة المرور من 7 خانات على الأقل وتحتوي حروفاً وأرقاماً", "Password must be at least 7 characters with letters and digits", isEn)
                         return@Button
                     }
                     if (cleanPass != confirmPassword.trim()) {
-                        errorMessage = "كلمتا المرور غير متطابقتين"
+                        errorMessage = trText("كلمتا المرور غير متطابقتين", "Passwords do not match", isEn)
                         return@Button
                     }
                     if (city.isBlank()) {
-                        errorMessage = "يرجى تحديد المدينة أو المحافظة"
+                        errorMessage = trText("يرجى تحديد المدينة أو المحافظة", "Please select a city or governorate", isEn)
                         return@Button
                     }
                     if (address.trim().isBlank()) {
-                        errorMessage = "يرجى إدخال الحي والعنوان التفصيلي"
+                        errorMessage = trText("يرجى إدخال الحي والعنوان التفصيلي", "Please enter district and address", isEn)
                         return@Button
                     }
                     if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "JOB_SEEKER") && specialization.trim().isBlank()) {
-                        errorMessage = "يرجى إدخال المهنة أو التخصص المطلوب"
+                        errorMessage = trText("يرجى إدخال المهنة أو التخصص المطلوب", "Please enter your profession or specialty", isEn)
                         return@Button
                     }
                     if (normalizedRole in listOf("PROVIDER", "TECHNICIAN", "STORE", "MALL", "RESTAURANT", "MEDICAL", "PROPERTY") && (!locationDetected || gpsCoords.isBlank())) {
-                        errorMessage = "يرجى تحديد الموقع الجغرافي (GPS) أو اختياره من الخريطة لضمان ظهورك للعملاء القريبين"
+                        errorMessage = trText("يرجى تحديد الموقع الجغرافي (GPS) أو اختياره من الخريطة لضمان ظهورك للعملاء القريبين", "Please set your GPS location or pick it on the map", isEn)
                         return@Button
                     }
                     if (!agreedToTerms) {
-                        errorMessage = "يرجى قراءة الشروط والأحكام والموافقة عليها للمتابعة"
+                        errorMessage = trText("يرجى قراءة الشروط والأحكام والموافقة عليها للمتابعة", "Please agree to the Terms & Conditions to continue", isEn)
                         return@Button
                     }
 
@@ -841,7 +846,7 @@ fun UnifiedRegistrationForm(
                 if (isSubmitting) {
                     CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                 } else {
-                    Text("إرسال طلب التسجيل للأدمن 🚀", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("إرسال طلب التسجيل للأدمن 🚀", "Submit Registration Request 🚀"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -854,7 +859,7 @@ fun UnifiedRegistrationForm(
             hasGps = locationDetected,
             gpsLat = latitude,
             gpsLng = longitude,
-            title = "📍 حدد موقع النشاط / السكن على الخريطة",
+            title = tr("📍 حدد موقع النشاط / السكن على الخريطة", "📍 Pin Location on Map"),
             onDismiss = { showMapPicker = false },
             onLocationPicked = { picked ->
                 applyPickedCoordinates(picked.latitude, picked.longitude, picked.landmarkName.ifBlank { picked.label })

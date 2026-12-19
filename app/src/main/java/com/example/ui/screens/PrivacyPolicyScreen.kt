@@ -31,6 +31,7 @@ fun PrivacyPolicyScreen(
     val cardBg = themeColors.surface
     val textColor = themeColors.textPrimary
     val primaryColor = themeColors.primary
+    val isEn = isEnglish()
 
     androidx.activity.compose.BackHandler(onBack = onBack)
 
@@ -40,10 +41,10 @@ fun PrivacyPolicyScreen(
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
-                title = { Text("سياسة الخصوصية وحماية البيانات") },
+                title = { Text(tr("سياسة الخصوصية وحماية البيانات", "Privacy Policy & Data Protection")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("رجوع", "Back"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -80,13 +81,13 @@ fun PrivacyPolicyScreen(
                         )
                         Column {
                             Text(
-                                "سياسة الخصوصية لتطبيق دليل خدمات اليمن",
+                                tr("سياسة الخصوصية لتطبيق دليل خدمات اليمن", "Yemen Services Directory Privacy Policy"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = textColor
                             )
                             Text(
-                                "التزامنا التام بحماية وسرية بيانات المستخدمين والمهنيين",
+                                tr("التزامنا التام بحماية وسرية بيانات المستخدمين والمهنيين", "Our commitment to protecting user and provider data privacy"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = textColor.copy(alpha = 0.7f)
                             )
@@ -96,7 +97,10 @@ fun PrivacyPolicyScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
                     Text(
-                        "نحن نلتزم بحماية بياناتك الشخصية وموقعك الجغرافي. يتم استخدام الموقع فقط لتسهيل الوصول إلى المزودين القريبين منك دون مشاركتها مع أطراف ثالثة إلا لغرض إتمام الخدمة.",
+                        tr(
+                            "نحن نلتزم بحماية بياناتك الشخصية وموقعك الجغرافي. يتم استخدام الموقع فقط لتسهيل الوصول إلى المزودين القريبين منك دون مشاركتها مع أطراف ثالثة إلا لغرض إتمام الخدمة.",
+                            "We are committed to protecting your personal data and location. Location is used only to help connect you with nearby service providers and is not shared with third parties except as needed to fulfill your service request."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = textColor,
                         lineHeight = 22.sp
@@ -112,22 +116,31 @@ fun PrivacyPolicyScreen(
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PrivacyItem(
                         icon = Icons.Default.Check,
-                        title = "1. البيانات التي نجمعها",
-                        desc = "الاسم ورقم الهاتف والموقع التقريبي لتسهيل ربطك بالفنيين والمتاجر القريبة منك.",
+                        title = tr("1. البيانات التي نجمعها", "1. Data We Collect"),
+                        desc = tr(
+                            "الاسم ورقم الهاتف والموقع التقريبي لتسهيل ربطك بالفنيين والمتاجر القريبة منك.",
+                            "Your name, phone number, and approximate location to connect you with nearby technicians and stores."
+                        ),
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
                     PrivacyItem(
                         icon = Icons.Default.Lock,
-                        title = "2. سرية وحماية المدفوعات",
-                        desc = "كافة عمليات التحويل والسندات المالية يتم التحقق منها بصورة مشفرة ومؤمنة تماماً.",
+                        title = tr("2. سرية وحماية المدفوعات", "2. Payment Privacy & Protection"),
+                        desc = tr(
+                            "كافة عمليات التحويل والسندات المالية (عند تفعيلها) يتم التعامل معها بصورة مؤمنة ومحمية أثناء النقل والتخزين.",
+                            "All payment transfers and receipts (when enabled) are protected during transmission and verification."
+                        ),
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
                     PrivacyItem(
                         icon = Icons.Default.Info,
-                        title = "3. حذف الحساب والبيانات نهائياً",
-                        desc = "يحق لك حذف حسابك وبياناتك في أي وقت من داخل الحساب الشخصي أو إعدادات مزود الخدمة عبر خيار «حذف الحساب نهائياً».",
+                        title = tr("3. حذف الحساب والبيانات نهائياً", "3. Permanent Account & Data Deletion"),
+                        desc = tr(
+                            "يحق لك حذف حسابك وبياناتك في أي وقت من داخل الحساب الشخصي أو إعدادات مزود الخدمة عبر خيار «حذف الحساب نهائياً».",
+                            "You may permanently delete your account and personal data at any time from your profile or provider settings using \"Delete Account Permanently\"."
+                        ),
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
@@ -153,7 +166,7 @@ fun PrivacyPolicyScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        "الإصدار: 2.0 • سياسة الخصوصية المحدثة",
+                        tr("الإصدار: 2.0 • سياسة الخصوصية المحدثة", "Version 2.0 • Updated Privacy Policy"),
                         fontSize = 11.sp,
                         color = textColor.copy(alpha = 0.65f)
                     )
@@ -167,7 +180,7 @@ fun PrivacyPolicyScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "أوافق على جميع بنود سياسة الخصوصية والشروط",
+                            tr("أوافق على جميع بنود سياسة الخصوصية والشروط", "I agree to all terms of the Privacy Policy"),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = textColor
@@ -189,7 +202,11 @@ fun PrivacyPolicyScreen(
                                     .apply()
                                 onBack()
                             } else {
-                                android.widget.Toast.makeText(context, "يرجى الموافقة على سياسة الخصوصية أولاً", android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast.makeText(
+                                    context,
+                                    trText("يرجى الموافقة على سياسة الخصوصية أولاً", "Please agree to the Privacy Policy first", isEn),
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
                             }
                         },
                         enabled = hasAgreed,
@@ -197,7 +214,7 @@ fun PrivacyPolicyScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("موافق ومتابعة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(tr("موافق ومتابعة", "Agree & Continue"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }

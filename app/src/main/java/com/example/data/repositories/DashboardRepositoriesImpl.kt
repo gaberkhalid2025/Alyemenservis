@@ -28,7 +28,7 @@ class DashboardRepositoryImpl(
 
     override fun getDashboardStats(ownerId: String, role: String): Flow<DashboardStatsEntity> = callbackFlow {
         val cleanOwnerId = ownerId.trim()
-        if (cleanOwnerId.isBlank()) {
+        if (cleanOwnerId.isBlank() || cleanOwnerId.equals("guest", ignoreCase = true) || cleanOwnerId.startsWith("USR_GUEST_")) {
             trySend(DashboardStatsEntity())
             close()
             return@callbackFlow
@@ -385,7 +385,7 @@ class FavoritesRepositoryImpl(
 
     override fun getUserFavorites(userId: String): Flow<List<FavoriteItemEntity>> = callbackFlow {
         val cleanUserId = userId.trim()
-        if (cleanUserId.isBlank()) {
+        if (cleanUserId.isBlank() || cleanUserId.equals("guest", ignoreCase = true) || cleanUserId.startsWith("USR_GUEST_")) {
             trySend(emptyList())
             close()
             return@callbackFlow

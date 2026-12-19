@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
+import com.example.ui.isEnglish
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.ui.screens.map.components.HudMirrorOverlay
 import com.example.ui.screens.map.components.PrimaryLayersBottomSheet
 import com.example.ui.screens.map.components.RouteStreetsBottomSheet
@@ -102,6 +105,7 @@ fun NavigationScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val latestLat by rememberUpdatedState(userLat)
@@ -136,8 +140,8 @@ fun NavigationScreen(
         if (!voiceState.isInitializing && voiceState.usingAudioCueFallback && !voiceHintShown) {
             voiceHintShown = true
             val res = snackbarHostState.showSnackbar(
-                message = "تعمل نغمات التوجيه المدمجة — لتفعيل النطق العربي اضغط إعداد",
-                actionLabel = "إعداد الصوت",
+                message = trText("تعمل نغمات التوجيه المدمجة — لتفعيل النطق العربي اضغط إعداد", "Built-in guidance chimes active — tap setup to enable Arabic voice", isEn),
+                actionLabel = trText("إعداد الصوت", "Voice Setup", isEn),
                 duration = SnackbarDuration.Long
             )
             if (res == SnackbarResult.ActionPerformed) {
@@ -186,7 +190,7 @@ fun NavigationScreen(
     var routeAlternatives by remember {
         mutableStateOf(
             initialSavedRoute?.let {
-                listOf(NavRouteAlternative("💾 مسار محفوظ", it, isFastest = true))
+                listOf(NavRouteAlternative(trText("💾 مسار محفوظ", "💾 Saved Route", isEn), it, isFastest = true))
             } ?: emptyList()
         )
     }
@@ -350,10 +354,10 @@ fun NavigationScreen(
         }
         if (routeResult == null) isLoadingRoute = true
         try {
-            val origin = NavWaypoint(name = "موقعي الحالي", latitude = latestLat, longitude = latestLng, type = WaypointType.START)
+            val origin = NavWaypoint(name = trText("موقعي الحالي", "My Current Location", isEn), latitude = latestLat, longitude = latestLng, type = WaypointType.START)
             val alts = RealValhallaNavigator.calculateRouteAlternatives(context, origin, remaining, driving = isDrivingMode)
             val chosen = alts.firstOrNull()?.route ?: RealValhallaNavigator.calculateRoute(context, origin, remaining, driving = isDrivingMode)
-            routeAlternatives = if (alts.isNotEmpty()) alts else listOf(NavRouteAlternative("⚡ المسار", chosen, isFastest = true))
+            routeAlternatives = if (alts.isNotEmpty()) alts else listOf(NavRouteAlternative(trText("⚡ المسار", "⚡ Route", isEn), chosen, isFastest = true))
             selectedAltIndex = 0
             routeResult = chosen
             routeFailures = 0
@@ -374,7 +378,7 @@ fun NavigationScreen(
                 }
             } else {
                 scope.launch {
-                    snackbarHostState.showSnackbar("تعذر حساب المسار. تحقق من الاتصال أو حمّل الخرائط الأوفلاين")
+                    snackbarHostState.showSnackbar(trText("تعذر حساب المسار. تحقق من الاتصال أو حمّل الخرائط الأوفلاين", "Could not calculate route. Check connection or download offline maps", isEn))
                 }
             }
         } finally {
@@ -478,7 +482,7 @@ fun NavigationScreen(
                 isSimPaused = false
                 simCoordIndex = 0
                 currentSpeedKmh = 0
-                snackbarHostState.showSnackbar("✓ اكتملت معاينة المسار")
+                snackbarHostState.showSnackbar(trText("✓ اكتملت معاينة المسار", "✓ Route preview finished", isEn))
                 break
             }
             simCoordIndex = nextIdx
@@ -581,23 +585,29 @@ fun NavigationScreen(
     }
 
     val engineLabel = when {
-        result == null -> "جارٍ حساب المسار..."
-        isApproximate -> "تقريبي - مسافة مباشرة"
-        result.isOffline -> "🗺️ وضع غير متصل · ${result.engineSource}"
-        else -> "🛰️ وضع متصل · ${result.engineSource}"
+        result == null -> trText("جارٍ حساب المسار...", "Calculating route...", isEn)
+        isApproximate -> trText("تقريبي - مسافة مباشرة", "Approximate - direct line", isEn)
+        result.isOffline -> trText("🗺️ وضع غير متصل · ${result.engineSource}", "🗺️ Offline · ${result.engineSource}", isEn)
+        else -> trText("🛰️ وضع متصل · ${result.engineSource}", "🛰️ Online · ${result.engineSource}", isEn)
     }
     val nativeError = if (isTilesDownloaded && result != null && !result.isOffline) NativeValhallaStatus.lastError else null
     val instructionText = when {
-        drActive -> if (dialectVoice) YemeniPhrases.weakGps() else "إشارة GPS ضعيفة — تقدير مؤقت للموقع"
-        !hasRealLocation -> if (result != null) "إشارة GPS ضعيفة — سنواصل التوجيه عند عودتها" else "لم يتم تحديد موقعك بعد — فعّل GPS"
-        result == null -> "جارٍ حساب المسار..."
-        isApproximate -> "تقريبي: ${MapDistanceCalculator.formatDistance(distToTarget)} مباشرة إلى ${target?.name ?: ""} (بدون تعليمات منعطفات)"
-        upcoming != null -> if (dialectVoice) {
+        drActive -> if (isEn) "Weak GPS signal — estimating position" else if (dialectVoice) YemeniPhrases.weakGps() else "إشارة GPS ضعيفة — تقدير مؤقت للموقع"
+        !hasRealLocation -> if (result != null) trText("إشارة GPS ضعيفة — سنواصل التوجيه عند عودتها", "Weak GPS — guidance resumes when signal returns", isEn) else trText("لم يتم تحديد موقعك بعد — فعّل GPS", "Location not set yet — enable GPS", isEn)
+        result == null -> trText("جارٍ حساب المسار...", "Calculating route...", isEn)
+        isApproximate -> trText(
+            "تقريبي: ${MapDistanceCalculator.formatDistance(distToTarget)} مباشرة إلى ${target?.name ?: ""} (بدون تعليمات منعطفات)",
+            "Approx: ${MapDistanceCalculator.formatDistance(distToTarget)} direct to ${target?.name ?: ""} (no turn-by-turn)",
+            isEn
+        )
+        upcoming != null -> if (isEn) {
+            "In ${MapDistanceCalculator.formatDistance(distToManeuver)}: ${upcoming.streetName.ifBlank { upcoming.instruction }}"
+        } else if (dialectVoice) {
             YemeniPhrases.upcoming(upcoming.maneuverType, upcoming.streetName, distToManeuver)
         } else {
             ArabicInstructionFormatter.upcomingText(upcoming.instruction, upcoming.maneuverType, distToManeuver)
         }
-        else -> "واصل حتى الوصول إلى ${target?.name ?: "الوجهة"}"
+        else -> trText("واصل حتى الوصول إلى ${target?.name ?: "الوجهة"}", "Continue to ${target?.name ?: "destination"}", isEn)
     }
     val etaClock = remember(remainingSeconds) {
         DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(System.currentTimeMillis() + (remainingSeconds * 1000).toLong()))
@@ -614,7 +624,7 @@ fun NavigationScreen(
         if (currentRes != null && currentRes.coordinates.size >= 2 && !isSavingOffline) {
             isSavingOffline = true
             scope.launch {
-                val routeTitle = target?.name?.ifBlank { "مسار محفوظ" } ?: "مسار محفوظ"
+                val routeTitle = target?.name?.ifBlank { trText("مسار محفوظ", "Saved Route", isEn) } ?: trText("مسار محفوظ", "Saved Route", isEn)
                 val saved = OfflineSavedRouteStore.save(
                     context = context,
                     title = routeTitle,
@@ -630,9 +640,9 @@ fun NavigationScreen(
                 }.getOrDefault(0)
                 isSavingOffline = false
                 if (saved != null) {
-                    snackbarHostState.showSnackbar("✓ تم حفظ «${saved.title}» وتجهيز $cachedTiles بلاطة للعمل أوفلاين")
+                    snackbarHostState.showSnackbar(trText("✓ تم حفظ «${saved.title}» وتجهيز $cachedTiles بلاطة للعمل أوفلاين", "✓ Saved \"${saved.title}\" with $cachedTiles tiles cached offline", isEn))
                 } else {
-                    snackbarHostState.showSnackbar("تعذر حفظ المسار")
+                    snackbarHostState.showSnackbar(trText("تعذر حفظ المسار", "Could not save route", isEn))
                 }
             }
         }
@@ -919,9 +929,9 @@ fun NavigationScreen(
         ) {
             val activeManeuver = if (isApproximate) ManeuverType.STRAIGHT else (upcoming?.maneuverType ?: ManeuverType.STRAIGHT)
             val activeStatus = when {
-                !hasRealLocation && !drActive -> "إشارة GPS ضعيفة — نتابع التوجيه"
-                isApproximate -> "مسار تقريبي (خط مستقيم)"
-                nativeError != null -> "تعذر تحميل خرائط الأوفلاين"
+                !hasRealLocation && !drActive -> trText("إشارة GPS ضعيفة — نتابع التوجيه", "Weak GPS — continuing guidance", isEn)
+                isApproximate -> trText("مسار تقريبي (خط مستقيم)", "Approximate route (direct line)", isEn)
+                nativeError != null -> trText("تعذر تحميل خرائط الأوفلاين", "Could not load offline maps", isEn)
                 else -> null
             }
             if (simpleMode) {
@@ -1066,7 +1076,7 @@ fun NavigationScreen(
                     arrivalClock = etaClock,
                     durationText = MapDistanceCalculator.formatDuration(remainingSeconds),
                     distanceText = MapDistanceCalculator.formatDistance(remainingMeters),
-                    destinationName = target?.name ?: "الوجهة",
+                    destinationName = target?.name ?: tr("الوجهة", "Destination"),
                     progress = progress,
                     isApproximate = isApproximate,
                     onEnd = { showExitConfirm = true },
@@ -1090,7 +1100,7 @@ fun NavigationScreen(
                     modifier = Modifier.border(1.dp, MapUi.Border, RoundedCornerShape(MapUi.RadiusS))
                 ) {
                     DropdownMenuItem(
-                        text = { Text(if (simpleMode) "الوضع المتقدم" else "الوضع المبسّط", color = MapUi.TextPrimary) },
+                        text = { Text(if (simpleMode) tr("الوضع المتقدم", "Advanced Mode") else tr("الوضع المبسّط", "Simple Mode"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.DirectionsCar, null, tint = MapUi.Accent) },
                         onClick = {
                             showNavMenu = false
@@ -1099,17 +1109,17 @@ fun NavigationScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text(if (voiceEnabled) "كتم الصوت" else "تشغيل الصوت", color = MapUi.TextPrimary) },
+                        text = { Text(if (voiceEnabled) tr("كتم الصوت", "Mute Voice") else tr("تشغيل الصوت", "Unmute Voice"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(if (voiceEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff, null, tint = MapUi.RoyalTop) },
                         onClick = { showNavMenu = false; voiceEnabled = !voiceEnabled }
                     )
                     DropdownMenuItem(
-                        text = { Text("وضع HUD للزجاج", color = MapUi.TextPrimary) },
+                        text = { Text(tr("وضع HUD للزجاج", "HUD Mirror Mode"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.Speed, null, tint = MapUi.Ok) },
                         onClick = { showNavMenu = false; showHud = true }
                     )
                     DropdownMenuItem(
-                        text = { Text(if (isRecordingTrip) "إيقاف وتصدير الرحلة ($recordedPointCount)" else "تسجيل الرحلة (GPX)", color = MapUi.TextPrimary) },
+                        text = { Text(if (isRecordingTrip) tr("إيقاف وتصدير الرحلة ($recordedPointCount)", "Stop & Export Trip ($recordedPointCount)") else tr("تسجيل الرحلة (GPX)", "Record Trip (GPX)"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.FiberManualRecord, null, tint = MapUi.Danger) },
                         onClick = {
                             showNavMenu = false
@@ -1121,13 +1131,13 @@ fun NavigationScreen(
                                         context = context,
                                         scope = scope,
                                         snackbarHostState = snackbarHostState,
-                                        title = target?.name?.ifBlank { "رحلة" } ?: "رحلة",
+                                        title = target?.name?.ifBlank { trText("رحلة", "Trip", isEn) } ?: trText("رحلة", "Trip", isEn),
                                         recordedPoints = snap,
                                         routeCoordinates = result?.coordinates.orEmpty()
                                     )
                                 } else {
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("تم إيقاف التسجيل — لا توجد نقاط كافية لتصدير GPX")
+                                        snackbarHostState.showSnackbar(trText("تم إيقاف التسجيل — لا توجد نقاط كافية لتصدير GPX", "Recording stopped — not enough points for GPX export", isEn))
                                     }
                                 }
                             } else {
@@ -1139,13 +1149,13 @@ fun NavigationScreen(
                                     recordedPointCount = tripRecorder.size
                                 }
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("⏺️ بدأ تسجيل مسار الرحلة (GPX)")
+                                    snackbarHostState.showSnackbar(trText("⏺️ بدأ تسجيل مسار الرحلة (GPX)", "⏺️ Trip recording started (GPX)", isEn))
                                 }
                             }
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("تصدير تقرير PDF", color = MapUi.TextPrimary) },
+                        text = { Text(tr("تصدير تقرير PDF", "Export PDF Report"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.PictureAsPdf, null, tint = MapUi.Warn) },
                         onClick = {
                             showNavMenu = false
@@ -1153,7 +1163,7 @@ fun NavigationScreen(
                                 context = context,
                                 scope = scope,
                                 snackbarHostState = snackbarHostState,
-                                targetName = target?.name ?: "الوجهة",
+                                targetName = target?.name ?: trText("الوجهة", "Destination", isEn),
                                 coords = result?.coordinates.orEmpty(),
                                 waypoints = waypoints.toList(),
                                 steps = steps,
@@ -1163,22 +1173,22 @@ fun NavigationScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("عرض المسار كاملاً", color = MapUi.TextPrimary) },
+                        text = { Text(tr("عرض المسار كاملاً", "Show Full Route"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.ZoomOutMap, null, tint = MapUi.Accent) },
                         onClick = { showNavMenu = false; followUser = false; fitRouteBoundsTick++ }
                     )
                     DropdownMenuItem(
-                        text = { Text("حفظ المسار للعمل أوفلاين", color = MapUi.TextPrimary) },
+                        text = { Text(tr("حفظ المسار للعمل أوفلاين", "Save Route Offline"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.CloudDownload, null, tint = MapUi.Ok) },
                         onClick = { showNavMenu = false; saveCurrentRouteOffline() }
                     )
                     DropdownMenuItem(
-                        text = { Text("إضافة محطة وسيطة", color = MapUi.TextPrimary) },
+                        text = { Text(tr("إضافة محطة وسيطة", "Add Waypoint Stop"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.AddLocationAlt, null, tint = MapUi.Accent) },
                         onClick = { showNavMenu = false; showAddStopDialog = true }
                     )
                     DropdownMenuItem(
-                        text = { Text("طبقات الخريطة", color = MapUi.TextPrimary) },
+                        text = { Text(tr("طبقات الخريطة", "Map Layers"), color = MapUi.TextPrimary) },
                         leadingIcon = { Icon(Icons.Default.Layers, null, tint = MapUi.Ok) },
                         onClick = { showNavMenu = false; showNavLayersSheet = true }
                     )

@@ -83,7 +83,9 @@ internal class ChatMessageDelegate(
         // 2. Real-time Firebase Listener with Delta Sync optimization (captures new & mutated messages)
         val messagesRef = channelsCollection.document(channelId).collection("messages")
         val query = if (lastLocalSyncWatermark > 0L) {
-            messagesRef.whereGreaterThan("updatedAt", lastLocalSyncWatermark).orderBy("updatedAt", Query.Direction.ASCENDING)
+            messagesRef.whereGreaterThan("updatedAt", lastLocalSyncWatermark)
+                .orderBy("updatedAt", Query.Direction.ASCENDING)
+                .limit(150)
         } else {
             messagesRef.orderBy("timestamp", Query.Direction.ASCENDING).limitToLast(limit.coerceAtLeast(25).toLong())
         }

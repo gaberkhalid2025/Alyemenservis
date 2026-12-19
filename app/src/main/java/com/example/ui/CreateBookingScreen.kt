@@ -39,7 +39,8 @@ object BookingValidation {
         name: String,
         phone: String,
         address: String,
-        password: String
+        password: String,
+        isEn: Boolean = false
     ): List<String> {
         val missing = mutableListOf<String>()
         val cleanName = name.trim()
@@ -47,7 +48,7 @@ object BookingValidation {
         val cleanAddr = address.trim()
         val cleanPass = password.trim()
 
-        if (cleanName.isEmpty()) missing.add("الاسم الثلاثي بالكامل")
+        if (cleanName.isEmpty()) missing.add(if (isEn) "Full name" else "الاسم الثلاثي بالكامل")
         val isValidYemeniPhone = cleanPhone.length == 9 && (
             cleanPhone.startsWith("77") ||
             cleanPhone.startsWith("73") ||
@@ -56,12 +57,15 @@ object BookingValidation {
             cleanPhone.startsWith("78")
         )
         if (cleanPhone.isEmpty()) {
-            missing.add("رقم الهاتف اليمني")
+            missing.add(if (isEn) "Yemeni phone number" else "رقم الهاتف اليمني")
         } else if (!isValidYemeniPhone) {
-            missing.add("رقم الهاتف اليمني غير صحيح (يجب أن يتكون من 9 أرقام ويبدأ بـ 77، 73، 71، 70، 78)")
+            missing.add(
+                if (isEn) "Invalid Yemeni phone number (9 digits starting with 77, 73, 71, 70, or 78)"
+                else "رقم الهاتف اليمني غير صحيح (يجب أن يتكون من 9 أرقام ويبدأ بـ 77، 73، 71، 70، 78)"
+            )
         }
-        if (cleanAddr.isEmpty()) missing.add("العنوان أو مكان السكن والحي")
-        if (cleanPass.isEmpty()) missing.add("كلمة المرور لحفظ الحجز والتعرف على الحساب")
+        if (cleanAddr.isEmpty()) missing.add(if (isEn) "Address or neighborhood" else "العنوان أو مكان السكن والحي")
+        if (cleanPass.isEmpty()) missing.add(if (isEn) "Booking PIN to save and manage your booking" else "كلمة المرور لحفظ الحجز والتعرف على الحساب")
 
         return missing
     }
@@ -81,6 +85,7 @@ fun CreateBookingScreen(
     onBookingCreated: (BookingEntity) -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     BackHandler(onBack = onBack)
 
     var customerName by remember { mutableStateOf("") }
@@ -121,6 +126,45 @@ fun CreateBookingScreen(
         }
     }
 
+    fun displayDeptLabel(dept: String): String = when (dept) {
+        "خدمات وفنيين" -> trText("خدمات وفنيين", "Services & Technicians", isEn)
+        "محلات ومراكز تجارية" -> trText("محلات ومراكز تجارية", "Stores & Shops", isEn)
+        "مطاعم وكافيهات" -> trText("مطاعم وكافيهات", "Restaurants & Cafes", isEn)
+        "مراكز وعيادات طبية" -> trText("مراكز وعيادات طبية", "Medical Centers & Clinics", isEn)
+        "عقارات وشقق" -> trText("عقارات وشقق", "Real Estate & Apartments", isEn)
+        else -> localizeServiceName(dept, isEn)
+    }
+
+    fun displaySubCategoryLabel(cat: String): String = when (cat) {
+        "صيانة عامة" -> trText("صيانة عامة", "General Maintenance", isEn)
+        "صيانة كهرباء" -> trText("صيانة كهرباء", "Electrical Maintenance", isEn)
+        "سباكة ومياه" -> trText("سباكة ومياه", "Plumbing & Water", isEn)
+        "تكييف وتبريد" -> trText("تكييف وتبريد", "AC & Cooling", isEn)
+        "صيانة هواتف" -> trText("صيانة هواتف", "Phone Repair", isEn)
+        "صيانة إلكترونيات" -> trText("صيانة إلكترونيات", "Electronics Repair", isEn)
+        "أعمال جبس ودهان" -> trText("أعمال جبس ودهان", "Gypsum & Painting", isEn)
+        "تنظيف ونظافة" -> trText("تنظيف ونظافة", "Cleaning Services", isEn)
+        "تسوق مواد غذائية" -> trText("تسوق مواد غذائية", "Grocery Shopping", isEn)
+        "طلب قطع غيار" -> trText("طلب قطع غيار", "Spare Parts Order", isEn)
+        "أدوات ومواد بناء" -> trText("أدوات ومواد بناء", "Building Materials & Tools", isEn)
+        "أجهزة كهربائية ومنزلية" -> trText("أجهزة كهربائية ومنزلية", "Home Appliances", isEn)
+        "ملابس ومستلزمات" -> trText("ملابس ومستلزمات", "Clothing & Supplies", isEn)
+        "حجز طاولة وضيافة" -> trText("حجز طاولة وضيافة", "Table Reservation", isEn)
+        "طلب وجبات مسبقة" -> trText("طلب وجبات مسبقة", "Pre-order Meals", isEn)
+        "بوفيه ومناسبات" -> trText("بوفيه ومناسبات", "Buffet & Catering", isEn)
+        "مشروبات ومخبوزات" -> trText("مشروبات ومخبوزات", "Drinks & Bakery", isEn)
+        "كشف طبي عام" -> trText("كشف طبي عام", "General Checkup", isEn)
+        "عيادة أسنان" -> trText("عيادة أسنان", "Dental Clinic", isEn)
+        "فحص مختبري وتحاليل" -> trText("فحص مختبري وتحاليل", "Lab Tests & Analysis", isEn)
+        "علاج طبيعي وتمريض" -> trText("علاج طبيعي وتمريض", "Physiotherapy & Nursing", isEn)
+        "استشارة طبية متخصصة" -> trText("استشارة طبية متخصصة", "Specialist Consultation", isEn)
+        "معاينة شقة للإيجار" -> trText("معاينة شقة للإيجار", "Apartment Viewing (Rent)", isEn)
+        "معاينة عقار للبيع" -> trText("معاينة عقار للبيع", "Property Viewing (Sale)", isEn)
+        "حجز شقة مفروشة" -> trText("حجز شقة مفروشة", "Furnished Apartment", isEn)
+        "معاينة أراضي ومحلات" -> trText("معاينة أراضي ومحلات", "Land & Shop Viewing", isEn)
+        else -> localizeServiceName(cat, isEn)
+    }
+
     var selectedDepartment by remember { mutableStateOf("خدمات وفنيين") }
     var showDepartmentDropdown by remember { mutableStateOf(false) }
 
@@ -148,7 +192,7 @@ fun CreateBookingScreen(
     val timePickerDialog = TimePickerDialog(
         context,
         { _, hourOfDay, minute ->
-            val period = if (hourOfDay < 12) "صباحاً" else "مساءً"
+            val period = if (hourOfDay < 12) trText("صباحاً", "AM", isEn) else trText("مساءً", "PM", isEn)
             val hourFormatted = if (hourOfDay % 12 == 0) 12 else hourOfDay % 12
             selectedTime = String.format(Locale.US, "\u200E%02d:%02d %s", hourFormatted, minute, period)
         },
@@ -163,7 +207,7 @@ fun CreateBookingScreen(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
-                        text = "طلب حجز جديد",
+                        text = tr("طلب حجز جديد", "New Booking Request"),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -173,7 +217,7 @@ fun CreateBookingScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "رجوع",
+                            contentDescription = tr("رجوع", "Back"),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -220,13 +264,13 @@ fun CreateBookingScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (providerName.isNotBlank()) "حجز موعد مع: $providerName" else "حجز موعد خدمة فنية مباشرة",
+                            text = if (providerName.isNotBlank()) tr("حجز موعد مع: $providerName", "Book with: $providerName") else tr("حجز موعد خدمة فنية مباشرة", "Book a Direct Service Appointment"),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "أدخل بياناتك بدقة لتأكيد وتوثيق الحجز",
+                            text = tr("أدخل بياناتك بدقة لتأكيد وتوثيق الحجز", "Enter your details accurately to confirm your booking"),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -238,8 +282,8 @@ fun CreateBookingScreen(
             OutlinedTextField(
                 value = customerName,
                 onValueChange = { customerName = it; errorMessage = null },
-                label = { Text("الاسم الثلاثي بالكامل *") },
-                placeholder = { Text("مثال: أحمد محمد علي") },
+                label = { Text(tr("الاسم الثلاثي بالكامل *", "Full Name *")) },
+                placeholder = { Text(tr("مثال: أحمد محمد علي", "Example: Ahmed Mohammed Ali")) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -253,8 +297,8 @@ fun CreateBookingScreen(
                     if (it.length <= 9) customerPhone = it
                     errorMessage = null
                 },
-                label = { Text("رقم الهاتف اليمني (9 أرقام) *") },
-                placeholder = { Text("77XXXXXXX أو 73XXXXXXX") },
+                label = { Text(tr("رقم الهاتف اليمني (9 أرقام) *", "Yemeni Phone (9 digits) *")) },
+                placeholder = { Text(tr("77XXXXXXX أو 73XXXXXXX", "77XXXXXXX or 73XXXXXXX")) },
                 leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth(),
@@ -267,13 +311,13 @@ fun CreateBookingScreen(
                 // City Dropdown
                 Box(modifier = Modifier.weight(1f)) {
                     OutlinedTextField(
-                        value = selectedCity,
+                        value = localizeCityName(selectedCity, isEn),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("المدينة *") },
+                        label = { Text(tr("المدينة *", "City *")) },
                         trailingIcon = {
                             IconButton(onClick = { showCityDropdown = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار المدينة")
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = tr("اختيار المدينة", "Select city"))
                             }
                         },
                         modifier = Modifier.fillMaxWidth().clickable { showCityDropdown = true },
@@ -286,7 +330,7 @@ fun CreateBookingScreen(
                     ) {
                         yemeniCities.forEach { city ->
                             DropdownMenuItem(
-                                text = { Text(city) },
+                                text = { Text(localizeCityName(city, isEn)) },
                                 onClick = {
                                     selectedCity = city
                                     showCityDropdown = false
@@ -300,8 +344,8 @@ fun CreateBookingScreen(
                 OutlinedTextField(
                     value = customerArea,
                     onValueChange = { customerArea = it; errorMessage = null },
-                    label = { Text("الحي والشارع *") },
-                    placeholder = { Text("مثال: شارع الستين") },
+                    label = { Text(tr("الحي والشارع *", "Area & Street *")) },
+                    placeholder = { Text(tr("مثال: شارع الستين", "Example: 60th Street")) },
                     modifier = Modifier.weight(1.2f),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp)
@@ -312,13 +356,13 @@ fun CreateBookingScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
                     OutlinedTextField(
-                        value = selectedDepartment,
+                        value = displayDeptLabel(selectedDepartment),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("القسم الرئيسي *") },
+                        label = { Text(tr("القسم الرئيسي *", "Main Section *")) },
                         trailingIcon = {
                             IconButton(onClick = { showDepartmentDropdown = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار القسم")
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = tr("اختيار القسم", "Select section"))
                             }
                         },
                         modifier = Modifier.fillMaxWidth().clickable { showDepartmentDropdown = true },
@@ -331,7 +375,7 @@ fun CreateBookingScreen(
                     ) {
                         bookingDepartments.forEach { dept ->
                             DropdownMenuItem(
-                                text = { Text(dept, fontWeight = FontWeight.Bold) },
+                                text = { Text(displayDeptLabel(dept), fontWeight = FontWeight.Bold) },
                                 onClick = {
                                     selectedDepartment = dept
                                     showDepartmentDropdown = false
@@ -343,12 +387,12 @@ fun CreateBookingScreen(
 
                 Box(modifier = Modifier.weight(1.2f)) {
                     OutlinedTextField(
-                        value = serviceType,
+                        value = if (currentSubCategories.contains(serviceType)) displaySubCategoryLabel(serviceType) else serviceType,
                         onValueChange = { serviceType = it },
-                        label = { Text("نوع الخدمة الفرعية *") },
+                        label = { Text(tr("نوع الخدمة الفرعية *", "Service Type *")) },
                         trailingIcon = {
                             IconButton(onClick = { showServiceDropdown = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "اختيار نوع الخدمة")
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = tr("اختيار نوع الخدمة", "Select service type"))
                             }
                         },
                         modifier = Modifier.fillMaxWidth().clickable { showServiceDropdown = true },
@@ -361,7 +405,7 @@ fun CreateBookingScreen(
                     ) {
                         currentSubCategories.forEach { service ->
                             DropdownMenuItem(
-                                text = { Text(service) },
+                                text = { Text(displaySubCategoryLabel(service)) },
                                 onClick = {
                                     serviceType = service
                                     showServiceDropdown = false
@@ -374,7 +418,7 @@ fun CreateBookingScreen(
 
             // Date & Time Picker Buttons
             Text(
-                text = "📅 تحديد موعد الحجز (التاريخ والوقت) *",
+                text = tr("📅 تحديد موعد الحجز (التاريخ والوقت) *", "📅 Select Booking Date & Time *"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -396,9 +440,9 @@ fun CreateBookingScreen(
                         Icon(Icons.Default.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("التاريخ", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+                            Text(tr("التاريخ", "Date"), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
                             Text(
-                                text = if (selectedDate.isNotEmpty()) com.example.utils.BookingUtils.formatBookingDate(selectedDate) else "اختر التاريخ",
+                                text = if (selectedDate.isNotEmpty()) com.example.utils.BookingUtils.formatBookingDate(selectedDate) else tr("اختر التاريخ", "Pick date"),
                                 fontSize = 13.sp,
                                 fontWeight = if (selectedDate.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selectedDate.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -422,9 +466,9 @@ fun CreateBookingScreen(
                         Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("الوقت", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+                            Text(tr("الوقت", "Time"), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
                             Text(
-                                text = selectedTime.ifEmpty { "اختر الوقت" },
+                                text = selectedTime.ifEmpty { tr("اختر الوقت", "Pick time") },
                                 fontSize = 13.sp,
                                 fontWeight = if (selectedTime.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selectedTime.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -438,8 +482,8 @@ fun CreateBookingScreen(
             OutlinedTextField(
                 value = serviceDetails,
                 onValueChange = { serviceDetails = it },
-                label = { Text("تفاصيل وملاحظات إضافية (اختياري)") },
-                placeholder = { Text("اكتب أي تفاصيل إضافية لمساعدة الفني...") },
+                label = { Text(tr("تفاصيل وملاحظات إضافية (اختياري)", "Additional Details & Notes (Optional)")) },
+                placeholder = { Text(tr("اكتب أي تفاصيل إضافية لمساعدة الفني...", "Write any extra details to help the provider...")) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp),
                 maxLines = 3,
                 shape = RoundedCornerShape(14.dp)
@@ -452,8 +496,8 @@ fun CreateBookingScreen(
                     if (it.length <= 4) bookingPassword = it
                     errorMessage = null
                 },
-                label = { Text("الرمز السري للحجز (4 أرقام) *") },
-                placeholder = { Text("مثال: 1234") },
+                label = { Text(tr("الرمز السري للحجز (4 أرقام) *", "Booking Secret PIN (4 digits) *")) },
+                placeholder = { Text(tr("مثال: 1234", "Example: 1234")) },
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -463,7 +507,10 @@ fun CreateBookingScreen(
             )
 
             Text(
-                text = "💡 احفظ هذا الرمز السري؛ ستحتاجه لتعديل الحجز أو إلغائه لاحقاً بأمان.",
+                text = tr(
+                    "💡 احفظ هذا الرمز السري؛ ستحتاجه لتعديل الحجز أو إلغائه لاحقاً بأمان.",
+                    "💡 Save this PIN — you will need it to modify or cancel this booking safely."
+                ),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -480,7 +527,10 @@ fun CreateBookingScreen(
                     colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                 )
                 Text(
-                    text = "أوافق على شروط وأحكام الخدمة وسياسة الإلغاء (حتى 8 ساعات قبل الموعد)",
+                    text = tr(
+                        "أوافق على شروط وأحكام الخدمة وسياسة الإلغاء (حتى 8 ساعات قبل الموعد)",
+                        "I agree to the terms of service and cancellation policy (up to 8 hours before the appointment)"
+                    ),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.clickable { agreeToTerms = !agreeToTerms }
@@ -512,7 +562,8 @@ fun CreateBookingScreen(
                         customerName,
                         customerPhone,
                         fullAddress,
-                        bookingPassword
+                        bookingPassword,
+                        isEn = isEn
                     )
 
                     if (validationErrors.isNotEmpty()) {
@@ -521,12 +572,12 @@ fun CreateBookingScreen(
                     }
 
                     if (selectedDate.isEmpty() || selectedTime.isEmpty()) {
-                        errorMessage = "يرجى تحديد التاريخ والوقت المناسب للحجز"
+                        errorMessage = trText("يرجى تحديد التاريخ والوقت المناسب للحجز", "Please select a date and time for your booking", isEn)
                         return@Button
                     }
 
                     if (!agreeToTerms) {
-                        errorMessage = "يرجى الموافقة على شروط الخدمة للمتابعة"
+                        errorMessage = trText("يرجى الموافقة على شروط الخدمة للمتابعة", "Please agree to the terms of service to continue", isEn)
                         return@Button
                     }
 
@@ -559,7 +610,7 @@ fun CreateBookingScreen(
                     )
 
                     isSubmitting = false
-                    Toast.makeText(context, "تم إرسال طلب الحجز بنجاح!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, trText("تم إرسال طلب الحجز بنجاح!", "Booking request sent successfully!", isEn), Toast.LENGTH_LONG).show()
                     onBookingCreated(newBooking)
                 },
                 enabled = !isSubmitting,
@@ -574,7 +625,7 @@ fun CreateBookingScreen(
                 } else {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("تأكيد وإرسال طلب الحجز", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(tr("تأكيد وإرسال طلب الحجز", "Confirm & Send Booking"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }

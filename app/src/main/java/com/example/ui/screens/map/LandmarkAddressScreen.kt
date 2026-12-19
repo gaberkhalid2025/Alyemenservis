@@ -23,6 +23,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.ManualCoordinateDialog
+import com.example.ui.isEnglish
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.utils.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -41,6 +44,7 @@ fun LandmarkAddressScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val scope = rememberCoroutineScope()
     val store = remember { LandmarkAddressStore(context.applicationContext) }
     val snackbar = remember { SnackbarHostState() }
@@ -50,7 +54,7 @@ fun LandmarkAddressScreen(
     var landmark by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var point by remember(initialPoint) { mutableStateOf(initialPoint) }
     var description by remember { mutableStateOf("") }
-    var label by remember { mutableStateOf("منزلي") }
+    var label by remember { mutableStateOf(if (isEn) "Home" else "منزلي") }
     var confirmed by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<RealValhallaNavigator.SearchAddressResult>>(emptyList()) }
@@ -59,7 +63,7 @@ fun LandmarkAddressScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var tapForLandmark by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var focus by remember(initialPoint) {
-        mutableStateOf(initialPoint?.let { Triple("الموقع المختار", it.first, it.second) })
+        mutableStateOf(initialPoint?.let { Triple(trText("الموقع المختار", "Selected location", isEn), it.first, it.second) })
     }
     var manualName by remember { mutableStateOf("") }
     var manualKind by remember { mutableStateOf("معلم") }
@@ -89,7 +93,7 @@ fun LandmarkAddressScreen(
             userLng = if (hasRealLocation) centerLng else 0.0,
             context = context
         )
-        message = if (results.isEmpty()) (RealValhallaNavigator.lastSearchError ?: "لا توجد نتائج") else null
+        message = if (results.isEmpty()) (RealValhallaNavigator.lastSearchError ?: trText("لا توجد نتائج", "No results found", isEn)) else null
         busy = false
     }
 
@@ -100,18 +104,18 @@ fun LandmarkAddressScreen(
         }
     }
 
-    val draft: LandmarkAddress? = remember(landmark, point, landmarkName, description, label) {
+    val draft: LandmarkAddress? = remember(landmark, point, landmarkName, description, label, isEn) {
         val l = landmark; val p = point
         if (l != null && p != null) LandmarkAddress(
-            label = label.ifBlank { "منزلي" }, landmarkName = landmarkName,
+            label = label.ifBlank { trText("منزلي", "Home", isEn) }, landmarkName = landmarkName,
             landmarkLat = l.first, landmarkLng = l.second, pointLat = p.first, pointLng = p.second,
             description = description.trim()
         ) else null
     }
-    val markers = remember(landmark, point, landmarkName) {
+    val markers = remember(landmark, point, landmarkName, isEn) {
         listOfNotNull(
-            landmark?.let { Triple("المعلم: $landmarkName", it.first, it.second) },
-            point?.let { Triple("موقعي", it.first, it.second) }
+            landmark?.let { Triple(trText("المعلم: $landmarkName", "Landmark: $landmarkName", isEn), it.first, it.second) },
+            point?.let { Triple(trText("موقعي", "My location", isEn), it.first, it.second) }
         )
     }
 
@@ -136,14 +140,14 @@ fun LandmarkAddressScreen(
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF0F172A).copy(alpha = 0.95f), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("عنواني بالمعلم — الخطوة ${step + 1} من 3", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8)) }
+                    Text(tr("عنواني بالمعلم — الخطوة ${step + 1} من 3", "Landmark Address — Step ${step + 1} of 3"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = Color(0xFF94A3B8)) }
                 }
             }
             if (step == 0) {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
-                    placeholder = { Text("ابحث عن معلم قريب: مسجد، فندق، جولة، شارع، محطة…", color = Color(0xFF94A3B8), fontSize = 12.sp) },
+                    placeholder = { Text(tr("ابحث عن معلم قريب: مسجد، فندق، جولة، شارع، محطة…", "Search nearby landmark: mosque, hotel, roundabout, street…"), color = Color(0xFF94A3B8), fontSize = 12.sp) },
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedContainerColor = Color(0xFF0F172A), unfocusedContainerColor = Color(0xFF0F172A),
                         focusedBorderColor = Color(0xFF00E5FF), unfocusedBorderColor = Color(0xFF334155)),
@@ -182,81 +186,99 @@ fun LandmarkAddressScreen(
                         val scanLat = initialPoint?.first ?: centerLat
                         val scanLng = initialPoint?.second ?: centerLng
                         val canScan = LandmarkAddress.isValid(scanLat, scanLng) && (initialPoint != null || hasRealLocation)
-                        Text("اختر معلماً قريباً (فندق، جولة، شارع، مسجد، محطة) أو اضغط على الخريطة لإضافته بنفسك.", color = Color(0xFFCBD5E1), fontSize = 12.5.sp)
+                        Text(
+                            tr(
+                                "اختر معلماً قريباً (فندق، جولة، شارع، مسجد، محطة) أو اضغط على الخريطة لإضافته بنفسك.",
+                                "Pick a nearby landmark (hotel, roundabout, street, mosque, station) or tap the map to add one."
+                            ),
+                            color = Color(0xFFCBD5E1), fontSize = 12.5.sp
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
                                         busy = true
                                         nearby = LandmarkFinder.nearbyWithOfflineFallback(context, scanLat, scanLng)
-                                        message = if (nearby.isEmpty()) (LandmarkFinder.lastError ?: "لا معالم مسجلة قريباً؛ اضغط على الخريطة لإضافة معلم") else null
+                                        message = if (nearby.isEmpty()) (LandmarkFinder.lastError ?: trText("لا معالم مسجلة قريباً؛ اضغط على الخريطة لإضافة معلم", "No saved landmarks nearby; tap the map to add one", isEn)) else null
                                         busy = false
                                     }
                                 },
                                 enabled = canScan,
                                 modifier = Modifier.weight(1f).height(48.dp)
-                            ) { Text("🏛️ معالم/شوارع قريبة", fontSize = 12.sp) }
+                            ) { Text(tr("🏛️ معالم/شوارع قريبة", "🏛️ Nearby Landmarks"), fontSize = 12.sp) }
                             OutlinedButton(
                                 onClick = { showStep0CoordDialog = true },
                                 modifier = Modifier.height(48.dp)
-                            ) { Text("🔢 إحداثيات", fontSize = 12.sp, color = Color(0xFF00E5FF)) }
+                            ) { Text(tr("🔢 إحداثيات", "🔢 Coords"), fontSize = 12.sp, color = Color(0xFF00E5FF)) }
                         }
-                        if (!canScan) Text("لإظهار المعالم القريبة فعّل GPS، أو ابحث بالاسم، أو اضغط على الخريطة أو أدخل الإحداثيات.", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                        if (!canScan) Text(
+                            tr(
+                                "لإظهار المعالم القريبة فعّل GPS، أو ابحث بالاسم، أو اضغط على الخريطة أو أدخل الإحداثيات.",
+                                "Enable GPS to see nearby landmarks, search by name, tap the map, or enter coordinates."
+                            ),
+                            color = Color(0xFF94A3B8), fontSize = 11.sp
+                        )
                     }
                     1 -> {
-                        Text("المعلم: $landmarkName", color = Color(0xFF00E5FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("اضغط على الخريطة في مكان منزلك/موقعك بالضبط، أو استخدم GPS / الإحداثيات.", color = Color(0xFFCBD5E1), fontSize = 12.5.sp)
+                        Text(tr("المعلم: $landmarkName", "Landmark: $landmarkName"), color = Color(0xFF00E5FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("اضغط على الخريطة في مكان منزلك/موقعك بالضبط، أو استخدم GPS / الإحداثيات.", "Tap the map at your exact home/location, or use GPS / coordinates."), color = Color(0xFFCBD5E1), fontSize = 12.5.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             if (hasRealLocation && LandmarkAddress.isValid(centerLat, centerLng)) {
                                 OutlinedButton(
                                     onClick = {
                                         point = centerLat to centerLng
-                                        focus = Triple("موقعي الحالي", centerLat, centerLng)
+                                        focus = Triple(trText("موقعي الحالي", "My current location", isEn), centerLat, centerLng)
                                     },
                                     modifier = Modifier.weight(1f).height(48.dp)
-                                ) { Text("📍 موقعي GPS", fontSize = 11.5.sp, color = Color(0xFF10B981)) }
+                                ) { Text(tr("📍 موقعي GPS", "📍 My GPS"), fontSize = 11.5.sp, color = Color(0xFF10B981)) }
                             }
                             OutlinedButton(
                                 onClick = { showStep1CoordDialog = true },
                                 modifier = Modifier.weight(1f).height(48.dp)
-                            ) { Text("🔢 إدخال إحداثيات", fontSize = 11.5.sp, color = Color(0xFF00E5FF)) }
+                            ) { Text(tr("🔢 إدخال إحداثيات", "🔢 Enter Coords"), fontSize = 11.5.sp, color = Color(0xFF00E5FF)) }
                         }
                         draft?.let { Text(it.copy(description = "").describe(), color = Color(0xFF10B981), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { step = 0; if (initialPoint == null) point = null }, modifier = Modifier.weight(1f).height(48.dp)) { Text("تغيير المعلم") }
-                            Button(onClick = { step = 2 }, enabled = point != null, modifier = Modifier.weight(1f).height(48.dp)) { Text("التالي") }
+                            OutlinedButton(onClick = { step = 0; if (initialPoint == null) point = null }, modifier = Modifier.weight(1f).height(48.dp)) { Text(tr("تغيير المعلم", "Change")) }
+                            Button(onClick = { step = 2 }, enabled = point != null, modifier = Modifier.weight(1f).height(48.dp)) { Text(tr("التالي", "Next")) }
                         }
                     }
                     else -> {
-                        OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("اسم العنوان") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text(tr("اسم العنوان", "Address Label")) }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(
-                            value = description, onValueChange = { description = it }, label = { Text("وصف إلزامي (البوابة الحمراء، الدور الثاني…)") },
+                            value = description, onValueChange = { description = it }, label = { Text(tr("وصف إلزامي (البوابة الحمراء، الدور الثاني…)", "Required description (red gate, 2nd floor…)")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         val err = draft?.validate()
                         draft?.let {
                             Text(it.describe(), color = Color(0xFF10B981), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            if (it.distanceMeters > 500) Text("المسافة عن المعلم كبيرة (${LandmarkAddress.roundMeters(it.distanceMeters)})؛ يفضّل معلم أقرب.", color = Color(0xFFF59E0B), fontSize = 11.sp)
+                            if (it.distanceMeters > 500) Text(
+                                tr(
+                                    "المسافة عن المعلم كبيرة (${LandmarkAddress.roundMeters(it.distanceMeters)})؛ يفضّل معلم أقرب.",
+                                    "Far from the landmark (${LandmarkAddress.roundMeters(it.distanceMeters)}); a closer landmark is recommended."
+                                ),
+                                color = Color(0xFFF59E0B), fontSize = 11.sp
+                            )
                         }
                         if (err != null && description.isNotBlank()) Text(err, color = Color(0xFFF59E0B), fontSize = 11.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
-                            Text("نعم، هذا هو موقع منزلي", color = Color.White, fontSize = 13.sp)
+                            Text(tr("نعم، هذا هو موقع منزلي", "Yes, this is my home location"), color = Color.White, fontSize = 13.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { step = 1; confirmed = false }, modifier = Modifier.weight(1f)) { Text("رجوع") }
+                            OutlinedButton(onClick = { step = 1; confirmed = false }, modifier = Modifier.weight(1f)) { Text(tr("رجوع", "Back")) }
                             Button(
                                 onClick = {
                                     val d = draft ?: return@Button
                                     scope.launch {
                                         val ok = withContext(Dispatchers.IO) { store.save(d) }
-                                        if (ok) { onSaved(d); onClose() } else snackbar.showSnackbar("تعذر حفظ العنوان على هذا الجهاز")
+                                        if (ok) { onSaved(d); onClose() } else snackbar.showSnackbar(trText("تعذر حفظ العنوان على هذا الجهاز", "Could not save address on this device", isEn))
                                     }
                                 },
                                 enabled = draft != null && err == null && confirmed,
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                 modifier = Modifier.weight(1f)
-                            ) { Text("حفظ العنوان", fontWeight = FontWeight.Bold) }
+                            ) { Text(tr("حفظ العنوان", "Save Address"), fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -267,25 +289,39 @@ fun LandmarkAddressScreen(
 
     // تسمية معلم أضافه المستخدم بالنقر على الخريطة وحفظه محلياً للاستخدام الأوفلاين
     tapForLandmark?.let { (lat, lng) ->
-        val kinds = remember { listOf("معلم", "فندق", "جولة", "شارع", "مسجد", "محطة وقود", "سوق", "مستشفى") }
+        val kinds = remember {
+            listOf(
+                "معلم" to "Landmark",
+                "فندق" to "Hotel",
+                "جولة" to "Roundabout",
+                "شارع" to "Street",
+                "مسجد" to "Mosque",
+                "محطة وقود" to "Fuel Station",
+                "سوق" to "Market",
+                "مستشفى" to "Hospital"
+            )
+        }
         AlertDialog(
             onDismissRequest = { tapForLandmark = null; manualName = "" },
             containerColor = Color(0xFF0F172A),
             titleContentColor = Color.White,
-            title = { Text("➕ إضافة معلم جديد على الخريطة", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text(tr("➕ إضافة معلم جديد على الخريطة", "➕ Add New Map Landmark"), fontWeight = FontWeight.Bold, fontSize = 15.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "سيُحفظ المعلم محلياً لتجده مستقبلاً في البحث وعناوين التوصيل (${OfflineYemenGazetteer.formatCoordinates(lat, lng)}).",
+                        tr(
+                            "سيُحفظ المعلم محلياً لتجده مستقبلاً في البحث وعناوين التوصيل (${OfflineYemenGazetteer.formatCoordinates(lat, lng)}).",
+                            "Saved locally for future search and delivery addresses (${OfflineYemenGazetteer.formatCoordinates(lat, lng)})."
+                        ),
                         color = Color(0xFFCBD5E1),
                         fontSize = 11.5.sp
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        lazyItems(kinds) { kind ->
+                        lazyItems(kinds) { (kindAr, kindEn) ->
                             FilterChip(
-                                selected = manualKind == kind,
-                                onClick = { manualKind = kind },
-                                label = { Text(kind, fontSize = 11.sp) }
+                                selected = manualKind == kindAr,
+                                onClick = { manualKind = kindAr },
+                                label = { Text(trText(kindAr, kindEn, isEn), fontSize = 11.sp) }
                             )
                         }
                     }
@@ -293,8 +329,8 @@ fun LandmarkAddressScreen(
                         value = manualName,
                         onValueChange = { manualName = it },
                         singleLine = true,
-                        label = { Text("اسم المعلم *") },
-                        placeholder = { Text("مثال: فندق السعيد، جولة آية، مسجد النور") },
+                        label = { Text(tr("اسم المعلم *", "Landmark Name *")) },
+                        placeholder = { Text(tr("مثال: فندق السعيد، جولة آية، مسجد النور", "e.g., Al-Saeed Hotel, Aya Roundabout, Al-Noor Mosque")) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
@@ -317,9 +353,9 @@ fun LandmarkAddressScreen(
                         tapForLandmark = null
                         manualName = ""
                     }
-                }) { Text("حفظ واعتماد", color = Color(0xFF10B981), fontWeight = FontWeight.Bold) }
+                }) { Text(tr("حفظ واعتماد", "Save & Use"), color = Color(0xFF10B981), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { tapForLandmark = null; manualName = "" }) { Text("إلغاء", color = Color(0xFF94A3B8)) } }
+            dismissButton = { TextButton(onClick = { tapForLandmark = null; manualName = "" }) { Text(tr("إلغاء", "Cancel"), color = Color(0xFF94A3B8)) } }
         )
     }
 
@@ -330,12 +366,12 @@ fun LandmarkAddressScreen(
             gpsLat = centerLat,
             gpsLng = centerLng,
             hasGps = hasRealLocation,
-            title = "🔢 تحديد إحداثيات المعلم",
+            title = tr("🔢 تحديد إحداثيات المعلم", "🔢 Set Landmark Coordinates"),
             onDismiss = { showStep0CoordDialog = false },
             onConfirm = { lat, lng, _ ->
                 showStep0CoordDialog = false
                 tapForLandmark = lat to lng
-                focus = Triple("معلم مقترح", lat, lng)
+                focus = Triple(trText("معلم مقترح", "Suggested landmark", isEn), lat, lng)
             }
         )
     }
@@ -347,11 +383,11 @@ fun LandmarkAddressScreen(
             gpsLat = centerLat,
             gpsLng = centerLng,
             hasGps = hasRealLocation,
-            title = "🔢 إدخال إحداثيات موقعك",
+            title = tr("🔢 إدخال إحداثيات موقعك", "🔢 Enter Your Coordinates"),
             onDismiss = { showStep1CoordDialog = false },
             onConfirm = { lat, lng, _ ->
                 point = lat to lng
-                focus = Triple("موقعي", lat, lng)
+                focus = Triple(trText("موقعي", "My location", isEn), lat, lng)
                 showStep1CoordDialog = false
             }
         )
@@ -370,7 +406,7 @@ fun SavedLandmarkAddressesDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("عناويني بالمعلم") },
+        title = { Text(tr("عناويني بالمعلم", "My Landmark Addresses")) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(addresses, key = { it.id }) { a ->
@@ -378,18 +414,18 @@ fun SavedLandmarkAddressesDialog(
                         Text(a.label, fontWeight = FontWeight.Bold)
                         Text(a.describe(), fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { onNavigate(a) }) { Text("اذهب") }
+                            TextButton(onClick = { onNavigate(a) }) { Text(tr("اذهب", "Go")) }
                             TextButton(onClick = {
                                 com.example.utils.SosDispatcher.safeStart(context, com.example.utils.SosDispatcher.shareIntent(a.shareText()))
-                            }) { Text("مشاركة") }
-                            TextButton(onClick = { onDelete(a) }) { Text("حذف", color = Color(0xFFEF4444)) }
+                            }) { Text(tr("مشاركة", "Share")) }
+                            TextButton(onClick = { onDelete(a) }) { Text(tr("حذف", "Delete"), color = Color(0xFFEF4444)) }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onAddNew) { Text("إضافة عنوان") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+        confirmButton = { TextButton(onClick = onAddNew) { Text(tr("إضافة عنوان", "Add Address")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("إغلاق", "Close")) } }
     )
 }
 
@@ -398,9 +434,9 @@ fun SavedLandmarkAddressesDialog(
 fun LandmarkAddressCard(address: LandmarkAddress, onNavigate: (LandmarkAddress) -> Unit, modifier: Modifier = Modifier) {
     Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF0F172A), modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("📍 عنوان العميل بالمعلم", color = Color(0xFF00E5FF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(tr("📍 عنوان العميل بالمعلم", "📍 Customer Landmark Address"), color = Color(0xFF00E5FF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(address.describe(), color = Color.White, fontSize = 14.sp)
-            Button(onClick = { onNavigate(address) }, modifier = Modifier.fillMaxWidth()) { Text("اذهب: المعلم أولاً ثم الموقع") }
+            Button(onClick = { onNavigate(address) }, modifier = Modifier.fillMaxWidth()) { Text(tr("اذهب: المعلم أولاً ثم الموقع", "Go: Landmark first, then pin")) }
         }
     }
 }
