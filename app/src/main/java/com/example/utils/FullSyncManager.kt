@@ -105,8 +105,10 @@ class FullSyncManager @Inject constructor(
      * لا يقوم بالكتابة على Firestore، مما يحمي إعدادات الأدمن ويتجنب أخطاء PERMISSION_DENIED لدى العملاء.
      */
     suspend fun pullRemoteSettingsToLocalCache(): Boolean = withContext(Dispatchers.IO) {
+        if (QuotaGuard.isExhausted()) return@withContext false
         try {
             val snap = firestore.collection(COLLECTION_ADMIN_SETTINGS).document(DOC_MAIN_CONFIG).get().await()
+            FsMeter.add("settings:main_settings", 1)
             if (!snap.exists()) return@withContext false
             val data = snap.data ?: emptyMap<String, Any>()
             val json = org.json.JSONObject(data).toString()
@@ -116,6 +118,12 @@ class FullSyncManager @Inject constructor(
             true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
+        } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+            if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED) {
+                QuotaGuard.markExhausted()
+            }
+            Log.e(TAG, "pull firestore error: ${e.message}", e)
+            false
         } catch (e: Exception) {
             Log.e(TAG, "pull failed: ${e.message}", e)
             false

@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "section": "CITIES",
+  "maxUpdatedAt": 1,
+  "items": [
+    {
+      "id": "ye_sana_cap",
+      "name": "أمانة العاصمة",
+      "categoryId": "city",
+      "cityId": "ye_sana_cap",
+      "address": "Sanaa Secretariat",
+      "isVerified": true,
+      "sortOrder": 1,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_san",
+      "name": "صنعاء",
+      "categoryId": "city",
+      "cityId": "ye_san",
+      "address": "Sanaa",
+      "isVerified": true,
+      "sortOrder": 2,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_ade",
+      "name": "عدن",
+      "categoryId": "city",
+      "cityId": "ye_ade",
+      "address": "Aden",
+      "isVerified": true,
+      "sortOrder": 3,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_tai",
+      "name": "تعز",
+      "categoryId": "city",
+      "cityId": "ye_tai",
+      "address": "Taiz",
+      "isVerified": true,
+      "sortOrder": 4,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_hod",
+      "name": "الحديدة",
+      "categoryId": "city",
+      "cityId": "ye_hod",
+      "address": "Hodeidah",
+      "isVerified": true,
+      "sortOrder": 5,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_ibb",
+      "name": "إب",
+      "categoryId": "city",
+      "cityId": "ye_ibb",
+      "address": "Ibb",
+      "isVerified": true,
+      "sortOrder": 6,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_dha",
+      "name": "ذمار",
+      "categoryId": "city",
+      "cityId": "ye_dha",
+      "address": "Dhamar",
+      "isVerified": true,
+      "sortOrder": 7,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_had",
+      "name": "حضرموت",
+      "categoryId": "city",
+      "cityId": "ye_had",
+      "address": "Hadramout",
+      "isVerified": true,
+      "sortOrder": 8,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_mar",
+      "name": "مأرب",
+      "categoryId": "city",
+      "cityId": "ye_mar",
+      "address": "Marib",
+      "isVerified": true,
+      "sortOrder": 9,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_saa",
+      "name": "صعدة",
+      "categoryId": "city",
+      "cityId": "ye_saa",
+      "address": "Saada",
+      "isVerified": true,
+      "sortOrder": 10,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_haj",
+      "name": "حجة",
+      "categoryId": "city",
+      "cityId": "ye_haj",
+      "address": "Hajjah",
+      "isVerified": true,
+      "sortOrder": 11,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_mah",
+      "name": "المهرة",
+      "categoryId": "city",
+      "cityId": "ye_mah",
+      "address": "Al Mahrah",
+      "isVerified": true,
+      "sortOrder": 12,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_soc",
+      "name": "سقطرى",
+      "categoryId": "city",
+      "cityId": "ye_soc",
+      "address": "Socotra",
+      "isVerified": true,
+      "sortOrder": 13,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_sha",
+      "name": "شبوة",
+      "categoryId": "city",
+      "cityId": "ye_sha",
+      "address": "Shabwah",
+      "isVerified": true,
+      "sortOrder": 14,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_aby",
+      "name": "أبين",
+      "categoryId": "city",
+      "cityId": "ye_aby",
+      "address": "Abyan",
+      "isVerified": true,
+      "sortOrder": 15,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_bay",
+      "name": "البيضاء",
+      "categoryId": "city",
+      "cityId": "ye_bay",
+      "address": "Al Bayda",
+      "isVerified": true,
+      "sortOrder": 16,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_amr",
+      "name": "عمران",
+      "categoryId": "city",
+      "cityId": "ye_amr",
+      "address": "Amran",
+      "isVerified": true,
+      "sortOrder": 17,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_ray",
+      "name": "ريمة",
+      "categoryId": "city",
+      "cityId": "ye_ray",
+      "address": "Raymah",
+      "isVerified": true,
+      "sortOrder": 18,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_jaw",
+      "name": "الجوف",
+      "categoryId": "city",
+      "cityId": "ye_jaw",
+      "address": "Al Jawf",
+      "isVerified": true,
+      "sortOrder": 19,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_lah",
+      "name": "لحج",
+      "categoryId": "city",
+      "cityId": "ye_lah",
+      "address": "Lahj",
+      "isVerified": true,
+      "sortOrder": 20,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_dal",
+      "name": "الضالع",
+      "categoryId": "city",
+      "cityId": "ye_dal",
+      "address": "Ad Dali",
+      "isVerified": true,
+      "sortOrder": 21,
+      "updatedAt": 1
+    },
+    {
+      "id": "ye_mhw",
+      "name": "المحويت",
+      "categoryId": "city",
+      "cityId": "ye_mhw",
+      "address": "Al Mahwit",
+      "isVerified": true,
+      "sortOrder": 22,
+      "updatedAt": 1
+    }
+  ]
+}

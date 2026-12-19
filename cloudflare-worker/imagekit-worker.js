@@ -12,6 +12,27 @@ const ALLOWED_MIME = new Set(["image/webp", "image/jpeg", "image/png"]);
 const MAX_UPLOAD_BYTES = 500 * 1024;
 const SENSITIVE_PATTERN = /(id_card|idcard|national_id|selfie|license|passport|\/kyc\/)/i;
 const SAFE_FOLDER_PATTERN = /^[a-zA-Z0-9/_-]{1,80}$/;
+const RATE_WINDOW_MS = 60 * 1000;
+const RATE_MAX_UPLOADS_PER_WINDOW = 15;
+const uploadBuckets = new Map();
+
+function isRateLimited(uid) {
+  const now = Date.now();
+  const prev = uploadBuckets.get(uid) || [];
+  const recent = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX_UPLOADS_PER_WINDOW) {
+    uploadBuckets.set(uid, recent);
+    return true;
+  }
+  recent.push(now);
+  uploadBuckets.set(uid, recent);
+  if (uploadBuckets.size > 2000) {
+    for (const [k, list] of uploadBuckets) {
+      if (list.every((ts) => now - ts >= RATE_WINDOW_MS)) uploadBuckets.delete(k);
+    }
+  }
+  return false;
+}
 
 function jsonResponse(body, status = 200, corsOrigin = "") {
   const headers = {
@@ -67,6 +88,9 @@ function basicAuthHeader(privateKey) {
 }
 
 async function handleUpload(request, env, user, corsOrigin) {
+  if (isRateLimited(user.uid)) {
+    return jsonResponse({ error: "Too many uploads, please wait a minute" }, 429, corsOrigin);
+  }
   const form = await request.formData();
   const file = form.get("file");
   const rawFolder = String(form.get("folder") || "uploads").trim().replace(/^\/+|\/+$/g, "");

@@ -824,14 +824,16 @@ service cloud.firestore {
            (('customerId' in request.resource.data) && request.resource.data.customerId == request.auth.uid) ||
            (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))) &&
-          request.resource.data.amount is number && request.resource.data.amount > 0 &&
+          request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 50000000 &&
+          (!('transferPhoto' in request.resource.data) || okImageUrl(request.resource.data.transferPhoto)) &&
           (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED', 'NEW'])
         )
       );
       allow update: if isStaff() || (
         isRealUser() && matchesOwner(resource.data) &&
         resource.data.status in ['PENDING', 'INITIATED', 'NEW'] &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['transferId', 'transferPhoto', 'notes', 'updatedAt'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['transferId', 'transferPhoto', 'notes', 'updatedAt']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['transferPhoto']) || okImageUrl(request.resource.data.transferPhoto))
       );
       allow delete: if isStaff();
     }
@@ -842,7 +844,8 @@ service cloud.firestore {
           (matchesOwner(request.resource.data) ||
            (('userId' in request.resource.data) && request.resource.data.userId == request.auth.uid) ||
            (('customerPhone' in request.resource.data) && emailMatchesPhoneOrId(request.resource.data.customerPhone))) &&
-          request.resource.data.amount is number && request.resource.data.amount > 0 &&
+          request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 50000000 &&
+          (!('transferPhoto' in request.resource.data) || okImageUrl(request.resource.data.transferPhoto)) &&
           (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'INITIATED'])
         )
       );
@@ -863,7 +866,8 @@ service cloud.firestore {
           ) &&
           request.resource.data.status == 'PENDING' &&
           request.resource.data.amount is number &&
-          request.resource.data.amount > 0
+          request.resource.data.amount > 0 && request.resource.data.amount <= 50000000 &&
+          (!('transferPhoto' in request.resource.data) || okImageUrl(request.resource.data.transferPhoto))
         )
       );
       allow update, delete: if isStaff();

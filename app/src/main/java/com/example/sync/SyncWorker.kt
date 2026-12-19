@@ -56,6 +56,15 @@ class SyncWorker(
                 syncManager.pullRemoteSettingsToLocalCache()
             }
 
+            // 1-ب. مزامنة تفاضلية للفهرس المحلي (Room catalog_items) فقط للوثائق المحدّثة مع احترام QuotaGuard
+            try {
+                com.example.data.repositories.CatalogRepository(applicationContext).syncAllSections(force = false)
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.w(TAG, "Catalog delta sync skipped: ${e.message}")
+            }
+
             // 2. معالجة طابور وضع عدم الاتصال (Offline Queue) والانتظار الفعلي حتى اكتمال الإرسال
             val queueSuccess = offlineQueue.processQueueSuspend()
 

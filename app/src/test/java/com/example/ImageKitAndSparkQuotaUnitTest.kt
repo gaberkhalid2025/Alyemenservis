@@ -234,4 +234,28 @@ class ImageKitAndSparkQuotaUnitTest {
         assertEquals(1, dao.countBySection("STORES"))
         assertNull(dao.getByKey("STORES:b"))
     }
+
+    @Test
+    fun `CatalogRepository seeds real bundled categories and cities from assets with zero network`() = runBlocking {
+        val repo = com.example.data.repositories.CatalogRepository(
+            context = context,
+            db = db,
+            prefs = com.example.data.sync.DeltaPrefs(context)
+        )
+        val counts = repo.seedAllFromAssetsIfEmpty()
+        assertEquals(16, counts[com.example.data.local.CatalogSection.CATEGORIES])
+        assertEquals(22, counts[com.example.data.local.CatalogSection.CITIES])
+        assertEquals(0, counts[com.example.data.local.CatalogSection.STORES])
+
+        // Re-running must be a no-op since tables are already populated
+        val secondRun = repo.seedAllFromAssetsIfEmpty()
+        assertEquals(0, secondRun[com.example.data.local.CatalogSection.CATEGORIES])
+        assertEquals(0, secondRun[com.example.data.local.CatalogSection.CITIES])
+
+        // Arabic search works offline immediately
+        val cityHits = repo.searchByName(com.example.data.local.CatalogSection.CITIES, "صنعاء")
+        assertTrue(cityHits.isNotEmpty())
+        val catHits = repo.searchByName(com.example.data.local.CatalogSection.CATEGORIES, "شمسيه")
+        assertTrue("Normalized Arabic search must match شمسية/شمسيه", catHits.isNotEmpty())
+    }
 }

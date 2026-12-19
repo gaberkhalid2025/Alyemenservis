@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "section": "CATEGORIES",
+  "maxUpdatedAt": 1,
+  "items": [
+    {
+      "id": "cat_001",
+      "name": "سباكة منزلية",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 1,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_008",
+      "name": "كهرباء منازل",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 2,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_012",
+      "name": "تركيب أنظمة طاقة شمسية",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 3,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_016",
+      "name": "تكييف سبليت",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 4,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_024",
+      "name": "نجارة أبواب وشبابيك",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 5,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_029",
+      "name": "حدادة شبابيك وحمايات",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 6,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_033",
+      "name": "دهان جدران داخلي",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 7,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_044",
+      "name": "ميكانيكا سيارات",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 8,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_051",
+      "name": "نقل عفش وأثاث",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 9,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_054",
+      "name": "تنظيف فلل وشقق",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 10,
+      "updatedAt": 1
+    },
+    {
+      "id": "cat_063",
+      "name": "صيانة جوالات آيفون",
+      "categoryId": "main",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 11,
+      "updatedAt": 1
+    },
+    {
+      "id": "sub_store_1",
+      "name": "ملابس وأزياء",
+      "categoryId": "stores",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 29,
+      "updatedAt": 1
+    },
+    {
+      "id": "sub_store_2",
+      "name": "إلكترونيات وهواتف",
+      "categoryId": "stores",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 30,
+      "updatedAt": 1
+    },
+    {
+      "id": "sub_store_4",
+      "name": "سوبرماركت ومواد غذائية",
+      "categoryId": "stores",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 32,
+      "updatedAt": 1
+    },
+    {
+      "id": "sub_center_2",
+      "name": "مراكز طبية وتخصصية",
+      "categoryId": "centers",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 35,
+      "updatedAt": 1
+    },
+    {
+      "id": "sub_prop_1",
+      "name": "شقق للإيجار والبيع",
+      "categoryId": "realestate",
+      "cityId": "",
+      "isVerified": true,
+      "sortOrder": 38,
+      "updatedAt": 1
+    }
+  ]
+}

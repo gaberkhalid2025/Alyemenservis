@@ -93,6 +93,17 @@ class MyApplication : Application() {
         } catch (e: Throwable) {
             Log.w("MyApplication", "⚠️ SeedDatabaseManager init skipped: ${e.message}")
         }
+        try {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                try {
+                    com.example.data.repositories.CatalogRepository(this@MyApplication).seedAllFromAssetsIfEmpty()
+                } catch (e: Throwable) {
+                    Log.w("MyApplication", "⚠️ CatalogRepository seed skipped: ${e.message}")
+                }
+            }
+        } catch (e: Throwable) {
+            Log.w("MyApplication", "⚠️ CatalogRepository seed launch skipped: ${e.message}")
+        }
 
         // ===================== الخطوة 2: تهيئة Analytics بأمان =====================
         try {

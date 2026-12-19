@@ -38,8 +38,8 @@ jobs:
           elif [ -n "$FIREBASE_TOKEN" ]; then
             echo "auth_mode=token" >> "$GITHUB_OUTPUT"
           else
-            echo "auth_mode=none" >> "$GITHUB_OUTPUT"
-            echo "⚠️ تنبيه: لم تتم إضافة FIREBASE_SERVICE_ACCOUNT أو FIREBASE_TOKEN في GitHub Secrets بعد. تم تخطي النشر السحابي بأمان."
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT or FIREBASE_TOKEN in GitHub Secrets — Firestore rules & indexes were NOT deployed."
+            exit 1
           fi
 
       - name: Set up Node.js 22
