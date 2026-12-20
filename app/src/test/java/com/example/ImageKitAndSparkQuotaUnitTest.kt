@@ -258,4 +258,26 @@ class ImageKitAndSparkQuotaUnitTest {
         val catHits = repo.searchByName(com.example.data.local.CatalogSection.CATEGORIES, "شمسيه")
         assertTrue("Normalized Arabic search must match شمسية/شمسيه", catHits.isNotEmpty())
     }
+
+    @Test
+    fun `ImageUploadClient uses live HTTPS worker URL and validates ImageKit upload JSON`() {
+        assertTrue(ImageUploadClient.isConfigured())
+        assertTrue(ImageUploadClient.workerBaseUrl().startsWith("https://"))
+
+        val valid = ImageUploadClient.parseUploadResponse(
+            """{"url":"https://ik.imagekit.io/alyemenservices/stores/s1.webp","fileId":"file_12345678"}"""
+        )
+        assertTrue(valid.isSuccess)
+        assertEquals("file_12345678", valid.getOrThrow().fileId)
+
+        val evil = ImageUploadClient.parseUploadResponse(
+            """{"url":"https://evil.example.com/x.webp","fileId":"file_12345678"}"""
+        )
+        assertTrue("Non-ImageKit URL must be rejected", evil.isFailure)
+
+        val missingId = ImageUploadClient.parseUploadResponse(
+            """{"url":"https://ik.imagekit.io/alyemenservices/stores/s1.webp","fileId":""}"""
+        )
+        assertTrue("Missing fileId must be rejected", missingId.isFailure)
+    }
 }

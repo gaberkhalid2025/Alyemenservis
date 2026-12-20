@@ -1,0 +1,49 @@
+name: Deploy Cloudflare Worker (ImageKit)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - 'cloudflare-worker/**'
+      - '.github/workflows/deploy_worker.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Check Cloudflare Secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Secrets to deploy image-upload automatically (works even when Cloudflare email differs from GitHub email)."
+            exit 1
+          fi
+
+      - name: Deploy Worker via Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare-worker
+          command: deploy
+
+      - name: Verify Live /health Endpoint
+        run: |
+          sleep 3
+          BODY=$(curl -fsS "https://image-upload.maa736462.workers.dev/health")
+          echo "$BODY"
+          echo "$BODY" | node -e "
+            const d = JSON.parse(require('fs').readFileSync(0,'utf8'));
+            if (!d.ok) { console.error('::error::/health returned ok=false'); process.exit(1); }
+            const c = d.configured || {};
+            for (const k of ['privateKey','publicKey','firebaseWebApiKey']) {
+              if (!c[k]) console.log('::warning::Missing Cloudflare var/secret: ' + k);
+            }
+          "

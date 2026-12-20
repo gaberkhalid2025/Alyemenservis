@@ -1,31 +1,40 @@
-# ImageKit Upload Proxy (Cloudflare Workers Free Tier)
+# ImageKit Signed Direct Upload Worker (Cloudflare Workers Free Tier)
 
-> **Security notice:** Because your ImageKit **private key** was pasted in chat, **rotate/regenerate** it in the ImageKit Dashboard (Developer Options → API Keys) before deploying. Never place the private key inside the Android app, `BuildConfig`, `strings.xml`, or Git.
+> **Security notice:** Because an ImageKit **private key** was pasted in chat earlier, make sure the value stored in `IMAGEKIT_PRIVATE_KEY` is your **newly regenerated/rotated** private key from the ImageKit Dashboard (Developer Options -> API Keys). Never place the private key in the Android app, `BuildConfig`, `strings.xml`, or Git.
 
-## Setup Steps (Free, no credit card needed for Workers Free plan)
+Live Worker URL:
+`https://image-upload.maa736462.workers.dev`
 
-1. Install Wrangler:
-   ```bash
-   npm install -g wrangler
-   wrangler login
-   ```
-2. Configure secrets from inside `cloudflare-worker/`:
-   ```bash
-   wrangler secret put IMAGEKIT_PRIVATE_KEY
-   wrangler secret put FIREBASE_WEB_API_KEY
-   wrangler secret put ADMIN_EMAILS
-   ```
-   - `IMAGEKIT_PRIVATE_KEY`: Your **newly regenerated** private key from ImageKit.
-   - `FIREBASE_WEB_API_KEY`: Your Firebase Web API key (from Firebase Console → Project Settings).
-   - `ADMIN_EMAILS`: Comma-separated verified admin emails allowed to delete any public image.
-3. Deploy:
-   ```bash
-   wrangler deploy
-   ```
-4. Set `IMAGE_WORKER_URL` to the deployed `https://<name>.<subdomain>.workers.dev` URL in your build environment / GitHub Actions Secrets.
+## Exact Code to Deploy
+Copy the full contents of `cloudflare-worker/imagekit-worker.js` into your Cloudflare Worker editor (`image-upload`) and click **Deploy**.
 
-## What is protected
-- Only verified, non-anonymous Firebase users can upload.
-- Only `image/webp`, `image/jpeg`, `image/png` up to 500 KB are accepted.
-- Sensitive KYC paths (`id_card`, `selfie`, `license`, `passport`, `/kyc/`) are blocked from ImageKit.
-- Only the uploader (via `uid_` tag) or a listed admin can delete an uploaded image.
+## Variables & Secrets in Cloudflare Dashboard
+Go to **Workers & Pages -> `image-upload` -> Settings -> Variables and Secrets**:
+
+| Name | Type | Purpose |
+| --- | --- | --- |
+| `IMAGEKIT_PRIVATE_KEY` | **Secret** | Newly rotated ImageKit private key |
+| `FIREBASE_WEB_API_KEY` | **Secret** | Firebase Project Web API key (Project Settings -> General) |
+| `ADMIN_EMAILS` | **Secret** (or Var) | Comma-separated verified admin emails allowed to delete any public image |
+| `IMAGEKIT_PUBLIC_KEY` | Variable | Public ImageKit key (`public_...`) required for `POST /auth` signed direct uploads |
+| `IMAGEKIT_URL_ENDPOINT` | Variable | `https://ik.imagekit.io/alyemenservices` |
+
+## Verify After Deploying
+Open in your browser:
+`https://image-upload.maa736462.workers.dev/health`
+
+Expected JSON:
+```json
+{
+  "ok": true,
+  "service": "alyemenservices-imagekit-proxy",
+  "mode": "signed-direct+proxy",
+  "configured": {
+    "privateKey": true,
+    "publicKey": true,
+    "firebaseWebApiKey": true,
+    "urlEndpoint": "https://ik.imagekit.io/alyemenservices"
+  }
+}
+```
+If `privateKey`, `publicKey`, or `firebaseWebApiKey` is `false`, add the missing entry in Cloudflare Dashboard and redeploy.

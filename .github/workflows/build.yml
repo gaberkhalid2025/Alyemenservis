@@ -123,13 +123,9 @@ jobs:
         RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        IMAGE_WORKER_URL: ${{ secrets.IMAGE_WORKER_URL || vars.IMAGE_WORKER_URL }}
+        IMAGE_WORKER_URL: ${{ secrets.IMAGE_WORKER_URL || vars.IMAGE_WORKER_URL || 'https://image-upload.maa736462.workers.dev' }}
       run: |
-        if [ -n "$IMAGE_WORKER_URL" ]; then
-          echo "::notice::IMAGE_WORKER_URL is configured — ImageKit CDN uploads are enabled in this APK."
-        else
-          echo "::warning::IMAGE_WORKER_URL is empty — APK will use compact WebP fallback until Cloudflare Worker is deployed and IMAGE_WORKER_URL is set."
-        fi
+        echo "::notice::IMAGE_WORKER_URL=$IMAGE_WORKER_URL"
         ./gradlew :app:assembleRelease --no-daemon
 
     - name: Upload APK Artifact

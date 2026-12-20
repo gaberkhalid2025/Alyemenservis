@@ -37,7 +37,12 @@ android {
     buildConfigField("String", "AGORA_APP_ID", "\"$agoraId\"")
     val cdnProductsUrl = agoraProps.getProperty("CDN_PRODUCTS_URL") ?: System.getenv("CDN_PRODUCTS_URL") ?: ""
     buildConfigField("String", "CDN_PRODUCTS_URL", "\"$cdnProductsUrl\"")
-    val imageWorkerUrl = (agoraProps.getProperty("IMAGE_WORKER_URL") ?: System.getenv("IMAGE_WORKER_URL") ?: "")
+    val imageWorkerUrl = (
+        agoraProps.getProperty("IMAGE_WORKER_URL")
+            ?: System.getenv("IMAGE_WORKER_URL")
+            ?: "https://image-upload.maa736462.workers.dev"
+        )
+        .ifBlank { "https://image-upload.maa736462.workers.dev" }
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
     buildConfigField("String", "IMAGE_WORKER_URL", "\"$imageWorkerUrl\"")

@@ -1,10 +1,13 @@
-name = "alyemenservices-imagekit-proxy"
+name = "image-upload"
 main = "imagekit-worker.js"
 compatibility_date = "2025-01-01"
+keep_vars = true
 
 [vars]
 IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/alyemenservices"
-# Add secrets ONLY via `wrangler secret put`:
+# Add IMAGEKIT_PUBLIC_KEY as a plain variable (public, safe) for /auth direct uploads:
+#   IMAGEKIT_PUBLIC_KEY = "public_..."
+# Add secrets ONLY via Cloudflare Dashboard -> Settings -> Variables and Secrets (or wrangler secret put):
 #   wrangler secret put IMAGEKIT_PRIVATE_KEY
 #   wrangler secret put FIREBASE_WEB_API_KEY
 #   wrangler secret put ADMIN_EMAILS
