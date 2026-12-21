@@ -132,14 +132,15 @@ fun ChatMediaGalleryDialog(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     items(imageMessages, key = { it.id }) { msg ->
-                                        AsyncImage(
+                                        com.example.ui.components.SmartAsyncImage(
                                             model = msg.mediaUrl,
                                             contentDescription = "صورة المحادثة",
                                             modifier = Modifier
                                                 .aspectRatio(1f)
                                                 .clip(RoundedCornerShape(6.dp))
                                                 .clickable { fullScreenImageUrl = msg.mediaUrl },
-                                            contentScale = ContentScale.Crop
+                                            contentScale = ContentScale.Crop,
+                                            fallbackEmoji = "🖼️"
                                         )
                                     }
                                 }
@@ -288,11 +289,12 @@ fun ChatMediaGalleryDialog(
                         .clickable { fullScreenImageUrl = null },
                     contentAlignment = Alignment.Center
                 ) {
-                    AsyncImage(
-                        model = activeFullUrl,
+                    com.example.ui.components.SmartAsyncImage(
+                        model = com.example.utils.ImageKitUrl.full(activeFullUrl),
                         contentDescription = "صورة مكبرة",
                         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.Fit,
+                        fallbackEmoji = "🖼️"
                     )
                     IconButton(
                         onClick = { fullScreenImageUrl = null },

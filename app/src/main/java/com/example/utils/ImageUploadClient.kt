@@ -86,6 +86,7 @@ object ImageUploadClient {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .dns(ResilientImageDns)
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
             .writeTimeout(25, TimeUnit.SECONDS)
@@ -216,7 +217,11 @@ object ImageUploadClient {
         if (sigResult.isSuccess) {
             val directRes = uploadDirectlyToImageKit(bytes, mimeType, sigResult.getOrThrow())
             if (directRes.isSuccess) return@withContext directRes
-            return@withContext directRes
+            // If direct upload to upload.imagekit.io is blocked/throttled or times out,
+            // fall back transparently through the authenticated Cloudflare Worker /upload proxy.
+            Log.w(TAG, "Direct ImageKit upload failed (${directRes.exceptionOrNull()?.message}); retrying via Worker /upload proxy")
+            val proxyRes = uploadViaWorkerProxy(bytes, safeFolder, safeFile, mimeType, token)
+            return@withContext if (proxyRes.isSuccess) proxyRes else directRes
         }
 
         // 2. Compatibility fallback: if worker does not expose /auth (404/405), use /upload proxy endpoint

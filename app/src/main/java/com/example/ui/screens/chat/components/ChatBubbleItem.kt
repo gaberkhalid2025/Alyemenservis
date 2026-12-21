@@ -346,11 +346,12 @@ fun ChatBubbleItem(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(Color.Black.copy(alpha = 0.2f))
                             ) {
-                                AsyncImage(
+                                com.example.ui.components.SmartAsyncImage(
                                     model = message.mediaUrl,
                                     contentDescription = "صورة مرفقة",
                                     modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Crop,
+                                    fallbackEmoji = "🖼️"
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))

@@ -296,10 +296,11 @@ fun UserSubmitPaymentProofDialog(
                 }
 
                 if (photoInput.isNotBlank()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = photoInput,
                         contentDescription = "معاينة صورة إثبات السداد",
                         contentScale = ContentScale.Crop,
+                        fallbackEmoji = "🧾",
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(110.dp)

@@ -84,13 +84,14 @@ fun ChatHeaderBar(
 
             Box(modifier = Modifier.size(42.dp)) {
                 if (photoUrl.isNotBlank()) {
-                    AsyncImage(
+                    com.example.ui.components.SmartAsyncImage(
                         model = photoUrl,
                         contentDescription = name,
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        fallbackEmoji = "👤"
                     )
                 } else {
                     Box(

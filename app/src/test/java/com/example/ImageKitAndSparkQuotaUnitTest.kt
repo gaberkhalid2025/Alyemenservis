@@ -280,4 +280,28 @@ class ImageKitAndSparkQuotaUnitTest {
         )
         assertTrue("Missing fileId must be rejected", missingId.isFailure)
     }
+
+    @Test
+    fun `ResilientImageDns parses DoH A records and detects poisoned local IPs`() {
+        val sampleDoh = """
+            {"Status":0,"Answer":[
+              {"name":"image-upload.maa736462.workers.dev","type":5,"TTL":300,"data":"example.edge."},
+              {"name":"image-upload.maa736462.workers.dev","type":1,"TTL":300,"data":"104.21.51.75"},
+              {"name":"image-upload.maa736462.workers.dev","type":1,"TTL":300,"data":"172.67.177.64"},
+              {"name":"bad","type":1,"TTL":300,"data":"999.1.1.1"}
+            ]}
+        """.trimIndent()
+        val ips = com.example.utils.ResilientImageDns.parseDnsJsonAddresses(sampleDoh)
+        assertEquals(listOf("104.21.51.75", "172.67.177.64"), ips)
+
+        assertTrue(com.example.utils.ResilientImageDns.isPublicServiceHost("image-upload.maa736462.workers.dev"))
+        assertTrue(com.example.utils.ResilientImageDns.isPublicServiceHost("ik.imagekit.io"))
+        assertTrue(com.example.utils.ResilientImageDns.isPublicServiceHost("d28h3jm4r3crf8.cloudfront.net"))
+        assertTrue(com.example.utils.ResilientImageDns.isLiteralIp("1.1.1.1"))
+        assertFalse(com.example.utils.ResilientImageDns.isLiteralIp("ik.imagekit.io"))
+
+        assertTrue(com.example.utils.ResilientImageDns.isSuspiciousPublicIp(java.net.InetAddress.getByName("127.0.0.1")))
+        assertTrue(com.example.utils.ResilientImageDns.isSuspiciousPublicIp(java.net.InetAddress.getByName("0.0.0.0")))
+        assertFalse(com.example.utils.ResilientImageDns.isSuspiciousPublicIp(java.net.InetAddress.getByName("104.21.51.75")))
+    }
 }

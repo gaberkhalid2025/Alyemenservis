@@ -152,7 +152,7 @@ class ChatAttachmentManager(private val context: Context) {
                         maxDimension = 420,
                         maxSizeBytes = 42 * 1024L
                     ) ?: finalData
-                    if (compactBytes.size <= 160 * 1024) {
+                    if (compactBytes.size <= 115 * 1024) {
                         val b64 = android.util.Base64.encodeToString(compactBytes, android.util.Base64.NO_WRAP)
                         ChatValidationUtils.recordUploadToday(context)
                         Result.success("data:image/webp;base64,$b64")
