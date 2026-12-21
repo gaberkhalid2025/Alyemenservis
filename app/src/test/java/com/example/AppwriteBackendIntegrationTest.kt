@@ -16,14 +16,14 @@ import org.robolectric.annotation.Config
 class AppwriteBackendIntegrationTest {
 
     @Test
-    fun `ImageUploadClient orders unique HTTPS backends for automatic failover`() {
-        val both = ImageUploadClient.candidateBaseUrls(
-            primary = "https://image-upload.maa736462.workers.dev/",
-            backup = "https://6b292e.fra.appwrite.run/"
-        )
+    fun `ImageUploadClient orders Appwrite first and Cloudflare Worker as backup`() {
+        val defaults = ImageUploadClient.candidateBaseUrls()
         assertEquals(
-            listOf("https://image-upload.maa736462.workers.dev", "https://6b292e.fra.appwrite.run"),
-            both
+            listOf(
+                "https://alyemen-backend.fra.appwrite.run",
+                "https://image-upload.maa736462.workers.dev"
+            ),
+            defaults
         )
 
         val deduped = ImageUploadClient.candidateBaseUrls(
@@ -33,29 +33,32 @@ class AppwriteBackendIntegrationTest {
         assertEquals(listOf("https://same.example.com"), deduped)
 
         val primaryOnly = ImageUploadClient.candidateBaseUrls(
-            primary = "https://image-upload.maa736462.workers.dev",
+            primary = "https://alyemen-backend.fra.appwrite.run",
             backup = ""
         )
-        assertEquals(listOf("https://image-upload.maa736462.workers.dev"), primaryOnly)
+        assertEquals(listOf("https://alyemen-backend.fra.appwrite.run"), primaryOnly)
     }
 
     @Test
     fun `ResilientImageDns guards Appwrite hosts against poisoned local IPs`() {
         assertTrue(ResilientImageDns.isPublicServiceHost("fra.cloud.appwrite.io"))
-        assertTrue(ResilientImageDns.isPublicServiceHost("alyemen-img.fra.appwrite.run"))
+        assertTrue(ResilientImageDns.isPublicServiceHost("alyemen-backend.fra.appwrite.run"))
         assertFalse(ResilientImageDns.isPublicServiceHost("localhost"))
     }
 
     @Test
-    fun `TrustedBackendClient validates HTTPS endpoint configuration`() {
-        assertTrue(TrustedBackendClient.isValidHttpsEndpoint("https://alyemen.fra.appwrite.run"))
+    fun `TrustedBackendClient validates HTTPS endpoint configuration and defaults to live Appwrite`() {
+        assertTrue(TrustedBackendClient.isConfigured())
+        assertEquals("https://alyemen-backend.fra.appwrite.run", TrustedBackendClient.baseUrl())
+        assertTrue(TrustedBackendClient.isValidHttpsEndpoint("https://alyemen-backend.fra.appwrite.run"))
         assertFalse(TrustedBackendClient.isValidHttpsEndpoint("http://insecure.appwrite.run"))
         assertFalse(TrustedBackendClient.isValidHttpsEndpoint(""))
     }
 
     @Test
-    fun `BuildConfig carries Appwrite project ID and Frankfurt endpoint`() {
+    fun `BuildConfig carries Appwrite project ID, Frankfurt endpoint, and live function URL`() {
         assertEquals("6b292e86002d9ddb0954", BuildConfig.APPWRITE_PROJECT_ID)
         assertEquals("https://fra.cloud.appwrite.io/v1", BuildConfig.APPWRITE_ENDPOINT)
+        assertEquals("https://alyemen-backend.fra.appwrite.run", BuildConfig.APPWRITE_FUNCTION_URL)
     }
 }

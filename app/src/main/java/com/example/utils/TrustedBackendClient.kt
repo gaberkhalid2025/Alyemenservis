@@ -36,7 +36,7 @@ object TrustedBackendClient {
 
     fun baseUrl(): String {
         val url = BuildConfig.APPWRITE_FUNCTION_URL.trim().trimEnd('/')
-        return if (url.startsWith("https://", ignoreCase = true)) url else ""
+        return if (url.startsWith("https://", ignoreCase = true)) url else ImageUploadClient.DEFAULT_APPWRITE_URL
     }
 
     fun isConfigured(): Boolean = isValidHttpsEndpoint(baseUrl())

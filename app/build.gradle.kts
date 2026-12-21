@@ -51,10 +51,11 @@ android {
     val appwriteFunctionUrl = (
         agoraProps.getProperty("APPWRITE_FUNCTION_URL")
             ?: System.getenv("APPWRITE_FUNCTION_URL")
-            ?: ""
+            ?: "https://alyemen-backend.fra.appwrite.run"
         )
         .trim()
         .trimEnd('/')
+        .ifBlank { "https://alyemen-backend.fra.appwrite.run" }
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
     buildConfigField("String", "APPWRITE_FUNCTION_URL", "\"$appwriteFunctionUrl\"")

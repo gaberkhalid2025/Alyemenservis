@@ -21,14 +21,10 @@ jobs:
             exit 1
           fi
 
-      - name: Ping Appwrite Function Health (when configured)
+      - name: Ping Appwrite Function Health
         env:
-          APPWRITE_FUNCTION_URL: ${{ vars.APPWRITE_FUNCTION_URL || secrets.APPWRITE_FUNCTION_URL || '' }}
+          APPWRITE_FUNCTION_URL: ${{ vars.APPWRITE_FUNCTION_URL || secrets.APPWRITE_FUNCTION_URL || 'https://alyemen-backend.fra.appwrite.run' }}
         run: |
-          if [ -z "$APPWRITE_FUNCTION_URL" ]; then
-            echo "APPWRITE_FUNCTION_URL not set yet — skipping function ping."
-            exit 0
-          fi
           CLEAN_URL="${APPWRITE_FUNCTION_URL%/}"
           BODY=$(curl -sS --max-time 20 -w "\nHTTP=%{http_code}" "${CLEAN_URL}/health")
           echo "$BODY"

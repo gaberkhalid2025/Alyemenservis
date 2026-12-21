@@ -37,6 +37,7 @@ object ImageUploadClient {
     const val IMAGEKIT_ENDPOINT = ImageKitUrl.ENDPOINT_PREFIX
     const val IMAGEKIT_UPLOAD_API = "https://upload.imagekit.io/api/v1/files/upload"
     const val DEFAULT_WORKER_URL = "https://image-upload.maa736462.workers.dev"
+    const val DEFAULT_APPWRITE_URL = "https://alyemen-backend.fra.appwrite.run"
 
     enum class ImageKinds(val folder: String, val maxDimPx: Int, val maxBytes: Long) {
         PROVIDER_PROFILE("providers/profiles", 640, 150 * 1024L),
@@ -100,12 +101,17 @@ object ImageUploadClient {
 
     fun appwriteFunctionUrl(): String {
         val configured = BuildConfig.APPWRITE_FUNCTION_URL.trim().trimEnd('/')
-        return if (configured.startsWith("https://", ignoreCase = true)) configured else ""
+        return if (configured.startsWith("https://", ignoreCase = true)) configured else DEFAULT_APPWRITE_URL
     }
 
+    /**
+     * Ordered failover list:
+     * 1. Appwrite Cloud (`alyemen-backend.fra.appwrite.run`) — verified reachable in Yemen without VPN.
+     * 2. Cloudflare Worker (`image-upload.maa736462.workers.dev`) — automatic secondary backup.
+     */
     internal fun candidateBaseUrls(
-        primary: String = workerBaseUrl(),
-        backup: String = appwriteFunctionUrl()
+        primary: String = appwriteFunctionUrl(),
+        backup: String = workerBaseUrl()
     ): List<String> {
         return listOf(primary.trim().trimEnd('/'), backup.trim().trimEnd('/'))
             .filter { it.startsWith("https://", ignoreCase = true) && it.length > 12 }

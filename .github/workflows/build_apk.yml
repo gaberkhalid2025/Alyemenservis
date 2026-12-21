@@ -123,7 +123,7 @@ jobs:
         RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         IMAGE_WORKER_URL: ${{ vars.IMAGE_WORKER_URL || secrets.IMAGE_WORKER_URL || 'https://image-upload.maa736462.workers.dev' }}
-        APPWRITE_FUNCTION_URL: ${{ vars.APPWRITE_FUNCTION_URL || secrets.APPWRITE_FUNCTION_URL || '' }}
+        APPWRITE_FUNCTION_URL: ${{ vars.APPWRITE_FUNCTION_URL || secrets.APPWRITE_FUNCTION_URL || 'https://alyemen-backend.fra.appwrite.run' }}
       run: ./gradlew :app:assembleRelease --no-daemon
 
     - name: Upload APK Artifact
