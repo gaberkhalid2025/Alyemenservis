@@ -175,6 +175,8 @@ object ResilientImageDns : Dns {
     internal fun isPublicServiceHost(hostname: String): Boolean {
         val h = hostname.lowercase()
         return h.endsWith(".workers.dev") ||
+            h.endsWith(".appwrite.io") ||
+            h.endsWith(".appwrite.run") ||
             h.endsWith(".imagekit.io") ||
             h == "imagekit.io" ||
             h.endsWith(".cloudfront.net") ||

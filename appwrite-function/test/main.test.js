@@ -1,0 +1,331 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createHandler } from "../src/main.js";
+
+function mockRes() {
+  return {
+    statusCode: 200,
+    headers: {},
+    payload: null,
+    json(body, status = 200, headers = {}) {
+      this.payload = body;
+      this.statusCode = status;
+      this.headers = headers;
+      return this;
+    },
+    send(body, status = 200, headers = {}) {
+      this.payload = body;
+      this.statusCode = status;
+      this.headers = headers;
+      return this;
+    },
+  };
+}
+
+function makeEnv(extra = {}) {
+  return {
+    IMAGEKIT_PRIVATE_KEY: "test_server_secret_not_real",
+    IMAGEKIT_PUBLIC_KEY: "public_test_key",
+    IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/alyemenservices",
+    FIREBASE_WEB_API_KEY: "test_web_key",
+    ADMIN_EMAILS: "owner@example.com",
+    ...extra,
+  };
+}
+
+function makeFetch({ user = null, upstreamUrl = "https://ik.imagekit.io/alyemenservices/stores/a.webp" } = {}) {
+  return async (url) => {
+    const s = String(url);
+    if (s.includes("identitytoolkit.googleapis.com/v1/accounts:lookup")) {
+      if (!user) return new Response(JSON.stringify({ error: "INVALID_ID_TOKEN" }), { status: 400 });
+      return new Response(JSON.stringify({ users: [user] }), { status: 200 });
+    }
+    if (s.includes("upload.imagekit.io")) {
+      return new Response(
+        JSON.stringify({ url: upstreamUrl, fileId: "file_abcdef1234", name: "a.webp" }),
+        { status: 200 }
+      );
+    }
+    return new Response(JSON.stringify({}), { status: 404 });
+  };
+}
+
+function makeFakeDb() {
+  const docs = new Map();
+  const claims = new Map();
+  const commits = [];
+  return {
+    docs,
+    claims,
+    commits,
+    async getDoc(path) {
+      return docs.get(path) || null;
+    },
+    async commitWrites(buildWrites) {
+      const w = buildWrites("al-yemen-services");
+      commits.push(w);
+      return { writeResults: w.map(() => ({})) };
+    },
+    async setCustomUserClaims(uid, obj) {
+      claims.set(uid, obj);
+      return { ok: true };
+    },
+  };
+}
+
+test("GET /health returns booleans only without revealing secrets", async () => {
+  const env = makeEnv();
+  const handler = createHandler({ env, fetchImpl: makeFetch() });
+  const res = mockRes();
+  await handler({ req: { method: "GET", path: "/health", headers: {} }, res });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.ok, true);
+  assert.equal(res.payload.configured.privateKey, true);
+  assert.equal(JSON.stringify(res.payload).includes("test_server_secret_not_real"), false);
+});
+
+test("Protected endpoints reject missing or invalid Firebase token with 401", async () => {
+  const handler = createHandler({ env: makeEnv(), fetchImpl: makeFetch({ user: null }) });
+  const res = mockRes();
+  await handler({
+    req: { method: "POST", path: "/auth", headers: {}, bodyJson: { folder: "stores" } },
+    res,
+  });
+  assert.equal(res.statusCode, 401);
+});
+
+test("POST /auth returns valid HMAC signature and blocks sensitive KYC paths", async () => {
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({
+      user: { localId: "user_123456", email: "tech@example.com", emailVerified: true },
+    }),
+  });
+
+  const okRes = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/auth",
+      headers: { Authorization: "Bearer valid_token" },
+      bodyJson: { folder: "providers/work", fileName: "work.webp" },
+    },
+    res: okRes,
+  });
+  assert.equal(okRes.statusCode, 200);
+  assert.match(okRes.payload.signature, /^[a-f0-9]{40}$/);
+  assert.equal(okRes.payload.folder, "/alyemenservices/providers/work");
+
+  const kycRes = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/auth",
+      headers: { Authorization: "Bearer valid_token" },
+      bodyJson: { folder: "providers/kyc", fileName: "id_card.webp" },
+    },
+    res: kycRes,
+  });
+  assert.equal(kycRes.statusCode, 403);
+});
+
+test("POST /upload uploads JSON base64 safely and rejects untrusted endpoint", async () => {
+  const user = { localId: "user_abc", email: "shop@example.com", emailVerified: true };
+  const smallPngBase64 = Buffer.from("fake-image-bytes").toString("base64");
+
+  const okHandler = createHandler({ env: makeEnv(), fetchImpl: makeFetch({ user }) });
+  const okRes = mockRes();
+  await okHandler({
+    req: {
+      method: "POST",
+      path: "/upload",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { folder: "stores/logos", fileName: "logo.webp", mimeType: "image/webp", fileBase64: smallPngBase64 },
+    },
+    res: okRes,
+  });
+  assert.equal(okRes.statusCode, 200);
+  assert.equal(okRes.payload.fileId, "file_abcdef1234");
+
+  const badHandler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user, upstreamUrl: "https://evil.example.com/x.webp" }),
+  });
+  const badRes = mockRes();
+  await badHandler({
+    req: {
+      method: "POST",
+      path: "/upload",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { folder: "stores/logos", fileName: "logo.webp", mimeType: "image/webp", fileBase64: smallPngBase64 },
+    },
+    res: badRes,
+  });
+  assert.equal(badRes.statusCode, 502);
+});
+
+test("POST /wallet/verify-payment enforces staff access and prevents double verification", async () => {
+  const db = makeFakeDb();
+  db.docs.set("payments/pay_1", {
+    updateTime: "2026-12-21T00:00:00Z",
+    data: { status: "PROCESSING", amount: 5000, userId: "cust_1" },
+  });
+  db.docs.set("wallets/wallet_cust_1", {
+    updateTime: "2026-12-21T00:00:00Z",
+    data: { userId: "cust_1", balance: 1000 },
+  });
+
+  // Non-staff caller rejected
+  const userHandler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "cust_1", email: "user@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const denied = mockRes();
+  await userHandler({
+    req: {
+      method: "POST",
+      path: "/wallet/verify-payment",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { paymentId: "pay_1", isVerified: true, creditWallet: true },
+    },
+    res: denied,
+  });
+  assert.equal(denied.statusCode, 403);
+
+  // Verified admin succeeds & credits wallet + writes audit log
+  const staffHandler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "adm_1", email: "owner@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const ok = mockRes();
+  await staffHandler({
+    req: {
+      method: "POST",
+      path: "/wallet/verify-payment",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { paymentId: "pay_1", isVerified: true, creditWallet: true, note: "matched receipt" },
+    },
+    res: ok,
+  });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.payload.creditedWallet, true);
+  assert.equal(db.commits[0].length, 3);
+  assert.equal(db.commits[0][2].update.fields.balance.integerValue, "6000");
+
+  // Re-verifying an already verified payment returns 409
+  db.docs.set("payments/pay_1", {
+    updateTime: "2026-12-21T00:05:00Z",
+    data: { status: "VERIFIED", amount: 5000, userId: "cust_1" },
+  });
+  const dup = mockRes();
+  await staffHandler({
+    req: {
+      method: "POST",
+      path: "/wallet/verify-payment",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { paymentId: "pay_1", isVerified: true, creditWallet: true },
+    },
+    res: dup,
+  });
+  assert.equal(dup.statusCode, 409);
+});
+
+test("POST /orders/accept-offer uses stored offer price and prevents double acceptance", async () => {
+  const db = makeFakeDb();
+  db.docs.set("instant_requests/req_1", {
+    updateTime: "2026-12-21T00:00:00Z",
+    data: { userId: "cust_1", status: "WAITING_FOR_OFFERS", acceptedOfferId: "" },
+  });
+  db.docs.set("instant_requests/req_1/offers/off_1", {
+    updateTime: "2026-12-21T00:01:00Z",
+    data: { technicianId: "tech_9", technicianName: "أحمد", price: 12000 },
+  });
+
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "cust_1", email: "c@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const ok = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/orders/accept-offer",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { requestId: "req_1", offerId: "off_1", price: 1 }, // tampered client price ignored
+    },
+    res: ok,
+  });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.payload.acceptedPrice, 12000);
+  assert.equal(db.commits[0][0].update.fields.acceptedPrice.integerValue, "12000");
+
+  // Competing offer after acceptance is blocked with 409
+  db.docs.set("instant_requests/req_1", {
+    updateTime: "2026-12-21T00:02:00Z",
+    data: { userId: "cust_1", status: "ACCEPTED", acceptedOfferId: "off_1" },
+  });
+  const conflict = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/orders/accept-offer",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { requestId: "req_1", offerId: "off_2" },
+    },
+    res: conflict,
+  });
+  assert.equal(conflict.statusCode, 409);
+});
+
+test("POST /admin/set-role restricts access to verified owner and validates role allowlist", async () => {
+  const db = makeFakeDb();
+  const nonOwner = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "u_1", email: "u@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const denied = mockRes();
+  await nonOwner({
+    req: {
+      method: "POST",
+      path: "/admin/set-role",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetUid: "u_2", role: "ADMIN" },
+    },
+    res: denied,
+  });
+  assert.equal(denied.statusCode, 403);
+
+  const owner = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "own_1", email: "owner@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const badRole = mockRes();
+  await owner({
+    req: {
+      method: "POST",
+      path: "/admin/set-role",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetUid: "u_2", role: "GOD_MODE" },
+    },
+    res: badRole,
+  });
+  assert.equal(badRole.statusCode, 400);
+
+  const ok = mockRes();
+  await owner({
+    req: {
+      method: "POST",
+      path: "/admin/set-role",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetUid: "u_2", role: "SUPERVISOR" },
+    },
+    res: ok,
+  });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(db.claims.get("u_2").role, "SUPERVISOR");
+});

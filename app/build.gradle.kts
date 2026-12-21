@@ -46,6 +46,18 @@ android {
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
     buildConfigField("String", "IMAGE_WORKER_URL", "\"$imageWorkerUrl\"")
+    buildConfigField("String", "APPWRITE_PROJECT_ID", "\"6b292e86002d9ddb0954\"")
+    buildConfigField("String", "APPWRITE_ENDPOINT", "\"https://fra.cloud.appwrite.io/v1\"")
+    val appwriteFunctionUrl = (
+        agoraProps.getProperty("APPWRITE_FUNCTION_URL")
+            ?: System.getenv("APPWRITE_FUNCTION_URL")
+            ?: ""
+        )
+        .trim()
+        .trimEnd('/')
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+    buildConfigField("String", "APPWRITE_FUNCTION_URL", "\"$appwriteFunctionUrl\"")
   }
 
   signingConfigs {

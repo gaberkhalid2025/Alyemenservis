@@ -98,10 +98,21 @@ object ImageUploadClient {
         return if (configured.startsWith("https://", ignoreCase = true)) configured else DEFAULT_WORKER_URL
     }
 
-    fun isConfigured(): Boolean {
-        val url = workerBaseUrl()
-        return url.startsWith("https://", ignoreCase = true) && url.length > 12
+    fun appwriteFunctionUrl(): String {
+        val configured = BuildConfig.APPWRITE_FUNCTION_URL.trim().trimEnd('/')
+        return if (configured.startsWith("https://", ignoreCase = true)) configured else ""
     }
+
+    internal fun candidateBaseUrls(
+        primary: String = workerBaseUrl(),
+        backup: String = appwriteFunctionUrl()
+    ): List<String> {
+        return listOf(primary.trim().trimEnd('/'), backup.trim().trimEnd('/'))
+            .filter { it.startsWith("https://", ignoreCase = true) && it.length > 12 }
+            .distinct()
+    }
+
+    fun isConfigured(): Boolean = candidateBaseUrls().isNotEmpty()
 
     /**
      * Sensitive identity/KYC documents must stay outside public ImageKit CDN.
@@ -212,28 +223,45 @@ object ImageUploadClient {
             "img_${UUID.randomUUID().toString().take(8)}.webp"
         }
 
-        // 1. Preferred mode: request short-lived signature from /auth, then upload directly to ImageKit
-        val sigResult = requestUploadSignature(token, safeFolder, safeFile)
-        if (sigResult.isSuccess) {
-            val directRes = uploadDirectlyToImageKit(bytes, mimeType, sigResult.getOrThrow())
-            if (directRes.isSuccess) return@withContext directRes
-            // If direct upload to upload.imagekit.io is blocked/throttled or times out,
-            // fall back transparently through the authenticated Cloudflare Worker /upload proxy.
-            Log.w(TAG, "Direct ImageKit upload failed (${directRes.exceptionOrNull()?.message}); retrying via Worker /upload proxy")
-            val proxyRes = uploadViaWorkerProxy(bytes, safeFolder, safeFile, mimeType, token)
-            return@withContext if (proxyRes.isSuccess) proxyRes else directRes
+        var lastError: Throwable? = null
+        for (baseUrl in candidateBaseUrls()) {
+            // 1. Preferred mode: request short-lived signature from /auth, then upload directly to ImageKit
+            val sigResult = requestUploadSignature(baseUrl, token, safeFolder, safeFile)
+            if (sigResult.isSuccess) {
+                val directRes = uploadDirectlyToImageKit(bytes, mimeType, sigResult.getOrThrow())
+                if (directRes.isSuccess) return@withContext directRes
+                // Direct upload to upload.imagekit.io failed — retry via this backend's /upload proxy
+                Log.w(TAG, "Direct ImageKit upload failed (${directRes.exceptionOrNull()?.message}); retrying via $baseUrl/upload")
+                val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token)
+                if (proxyRes.isSuccess) return@withContext proxyRes
+                lastError = proxyRes.exceptionOrNull() ?: directRes.exceptionOrNull()
+                continue
+            }
+
+            // 2. If backend does not expose /auth (404/405), try its /upload proxy endpoint
+            val authMsg = sigResult.exceptionOrNull()?.message.orEmpty()
+            if (authMsg.contains("(404)") || authMsg.contains("(405)")) {
+                val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token)
+                if (proxyRes.isSuccess) return@withContext proxyRes
+                lastError = proxyRes.exceptionOrNull()
+                continue
+            }
+
+            // Do not bypass real caller auth/validation rejections (400/401/403)
+            if (authMsg.contains("(400)") || authMsg.contains("(401)") || authMsg.contains("(403)")) {
+                return@withContext Result.failure(sigResult.exceptionOrNull()!!)
+            }
+
+            // Transient network/DNS/SNI/5xx error — automatically fail over to next backend (e.g. Appwrite)
+            Log.w(TAG, "Backend $baseUrl unavailable ($authMsg); trying next backend")
+            lastError = sigResult.exceptionOrNull()
         }
 
-        // 2. Compatibility fallback: if worker does not expose /auth (404/405), use /upload proxy endpoint
-        val authCode = sigResult.exceptionOrNull()?.message.orEmpty()
-        if (authCode.contains("(404)") || authCode.contains("(405)")) {
-            return@withContext uploadViaWorkerProxy(bytes, safeFolder, safeFile, mimeType, token)
-        }
-
-        Result.failure(sigResult.exceptionOrNull() ?: IllegalStateException("فشل الحصول على توقيع رفع ImageKit"))
+        Result.failure(lastError ?: IllegalStateException("فشل رفع الصورة عبر جميع الخوادم المتاحة"))
     }
 
     private fun requestUploadSignature(
+        baseUrl: String,
         firebaseIdToken: String,
         folder: String,
         fileName: String
@@ -246,7 +274,7 @@ object ImageUploadClient {
                 .toRequestBody("application/json; charset=utf-8".toMediaType())
 
             val request = Request.Builder()
-                .url("${workerBaseUrl()}/auth")
+                .url("$baseUrl/auth")
                 .header("Authorization", "Bearer $firebaseIdToken")
                 .post(payload)
                 .build()
@@ -324,7 +352,8 @@ object ImageUploadClient {
         }
     }
 
-    private fun uploadViaWorkerProxy(
+    private fun uploadViaBackendProxy(
+        baseUrl: String,
         bytes: ByteArray,
         safeFolder: String,
         safeFile: String,
@@ -332,17 +361,29 @@ object ImageUploadClient {
         firebaseIdToken: String
     ): Result<UploadResult> {
         return try {
-            val body = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("file", safeFile, bytes.toRequestBody(mimeType.toMediaType()))
-                .addFormDataPart("folder", safeFolder)
-                .addFormDataPart("fileName", safeFile)
-                .build()
+            val isAppwrite = baseUrl.contains(".appwrite.", ignoreCase = true)
+            val requestBody = if (isAppwrite) {
+                val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                JSONObject()
+                    .put("folder", safeFolder)
+                    .put("fileName", safeFile)
+                    .put("mimeType", mimeType)
+                    .put("fileBase64", b64)
+                    .toString()
+                    .toRequestBody("application/json; charset=utf-8".toMediaType())
+            } else {
+                MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+                    .addFormDataPart("file", safeFile, bytes.toRequestBody(mimeType.toMediaType()))
+                    .addFormDataPart("folder", safeFolder)
+                    .addFormDataPart("fileName", safeFile)
+                    .build()
+            }
 
             val request = Request.Builder()
-                .url("${workerBaseUrl()}/upload")
+                .url("$baseUrl/upload")
                 .header("Authorization", "Bearer $firebaseIdToken")
-                .post(body)
+                .post(requestBody)
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -355,7 +396,7 @@ object ImageUploadClient {
                 parseUploadResponse(rawBody)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Worker proxy upload failed: ${e.message}")
+            Log.w(TAG, "Proxy upload failed on $baseUrl: ${e.message}")
             Result.failure(e)
         }
     }
@@ -382,22 +423,29 @@ object ImageUploadClient {
         }
         val token = getFirebaseIdToken()
             ?: return@withContext Result.failure(IllegalStateException("Sign-in required to delete image"))
-        try {
-            val payload = JSONObject().put("fileId", cleanId).toString()
-                .toRequestBody("application/json; charset=utf-8".toMediaType())
-            val request = Request.Builder()
-                .url("${workerBaseUrl()}/delete")
-                .header("Authorization", "Bearer $token")
-                .delete(payload)
-                .build()
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) Result.success(Unit)
-                else Result.failure(IllegalStateException("Image delete failed (${response.code})"))
+        val payload = JSONObject().put("fileId", cleanId).toString()
+            .toRequestBody("application/json; charset=utf-8".toMediaType())
+        var lastError: Throwable? = null
+        for (baseUrl in candidateBaseUrls()) {
+            try {
+                val request = Request.Builder()
+                    .url("$baseUrl/delete")
+                    .header("Authorization", "Bearer $token")
+                    .delete(payload)
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) return@withContext Result.success(Unit)
+                    if (response.code in listOf(400, 401, 403, 404)) {
+                        return@withContext Result.failure(IllegalStateException("Image delete failed (${response.code})"))
+                    }
+                    lastError = IllegalStateException("Image delete failed (${response.code})")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "ImageKit delete failed on $baseUrl: ${e.message}")
+                lastError = e
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "ImageKit delete failed: ${e.message}")
-            Result.failure(e)
         }
+        Result.failure(lastError ?: IllegalStateException("Image delete failed"))
     }
 
     fun buildSafeFileName(entityId: String, extension: String = "webp"): String {
