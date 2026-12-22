@@ -323,38 +323,7 @@ class FCMService : FirebaseMessagingService() {
                         android.util.Log.d("FCMService", "registered_users token updated successfully ($targetUserDocId).")
                     }
 
-                // 3. تحديث المجموعة المطابقة لدور الحساب فقط لتقليل الكتابة المهدرة على Spark
-                if (cleanPhone.isNotEmpty() && !SecurityCryptoUtils.isEncryptedPayload(cleanPhone) && cleanPhone.length >= 7) {
-                    val upperRole = resolvedRole.trim().uppercase()
-                    val isStaff = upperRole in setOf("OWNER", "SUPER_ADMIN", "ADMIN", "SUPERVISOR")
-                    if (isStaff || upperRole in setOf("PROVIDER", "TECHNICIAN")) {
-                        listOf("prov_$cleanPhone", cleanPhone).distinct().forEach { docId ->
-                            db.collection("providers").document(docId)
-                                .update("fcmToken", token)
-                                .addOnFailureListener { e ->
-                                    android.util.Log.w("FCMService", "Provider token update skipped ($docId): ${e.message}")
-                                }
-                        }
-                    }
-                    if (isStaff || upperRole in setOf("STORE", "RESTAURANT", "MEDICAL", "MALL")) {
-                        listOf("store_$cleanPhone", cleanPhone).distinct().forEach { docId ->
-                            db.collection("stores").document(docId)
-                                .update("fcmToken", token)
-                                .addOnFailureListener { e ->
-                                    android.util.Log.w("FCMService", "Store token update skipped ($docId): ${e.message}")
-                                }
-                        }
-                    }
-                    if (isStaff || upperRole in setOf("REAL_ESTATE", "PROPERTY")) {
-                        listOf("prop_$cleanPhone", cleanPhone).distinct().forEach { docId ->
-                            db.collection("properties").document(docId)
-                                .update("fcmToken", token)
-                                .addOnFailureListener { e ->
-                                    android.util.Log.w("FCMService", "Property token update skipped ($docId): ${e.message}")
-                                }
-                        }
-                    }
-                }
+                // H6: الإبقاء على رمز FCM في fcm_tokens/{uid} المحمية فقط وعدم كتابته في المجموعات العامة (providers/stores/properties)
 
             } catch (e: Exception) {
                 android.util.Log.e("FCMService", "Error during FCM token sync", e)

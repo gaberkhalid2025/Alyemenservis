@@ -8,6 +8,7 @@ import com.example.data.PaymentWalletEntity
 import com.example.data.WalletTransactionEntity
 import com.example.ui.helpers.AppState
 import com.example.utils.AnalyticsEventsHelper
+import com.example.utils.TrustedBackendClient
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -267,22 +268,46 @@ class PaymentManagementViewModel @Inject constructor(
             onTriggerNotification?.invoke("❌ لم يتم العثور على معاملة الدفع المطلوبة: $cleanId")
             return
         }
-        val status = if (isVerified) "COMPLETED" else "FAILED"
-        val verificationStatus = if (isVerified) "VERIFIED" else "REJECTED"
-        val now = System.currentTimeMillis()
-        val updates = mutableMapOf<String, Any>(
-            "status" to status,
-            "verificationStatus" to verificationStatus,
-            "verificationNote" to note.trim(),
-            "adminNote" to note.trim(),
-            "verifiedBy" to adminName.trim(),
-            "verifiedAt" to now,
-            "updatedAt" to now
-        )
-        if (isVerified) {
-            updates["paidAt"] = now
-        }
+        val cleanNote = note.trim()
+        val cleanAdmin = adminName.trim()
         viewModelScope.launch {
+            val serverResult = TrustedBackendClient.verifyPayment(
+                paymentId = cleanId,
+                isVerified = isVerified,
+                creditWallet = false,
+                note = cleanNote,
+                adminName = cleanAdmin
+            )
+            if (serverResult.isSuccess) {
+                onTriggerNotification?.invoke(
+                    if (isVerified) "✅ تم قبول وتأكيد الدفعة عبر الخادم الموثوق" else "❌ تم رفض الدفعة"
+                )
+                return@launch
+            }
+            val err = serverResult.exceptionOrNull()
+            if (TrustedBackendClient.isAuthoritativeRejection(err)) {
+                onTriggerNotification?.invoke(
+                    "❌ رفض الخادم التحقق من الدفع: ${err?.message ?: "غير مصرح"}"
+                )
+                return@launch
+            }
+
+            // احتياطي مؤقت عند انقطاع الخادم أو ضعف الاتصال فقط
+            val status = if (isVerified) "COMPLETED" else "FAILED"
+            val verificationStatus = if (isVerified) "VERIFIED" else "REJECTED"
+            val now = System.currentTimeMillis()
+            val updates = mutableMapOf<String, Any>(
+                "status" to status,
+                "verificationStatus" to verificationStatus,
+                "verificationNote" to cleanNote,
+                "adminNote" to cleanNote,
+                "verifiedBy" to cleanAdmin,
+                "verifiedAt" to now,
+                "updatedAt" to now
+            )
+            if (isVerified) {
+                updates["paidAt"] = now
+            }
             crud.updateFields("payments", cleanId, updates, onSuccess = {
                 onTriggerNotification?.invoke(
                     if (isVerified) "✅ تم قبول وتأكيد الدفعة بنجاح" else "❌ تم رفض الدفعة"

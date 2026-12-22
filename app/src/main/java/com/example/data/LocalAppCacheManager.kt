@@ -312,6 +312,30 @@ class LocalAppCacheManager @Inject constructor(
         prefs.edit().remove("KEY_OFFLINE_QUEUE").apply()
     }
 
+    @Synchronized
+    fun removeOfflineActions(processedIds: Set<String>) {
+        if (processedIds.isEmpty()) return
+        try {
+            val arr = JSONArray(getOfflineQueueRaw())
+            val remaining = JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id")
+                val fallbackId = "idx_$i"
+                if (id !in processedIds && fallbackId !in processedIds) {
+                    remaining.put(obj)
+                }
+            }
+            if (remaining.length() == 0) {
+                prefs.edit().remove("KEY_OFFLINE_QUEUE").apply()
+            } else {
+                prefs.edit().putString("KEY_OFFLINE_QUEUE", remaining.toString()).apply()
+            }
+        } catch (_: Exception) {
+            // Leave queue intact on parse error
+        }
+    }
+
     // 6. Automatic Cache Pruning (Removes cached data older than 30 days)
     @Synchronized
     fun pruneStaleCache() {

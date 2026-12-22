@@ -61,4 +61,22 @@ class AppwriteBackendIntegrationTest {
         assertEquals("https://fra.cloud.appwrite.io/v1", BuildConfig.APPWRITE_ENDPOINT)
         assertEquals("https://alyemen-backend.fra.appwrite.run", BuildConfig.APPWRITE_FUNCTION_URL)
     }
+
+    @Test
+    fun `TrustedBackendClient treats 4xx as authoritative rejections and 5xx or IO as transient`() {
+        listOf(400, 401, 403, 404, 409).forEach { code ->
+            assertTrue(
+                "Expected $code to be authoritative",
+                TrustedBackendClient.isAuthoritativeRejection(TrustedBackendClient.ServerException(code, "rejected"))
+            )
+        }
+        listOf(500, 502, 503, 504).forEach { code ->
+            assertFalse(
+                "Expected $code to be transient",
+                TrustedBackendClient.isAuthoritativeRejection(TrustedBackendClient.ServerException(code, "down"))
+            )
+        }
+        assertFalse(TrustedBackendClient.isAuthoritativeRejection(java.io.IOException("timeout")))
+        assertFalse(TrustedBackendClient.isAuthoritativeRejection(null))
+    }
 }

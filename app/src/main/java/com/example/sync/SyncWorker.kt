@@ -56,9 +56,9 @@ class SyncWorker(
                 syncManager.pullRemoteSettingsToLocalCache()
             }
 
-            // 1-ب. مزامنة تفاضلية للفهرس المحلي (Room catalog_items) فقط للوثائق المحدّثة مع احترام QuotaGuard
+            // 1-ب. مزامنة تفاضلية للفهرس المحلي (Room catalog_items) فقط للوثائق المحدّثة مع احترام QuotaGuard (M5: نسخة مشتركة)
             try {
-                com.example.data.repositories.CatalogRepository(applicationContext).syncAllSections(force = false)
+                com.example.data.repositories.CatalogRepository.getInstance(applicationContext).syncAllSections(force = false)
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -68,48 +68,55 @@ class SyncWorker(
             // 2. معالجة طابور وضع عدم الاتصال (Offline Queue) والانتظار الفعلي حتى اكتمال الإرسال
             val queueSuccess = offlineQueue.processQueueSuspend()
 
-            // 2-ب. تفريغ أي حجوزات محفوظة في طابور LocalAppCacheManager القديم ونقلها/إرسالها للسحابة
+            // 2-ب. تفريغ حجوزات طابور LocalAppCacheManager القديم بأمان (H7: فكّ JSON المتداخل، معرّف حتمي، حذف الناجح فقط)
+            var legacyQueueSuccess = true
             try {
                 val legacyCache = com.example.data.LocalAppCacheManager(applicationContext)
                 val rawQueue = legacyCache.getOfflineQueueRaw()
                 val arr = org.json.JSONArray(rawQueue)
                 if (arr.length() > 0) {
                     val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    var allSynced = true
+                    val syncedIds = mutableSetOf<String>()
                     for (i in 0 until arr.length()) {
                         val item = arr.optJSONObject(i) ?: continue
-                        if (item.optString("type") == "CREATE_BOOKING") {
-                            val payloadStr = item.optString("payloadJson")
-                            if (payloadStr.isNotBlank()) {
-                                val payloadObj = org.json.JSONObject(payloadStr)
-                                val docId = payloadObj.optString("id").ifBlank { java.util.UUID.randomUUID().toString() }
-                                val dataMap = mutableMapOf<String, Any?>()
-                                val keys = payloadObj.keys()
-                                while (keys.hasNext()) {
-                                    val k = keys.next()
-                                    val v = payloadObj.opt(k)
-                                    if (v != null && v != org.json.JSONObject.NULL) {
-                                        dataMap[k] = v
-                                    }
-                                }
-                                try {
-                                    db.collection(com.example.utils.AppConstants.COL_BOOKINGS)
-                                        .document(docId)
-                                        .set(dataMap, com.google.firebase.firestore.SetOptions.merge())
-                                        .await()
-                                } catch (e: Exception) {
-                                    Log.w(TAG, "Legacy booking flush failed ($docId): ${e.message}")
-                                    allSynced = false
-                                }
-                            }
+                        val itemId = item.optString("id").ifBlank { "idx_$i" }
+                        if (item.optString("type") != "CREATE_BOOKING") {
+                            // إبقاء الأنواع الأخرى غير المعالجة في الطابور وعدم مسحها
+                            continue
+                        }
+                        val payloadStr = item.optString("payloadJson")
+                        if (payloadStr.isBlank()) {
+                            syncedIds.add(itemId)
+                            continue
+                        }
+                        val payloadObj = try {
+                            org.json.JSONObject(payloadStr)
+                        } catch (pe: Exception) {
+                            Log.w(TAG, "Malformed legacy booking payload ($itemId): ${pe.message}")
+                            legacyQueueSuccess = false
+                            continue
+                        }
+                        val dataMap = payloadObj.toFirestoreMap()
+                        val rawDocId = payloadObj.optString("id").trim()
+                        val docId = if (rawDocId.isNotBlank()) rawDocId else "legacy_${itemId}"
+                        try {
+                            db.collection(com.example.utils.AppConstants.COL_BOOKINGS)
+                                .document(docId)
+                                .set(dataMap, com.google.firebase.firestore.SetOptions.merge())
+                                .await()
+                            syncedIds.add(itemId)
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Legacy booking flush failed ($docId): ${e.message}")
+                            legacyQueueSuccess = false
                         }
                     }
-                    if (allSynced) {
-                        legacyCache.clearOfflineQueue()
+                    if (syncedIds.isNotEmpty()) {
+                        legacyCache.removeOfflineActions(syncedIds)
                     }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Legacy offline queue flush skipped: ${e.message}")
+                legacyQueueSuccess = false
             }
 
             // 3. تنظيف الكاش المحلي والرسائل القديمة (>30 يوماً) لتوفير الذاكرة وسعة الجهاز
@@ -119,7 +126,7 @@ class SyncWorker(
                 Log.w(TAG, "Chat cache prune warning: ${e.message}")
             }
 
-            if (queueSuccess) {
+            if (queueSuccess && legacyQueueSuccess) {
                 Result.success()
             } else {
                 if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
@@ -144,6 +151,23 @@ class SyncWorker(
         private const val TAG = "SyncWorker"
         private const val MAX_RETRY_ATTEMPTS = 3
         const val WORK_NAME = "periodic_sync_work"
+
+        internal fun org.json.JSONObject.toFirestoreMap(): Map<String, Any?> {
+            val out = LinkedHashMap<String, Any?>()
+            val keys = keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                out[k] = unwrapJsonValue(opt(k))
+            }
+            return out
+        }
+
+        private fun unwrapJsonValue(v: Any?): Any? = when (v) {
+            null, org.json.JSONObject.NULL -> null
+            is org.json.JSONObject -> v.toFirestoreMap()
+            is org.json.JSONArray -> (0 until v.length()).map { idx -> unwrapJsonValue(v.opt(idx)) }
+            else -> v
+        }
     }
 }
 

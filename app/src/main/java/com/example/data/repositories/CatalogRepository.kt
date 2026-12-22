@@ -82,4 +82,17 @@ class CatalogRepository(
         }
         totalRead
     }
+
+    companion object {
+        @Volatile
+        private var INSTANCE: CatalogRepository? = null
+
+        fun getInstance(context: Context): CatalogRepository {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: CatalogRepository(context.applicationContext ?: context).also {
+                    INSTANCE = it
+                }
+            }
+        }
+    }
 }

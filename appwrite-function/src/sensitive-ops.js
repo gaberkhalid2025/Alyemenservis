@@ -81,6 +81,7 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
   const isVerified = body?.isVerified === true;
   const creditWallet = body?.creditWallet === true;
   const note = sanitizeNote(body?.note);
+  const adminName = String(body?.adminName || user.email || user.uid).trim().slice(0, 120);
 
   if (!ID_PATTERN.test(paymentId)) {
     return { status: 400, body: { error: "Invalid paymentId" } };
@@ -93,7 +94,11 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
 
   const payment = paymentDoc.data;
   const currentStatus = String(payment.status || "").toUpperCase();
-  if (currentStatus === "VERIFIED" || currentStatus === "APPROVED" || currentStatus === "COMPLETED") {
+  const currentVerStatus = String(payment.verificationStatus || "").toUpperCase();
+  if (
+    ["VERIFIED", "APPROVED", "COMPLETED"].includes(currentStatus) ||
+    currentVerStatus === "VERIFIED"
+  ) {
     return { status: 409, body: { error: "Payment already verified" } };
   }
 
@@ -105,27 +110,38 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
   const targetUserId = String(payment.userId || payment.customerId || "").trim();
   const shouldCredit = isVerified && creditWallet && ID_PATTERN.test(targetUserId);
   const walletDoc = shouldCredit ? await adminDb.getDoc(`wallets/wallet_${targetUserId}`) : null;
+  const linkedBookingId = String(payment.bookingId || "").trim();
+  const hasLinkedBooking = payment.isLinkedToBooking === true && ID_PATTERN.test(linkedBookingId);
+  const bookingDoc = hasLinkedBooking ? await adminDb.getDoc(`bookings/${linkedBookingId}`) : null;
+
   const now = Date.now();
-  const newStatus = isVerified ? "VERIFIED" : "REJECTED";
+  const newStatus = isVerified ? "COMPLETED" : "FAILED";
+  const verificationStatus = isVerified ? "VERIFIED" : "REJECTED";
   const auditId = `audit_pay_${now}_${crypto.randomUUID().slice(0, 8)}`;
+
+  const paymentFields = {
+    status: newStatus,
+    verificationStatus,
+    verificationNote: note,
+    adminNote: note,
+    verifiedBy: adminName,
+    verifiedByUid: user.uid,
+    verifiedByEmail: user.email || "",
+    verifiedAt: now,
+    updatedAt: now,
+  };
+  if (isVerified) {
+    paymentFields.paidAt = now;
+  }
 
   await adminDb.commitWrites((projectId) => {
     const writes = [
       {
         update: {
           name: fullDocResourceName(projectId, `payments/${paymentId}`),
-          fields: encodeFields({
-            status: newStatus,
-            verificationNote: note,
-            verifiedByUid: user.uid,
-            verifiedByEmail: user.email || "",
-            verifiedAt: now,
-            updatedAt: now,
-          }),
+          fields: encodeFields(paymentFields),
         },
-        updateMask: {
-          fieldPaths: ["status", "verificationNote", "verifiedByUid", "verifiedByEmail", "verifiedAt", "updatedAt"],
-        },
+        updateMask: { fieldPaths: Object.keys(paymentFields) },
         currentDocument: { updateTime: paymentDoc.updateTime },
       },
       {
@@ -138,6 +154,7 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
             targetUserId,
             amount,
             creditedWallet: shouldCredit,
+            linkedBookingId: hasLinkedBooking ? linkedBookingId : "",
             note,
             actorUid: user.uid,
             actorEmail: user.email || "",
@@ -147,6 +164,24 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
         currentDocument: { exists: false },
       },
     ];
+
+    if (bookingDoc) {
+      const bookingFields = {
+        paymentStatus: isVerified ? "PAID" : "FAILED",
+        updatedAt: now,
+      };
+      if (isVerified) {
+        bookingFields.status = "ACCEPTED";
+      }
+      writes.push({
+        update: {
+          name: fullDocResourceName(projectId, `bookings/${linkedBookingId}`),
+          fields: encodeFields(bookingFields),
+        },
+        updateMask: { fieldPaths: Object.keys(bookingFields) },
+        currentDocument: { updateTime: bookingDoc.updateTime },
+      });
+    }
 
     if (shouldCredit) {
       const currentBalance = Number(walletDoc?.data?.balance || 0);
@@ -177,7 +212,9 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
       ok: true,
       paymentId,
       status: newStatus,
+      verificationStatus,
       creditedWallet: shouldCredit,
+      bookingUpdated: Boolean(bookingDoc),
       auditId,
     },
   };
@@ -218,6 +255,7 @@ export async function handleAcceptOffer(body, env, user, adminDb) {
   if (!offerDoc) {
     return { status: 404, body: { error: "Offer not found" } };
   }
+  const topOfferDoc = await adminDb.getDoc(`request_offers/${offerId}`);
   const offer = offerDoc.data;
   const acceptedPrice = Number(offer.price ?? offer.proposedPrice ?? offer.amount ?? 0);
   if (!Number.isFinite(acceptedPrice) || acceptedPrice < 0 || acceptedPrice > MAX_AMOUNT) {
@@ -225,44 +263,59 @@ export async function handleAcceptOffer(body, env, user, adminDb) {
   }
 
   const now = Date.now();
-  await adminDb.commitWrites((projectId) => [
-    {
-      update: {
-        name: fullDocResourceName(projectId, `instant_requests/${requestId}`),
-        fields: encodeFields({
-          status: "ACCEPTED",
-          acceptedOfferId: offerId,
-          acceptedTechnicianId: String(offer.technicianId || offer.providerId || ""),
-          acceptedTechnicianName: String(offer.technicianName || offer.providerName || ""),
-          acceptedTechnicianPhone: String(offer.technicianPhone || offer.providerPhone || ""),
-          acceptedPrice,
-          acceptedAt: now,
-          updatedAt: now,
-        }),
+  await adminDb.commitWrites((projectId) => {
+    const writes = [
+      {
+        update: {
+          name: fullDocResourceName(projectId, `instant_requests/${requestId}`),
+          fields: encodeFields({
+            status: "ACCEPTED",
+            acceptedOfferId: offerId,
+            acceptedTechnicianId: String(offer.technicianId || offer.providerId || ""),
+            acceptedTechnicianName: String(offer.technicianName || offer.providerName || ""),
+            acceptedTechnicianPhone: String(offer.technicianPhone || offer.providerPhone || ""),
+            acceptedPrice,
+            acceptedAt: now,
+            updatedAt: now,
+          }),
+        },
+        updateMask: {
+          fieldPaths: [
+            "status",
+            "acceptedOfferId",
+            "acceptedTechnicianId",
+            "acceptedTechnicianName",
+            "acceptedTechnicianPhone",
+            "acceptedPrice",
+            "acceptedAt",
+            "updatedAt",
+          ],
+        },
+        currentDocument: { updateTime: reqDoc.updateTime },
       },
-      updateMask: {
-        fieldPaths: [
-          "status",
-          "acceptedOfferId",
-          "acceptedTechnicianId",
-          "acceptedTechnicianName",
-          "acceptedTechnicianPhone",
-          "acceptedPrice",
-          "acceptedAt",
-          "updatedAt",
-        ],
+      {
+        update: {
+          name: fullDocResourceName(projectId, `instant_requests/${requestId}/offers/${offerId}`),
+          fields: encodeFields({ status: "ACCEPTED", updatedAt: now }),
+        },
+        updateMask: { fieldPaths: ["status", "updatedAt"] },
+        currentDocument: { updateTime: offerDoc.updateTime },
       },
-      currentDocument: { updateTime: reqDoc.updateTime },
-    },
-    {
-      update: {
-        name: fullDocResourceName(projectId, `instant_requests/${requestId}/offers/${offerId}`),
-        fields: encodeFields({ status: "ACCEPTED", updatedAt: now }),
-      },
-      updateMask: { fieldPaths: ["status", "updatedAt"] },
-      currentDocument: { updateTime: offerDoc.updateTime },
-    },
-  ]);
+    ];
+
+    if (topOfferDoc) {
+      writes.push({
+        update: {
+          name: fullDocResourceName(projectId, `request_offers/${offerId}`),
+          fields: encodeFields({ status: "ACCEPTED", updatedAt: now }),
+        },
+        updateMask: { fieldPaths: ["status", "updatedAt"] },
+        currentDocument: { updateTime: topOfferDoc.updateTime },
+      });
+    }
+
+    return writes;
+  });
 
   return {
     status: 200,

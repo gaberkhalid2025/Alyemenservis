@@ -61,7 +61,8 @@ internal fun AuthViewModel.updateUserFcmTokenHelper(
                 val phoneVariants = listOf(cleanPhone, "0$cleanPhone", "+967$cleanPhone", "967$cleanPhone", "00967$cleanPhone")
                     .distinct()
                     .take(10)
-                for (col in listOf("providers", "stores", "properties", "users", "registered_users")) {
+                // H6: عدم كتابة fcmToken داخل المجموعات العامة القراءة (providers/stores/properties)
+                for (col in listOf("users", "registered_users")) {
                     db.collection(col)
                         .whereIn("phone", phoneVariants)
                         .limit(5)

@@ -57,6 +57,13 @@ object TrustedBackendClient {
         }
     }
 
+    class ServerException(val statusCode: Int, message: String) : IllegalStateException(message)
+
+    fun isAuthoritativeRejection(error: Throwable?): Boolean {
+        val code = (error as? ServerException)?.statusCode ?: return false
+        return code in setOf(400, 401, 403, 404, 409)
+    }
+
     private suspend fun postAuthenticated(path: String, payload: JSONObject): Result<JSONObject> =
         withContext(Dispatchers.IO) {
             val urlBase = baseUrl()
@@ -67,7 +74,7 @@ object TrustedBackendClient {
             }
             val token = getFirebaseIdToken()
                 ?: return@withContext Result.failure(
-                    IllegalStateException("يتطلب هذا الإجراء تسجيل الدخول بحساب موثق")
+                    ServerException(401, "يتطلب هذا الإجراء تسجيل الدخول بحساب موثق")
                 )
             try {
                 val request = Request.Builder()
@@ -80,7 +87,7 @@ object TrustedBackendClient {
                     val json = runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
                     if (!response.isSuccessful) {
                         val msg = json.optString("error").ifBlank { "فشل الطلب على الخادم (${response.code})" }
-                        return@withContext Result.failure(IllegalStateException(msg))
+                        return@withContext Result.failure(ServerException(response.code, msg))
                     }
                     Result.success(json)
                 }
@@ -94,13 +101,15 @@ object TrustedBackendClient {
         paymentId: String,
         isVerified: Boolean,
         creditWallet: Boolean = false,
-        note: String = ""
+        note: String = "",
+        adminName: String = ""
     ): Result<JSONObject> {
         val payload = JSONObject()
             .put("paymentId", paymentId.trim())
             .put("isVerified", isVerified)
             .put("creditWallet", creditWallet)
             .put("note", note.trim())
+            .put("adminName", adminName.trim())
         return postAuthenticated("/wallet/verify-payment", payload)
     }
 

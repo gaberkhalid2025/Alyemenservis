@@ -10,6 +10,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.PersistentCacheSettings
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.launch
 import coil.ImageLoader
@@ -54,6 +55,8 @@ class MyApplication : Application(), ImageLoaderFactory {
         private var firebaseAnalytics: FirebaseAnalytics? = null
         @Volatile
         private var isCrashlyticsReady = false
+        @Volatile
+        internal var isAppCheckInstalled = false
 
         @JvmStatic
         fun logFirebaseEvent(name: String, params: Bundle) {
@@ -80,7 +83,25 @@ class MyApplication : Application(), ImageLoaderFactory {
             }
             Log.d("MyApplication", "✅ Firebase initialized successfully")
 
-            // App Check يتم تهيئته حصراً داخل MainActivity.onCreate() مع Intent التشغيل
+            // H4: تهيئة App Check داخل Application قبل أي وصول إلى Firestore أو WorkManager أو FCM
+            try {
+                val appCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
+                val factory = if (BuildConfig.DEBUG) {
+                    runCatching {
+                        val cls = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
+                        cls.getMethod("getInstance").invoke(null) as com.google.firebase.appcheck.AppCheckProviderFactory
+                    }.getOrNull()
+                } else {
+                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
+                }
+                if (factory != null) {
+                    appCheck.installAppCheckProviderFactory(factory)
+                    isAppCheckInstalled = true
+                    Log.d("MyApplication", "✅ Firebase App Check installed in Application")
+                }
+            } catch (acEx: Throwable) {
+                Log.w("MyApplication", "⚠️ App Check init warning: ${acEx.message}")
+            }
 
             // القراءة العامة متاحة عبر قواعد الأمان، وتسجيل الدخول يتم عبر الحسابات الموثقة فقط (بدون جلسات مجهولة)
             try {
@@ -105,8 +126,11 @@ class MyApplication : Application(), ImageLoaderFactory {
         try {
             val firestore = FirebaseFirestore.getInstance()
             val settings = FirebaseFirestoreSettings.Builder()
-                .setPersistenceEnabled(true)
-                .setCacheSizeBytes(40 * 1024 * 1024L) // Spark-friendly 40MB cache limit
+                .setLocalCacheSettings(
+                    PersistentCacheSettings.newBuilder()
+                        .setSizeBytes(40 * 1024 * 1024L) // Spark-friendly 40MB cache limit
+                        .build()
+                )
                 .build()
             firestore.firestoreSettings = settings
             Log.d("MyApplication", "✅ FirebaseFirestore settings initialized successfully")
@@ -126,7 +150,7 @@ class MyApplication : Application(), ImageLoaderFactory {
         try {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
                 try {
-                    com.example.data.repositories.CatalogRepository(this@MyApplication).seedAllFromAssetsIfEmpty()
+                    com.example.data.repositories.CatalogRepository.getInstance(this@MyApplication).seedAllFromAssetsIfEmpty()
                 } catch (e: Throwable) {
                     Log.w("MyApplication", "⚠️ CatalogRepository seed skipped: ${e.message}")
                 }
@@ -211,8 +235,9 @@ class MyApplication : Application(), ImageLoaderFactory {
                     val crashlytics = FirebaseCrashlytics.getInstance()
                     // 🚨 M-10: التحقق من موافقة المستخدم الإحصائية والتشخيصية للامتثال لسياسات الخصوصية
                     val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-                    val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", true)
+                    val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", false)
                     crashlytics.setCrashlyticsCollectionEnabled(isConsentGranted)
+                    try { firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted) } catch (_: Throwable) {}
                     isCrashlyticsReady = true
                     Log.d("MyApplication", "✅ Firebase Crashlytics initialized successfully (Consent=$isConsentGranted)")
 
@@ -236,8 +261,9 @@ class MyApplication : Application(), ImageLoaderFactory {
         try {
             val crashlytics = FirebaseCrashlytics.getInstance()
             val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-            val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", true)
+            val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", false)
             crashlytics.setCrashlyticsCollectionEnabled(isConsentGranted)
+            try { firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted) } catch (_: Throwable) {}
             isCrashlyticsReady = true
             Log.d("MyApplication", "✅ Firebase Crashlytics initialized (alternative method, Consent=$isConsentGranted)")
         } catch (e: Throwable) {
@@ -252,7 +278,7 @@ class MyApplication : Application(), ImageLoaderFactory {
     fun recordExceptionSafely(throwable: Throwable) {
         try {
             val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("user_diagnostics_consent", true)) return
+            if (!prefs.getBoolean("user_diagnostics_consent", false)) return
             FirebaseCrashlytics.getInstance().recordException(throwable)
             isCrashlyticsReady = true
         } catch (e: Throwable) {

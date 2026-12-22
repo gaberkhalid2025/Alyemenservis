@@ -168,7 +168,11 @@ test("POST /wallet/verify-payment enforces staff access and prevents double veri
   const db = makeFakeDb();
   db.docs.set("payments/pay_1", {
     updateTime: "2026-12-21T00:00:00Z",
-    data: { status: "PROCESSING", amount: 5000, userId: "cust_1" },
+    data: { status: "PROCESSING", amount: 5000, userId: "cust_1", isLinkedToBooking: true, bookingId: "bk_1" },
+  });
+  db.docs.set("bookings/bk_1", {
+    updateTime: "2026-12-21T00:00:00Z",
+    data: { status: "PENDING", paymentStatus: "PENDING" },
   });
   db.docs.set("wallets/wallet_cust_1", {
     updateTime: "2026-12-21T00:00:00Z",
@@ -210,9 +214,17 @@ test("POST /wallet/verify-payment enforces staff access and prevents double veri
     res: ok,
   });
   assert.equal(ok.statusCode, 200);
+  assert.equal(ok.payload.status, "COMPLETED");
+  assert.equal(ok.payload.verificationStatus, "VERIFIED");
   assert.equal(ok.payload.creditedWallet, true);
-  assert.equal(db.commits[0].length, 3);
-  assert.equal(db.commits[0][2].update.fields.balance.integerValue, "6000");
+  assert.equal(ok.payload.bookingUpdated, true);
+  assert.equal(db.commits[0].length, 4);
+  assert.equal(db.commits[0][0].update.fields.status.stringValue, "COMPLETED");
+  assert.equal(db.commits[0][0].update.fields.verificationStatus.stringValue, "VERIFIED");
+  assert.ok(db.commits[0][0].update.fields.paidAt);
+  assert.equal(db.commits[0][2].update.fields.paymentStatus.stringValue, "PAID");
+  assert.equal(db.commits[0][2].update.fields.status.stringValue, "ACCEPTED");
+  assert.equal(db.commits[0][3].update.fields.balance.integerValue, "6000");
 
   // Re-verifying an already verified payment returns 409
   db.docs.set("payments/pay_1", {
@@ -242,6 +254,10 @@ test("POST /orders/accept-offer uses stored offer price and prevents double acce
     updateTime: "2026-12-21T00:01:00Z",
     data: { technicianId: "tech_9", technicianName: "أحمد", price: 12000 },
   });
+  db.docs.set("request_offers/off_1", {
+    updateTime: "2026-12-21T00:01:00Z",
+    data: { status: "PENDING", price: 12000 },
+  });
 
   const handler = createHandler({
     env: makeEnv(),
@@ -260,7 +276,9 @@ test("POST /orders/accept-offer uses stored offer price and prevents double acce
   });
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.payload.acceptedPrice, 12000);
+  assert.equal(db.commits[0].length, 3);
   assert.equal(db.commits[0][0].update.fields.acceptedPrice.integerValue, "12000");
+  assert.equal(db.commits[0][2].update.fields.status.stringValue, "ACCEPTED");
 
   // Competing offer after acceptance is blocked with 409
   db.docs.set("instant_requests/req_1", {

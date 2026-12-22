@@ -373,9 +373,7 @@ class MainActivity : ComponentActivity() {
                 try {
                     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                     if (cm != null) {
-                        val activeNetwork = cm.activeNetwork
-                        val capabilities = cm.getNetworkCapabilities(activeNetwork)
-                        viewModel.updateOnlineStatus(capabilities?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
+                        viewModel.updateOnlineStatus(NetworkUtils.isValidatedNetwork(context))
 
                         networkCallback?.let { oldCb ->
                             try {
@@ -390,10 +388,19 @@ class MainActivity : ComponentActivity() {
                             .build()
                         val newCb = object : android.net.ConnectivityManager.NetworkCallback() {
                             override fun onAvailable(network: android.net.Network) {
-                                viewModel.updateOnlineStatus(true)
+                                viewModel.updateOnlineStatus(NetworkUtils.isValidatedNetwork(context))
+                            }
+                            override fun onCapabilitiesChanged(
+                                network: android.net.Network,
+                                networkCapabilities: android.net.NetworkCapabilities
+                            ) {
+                                viewModel.updateOnlineStatus(
+                                    networkCapabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                                        networkCapabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                                )
                             }
                             override fun onLost(network: android.net.Network) {
-                                viewModel.updateOnlineStatus(false)
+                                viewModel.updateOnlineStatus(NetworkUtils.isValidatedNetwork(context))
                             }
                         }
                         networkCallback = newCb
@@ -687,29 +694,34 @@ class MainActivity : ComponentActivity() {
             if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) {
                 com.google.firebase.FirebaseApp.initializeApp(context)
             }
+            val debugToken = if (BuildConfig.DEBUG) intent?.getStringExtra(debugTokenExtra) else null
+            if (BuildConfig.DEBUG && !debugToken.isNullOrEmpty()) {
+                val persistenceKey = com.google.firebase.FirebaseApp.getInstance().persistenceKey
+                val prefs = context.getSharedPreferences(
+                    "$debugStorePrefix$persistenceKey",
+                    Context.MODE_PRIVATE
+                )
+                prefs.edit()
+                    .putString(debugSecretKey, debugToken)
+                    .commit()
+                android.util.Log.d(tag, "App Check debug secret persisted synchronously.")
+            }
+            if (MyApplication.isAppCheckInstalled) {
+                return
+            }
             val firebaseAppCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
             if (BuildConfig.DEBUG) {
-                val debugToken = intent?.getStringExtra(debugTokenExtra)
-                if (!debugToken.isNullOrEmpty()) {
-                    val persistenceKey = com.google.firebase.FirebaseApp.getInstance().persistenceKey
-                    val prefs = context.getSharedPreferences(
-                        "$debugStorePrefix$persistenceKey",
-                        Context.MODE_PRIVATE
-                    )
-                    prefs.edit()
-                        .putString(debugSecretKey, debugToken)
-                        .commit()
-                    android.util.Log.d(tag, "App Check debug secret persisted synchronously.")
-                }
                 val debugFactoryClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
                 val getInstanceMethod = debugFactoryClass.getMethod("getInstance")
                 val factory = getInstanceMethod.invoke(null) as com.google.firebase.appcheck.AppCheckProviderFactory
                 firebaseAppCheck.installAppCheckProviderFactory(factory)
+                MyApplication.isAppCheckInstalled = true
                 android.util.Log.d(tag, "DebugAppCheckProviderFactory installed.")
             } else {
                 firebaseAppCheck.installAppCheckProviderFactory(
                     com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
                 )
+                MyApplication.isAppCheckInstalled = true
                 android.util.Log.d(tag, "PlayIntegrityAppCheckProviderFactory installed.")
             }
         } catch (e: Throwable) {

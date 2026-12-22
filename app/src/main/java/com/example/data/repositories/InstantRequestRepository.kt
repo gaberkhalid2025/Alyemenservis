@@ -9,6 +9,7 @@ import com.example.data.models.RequestOfferEntity
 import com.example.security.BookingSecurityHelper
 import com.example.utils.AnalyticsEventsHelper
 import com.example.utils.AppConstants
+import com.example.utils.TrustedBackendClient
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
@@ -294,106 +295,152 @@ class InstantRequestRepository(private val context: Context? = null) {
         onSuccess: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
-        val now = System.currentTimeMillis()
-        val updates = mapOf(
-            "status" to "ACCEPTED",
-            "acceptedOfferId" to offerId,
-            "acceptedTechnicianId" to providerId,
-            "acceptedTechnicianName" to providerName,
-            "acceptedTechnicianPhone" to providerPhone,
-            "acceptedPrice" to acceptedPrice,
-            "acceptedAt" to now,
-            "updatedAt" to now
-        )
-
         val requestRef = firestore.collection(AppConstants.COL_INSTANT_REQUESTS).document(requestId)
         val offerRef = requestRef.collection("offers").document(offerId)
         val topLevelOfferRef = firestore.collection("request_offers").document(offerId)
 
-        // تنفيذ عملية القبول عبر Transaction واحدة موحدة لتقليل استهلاك Firebase Spark
-        firestore.runTransaction { tx ->
-            val snapshot = tx.get(requestRef)
-            val offerSnap = tx.get(offerRef)
-            val topLevelSnap = tx.get(topLevelOfferRef)
-            if (!snapshot.exists()) {
-                throw IllegalStateException("الطلب الفوري غير موجود")
-            }
-            val currentStatus = snapshot.getString("status")?.uppercase() ?: "WAITING_FOR_OFFERS"
-            val currentAcceptedOffer = snapshot.getString("acceptedOfferId") ?: ""
-            if (currentStatus in setOf("CANCELLED", "COMPLETED", "EXPIRED") ||
-                (currentStatus == "ACCEPTED" && currentAcceptedOffer.isNotBlank() && currentAcceptedOffer != offerId)
-            ) {
-                throw IllegalStateException("لا يمكن قبول العرض لأن حالة الطلب الحالية هي: $currentStatus")
-            }
-            tx.update(requestRef, updates)
-            if (offerSnap.exists()) {
-                tx.update(offerRef, "status", "ACCEPTED")
-            } else {
-                tx.set(
-                    offerRef,
-                    mapOf("id" to offerId, "requestId" to requestId, "status" to "ACCEPTED"),
-                    com.google.firebase.firestore.SetOptions.merge()
+        repositoryScope.launch {
+            val serverResult = TrustedBackendClient.acceptOffer(requestId = requestId, offerId = offerId)
+            if (serverResult.isSuccess) {
+                val rawPrice = serverResult.getOrNull()?.optDouble("acceptedPrice", acceptedPrice) ?: acceptedPrice
+                val authoritativePrice = if (rawPrice.isFinite() && rawPrice >= 0.0) rawPrice else acceptedPrice
+                finalizeAcceptedOffer(
+                    requestRef = requestRef,
+                    requestId = requestId,
+                    offerId = offerId,
+                    providerId = providerId,
+                    providerName = providerName,
+                    providerPhone = providerPhone,
+                    acceptedPrice = authoritativePrice,
+                    onSuccess = onSuccess
                 )
+                return@launch
             }
-            if (topLevelSnap.exists()) {
-                tx.update(topLevelOfferRef, "status", "ACCEPTED")
-            } else {
-                tx.set(
-                    topLevelOfferRef,
-                    mapOf("id" to offerId, "requestId" to requestId, "status" to "ACCEPTED"),
-                    com.google.firebase.firestore.SetOptions.merge()
+            val err = serverResult.exceptionOrNull()
+            if (TrustedBackendClient.isAuthoritativeRejection(err)) {
+                onError(err?.message ?: "رفض الخادم قبول العرض")
+                return@launch
+            }
+
+            // احتياطي مؤقت عند انقطاع الخادم أو ضعف الاتصال فقط: Transaction واحدة موحدة
+            val now = System.currentTimeMillis()
+            val updates = mapOf(
+                "status" to "ACCEPTED",
+                "acceptedOfferId" to offerId,
+                "acceptedTechnicianId" to providerId,
+                "acceptedTechnicianName" to providerName,
+                "acceptedTechnicianPhone" to providerPhone,
+                "acceptedPrice" to acceptedPrice,
+                "acceptedAt" to now,
+                "updatedAt" to now
+            )
+
+            firestore.runTransaction { tx ->
+                val snapshot = tx.get(requestRef)
+                val offerSnap = tx.get(offerRef)
+                val topLevelSnap = tx.get(topLevelOfferRef)
+                if (!snapshot.exists()) {
+                    throw IllegalStateException("الطلب الفوري غير موجود")
+                }
+                val currentStatus = snapshot.getString("status")?.uppercase() ?: "WAITING_FOR_OFFERS"
+                val currentAcceptedOffer = snapshot.getString("acceptedOfferId") ?: ""
+                if (currentStatus in setOf("CANCELLED", "COMPLETED", "EXPIRED") ||
+                    (currentStatus == "ACCEPTED" && currentAcceptedOffer.isNotBlank() && currentAcceptedOffer != offerId)
+                ) {
+                    throw IllegalStateException("لا يمكن قبول العرض لأن حالة الطلب الحالية هي: $currentStatus")
+                }
+                tx.update(requestRef, updates)
+                if (offerSnap.exists()) {
+                    tx.update(offerRef, "status", "ACCEPTED")
+                } else {
+                    tx.set(
+                        offerRef,
+                        mapOf("id" to offerId, "requestId" to requestId, "status" to "ACCEPTED"),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    )
+                }
+                if (topLevelSnap.exists()) {
+                    tx.update(topLevelOfferRef, "status", "ACCEPTED")
+                } else {
+                    tx.set(
+                        topLevelOfferRef,
+                        mapOf("id" to offerId, "requestId" to requestId, "status" to "ACCEPTED"),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    )
+                }
+            }.addOnSuccessListener {
+                finalizeAcceptedOffer(
+                    requestRef = requestRef,
+                    requestId = requestId,
+                    offerId = offerId,
+                    providerId = providerId,
+                    providerName = providerName,
+                    providerPhone = providerPhone,
+                    acceptedPrice = acceptedPrice,
+                    onSuccess = onSuccess
                 )
+            }.addOnFailureListener { error ->
+                onError(error.localizedMessage ?: "فشل قبول العرض")
             }
-        }.addOnSuccessListener {
-            // رفض العروض المنافسة المعلقة في Batch واحد محدود لتوفير استهلاك الكوتا
-            requestRef.collection("offers")
-                .whereEqualTo("status", "PENDING")
-                .limit(FirebaseOptimizationManager.URGENT_REQUEST_PAGE_SIZE.toLong())
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (!snap.isEmpty) {
-                        val rejectBatch = firestore.batch()
-                        var hasRejects = false
-                        snap.documents.forEach { doc ->
-                            if (doc.id != offerId) {
-                                rejectBatch.update(doc.reference, "status", "REJECTED")
-                                rejectBatch.set(
-                                    firestore.collection("request_offers").document(doc.id),
-                                    mapOf("status" to "REJECTED"),
-                                    com.google.firebase.firestore.SetOptions.merge()
-                                )
-                                hasRejects = true
-                            }
-                        }
-                        if (hasRejects) {
-                            rejectBatch.commit()
+        }
+    }
+
+    private fun finalizeAcceptedOffer(
+        requestRef: com.google.firebase.firestore.DocumentReference,
+        requestId: String,
+        offerId: String,
+        providerId: String,
+        providerName: String,
+        providerPhone: String,
+        acceptedPrice: Double,
+        onSuccess: () -> Unit
+    ) {
+        // رفض العروض المنافسة المعلقة في Batch واحد محدود لتوفير استهلاك الكوتا
+        requestRef.collection("offers")
+            .whereEqualTo("status", "PENDING")
+            .limit(FirebaseOptimizationManager.URGENT_REQUEST_PAGE_SIZE.toLong())
+            .get()
+            .addOnSuccessListener { snap ->
+                if (!snap.isEmpty) {
+                    val rejectBatch = firestore.batch()
+                    var hasRejects = false
+                    snap.documents.forEach { doc ->
+                        if (doc.id != offerId) {
+                            rejectBatch.update(doc.reference, "status", "REJECTED")
+                            rejectBatch.set(
+                                firestore.collection("request_offers").document(doc.id),
+                                mapOf("status" to "REJECTED"),
+                                com.google.firebase.firestore.SetOptions.merge()
+                            )
+                            hasRejects = true
                         }
                     }
+                    if (hasRejects) {
+                        rejectBatch.commit()
+                    }
                 }
+            }
 
-            _requests.value = _requests.value.map {
-                if (it.id == requestId) it.copy(
-                    status = "ACCEPTED",
-                    acceptedOfferId = offerId,
-                    acceptedTechnicianId = providerId,
-                    acceptedTechnicianName = providerName,
-                    acceptedTechnicianPhone = providerPhone,
-                    acceptedPrice = acceptedPrice
-                ) else it
-            }
-            context?.let { ctx ->
-                repositoryScope.launch {
-                    try {
-                        com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
-                            .updateRequestStatus(requestId, "ACCEPTED")
-                    } catch (_: Exception) {}
-                }
-            }
-            AnalyticsEventsHelper.logOfferAccepted(context, requestId, providerId)
-            onSuccess()
-        }.addOnFailureListener { error ->
-            onError(error.localizedMessage ?: "فشل قبول العرض")
+        _requests.value = _requests.value.map {
+            if (it.id == requestId) it.copy(
+                status = "ACCEPTED",
+                acceptedOfferId = offerId,
+                acceptedTechnicianId = providerId,
+                acceptedTechnicianName = providerName,
+                acceptedTechnicianPhone = providerPhone,
+                acceptedPrice = acceptedPrice
+            ) else it
         }
+        context?.let { ctx ->
+            repositoryScope.launch {
+                try {
+                    com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
+                        .updateRequestStatus(requestId, "ACCEPTED")
+                } catch (_: Exception) {}
+            }
+        }
+        AnalyticsEventsHelper.logOfferAccepted(context, requestId, providerId)
+        onSuccess()
     }
 
     /**

@@ -318,10 +318,12 @@ service cloud.firestore {
       allow write: if isOwnerOrAdmin();
     }
 
-    // 2. طلبات الانضمام المعلقة والوظائف
+    // 2. طلبات الانضمام المعلقة والوظائف (H5: اشتراط مستخدم حقيقي وسقف لحجم الوثيقة)
     match /join_requests/{d} {
       allow read: if isStaff() || (isSignedIn() && resource != null && (resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid || matchesOwner(resource.data)));
-      allow create: if isSignedIn() && isValidId(d) && (isStaff() || (
+      allow create: if isRealUser() && isValidId(d) && (isStaff() || (
+        request.resource.data.keys().size() <= 40 &&
+        (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 160)) &&
         (matchesOwner(request.resource.data) || request.resource.data.uid == request.auth.uid || request.resource.data.userId == request.auth.uid) &&
         (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW'])
       ));
@@ -329,7 +331,9 @@ service cloud.firestore {
     }
     match /pending_providers/{d} {
       allow read: if isStaff() || (isSignedIn() && resource != null && (resource.data.ownerId == request.auth.uid || matchesOwner(resource.data)));
-      allow create: if isSignedIn() && isValidId(d) && (isStaff() || (
+      allow create: if isRealUser() && isValidId(d) && (isStaff() || (
+        request.resource.data.keys().size() <= 40 &&
+        (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 160)) &&
         (matchesOwner(request.resource.data) || request.resource.data.ownerId == request.auth.uid || request.resource.data.uid == request.auth.uid) &&
         (!('status' in request.resource.data) || request.resource.data.status in ['PENDING', 'UNDER_REVIEW'])
       ));
@@ -419,16 +423,22 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
-    // 5. الإعدادات العامة (قراءة فورية لجميع العملاء عدا الأسرار، وتعديل للإدارة والمالك فقط)
+    // 5. الإعدادات العامة (H1: قائمة بيضاء صريحة للوثائق العامة فقط، والباقي للإدارة)
     match /settings/{d} {
-      allow read: if d != 'admin_secrets';
+      allow read: if d in [
+        'main_settings', 'navigation_settings', 'booking_fields', 'distribution_mode',
+        'card_settings', 'card_customizer', 'app_translations', 'quick_service',
+        'registration_forms', 'custom_sections', 'voice_calls', 'holidays',
+        'public_config', 'ui_config', 'maintenance', 'map_layers', 'app_ui'
+      ] || isStaff();
       allow write: if isOwnerOrAdmin();
     }
 
-    // 6. استعادة الحسابات وكلمات المرور (منع فحص وجود طلبات الآخرين عبر resource == null)
+    // 6. استعادة الحسابات وكلمات المرور (H5: اشتراط مستخدم حقيقي وسقف لحجم الوثيقة)
     function isValidRecoveryCreate() {
-      return isSignedIn() && (
+      return isRealUser() && (
         isStaff() || (
+          request.resource.data.keys().size() <= 20 &&
           request.resource.data.phone is string &&
           request.resource.data.phone.size() >= 7 &&
           request.resource.data.phone.size() <= 20 &&
@@ -798,7 +808,7 @@ service cloud.firestore {
           (('targetType' in request.resource.data) && request.resource.data.targetType == 'ADMIN_ONLY' && request.resource.data.targetValue == 'ADMIN' && request.resource.data.keys().size() <= 16)
         )
       ) || (
-        isSignedIn() && isValidId(notifId) &&
+        isRealUser() && isValidId(notifId) &&
         request.resource.data.keys().size() <= 16 &&
         ('notificationType' in request.resource.data) &&
         request.resource.data.notificationType in ['JOIN_REQUEST', 'PASSWORD_RECOVERY', 'ACCOUNT_RECOVERY'] &&

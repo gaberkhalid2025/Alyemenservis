@@ -1,10 +1,13 @@
 package com.example.ui.viewmodels
 
+import androidx.lifecycle.viewModelScope
 import com.example.data.InternalWalletEntity
 import com.example.data.PaymentEntity
 import com.example.data.PaymentWalletEntity
 import com.example.data.WalletTransactionEntity
 import com.example.utils.AdminSecurityManager
+import com.example.utils.TrustedBackendClient
+import kotlinx.coroutines.launch
 
 internal fun saveInternalWalletOp(vm: AdminViewModel, wallet: InternalWalletEntity) {
     if (!AdminSecurityManager.hasAdminPermission(vm.adminRole.value)) {
@@ -315,42 +318,68 @@ internal fun verifyPaymentOp(
         vm.mainViewModel.triggerNotification("❌ لم يتم العثور على معاملة الدفع المطلوبة: $cleanId")
         return
     }
-    val status = if (isVerified) "COMPLETED" else "FAILED"
-    val verificationStatus = if (isVerified) "VERIFIED" else "REJECTED"
+    val cleanNote = note.trim()
+    val cleanAdmin = adminName.trim()
 
-    val updates = mutableMapOf<String, Any>(
-        "status" to status,
-        "verificationStatus" to verificationStatus,
-        "verificationNote" to note,
-        "verifiedBy" to adminName,
-        "verifiedAt" to System.currentTimeMillis(),
-        "updatedAt" to System.currentTimeMillis()
-    )
-
-    if (isVerified) {
-        updates["paidAt"] = System.currentTimeMillis()
-    }
-
-    vm.db.collection("payments").document(cleanId).update(updates).addOnSuccessListener {
-        vm.mainViewModel.triggerNotification(
-            if (isVerified) "✅ تم قبول وتأكيد عملية الدفع بنجاح!" else "❌ تم رفض عملية الدفع."
+    vm.viewModelScope.launch {
+        val serverResult = TrustedBackendClient.verifyPayment(
+            paymentId = cleanId,
+            isVerified = isVerified,
+            creditWallet = false,
+            note = cleanNote,
+            adminName = cleanAdmin
         )
-
-        vm.db.collection("payments").document(cleanId).get().addOnSuccessListener { snapshot ->
-            val payment = snapshot.toObject(PaymentEntity::class.java)
-            if (payment != null && payment.isLinkedToBooking && payment.bookingId.isNotEmpty()) {
-                val bookingUpdates = mutableMapOf<String, Any>(
-                    "paymentStatus" to if (isVerified) "PAID" else "FAILED",
-                    "updatedAt" to System.currentTimeMillis()
-                )
-                if (isVerified) {
-                    bookingUpdates["status"] = "ACCEPTED"
-                }
-                vm.db.collection("bookings").document(payment.bookingId).update(bookingUpdates)
-            }
+        if (serverResult.isSuccess) {
+            vm.mainViewModel.triggerNotification(
+                if (isVerified) "✅ تم قبول وتأكيد عملية الدفع عبر الخادم الموثوق!" else "❌ تم رفض عملية الدفع."
+            )
+            return@launch
         }
-    }.addOnFailureListener {
-        vm.mainViewModel.triggerNotification("❌ فشل التحقق من الدفع: ${it.message}")
+        val err = serverResult.exceptionOrNull()
+        if (TrustedBackendClient.isAuthoritativeRejection(err)) {
+            vm.mainViewModel.triggerNotification(
+                "❌ رفض الخادم التحقق من الدفع: ${err?.message ?: "غير مصرح"}"
+            )
+            return@launch
+        }
+
+        // احتياطي مؤقت عند انقطاع الخادم أو ضعف الاتصال فقط
+        val status = if (isVerified) "COMPLETED" else "FAILED"
+        val verificationStatus = if (isVerified) "VERIFIED" else "REJECTED"
+        val now = System.currentTimeMillis()
+        val updates = mutableMapOf<String, Any>(
+            "status" to status,
+            "verificationStatus" to verificationStatus,
+            "verificationNote" to cleanNote,
+            "verifiedBy" to cleanAdmin,
+            "verifiedAt" to now,
+            "updatedAt" to now
+        )
+        if (isVerified) {
+            updates["paidAt"] = now
+        }
+
+        vm.db.collection("payments").document(cleanId).update(updates).addOnSuccessListener {
+            vm.mainViewModel.triggerNotification(
+                if (isVerified) "✅ تم قبول وتأكيد عملية الدفع بنجاح!" else "❌ تم رفض عملية الدفع."
+            )
+
+            vm.db.collection("payments").document(cleanId).get().addOnSuccessListener { snapshot ->
+                val payment = snapshot.toObject(PaymentEntity::class.java)
+                if (payment != null && payment.isLinkedToBooking && payment.bookingId.isNotEmpty()) {
+                    val bookingUpdates = mutableMapOf<String, Any>(
+                        "paymentStatus" to if (isVerified) "PAID" else "FAILED",
+                        "updatedAt" to System.currentTimeMillis()
+                    )
+                    if (isVerified) {
+                        bookingUpdates["status"] = "ACCEPTED"
+                    }
+                    vm.db.collection("bookings").document(payment.bookingId).update(bookingUpdates)
+                }
+            }
+        }.addOnFailureListener {
+            vm.mainViewModel.triggerNotification("❌ فشل التحقق من الدفع: ${it.message}")
+        }
     }
 }
 

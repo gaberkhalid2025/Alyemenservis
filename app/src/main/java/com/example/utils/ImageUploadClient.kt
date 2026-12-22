@@ -229,17 +229,38 @@ object ImageUploadClient {
             "img_${UUID.randomUUID().toString().take(8)}.webp"
         }
 
+        return@withContext executeUploadPipeline(
+            bytes = bytes,
+            safeFolder = safeFolder,
+            safeFile = safeFile,
+            mimeType = mimeType,
+            token = token,
+            baseUrls = candidateBaseUrls(),
+            imageKitUploadUrl = IMAGEKIT_UPLOAD_API
+        )
+    }
+
+    internal fun executeUploadPipeline(
+        bytes: ByteArray,
+        safeFolder: String,
+        safeFile: String,
+        mimeType: String,
+        token: String,
+        baseUrls: List<String>,
+        imageKitUploadUrl: String = IMAGEKIT_UPLOAD_API,
+        forceJsonProxy: Boolean = false
+    ): Result<UploadResult> {
         var lastError: Throwable? = null
-        for (baseUrl in candidateBaseUrls()) {
+        for (baseUrl in baseUrls) {
             // 1. Preferred mode: request short-lived signature from /auth, then upload directly to ImageKit
             val sigResult = requestUploadSignature(baseUrl, token, safeFolder, safeFile)
             if (sigResult.isSuccess) {
-                val directRes = uploadDirectlyToImageKit(bytes, mimeType, sigResult.getOrThrow())
-                if (directRes.isSuccess) return@withContext directRes
+                val directRes = uploadDirectlyToImageKit(bytes, mimeType, sigResult.getOrThrow(), imageKitUploadUrl)
+                if (directRes.isSuccess) return directRes
                 // Direct upload to upload.imagekit.io failed — retry via this backend's /upload proxy
                 Log.w(TAG, "Direct ImageKit upload failed (${directRes.exceptionOrNull()?.message}); retrying via $baseUrl/upload")
-                val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token)
-                if (proxyRes.isSuccess) return@withContext proxyRes
+                val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token, forceJsonProxy)
+                if (proxyRes.isSuccess) return proxyRes
                 lastError = proxyRes.exceptionOrNull() ?: directRes.exceptionOrNull()
                 continue
             }
@@ -247,15 +268,15 @@ object ImageUploadClient {
             // 2. If backend does not expose /auth (404/405), try its /upload proxy endpoint
             val authMsg = sigResult.exceptionOrNull()?.message.orEmpty()
             if (authMsg.contains("(404)") || authMsg.contains("(405)")) {
-                val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token)
-                if (proxyRes.isSuccess) return@withContext proxyRes
+                val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token, false)
+                if (proxyRes.isSuccess) return proxyRes
                 lastError = proxyRes.exceptionOrNull()
                 continue
             }
 
             // Do not bypass real caller auth/validation rejections (400/401/403)
             if (authMsg.contains("(400)") || authMsg.contains("(401)") || authMsg.contains("(403)")) {
-                return@withContext Result.failure(sigResult.exceptionOrNull()!!)
+                return Result.failure(sigResult.exceptionOrNull()!!)
             }
 
             // Transient network/DNS/SNI/5xx error — automatically fail over to next backend (e.g. Appwrite)
@@ -263,7 +284,7 @@ object ImageUploadClient {
             lastError = sigResult.exceptionOrNull()
         }
 
-        Result.failure(lastError ?: IllegalStateException("فشل رفع الصورة عبر جميع الخوادم المتاحة"))
+        return Result.failure(lastError ?: IllegalStateException("فشل رفع الصورة عبر جميع الخوادم المتاحة"))
     }
 
     private fun requestUploadSignature(
@@ -321,7 +342,8 @@ object ImageUploadClient {
     private fun uploadDirectlyToImageKit(
         bytes: ByteArray,
         mimeType: String,
-        auth: AuthSignature
+        auth: AuthSignature,
+        imageKitUploadUrl: String = IMAGEKIT_UPLOAD_API
     ): Result<UploadResult> {
         return try {
             val bodyBuilder = MultipartBody.Builder()
@@ -339,7 +361,7 @@ object ImageUploadClient {
             }
 
             val request = Request.Builder()
-                .url(IMAGEKIT_UPLOAD_API)
+                .url(imageKitUploadUrl)
                 .post(bodyBuilder.build())
                 .build()
 
@@ -364,10 +386,11 @@ object ImageUploadClient {
         safeFolder: String,
         safeFile: String,
         mimeType: String,
-        firebaseIdToken: String
+        firebaseIdToken: String,
+        forceJsonProxy: Boolean = false
     ): Result<UploadResult> {
         return try {
-            val isAppwrite = baseUrl.contains(".appwrite.", ignoreCase = true)
+            val isAppwrite = forceJsonProxy || baseUrl.contains(".appwrite.", ignoreCase = true)
             val requestBody = if (isAppwrite) {
                 val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
                 JSONObject()
