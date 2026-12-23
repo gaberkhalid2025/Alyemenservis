@@ -30,3 +30,7 @@ local.properties
 *.zip
 *.base64
 .kotlin/
+node_modules/
+firebase-debug.log
+firestore-debug.log
+

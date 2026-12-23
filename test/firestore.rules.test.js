@@ -134,13 +134,14 @@ test('3. منع مالك المتجر/المزود من تزييف التوثي�
 
 test('4. حماية المخزون inventory والموظفين staff ضد قراءة الآخرين', async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection('inventory').doc('inv_1').set({
+    const db = ctx.firestore();
+    await db.collection('inventory').doc('inv_1').set({
       id: 'inv_1',
       ownerId: PROVIDER_UID,
       itemName: 'قطعة غيار',
       quantity: 10,
     });
-    await ctx.firestore().collection('staff').doc('st_1').set({
+    await db.collection('staff').doc('st_1').set({
       id: 'st_1',
       ownerId: PROVIDER_UID,
       name: 'أحمد',
@@ -329,12 +330,13 @@ test('9. حماية الوظائف job_listings وعروض الطلبات الف
   );
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection('instant_requests').doc('req_1').set({
+    const db = ctx.firestore();
+    await db.collection('instant_requests').doc('req_1').set({
       id: 'req_1',
       userId: ALICE_UID,
       status: 'COMPLETED',
     });
-    await ctx.firestore().collection('request_offers').doc('off_1').set({
+    await db.collection('request_offers').doc('off_1').set({
       id: 'off_1',
       requestId: 'req_1',
       technicianId: PROVIDER_UID,
@@ -484,14 +486,15 @@ test('13. تسريع رسائل الدردشة عبر participantUids وعزل �
 
 test('14. حماية الحقول الحرجة في providers و properties ضد تلاعب المالك', async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection('providers').doc('p_1').set({
+    const db = ctx.firestore();
+    await db.collection('providers').doc('p_1').set({
       id: 'p_1',
       ownerId: PROVIDER_UID,
       name: 'فني كهرباء',
       isVerified: false,
       rating: 4.0,
     });
-    await ctx.firestore().collection('properties').doc('prop_1').set({
+    await db.collection('properties').doc('prop_1').set({
       id: 'prop_1',
       ownerId: PROVIDER_UID,
       title: 'شقة للإيجار',
@@ -620,4 +623,202 @@ test('20. الحظر الافتراضي العام (Deny by default) لأي مج
   await assertFails(aliceDb.collection('unknown_collection_xyz').doc('d1').set({ a: 1 }));
   await assertFails(adminDb.collection('unknown_collection_xyz').doc('d1').get());
 });
+
+test('21. استعادة كلمة المرور دون تسجيل دخول: نجاح إشعار الـ 13 حقلاً وفشل إشعار الـ 22 حقلاً', async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const now = Date.now();
+
+  await assertSucceeds(
+    unauthDb.collection('password_recovery_requests').doc('771234567').set({
+      id: '771234567',
+      uid: '',
+      phone: '771234567',
+      name: 'أحمد علي',
+      accountType: 'STORE',
+      channel: 'IN_APP',
+      note: 'نسيت كلمة المرور',
+      status: 'PENDING',
+      newPassword: '',
+      passwordHash: '',
+      createdAt: now,
+      requestedAt: now,
+      timestamp: now,
+    })
+  );
+
+  // الإشعار المطابق لقواعد الحماية (13 حقلاً فقط) ينجح
+  await assertSucceeds(
+    unauthDb.collection('notifications').doc('reset_ok_1').set({
+      id: 'reset_ok_1',
+      title: '🔑 طلب إعادة تعيين كلمة مرور لمستخدم',
+      message: 'طلب صاحب الهاتف 771234567 إعادة تعيين كلمة المرور.',
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      targetAudience: 'ADMIN_ONLY',
+      notificationType: 'PASSWORD_RECOVERY',
+      senderId: '',
+      isRead: false,
+      fcmSent: false,
+      timestamp: now,
+      createdAt: now,
+      dedupKey: 'PWD_RESET_771234567',
+    })
+  );
+
+  // إشعار NotificationEntity الكامل (حقول إضافية مثل targetRoles/channel) يُرفَض
+  await assertFails(
+    unauthDb.collection('notifications').doc('reset_bad_22').set({
+      id: 'reset_bad_22',
+      title: '🔑 طلب إعادة تعيين',
+      message: 'اختبار رفض الحقول الإضافية',
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      targetAudience: 'ADMIN_ONLY',
+      targetRoles: [],
+      targetUserIds: [],
+      notificationType: 'PASSWORD_RECOVERY',
+      senderId: 'SYSTEM',
+      senderName: 'النظام',
+      channel: 'IN_APP',
+      isRead: false,
+      fcmSent: false,
+      timestamp: now,
+      createdAt: now,
+      dedupKey: 'PWD_RESET_771234567',
+    })
+  );
+});
+
+test('22. فرق صلاحيات بريد المالك/الأدمن الموثّق مقابل غير الموثّق (email_verified)', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('pending_providers').doc('771234567').set({
+      id: '771234567',
+      ownerId: ALICE_UID,
+      phone: '771234567',
+      status: 'PENDING',
+    });
+    await db.collection('password_recovery_requests').doc('771234567').set({
+      id: '771234567',
+      phone: '771234567',
+      status: 'PENDING',
+    });
+    await db.collection('stores').doc('store_yusri').set({
+      id: 'store_yusri',
+      ownerId: PROVIDER_UID,
+      name: 'اليسري للبهارات',
+    });
+  });
+
+  const unverifiedOwnerDb = testEnv
+    .authenticatedContext('owner_unverified', {
+      email: 'mah73646@gmail.com',
+      email_verified: false,
+    })
+    .firestore();
+  const verifiedOwnerDb = testEnv
+    .authenticatedContext('owner_verified', {
+      email: 'mah73646@gmail.com',
+      email_verified: true,
+    })
+    .firestore();
+
+  // بدون توثيق البريد: يفشل الوصول الإداري وتحديث صور متجر آخر
+  await assertFails(unverifiedOwnerDb.collection('pending_providers').doc('771234567').get());
+  await assertFails(unverifiedOwnerDb.collection('password_recovery_requests').doc('771234567').get());
+  await assertFails(
+    unverifiedOwnerDb.collection('stores').doc('store_yusri').update({
+      coverImage: 'https://ik.imagekit.io/alyemenservices/covers/test.webp',
+    })
+  );
+
+  // بعد توثيق البريد مرة واحدة: ينجح كل شيء فوراً
+  await assertSucceeds(verifiedOwnerDb.collection('pending_providers').doc('771234567').get());
+  await assertSucceeds(verifiedOwnerDb.collection('password_recovery_requests').doc('771234567').get());
+  await assertSucceeds(
+    verifiedOwnerDb.collection('stores').doc('store_yusri').update({
+      coverImage: 'https://ik.imagekit.io/alyemenservices/covers/test.webp',
+    })
+  );
+});
+
+test('23. حفظ شعار وغلاف المتجر: السماح بروابط ImageKit ورفض الروابط غير الموثوقة', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection('stores').doc('store_img').set({
+      id: 'store_img',
+      ownerId: PROVIDER_UID,
+      name: 'متجر الصور',
+    });
+  });
+
+  const ownerDb = testEnv.authenticatedContext(PROVIDER_UID).firestore();
+  await assertSucceeds(
+    ownerDb.collection('stores').doc('store_img').update({
+      logoImage: 'https://ik.imagekit.io/alyemenservices/stores/logos/logo1.webp',
+      profileImage: 'https://ik.imagekit.io/alyemenservices/stores/logos/logo1.webp',
+      coverImage: 'https://ik.imagekit.io/alyemenservices/stores/covers/cover1.webp',
+    })
+  );
+  await assertFails(
+    ownerDb.collection('stores').doc('store_img').update({
+      coverImage: 'https://evil.example.com/fake.webp',
+    })
+  );
+});
+
+test('24. إعادة إرسال طلب الانضمام بمعرّف فريد مع الوقت + إشعار الإدارة', async () => {
+  const newUserDb = testEnv
+    .authenticatedContext('new_user_uid', {
+      email: 'user_778889999@yemen-services.app',
+      firebase: { sign_in_provider: 'password' },
+    })
+    .firestore();
+  const retryId = '778889999_1700000500000';
+  const now = Date.now();
+
+  await assertSucceeds(
+    newUserDb.collection('pending_providers').doc(retryId).set({
+      id: retryId,
+      uid: 'new_user_uid',
+      ownerId: 'new_user_uid',
+      phone: '778889999',
+      name: 'متجر الاختبار',
+      categoryId: 'STORE',
+      status: 'PENDING',
+      createdAt: now,
+    })
+  );
+  await assertSucceeds(
+    newUserDb.collection('join_requests').doc(retryId).set({
+      id: retryId,
+      uid: 'new_user_uid',
+      userId: 'new_user_uid',
+      phone: '778889999',
+      type: 'STORE',
+      status: 'PENDING',
+      submittedAt: now,
+    })
+  );
+  await assertSucceeds(
+    newUserDb.collection('notifications').doc('join_notif_retry').set({
+      id: 'join_notif_retry',
+      title: '🏪 طلب انضمام متجر جديد',
+      message: 'قدم متجر الاختبار طلب انضمام.',
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      targetAudience: 'ADMIN_ONLY',
+      senderId: 'new_user_uid',
+      notificationType: 'JOIN_REQUEST',
+      relatedRequestId: retryId,
+      isRead: false,
+      fcmSent: false,
+      timestamp: now,
+      createdAt: now,
+    })
+  );
+  await assertFails(
+    newUserDb.collection('pending_providers').doc(retryId).update({ status: 'APPROVED' })
+  );
+});
+
 
