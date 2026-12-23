@@ -381,11 +381,19 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     }
     if (pendingQuery != null) {
         registerQueryListener(pendingQuery) { snapshot, error ->
-            if (error == null && snapshot != null) {
+            if (error != null) {
+                android.util.Log.e("RealtimeCatalog", "pending_providers listener error: ${error.code} ${error.message}")
+                return@registerQueryListener
+            }
+            if (snapshot != null) {
                 val fetched = snapshot.documents.mapNotNull { doc ->
                     try {
                         val parsed = doc.toObject(PendingProviderEntity::class.java)
-                        parsed?.copy(id = doc.id)
+                        val resolvedTs = parsed?.timestamp?.takeIf { it > 0L }
+                            ?: doc.getLong("createdAt")
+                            ?: doc.getLong("submittedAt")
+                            ?: 0L
+                        parsed?.copy(id = doc.id, timestamp = resolvedTs)
                     } catch (e: Exception) {
                         try {
                             PendingProviderEntity(
@@ -396,9 +404,23 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                                 area = doc.getString("area") ?: "",
                                 localNeighborhood = doc.getString("localNeighborhood") ?: "",
                                 status = doc.getString("status") ?: "PENDING",
+                                reason = doc.getString("reason") ?: "",
                                 profession = doc.getString("profession") ?: "",
+                                providerType = doc.getString("providerType") ?: "",
                                 customCategoryName = doc.getString("customCategoryName") ?: "",
-                                passwordHash = doc.getString("passwordHash") ?: doc.getString("password") ?: ""
+                                specialization = doc.getString("specialization") ?: "",
+                                passwordHash = doc.getString("passwordHash") ?: doc.getString("password") ?: "",
+                                selfiePhotoBase64 = doc.getString("selfiePhotoBase64") ?: "",
+                                idPhotoBase64 = doc.getString("idPhotoBase64") ?: "",
+                                workPhotosBase64 = (doc.get("workPhotosBase64") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+                                productAttachmentsJson = doc.getString("productAttachmentsJson") ?: "",
+                                gpsCoords = doc.getString("gpsCoords") ?: "",
+                                latitude = doc.getDouble("latitude") ?: 0.0,
+                                longitude = doc.getDouble("longitude") ?: 0.0,
+                                experienceYears = doc.getString("experienceYears") ?: "",
+                                qualification = doc.getString("qualification") ?: "",
+                                description = doc.getString("description") ?: "",
+                                timestamp = doc.getLong("timestamp") ?: doc.getLong("createdAt") ?: 0L
                             )
                         } catch (ex: Exception) {
                             null
@@ -413,7 +435,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     // 10. Registered Users (Realtime Listener 10 - Staff only to prevent PERMISSION_DENIED on guest startup)
     if (isStaffAuth) {
         registerQueryListener(db.collection("registered_users").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)) { snapshot, error ->
-            if (error == null && snapshot != null) {
+            if (error != null) {
+                android.util.Log.e("RealtimeCatalog", "registered_users listener error: ${error.code} ${error.message}")
+                return@registerQueryListener
+            }
+            if (snapshot != null) {
                 val fetched = snapshot.documents.mapNotNull { doc ->
                     val data = doc.data?.toMutableMap() ?: mutableMapOf()
                     data["id"] = doc.id
@@ -433,7 +459,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     }
     if (joinReqQuery != null) {
         registerQueryListener(joinReqQuery) { snapshot, error ->
-            if (error == null && snapshot != null) {
+            if (error != null) {
+                android.util.Log.e("RealtimeCatalog", "join_requests listener error: ${error.code} ${error.message}")
+                return@registerQueryListener
+            }
+            if (snapshot != null) {
                 val currentPending = appState._pendingProviders.value.associateBy { it.id }.toMutableMap()
                 var updated = false
                 snapshot.documents.forEach { doc ->
@@ -441,17 +471,43 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                     if (!currentPending.containsKey(docId)) {
                         val type = doc.getString("type") ?: "CLIENT"
                         val phone = doc.getString("phone") ?: ""
-                        val name = doc.getString("fullName") ?: doc.getString("name") ?: doc.getString("businessName") ?: "طلب انضمام جديد"
+                        val name = doc.getString("fullName")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: doc.getString("name")?.takeIf { it.isNotBlank() }
+                            ?: doc.getString("businessName")?.takeIf { it.isNotBlank() }
+                            ?: doc.getString("propertyTitle")?.takeIf { it.isNotBlank() }
+                            ?: doc.getString("jobTitle")?.takeIf { it.isNotBlank() }
+                            ?: "طلب انضمام جديد"
                         val city = doc.getString("city") ?: doc.getString("area") ?: ""
+                        val neighborhood = doc.getString("neighborhood") ?: doc.getString("area") ?: ""
+                        val catId = doc.getString("categoryId")?.takeIf { it.isNotBlank() } ?: type
+                        val customCat = doc.getString("categoryName") ?: ""
+                        val docStatus = doc.getString("status") ?: doc.getString("approvalStatus") ?: "PENDING"
                         val entity = PendingProviderEntity(
                             id = docId,
                             name = name,
                             phone = phone,
-                            categoryId = type,
+                            categoryId = catId,
+                            customCategoryName = customCat,
                             area = city,
-                            status = "PENDING",
-                            profession = type,
-                            providerType = type
+                            localNeighborhood = neighborhood,
+                            status = docStatus,
+                            reason = doc.getString("rejectionReason") ?: "",
+                            profession = when (type.uppercase()) {
+                                "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
+                                "MALL" -> "MALL_OWNER"
+                                "PROPERTY" -> "PROPERTY_OWNER"
+                                "JOB" -> "JOB_POSTER"
+                                "JOB_SEEKER" -> "JOB_SEEKER"
+                                "CLIENT" -> "CLIENT"
+                                else -> type
+                            },
+                            providerType = type,
+                            passwordHash = doc.getString("passwordHash") ?: "",
+                            selfiePhotoBase64 = doc.getString("profileImage") ?: doc.getString("logoImage") ?: "",
+                            idPhotoBase64 = doc.getString("idCardImage") ?: "",
+                            workPhotosBase64 = (doc.get("workImages") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+                            timestamp = doc.getLong("submittedAt") ?: doc.getLong("createdAt") ?: 0L
                         )
                         currentPending[docId] = entity
                         updated = true

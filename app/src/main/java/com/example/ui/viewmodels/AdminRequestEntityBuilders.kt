@@ -11,6 +11,7 @@ import com.example.utils.FirebaseStorageUploader
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class ApprovalContext(
     val request: PendingProviderEntity,
@@ -83,22 +84,28 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
     vm.viewModelScope.launch {
         try {
             val resolvedStoreDocUrl = if (ctx.decryptedIdCard.isNotBlank()) {
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    ctx.decryptedIdCard,
-                    "stores/$storeId/verification_doc.pdf"
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        ctx.decryptedIdCard,
+                        "stores/$storeId/verification_doc.pdf"
+                    )
+                }.orEmpty()
             } else ""
             val resolvedLogoUrl = if (ctx.decryptedSelfie.isNotBlank()) {
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    ctx.decryptedSelfie,
-                    FirebaseStorageUploader.getStoreLogoPath(storeId)
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        ctx.decryptedSelfie,
+                        FirebaseStorageUploader.getStoreLogoPath(storeId)
+                    )
+                }.orEmpty()
             } else ""
             val resolvedGallery = ctx.decryptedWorkPhotos.mapIndexed { idx, img ->
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    img,
-                    FirebaseStorageUploader.getStorePhotoPath(storeId, idx)
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        img,
+                        FirebaseStorageUploader.getStorePhotoPath(storeId, idx)
+                    )
+                }.orEmpty()
             }.filter { it.isNotBlank() }
 
             val newStore = StoreEntity(
@@ -128,10 +135,15 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
                 productAttachmentsJson = request.productAttachmentsJson,
                 updatedAt = System.currentTimeMillis()
             )
-            vm.db.collection("stores").document(storeId).set(newStore).await()
+            withTimeoutOrNull(10_000L) {
+                vm.db.collection("stores").document(storeId).set(newStore).await()
+                true
+            } ?: throw IllegalStateException("انتهت مهلة حفظ بيانات المتجر على الخادم")
             if (isMallReq) {
                 val initialMall = MallRepository.defaultMallFromStore(newStore)
-                vm.db.collection("malls").document(storeId).set(initialMall, SetOptions.merge()).await()
+                withTimeoutOrNull(8_000L) {
+                    vm.db.collection("malls").document(storeId).set(initialMall, SetOptions.merge()).await()
+                }
             }
             if (request.id != storeId) {
                 try { vm.db.collection("stores").document(request.id).delete().await() } catch (_: Exception) {}
@@ -208,22 +220,28 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
     vm.viewModelScope.launch {
         try {
             val resolvedPropDocUrl = if (ctx.decryptedIdCard.isNotBlank()) {
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    ctx.decryptedIdCard,
-                    "properties/$propId/verification_doc.pdf"
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        ctx.decryptedIdCard,
+                        "properties/$propId/verification_doc.pdf"
+                    )
+                }.orEmpty()
             } else ""
             val resolvedMainPhoto = if (ctx.decryptedSelfie.isNotBlank()) {
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    ctx.decryptedSelfie,
-                    FirebaseStorageUploader.getPropertyPhotoPath(propId, 0)
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        ctx.decryptedSelfie,
+                        FirebaseStorageUploader.getPropertyPhotoPath(propId, 0)
+                    )
+                }.orEmpty()
             } else ""
             val resolvedPropGallery = (listOf(resolvedMainPhoto) + ctx.decryptedWorkPhotos.mapIndexed { idx, img ->
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    img,
-                    FirebaseStorageUploader.getPropertyPhotoPath(propId, idx + 1)
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        img,
+                        FirebaseStorageUploader.getPropertyPhotoPath(propId, idx + 1)
+                    )
+                }.orEmpty()
             }).filter { it.isNotBlank() }.distinct()
 
             val newProp = PropertyEntity(
@@ -249,7 +267,10 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 productAttachmentsJson = request.productAttachmentsJson,
                 updatedAt = System.currentTimeMillis()
             )
-            vm.db.collection("properties").document(propId).set(newProp).await()
+            withTimeoutOrNull(10_000L) {
+                vm.db.collection("properties").document(propId).set(newProp).await()
+                true
+            } ?: throw IllegalStateException("انتهت مهلة حفظ بيانات العقار على الخادم")
             if (request.id != propId) {
                 try { vm.db.collection("properties").document(request.id).delete().await() } catch (_: Exception) {}
             }
@@ -373,23 +394,48 @@ internal fun approveJobSeekerRequest(vm: AdminViewModel, ctx: ApprovalContext) {
 internal fun approveClientRequest(vm: AdminViewModel, ctx: ApprovalContext) {
     val request = ctx.request
     val cleanPhone = ctx.cleanPhone
+    val now = System.currentTimeMillis()
+    val canonicalId = cleanPhone.ifBlank { request.id }
     val userMap = mutableMapOf<String, Any>(
-        "id" to cleanPhone.ifBlank { request.id },
+        "id" to canonicalId,
         "name" to request.name,
+        "fullName" to request.name,
         "phone" to cleanPhone,
         "residence" to request.area,
+        "city" to request.area,
+        "status" to "APPROVED",
+        "approvalStatus" to "APPROVED",
         "isApproved" to true,
-        "createdAt" to System.currentTimeMillis()
+        "isBlocked" to false,
+        "updatedAt" to now,
+        "createdAt" to now
     )
     if (ctx.resolvedPasswordHash.isNotBlank()) {
         userMap["passwordHash"] = ctx.resolvedPasswordHash
     }
     vm.viewModelScope.launch {
         try {
-            vm.db.collection("users").document(request.id).set(userMap, SetOptions.merge()).await()
-            if (cleanPhone.isNotEmpty() && cleanPhone != request.id) {
-                vm.db.collection("users").document(cleanPhone).set(userMap, SetOptions.merge()).await()
-            }
+            withTimeoutOrNull(10_000L) {
+                vm.db.collection("users").document(request.id).set(userMap, SetOptions.merge()).await()
+                if (cleanPhone.isNotEmpty() && cleanPhone != request.id) {
+                    vm.db.collection("users").document(cleanPhone).set(userMap, SetOptions.merge()).await()
+                }
+                vm.db.collection("registered_users").document(canonicalId).set(userMap, SetOptions.merge()).await()
+                if (request.id.isNotBlank() && request.id != canonicalId) {
+                    vm.db.collection("registered_users").document(request.id).set(userMap + ("id" to request.id), SetOptions.merge()).await()
+                }
+                true
+            } ?: throw IllegalStateException("انتهت مهلة حفظ بيانات المستخدم على الخادم")
+
+            val updatedUsers = vm._registeredUsersList.value.filter {
+                val p = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(it["phone"]?.toString().orEmpty())
+                it["id"]?.toString() != canonicalId && it["id"]?.toString() != request.id && p != cleanPhone
+            } + userMap
+            vm._registeredUsersList.value = updatedUsers
+            vm._registeredUsersCount.value = updatedUsers.size
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(vm.db, "registered_users")
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(vm.db, "users")
+
             finalizeApprovalCleanupOp(vm, request.id, cleanPhone)
             vm.mainViewModel.addNotification(
                 title = "🎉 تهانينا! تم تفعيل حسابك بنجاح",
@@ -411,16 +457,20 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
     vm.viewModelScope.launch {
         try {
             val resolvedProfileUrl = if (ctx.decryptedSelfie.isNotBlank()) {
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    ctx.decryptedSelfie,
-                    FirebaseStorageUploader.getProviderProfilePath(providerId)
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        ctx.decryptedSelfie,
+                        FirebaseStorageUploader.getProviderProfilePath(providerId)
+                    )
+                }.orEmpty()
             } else ""
             val resolvedWorkGallery = ctx.decryptedWorkPhotos.mapIndexed { idx, img ->
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                    img,
-                    FirebaseStorageUploader.getProviderWorkPhotoPath(providerId, idx)
-                )
+                withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                        img,
+                        FirebaseStorageUploader.getProviderWorkPhotoPath(providerId, idx)
+                    )
+                }.orEmpty()
             }.filter { it.isNotBlank() }
 
             val approvedProvider = ProviderEntity(
@@ -449,7 +499,10 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
                 deletedAt = null,
                 updatedAt = System.currentTimeMillis()
             )
-            vm.db.collection("providers").document(approvedProvider.id).set(approvedProvider).await()
+            withTimeoutOrNull(10_000L) {
+                vm.db.collection("providers").document(approvedProvider.id).set(approvedProvider).await()
+                true
+            } ?: throw IllegalStateException("انتهت مهلة حفظ بيانات الفني على الخادم")
 
             val currentProviders = vm.mainViewModel.homeViewModel._providers.value.filter {
                 it.id != approvedProvider.id && it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone

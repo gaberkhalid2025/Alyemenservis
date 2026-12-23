@@ -19,6 +19,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /**
@@ -38,48 +39,87 @@ class RegistrationRepositoryImpl(
         if (cleanPhone.isBlank()) return@coroutineScope false
 
         // 1. فحص طلبات الانضمام المعلقة أولاً (استعلام واحد فقط محدود بواحد)
-        val hasPendingJoin = runCatching {
-            !firestore.collection(AppConstants.COL_JOIN_REQUESTS)
-                .whereEqualTo("phone", cleanPhone)
-                .whereEqualTo("status", "PENDING")
-                .limit(1)
-                .get()
-                .await()
-                .isEmpty
-        }.getOrDefault(false)
+        val hasPendingJoin = withTimeoutOrNull(5_000L) {
+            runCatching {
+                !firestore.collection(AppConstants.COL_JOIN_REQUESTS)
+                    .whereEqualTo("phone", cleanPhone)
+                    .whereEqualTo("status", "PENDING")
+                    .limit(1)
+                    .get()
+                    .await()
+                    .isEmpty
+            }.getOrDefault(false)
+        } ?: false
 
         if (hasPendingJoin) return@coroutineScope true
 
         // 2. فحص سريع للمستخدمين والكيانات المسجلة عبر المعرف المباشر
-        val hasDirectUser = runCatching {
-            val activeDocIds = listOf(
-                "registered_users" to cleanPhone,
-                "users" to cleanPhone,
-                "providers" to "p_$cleanPhone",
-                "providers" to "prov_$cleanPhone",
-                "stores" to "store_$cleanPhone",
-                "properties" to "prop_$cleanPhone",
-                "jobs" to "job_$cleanPhone"
-            )
-            activeDocIds.any { (col, docId) ->
-                val snap = firestore.collection(col).document(docId).get().await()
-                snap.exists() && snap.getBoolean("isDeleted") != true
-            }
-        }.getOrDefault(false)
+        val hasDirectUser = withTimeoutOrNull(6_000L) {
+            runCatching {
+                val activeDocIds = listOf(
+                    "registered_users" to cleanPhone,
+                    "users" to cleanPhone,
+                    "providers" to "p_$cleanPhone",
+                    "providers" to "prov_$cleanPhone",
+                    "stores" to "store_$cleanPhone",
+                    "properties" to "prop_$cleanPhone",
+                    "jobs" to "job_$cleanPhone"
+                )
+                activeDocIds.any { (col, docId) ->
+                    val snap = firestore.collection(col).document(docId).get().await()
+                    snap.exists() && snap.getBoolean("isDeleted") != true
+                }
+            }.getOrDefault(false)
+        } ?: false
 
         if (hasDirectUser) return@coroutineScope true
 
         // 3. فحص احتياطي موحد فقط عند عدم وجود وثيقة مباشرة
-        val hasIndexedUser = runCatching {
-            !firestore.collection("registered_users")
-                .whereEqualTo("phone", cleanPhone)
-                .limit(1)
-                .get()
-                .await()
-                .isEmpty
-        }.getOrDefault(false)
+        val hasIndexedUser = withTimeoutOrNull(5_000L) {
+            runCatching {
+                !firestore.collection("registered_users")
+                    .whereEqualTo("phone", cleanPhone)
+                    .limit(1)
+                    .get()
+                    .await()
+                    .isEmpty
+            }.getOrDefault(false)
+        } ?: false
 
         hasIndexedUser
+    }
+
+    private suspend fun commitRegistrationBatch(
+        cleanPhone: String,
+        type: String,
+        baseId: String,
+        requestPayload: Any,
+        pendingMap: Map<String, Any>,
+        withRetryRequest: (String) -> Any
+    ): String {
+        suspend fun writePair(docId: String, reqData: Any, pendData: Map<String, Any>) {
+            val batch = firestore.batch()
+            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(docId), reqData)
+            batch.set(firestore.collection("pending_providers").document(docId), pendData)
+            withTimeoutOrNull(10_000L) {
+                batch.commit().await()
+                true
+            } ?: throw IllegalStateException("انتهت مهلة إرسال الطلب إلى السحابة. تحقق من سرعة الإنترنت وحاول مرة أخرى.")
+        }
+        return try {
+            writePair(baseId, requestPayload, pendingMap)
+            baseId
+        } catch (firstErr: Exception) {
+            val fsErr = firstErr as? com.google.firebase.firestore.FirebaseFirestoreException
+            if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                val retryId = "${cleanPhone}_${type}_${System.currentTimeMillis()}"
+                Log.w("RegistrationRepository", "Batch create denied for $baseId, retrying with $retryId")
+                writePair(retryId, withRetryRequest(retryId), pendingMap + ("id" to retryId))
+                retryId
+            } else {
+                throw firstErr
+            }
+        }
     }
 
     private suspend fun sendAdminJoinNotification(requestId: String, applicantName: String, phone: String, type: String) {
@@ -137,8 +177,12 @@ class RegistrationRepositoryImpl(
                 "createdAt" to now
             )
 
-            firestore.collection(AppConstants.COL_NOTIFICATIONS).document(notifId).set(notification).await()
-            firestore.collection(AppConstants.COL_NOTIFICATIONS).document(userNotifId).set(userNotification).await()
+            withTimeoutOrNull(5_000L) {
+                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(notifId).set(notification).await()
+            }
+            withTimeoutOrNull(5_000L) {
+                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(userNotifId).set(userNotification).await()
+            }
             deduplicator.markJoinNotificationSent(requestId, "JOIN_REQUEST")
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Failed to send join notifications", e)
@@ -174,17 +218,25 @@ class RegistrationRepositoryImpl(
             runCatching { auth.signOut() }
         }
         var lastErr: Throwable? = null
-        runCatching {
-            auth.createUserWithEmailAndPassword(authEmail, cleanPassword).await()
-        }.onFailure { createErr ->
-            lastErr = createErr
+        val created = withTimeoutOrNull(8_000L) {
             runCatching {
-                auth.signInWithEmailAndPassword(authEmail, cleanPassword).await()
-            }.onFailure {
+                auth.createUserWithEmailAndPassword(authEmail, cleanPassword).await()
+                true
+            }.onFailure { lastErr = it }.getOrDefault(false)
+        } ?: false
+        if (!created) {
+            val signedInPrimary = withTimeoutOrNull(8_000L) {
                 runCatching {
-                    auth.signInWithEmailAndPassword(legacyEmail, cleanPassword).await()
-                }.onFailure { legacyErr ->
-                    lastErr = legacyErr
+                    auth.signInWithEmailAndPassword(authEmail, cleanPassword).await()
+                    true
+                }.onFailure { lastErr = it }.getOrDefault(false)
+            } ?: false
+            if (!signedInPrimary) {
+                withTimeoutOrNull(8_000L) {
+                    runCatching {
+                        auth.signInWithEmailAndPassword(legacyEmail, cleanPassword).await()
+                        true
+                    }.onFailure { lastErr = it }.getOrDefault(false)
                 }
             }
         }
@@ -255,15 +307,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            val reqRef = firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id)
-            val pendRef = firestore.collection("pending_providers").document(id)
-            batch.set(reqRef, requestMap)
-            batch.set(pendRef, pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "CLIENT",
+                baseId = id,
+                requestPayload = requestMap,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> requestMap + ("id" to retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.fullName, cleanPhone, "CLIENT")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.fullName, cleanPhone, "CLIENT")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering client", e)
             Result.failure(e)
@@ -321,13 +375,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id), request)
-            batch.set(firestore.collection("pending_providers").document(id), pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "PROVIDER",
+                baseId = id,
+                requestPayload = request,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> request.copy(id = retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.fullName, cleanPhone, "PROVIDER")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.fullName, cleanPhone, "PROVIDER")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering provider", e)
             Result.failure(e)
@@ -388,13 +446,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id), request)
-            batch.set(firestore.collection("pending_providers").document(id), pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "STORE",
+                baseId = id,
+                requestPayload = request,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> request.copy(id = retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.businessName, cleanPhone, "STORE")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.businessName, cleanPhone, "STORE")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering store", e)
             Result.failure(e)
@@ -455,13 +517,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id), request)
-            batch.set(firestore.collection("pending_providers").document(id), pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "RESTAURANT",
+                baseId = id,
+                requestPayload = request,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> request.copy(id = retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.businessName, cleanPhone, "RESTAURANT")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.businessName, cleanPhone, "RESTAURANT")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering restaurant", e)
             Result.failure(e)
@@ -520,13 +586,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id), request)
-            batch.set(firestore.collection("pending_providers").document(id), pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "MEDICAL",
+                baseId = id,
+                requestPayload = request,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> request.copy(id = retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.businessName, cleanPhone, "MEDICAL")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.businessName, cleanPhone, "MEDICAL")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering medical center", e)
             Result.failure(e)
@@ -588,13 +658,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id), request)
-            batch.set(firestore.collection("pending_providers").document(id), pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "PROPERTY",
+                baseId = id,
+                requestPayload = request,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> request.copy(id = retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.propertyTitle, cleanPhone, "PROPERTY")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.propertyTitle, cleanPhone, "PROPERTY")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering property", e)
             Result.failure(e)
@@ -654,13 +728,17 @@ class RegistrationRepositoryImpl(
                 "createdAt" to System.currentTimeMillis()
             )
 
-            val batch = firestore.batch()
-            batch.set(firestore.collection(AppConstants.COL_JOIN_REQUESTS).document(id), request)
-            batch.set(firestore.collection("pending_providers").document(id), pendingMap)
-            batch.commit().await()
+            val savedId = commitRegistrationBatch(
+                cleanPhone = cleanPhone,
+                type = "JOB",
+                baseId = id,
+                requestPayload = request,
+                pendingMap = pendingMap,
+                withRetryRequest = { retryId -> request.copy(id = retryId) }
+            )
 
-            sendAdminJoinNotification(id, request.jobTitle, cleanPhone, "JOB")
-            Result.success(id)
+            sendAdminJoinNotification(savedId, request.jobTitle, cleanPhone, "JOB")
+            Result.success(savedId)
         } catch (e: Exception) {
             Log.e("RegistrationRepository", "Error registering job", e)
             Result.failure(e)

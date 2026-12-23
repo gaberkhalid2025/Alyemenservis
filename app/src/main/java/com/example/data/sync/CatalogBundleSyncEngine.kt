@@ -93,7 +93,9 @@ object CatalogBundleSyncEngine {
 
         if (!forceFull && strategy == FirestoreDeltaSyncManager.SyncStrategy.FULL && cache != null) {
             val bundleItems = try {
-                val bundleDoc = db.collection(BUNDLES_COLLECTION).document(bundleId).get().await()
+                val bundleDoc = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                    db.collection(BUNDLES_COLLECTION).document(bundleId).get().await()
+                } ?: throw java.util.concurrent.TimeoutException("bundle timeout for $bundleId")
                 val bundleVersion = bundleDoc.getLong("version") ?: -1L
                 val bundleFullVersion = bundleDoc.getLong("fullVersion") ?: -1L
                 val isBundleFresh = bundleDoc.exists() &&

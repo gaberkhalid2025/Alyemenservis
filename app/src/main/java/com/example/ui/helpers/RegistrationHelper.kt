@@ -38,17 +38,25 @@ class RegistrationHelper(
         return try {
             if (input.startsWith("content://") || input.startsWith("file://")) {
                 val uri = android.net.Uri.parse(input)
-                val res = FirebaseStorageUploader.uploadImageUri(
-                    context, uri, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
-                )
-                res.getOrElse {
-                    val compressed = FirebaseStorageUploader.compressImageToBytes(context, uri, maxDimension = 320, maxSizeBytes = 35 * 1024L)
+                val uploadedUrl = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.uploadImageUri(
+                        context, uri, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes
+                    ).getOrNull()
+                }
+                if (!uploadedUrl.isNullOrBlank()) {
+                    uploadedUrl
+                } else {
+                    val compressed = kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+                        FirebaseStorageUploader.compressImageToBytes(context, uri, maxDimension = 320, maxSizeBytes = 35 * 1024L)
+                    }
                     if (compressed != null) {
                         "data:image/webp;base64," + android.util.Base64.encodeToString(compressed, android.util.Base64.NO_WRAP)
                     } else ""
                 }
             } else {
-                FirebaseStorageUploader.resolveBase64ToStorageUrl(input, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes)
+                kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                    FirebaseStorageUploader.resolveBase64ToStorageUrl(input, storagePath, maxDimension = 800, maxSizeBytes = maxSizeBytes)
+                }.orEmpty()
             }
         } catch (e: Exception) {
             android.util.Log.w("RegistrationHelper", "Image upload failed: ${e.message}")
@@ -96,13 +104,15 @@ class RegistrationHelper(
         scope.launch {
             try {
                 // Background check in join_requests (allowing re-application after REJECTED/CANCELLED)
-                val hasActiveJoinReq = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val qs = db.collection("join_requests").whereEqualTo("phone", cleanPhone).get().await()
-                    qs.documents.any {
-                        val st = (it.getString("status") ?: "PENDING").uppercase()
-                        st !in listOf("REJECTED", "CANCELLED")
+                val hasActiveJoinReq = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val qs = db.collection("join_requests").whereEqualTo("phone", cleanPhone).get().await()
+                        qs.documents.any {
+                            val st = (it.getString("status") ?: "PENDING").uppercase()
+                            st !in listOf("REJECTED", "CANCELLED")
+                        }
                     }
-                }
+                } ?: false
                 if (hasActiveJoinReq) {
                     triggerNotification("❌ يوجد طلب انضمام مسجل بالفعل قيد المراجعة أو مفعل لرقم الهاتف هذا")
                     onSubmissionResult?.invoke(false)
@@ -126,16 +136,24 @@ class RegistrationHelper(
                         if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
                             !auth.currentUser?.email.equals(authEmail, ignoreCase = true)
                         ) {
-                            val createRes = runCatching {
-                                auth.createUserWithEmailAndPassword(authEmail, password.trim()).await()
+                            val createRes = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                                runCatching {
+                                    auth.createUserWithEmailAndPassword(authEmail, password.trim()).await()
+                                }
                             }
-                            if (createRes.isFailure) {
+                            if (createRes == null) {
+                                authErrorDetail = "انتهت مهلة الاتصال بخادم التحقق. تحقق من الإنترنت وأعد المحاولة."
+                            } else if (createRes.isFailure) {
                                 val createErr = createRes.exceptionOrNull()
                                 android.util.Log.w("RegistrationHelper", "createUser failed for $authEmail: ${createErr?.message}")
-                                val signInRes = runCatching {
-                                    auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
+                                val signInRes = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                                    runCatching {
+                                        auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
+                                    }
                                 }
-                                if (signInRes.isFailure) {
+                                if (signInRes == null) {
+                                    authErrorDetail = "انتهت مهلة الاتصال بخادم التحقق. تحقق من الإنترنت وأعد المحاولة."
+                                } else if (signInRes.isFailure) {
                                     val signInErr = signInRes.exceptionOrNull()
                                     android.util.Log.w("RegistrationHelper", "signIn failed for $authEmail: ${signInErr?.message}")
                                     val rawMsg = (signInErr?.message ?: createErr?.message).orEmpty().lowercase()
@@ -310,9 +328,34 @@ class RegistrationHelper(
                 "createdAt" to System.currentTimeMillis(),
                 "updatedAt" to System.currentTimeMillis()
             )
+            var savedDocId = requestDocId
+            var savedPending = newRequest
+            suspend fun writeBothDocs(docId: String) {
+                val pMap = pendingDataMap + ("id" to docId)
+                val jMap = joinRequestMap + ("id" to docId)
+                val wrote = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                    db.collection("pending_providers").document(docId).set(pMap).await()
+                    db.collection("join_requests").document(docId).set(jMap).await()
+                    true
+                } ?: false
+                if (!wrote) {
+                    throw java.util.concurrent.TimeoutException("انتهت مهلة إرسال الطلب للخادم. تحقق من اتصال الإنترنت وأعد المحاولة.")
+                }
+            }
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                db.collection("pending_providers").document(requestDocId).set(pendingDataMap).await()
-                db.collection("join_requests").document(requestDocId).set(joinRequestMap).await()
+                try {
+                    writeBothDocs(savedDocId)
+                } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+                    if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        val retryDocId = "${cleanPhone}_${System.currentTimeMillis()}"
+                        android.util.Log.w("RegistrationHelper", "Doc ID $savedDocId rejected (likely exists); retrying as $retryDocId")
+                        writeBothDocs(retryDocId)
+                        savedDocId = retryDocId
+                        savedPending = newRequest.copy(id = retryDocId)
+                    } else {
+                        throw e
+                    }
+                }
             }
 
             val adminNotifTitle = when (requestType) {
@@ -348,19 +391,21 @@ class RegistrationHelper(
                 "targetAudience" to "ADMIN_ONLY",
                 "senderId" to currentAuthUid,
                 "notificationType" to "JOIN_REQUEST",
-                "relatedRequestId" to requestDocId,
+                "relatedRequestId" to savedDocId,
                 "isRead" to false,
                 "fcmSent" to false,
                 "timestamp" to nowNotif,
                 "createdAt" to nowNotif
             )
             try {
-                db.collection("notifications").document(adminNotifId).set(adminNotif).await()
+                kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                    db.collection("notifications").document(adminNotifId).set(adminNotif).await()
+                }
             } catch (notifErr: Exception) {
                 android.util.Log.w("RegistrationHelper", "Admin join notification failed: ${notifErr.message}")
             }
 
-            onPendingAdded(newRequest)
+            onPendingAdded(savedPending)
             preferenceHelper.setJoinRequestPhone(context, cleanPhone)
             onJoinRequestPhoneUpdated(cleanPhone)
 

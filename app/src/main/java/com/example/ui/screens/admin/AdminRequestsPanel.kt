@@ -125,26 +125,40 @@ fun AdminRequestsPanel(
     val pendingRestaurantsCount = pendingRestaurantsStores.size + pendingRestaurantsProviders.size
 
     val pendingRegularStores = stores.filter { !it.isApproved && !it.isDeleted && it.sectionId != "medical" && it.sectionId != "restaurants" && !it.categoryId.contains("طبي") && !it.categoryId.contains("عياد") && !it.categoryId.contains("مطعم") && !it.categoryId.contains("كافيه") && !it.categoryId.equals("MEDICAL", ignoreCase = true) && !it.categoryId.equals("RESTAURANT", ignoreCase = true) }
-    val pendingStoresProviders = pendingProviders.filter { (it.status == "PENDING" || it.status.isEmpty()) && (it.categoryId == "STORE" || (it.profession == "STORE_OWNER" && it.categoryId != "MEDICAL" && it.categoryId != "RESTAURANT") || it.categoryId.contains("متجر") || it.categoryId.contains("محل")) }
+    val pendingStoresProviders = pendingProviders.filter {
+        (it.status.equals("PENDING", ignoreCase = true) || it.status.isEmpty()) &&
+            (it.categoryId.equals("STORE", ignoreCase = true) ||
+                it.categoryId.equals("MALL", ignoreCase = true) ||
+                it.profession.equals("MALL_OWNER", ignoreCase = true) ||
+                (it.profession.equals("STORE_OWNER", ignoreCase = true) &&
+                    !it.categoryId.equals("MEDICAL", ignoreCase = true) &&
+                    !it.categoryId.equals("RESTAURANT", ignoreCase = true)) ||
+                it.categoryId.contains("متجر") ||
+                it.categoryId.contains("محل") ||
+                it.categoryId.contains("مول"))
+    }
     val pendingStoresCount = pendingRegularStores.size + pendingStoresProviders.size
 
     val pendingJobsList = jobs.filter { !it.isApproved && !it.isDeleted }
-    val pendingJobsProviders = pendingProviders.filter { (it.status == "PENDING" || it.status.isEmpty()) && (it.categoryId.equals("JOB", ignoreCase = true) || it.categoryId.equals("JOB_SEEKER", ignoreCase = true) || it.profession == "JOB_POSTER" || it.profession == "JOB_SEEKER" || it.categoryId.contains("وظيفة") || it.categoryId.contains("توظيف") || it.categoryId.contains("باحث")) }
+    val pendingJobsProviders = pendingProviders.filter { (it.status.equals("PENDING", ignoreCase = true) || it.status.isEmpty()) && (it.categoryId.equals("JOB", ignoreCase = true) || it.categoryId.equals("JOB_SEEKER", ignoreCase = true) || it.profession.equals("JOB_POSTER", ignoreCase = true) || it.profession.equals("JOB_SEEKER", ignoreCase = true) || it.categoryId.contains("وظيفة") || it.categoryId.contains("توظيف") || it.categoryId.contains("باحث")) }
     val pendingJobsCount = pendingJobsList.size + pendingJobsProviders.size
 
-    val pendingClientsProviders = pendingProviders.filter { (it.status == "PENDING" || it.status.isEmpty()) && (it.categoryId.equals("CLIENT", ignoreCase = true) || it.profession.equals("CLIENT", ignoreCase = true) || it.providerType.equals("CLIENT", ignoreCase = true) || it.categoryId.contains("عميل")) }
+    val pendingClientsProviders = pendingProviders.filter { (it.status.equals("PENDING", ignoreCase = true) || it.status.isEmpty()) && (it.categoryId.equals("CLIENT", ignoreCase = true) || it.profession.equals("CLIENT", ignoreCase = true) || it.providerType.equals("CLIENT", ignoreCase = true) || it.categoryId.contains("عميل")) }
 
     val activeServicesPending = pendingProviders.filter {
-        (it.status == "PENDING" || it.status.isEmpty()) &&
-        it.categoryId != "STORE" && it.categoryId != "RESTAURANT" &&
-        it.categoryId != "MEDICAL" && it.categoryId != "PROPERTY" &&
-        it.categoryId != "JOB" && it.categoryId != "CLIENT" &&
-        it.profession != "STORE_OWNER" && it.profession != "PROPERTY_OWNER" &&
-        it.profession != "JOB_POSTER" && it.profession != "CLIENT" &&
-        !it.categoryId.contains("متجر") && !it.categoryId.contains("محل") &&
+        (it.status.equals("PENDING", ignoreCase = true) || it.status.isEmpty()) &&
+        !it.categoryId.equals("STORE", ignoreCase = true) && !it.categoryId.equals("MALL", ignoreCase = true) &&
+        !it.categoryId.equals("RESTAURANT", ignoreCase = true) && !it.categoryId.equals("MEDICAL", ignoreCase = true) &&
+        !it.categoryId.equals("PROPERTY", ignoreCase = true) && !it.categoryId.equals("JOB", ignoreCase = true) &&
+        !it.categoryId.equals("JOB_SEEKER", ignoreCase = true) && !it.categoryId.equals("CLIENT", ignoreCase = true) &&
+        !it.profession.equals("STORE_OWNER", ignoreCase = true) && !it.profession.equals("MALL_OWNER", ignoreCase = true) &&
+        !it.profession.equals("PROPERTY_OWNER", ignoreCase = true) && !it.profession.equals("JOB_POSTER", ignoreCase = true) &&
+        !it.profession.equals("JOB_SEEKER", ignoreCase = true) && !it.profession.equals("CLIENT", ignoreCase = true) &&
+        !it.categoryId.contains("متجر") && !it.categoryId.contains("محل") && !it.categoryId.contains("مول") &&
         !it.categoryId.contains("مطعم") && !it.categoryId.contains("كافيه") &&
         !it.categoryId.contains("طبي") && !it.categoryId.contains("عياد") &&
         !it.categoryId.contains("عقار") && !it.categoryId.contains("وظيفة") &&
+        !it.categoryId.contains("توظيف") && !it.categoryId.contains("باحث") &&
         !it.categoryId.contains("عميل")
     }
     val activeServicesCount = activeServicesPending.size

@@ -63,6 +63,19 @@ object AdminSecurityManager {
         return notice
     }
 
+    fun isCurrentStaffEmailUnverified(): Boolean {
+        return try {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return false
+            if (user.isAnonymous) return false
+            val email = user.email.orEmpty().trim().lowercase(java.util.Locale.ROOT)
+            val isStaffEmail = email == OWNER_EMAIL.lowercase(java.util.Locale.ROOT) ||
+                email == ADMIN_EMAIL.lowercase(java.util.Locale.ROOT)
+            isStaffEmail && !user.isEmailVerified
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun logWarning(message: String) {
         runCatching { android.util.Log.w("AdminSecurity", message) }
     }
@@ -70,51 +83,67 @@ object AdminSecurityManager {
     private suspend fun ensureStaffEmailVerifiedOrNotify(user: com.google.firebase.auth.FirebaseUser?, email: String) {
         if (user == null) return
         val emailLower = email.trim().lowercase(java.util.Locale.ROOT)
-        runCatching { user.reload().await() }
+        kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+            runCatching { user.reload().await() }
+        }
         if (user.isEmailVerified) {
             pendingVerificationNotice = null
-            runCatching { user.getIdToken(true).await() }
+            kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+                runCatching { user.getIdToken(true).await() }
+            }
             return
         }
         val alreadySent = synchronized(verificationSentEmails) { !verificationSentEmails.add(emailLower) }
         if (!alreadySent) {
-            val sendRes = runCatching { user.sendEmailVerification().await() }
-            if (sendRes.isSuccess) {
-                pendingVerificationNotice = "📩 بريد الإدارة ($emailLower) غير موثّق بعد في Firebase. أرسلنا رابط توثيق تلقائياً إلى بريدك (تحقق أيضاً من الرسائل غير المرغوب فيها)، افتحه ثم أعد تسجيل الدخول."
+            val sendRes = kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+                runCatching { user.sendEmailVerification().await() }
+            }
+            if (sendRes?.isSuccess == true) {
+                pendingVerificationNotice = "📩 بريد الإدارة ($emailLower) غير موثّق بعد في Firebase. أرسلنا رابط توثيق تلقائياً إلى بريدك (تحقق أيضاً من الرسائل غير المرغوب فيها)، افتحه ثم اضغط (تحققت الآن) داخل لوحة الإدارة."
                 logWarning("Verification email automatically sent to $emailLower")
             } else {
                 synchronized(verificationSentEmails) { verificationSentEmails.remove(emailLower) }
-                pendingVerificationNotice = "⚠️ بريد الإدارة ($emailLower) غير موثّق في Firebase وتعذر إرسال رابط التوثيق تلقائياً. حاول مجدداً بعد لحظات."
-                logWarning("Failed to send verification email to $emailLower: ${sendRes.exceptionOrNull()?.message}")
+                pendingVerificationNotice = "⚠️ بريد الإدارة ($emailLower) غير موثّق في Firebase وتعذر إرسال رابط التوثيق حالياً. يمكنك إعادة الإرسال من شريط التنبيه داخل لوحة الإدارة."
+                logWarning("Failed or timed out sending verification email to $emailLower: ${sendRes?.exceptionOrNull()?.message}")
             }
         } else {
-            pendingVerificationNotice = "📩 بريد الإدارة ($emailLower) لا يزال غير موثّق. افتح رابط التوثيق المرسل إلى بريدك ثم أعد تسجيل الدخول."
+            pendingVerificationNotice = "📩 بريد الإدارة ($emailLower) لا يزال غير موثّق. افتح رابط التوثيق المرسل إلى بريدك ثم اضغط (تحققت الآن) في لوحة الإدارة."
         }
     }
 
     private suspend fun ensureFirebaseStaffSession(username: String, password: String) {
         if (!username.contains("@")) return
         try {
-            val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
-            val current = auth.currentUser
-            if (current != null && !current.isAnonymous && current.email.equals(username, ignoreCase = true)) {
-                ensureStaffEmailVerifiedOrNotify(current, username)
-                return
-            }
+            kotlinx.coroutines.withTimeoutOrNull(6_000L) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+                    val current = auth.currentUser
+                    if (current != null && !current.isAnonymous && current.email.equals(username, ignoreCase = true)) {
+                        ensureStaffEmailVerifiedOrNotify(current, username)
+                        return@withContext
+                    }
 
-            val signInResult = runCatching {
-                auth.signInWithEmailAndPassword(username, password).await()
-            }
-            if (signInResult.isFailure) {
-                logWarning("Staff signIn failed for $username: ${signInResult.exceptionOrNull()?.message}")
-                val createResult = runCatching {
-                    auth.createUserWithEmailAndPassword(username, password).await()
+                    val signInResult = kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+                        runCatching {
+                            auth.signInWithEmailAndPassword(username, password).await()
+                        }
+                    }
+                    if (signInResult == null || signInResult.isFailure) {
+                        logWarning("Staff signIn failed/timed out for $username: ${signInResult?.exceptionOrNull()?.message}")
+                        if (signInResult != null) {
+                            val createResult = kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+                                runCatching {
+                                    auth.createUserWithEmailAndPassword(username, password).await()
+                                }
+                            }
+                            if (createResult?.isFailure == true) {
+                                logWarning("Staff createUser failed for $username: ${createResult.exceptionOrNull()?.message}")
+                            }
+                        }
+                    }
+                    ensureStaffEmailVerifiedOrNotify(auth.currentUser, username)
                 }
-                if (createResult.isFailure) {
-                    logWarning("Staff createUser failed for $username: ${createResult.exceptionOrNull()?.message}")
-                }
             }
-            ensureStaffEmailVerifiedOrNotify(auth.currentUser, username)
         } catch (e: Exception) {
             logWarning("ensureFirebaseStaffSession warning: ${e.message}")
         }
@@ -213,7 +242,9 @@ object AdminSecurityManager {
         try {
             val db = try { FirebaseFirestore.getInstance() } catch (_: Exception) { null }
             val mainSnap = try {
-                db?.collection("settings")?.document("main_settings")?.get()?.await()
+                kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+                    db?.collection("settings")?.document("main_settings")?.get()?.await()
+                }
             } catch (_: Exception) {
                 null
             }

@@ -60,6 +60,8 @@ fun RegisterScreen(
     var forceShowForm by remember(targetTypeStr) {
         mutableStateOf(!targetTypeStr.isNullOrBlank())
     }
+    var submissionResetSignal by remember { mutableIntStateOf(0) }
+    var submissionExternalError by remember { mutableStateOf<String?>(null) }
 
     val joinPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
     val pendingProviders by viewModel.pendingProviders.collectAsStateWithLifecycle()
@@ -112,15 +114,15 @@ fun RegisterScreen(
 
         val onSubmitComplete: (Boolean) -> Unit = { success ->
             if (success) {
+                submissionExternalError = null
                 val sp = context.getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-                sp.edit().apply {
-                    putString("join_request_phone", cleanPhone)
-                    putString("user_phone", cleanPhone)
-                    apply()
-                }
+                sp.edit().putString("user_phone", cleanPhone).commit()
                 viewModel.setJoinRequestPhone(context, cleanPhone)
                 forceShowForm = false
                 selectedType = null
+            } else {
+                submissionExternalError = "تعذر إرسال الطلب. راجع الرسالة الظاهرة بالأعلى وتأكد من اتصال الإنترنت ثم أعد المحاولة."
+                submissionResetSignal += 1
             }
         }
 
@@ -574,6 +576,8 @@ fun RegisterScreen(
                             RegistrationType.PROVIDER -> {
                                 ProviderForm(
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onSubmit = { data -> handleFormSubmit(data, RegistrationType.PROVIDER) }
                                 )
                             }
@@ -581,6 +585,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = "STORE",
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.STORE)
                                     }
@@ -590,6 +596,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = "MALL",
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.MALL)
                                     }
@@ -599,6 +607,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = "RESTAURANT",
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.RESTAURANT)
                                     }
@@ -608,6 +618,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = "MEDICAL",
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.MEDICAL)
                                     }
@@ -617,6 +629,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = "PROPERTY",
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.PROPERTY)
                                     }
@@ -626,6 +640,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = "JOB",
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.JOB)
                                     }
@@ -635,6 +651,12 @@ fun RegisterScreen(
                                 com.example.ui.screens.register.forms.JobSeekerForm(
                                     viewModel = viewModel,
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
+                                    onFailure = { msg ->
+                                        submissionExternalError = msg
+                                        submissionResetSignal++
+                                    },
                                     onSuccess = { selectedType = null }
                                 )
                             }
@@ -642,6 +664,8 @@ fun RegisterScreen(
                                 UnifiedRegistrationForm(
                                     role = com.example.data.models.UserRole.CLIENT.code,
                                     themeColors = themeColors,
+                                    submissionResetSignal = submissionResetSignal,
+                                    externalError = submissionExternalError,
                                     onRegistrationSuccess = { map ->
                                         handleFormSubmit(map, RegistrationType.CLIENT)
                                     }

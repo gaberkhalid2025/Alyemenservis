@@ -301,8 +301,12 @@ class SettingsViewModel @Inject constructor(
     // 🔑 كلمات المرور والتطهير والتنظيف التلقائي
     // ==========================================
 
-    fun resetAccountPassword(entityType: String, phoneOrId: String, newPass: String) =
-        recoveryAndCleanupDelegate.resetAccountPassword(entityType, phoneOrId, newPass)
+    fun resetAccountPassword(
+        entityType: String,
+        phoneOrId: String,
+        newPass: String,
+        onResult: ((Boolean, String?) -> Unit)? = null
+    ) = recoveryAndCleanupDelegate.resetAccountPassword(entityType, phoneOrId, newPass, onResult)
 
     fun requestAdminPasswordReset(phone: String) =
         recoveryAndCleanupDelegate.requestAdminPasswordReset(phone)

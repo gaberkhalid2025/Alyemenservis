@@ -73,6 +73,10 @@ private fun AdminPanelLayoutContent(
                     onLogout = {
                         state.isAuthorized = false
                         viewModel.logout(state.context)
+                    },
+                    onRefreshListeners = {
+                        viewModel.adminViewModel.loadPendingTechnicians()
+                        viewModel.setupRealtimeFirestoreListeners(forceCatalogRefresh = true)
                     }
                 )
             }

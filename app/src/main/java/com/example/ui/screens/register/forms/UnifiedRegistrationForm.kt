@@ -45,6 +45,8 @@ import com.example.utils.VisualThemePalette
 fun UnifiedRegistrationForm(
     role: String,
     themeColors: VisualThemePalette,
+    submissionResetSignal: Int = 0,
+    externalError: String? = null,
     onRegistrationSuccess: (Map<String, String>) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -178,9 +180,18 @@ fun UnifiedRegistrationForm(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
 
+    LaunchedEffect(submissionResetSignal) {
+        if (submissionResetSignal > 0) {
+            isSubmitting = false
+            if (!externalError.isNullOrBlank()) {
+                errorMessage = externalError
+            }
+        }
+    }
+
     LaunchedEffect(isSubmitting) {
         if (isSubmitting) {
-            kotlinx.coroutines.delay(15_000L)
+            kotlinx.coroutines.delay(45_000L)
             isSubmitting = false
         }
     }

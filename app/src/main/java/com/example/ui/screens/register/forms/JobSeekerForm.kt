@@ -17,6 +17,9 @@ fun JobSeekerForm(
     viewModel: MainViewModel,
     themeColors: VisualThemePalette,
     onSuccess: () -> Unit = {},
+    submissionResetSignal: Int = 0,
+    externalError: String? = null,
+    onFailure: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -24,6 +27,8 @@ fun JobSeekerForm(
     UnifiedRegistrationForm(
         role = "JOB_SEEKER",
         themeColors = themeColors,
+        submissionResetSignal = submissionResetSignal,
+        externalError = externalError,
         onRegistrationSuccess = { data ->
             val fullName = (data["fullName"] as? String) ?: ""
             val phone = (data["phone"] as? String) ?: ""
@@ -64,6 +69,8 @@ fun JobSeekerForm(
                         viewModel.setJoinRequestPhone(context, cleanPhone)
                         viewModel.triggerNotification("✅ تم إرسال طلب التقديم للوظيفة بنجاح، جاري المراجعة من الإدارة")
                         onSuccess()
+                    } else {
+                        onFailure("تعذر إرسال طلب التقديم للوظيفة. تحقق من الاتصال وحاول مرة أخرى.")
                     }
                 }
             )

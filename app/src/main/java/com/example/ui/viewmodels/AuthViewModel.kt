@@ -87,7 +87,7 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         val finalPhone = normalized.ifBlank { phone.trim() }
         _joinRequestPhone.value = finalPhone
         val sp = context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
-        sp.edit().putString("join_request_phone", SecurityCryptoUtils.encrypt(finalPhone)).apply()
+        sp.edit().putString("join_request_phone", "enc::" + SecurityCryptoUtils.encrypt(finalPhone)).commit()
     }
 
     fun initializeUserIdentity(context: Context, onFavoritesLoaded: ((Set<String>) -> Unit)? = null) =

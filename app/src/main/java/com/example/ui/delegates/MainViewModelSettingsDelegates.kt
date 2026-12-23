@@ -39,7 +39,12 @@ fun MainViewModel.saveBackupToLocalStorage(context: Context, jsonStr: String, fi
 fun MainViewModel.setSecondaryFirebaseConfig(projectId: String, apiKey: String, appId: String, storageBucket: String, isEnabled: Boolean) = settingsViewModel.setSecondaryFirebaseConfig(projectId, apiKey, appId, storageBucket, isEnabled)
 fun MainViewModel.saveCustomPermissionsMatrixToFirestore(permissions: List<String>) = settingsViewModel.saveCustomPermissionsMatrixToFirestore(permissions)
 fun MainViewModel.deleteColorPalette(id: String) = settingsViewModel.deleteColorPalette(id)
-fun MainViewModel.resetAccountPassword(entityType: String, phoneOrId: String, newPass: String) = settingsViewModel.resetAccountPassword(entityType, phoneOrId, newPass)
+fun MainViewModel.resetAccountPassword(
+    entityType: String,
+    phoneOrId: String,
+    newPass: String,
+    onResult: ((Boolean, String?) -> Unit)? = null
+) = settingsViewModel.resetAccountPassword(entityType, phoneOrId, newPass, onResult)
 fun MainViewModel.requestAdminPasswordReset(phone: String) = settingsViewModel.requestAdminPasswordReset(phone)
 fun MainViewModel.requestPasswordReset(phone: String, onResult: (Boolean, String) -> Unit) = settingsViewModel.requestPasswordReset(phone, onResult)
 fun MainViewModel.approvePasswordReset(phone: String, onResult: (Boolean, String) -> Unit) = settingsViewModel.approvePasswordReset(phone, onResult)

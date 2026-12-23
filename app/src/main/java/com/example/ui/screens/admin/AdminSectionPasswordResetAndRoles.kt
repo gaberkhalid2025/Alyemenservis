@@ -169,8 +169,12 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                         Button(
                                             onClick = {
                                                 if (newPassInput.isNotBlank()) {
-                                                    viewModel.adminResolvePasswordReset(context, reqPhone, newPassInput) {
-                                                        Toast.makeText(context, "✅ تم اعتماد وتحديث كلمة المرور لـ $reqName", Toast.LENGTH_LONG).show()
+                                                    viewModel.adminResolvePasswordReset(context, reqPhone, newPassInput) { success ->
+                                                        if (success) {
+                                                            Toast.makeText(context, "✅ تم اعتماد وتحديث كلمة المرور لـ $reqName", Toast.LENGTH_LONG).show()
+                                                        } else {
+                                                            Toast.makeText(context, "❌ تعذر اعتماد كلمة المرور لـ $reqName. تحقق من توثيق بريد الإدارة والاتصال بالإنترنت.", Toast.LENGTH_LONG).show()
+                                                        }
                                                     }
                                                 } else {
                                                     Toast.makeText(context, "الرجاء إدخال أو توليد كلمة المرور", Toast.LENGTH_SHORT).show()
@@ -281,9 +285,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 phone = p.phone,
                                 category = "خدمات وفنيين",
                                 password = p.password,
-                                onResetPassword = { newPass ->
-                                    viewModel.resetAccountPassword("PROVIDER", p.phone, newPass)
-                                    Toast.makeText(context, "🔐 تم تحديث كلمة المرور لـ ${p.name}", Toast.LENGTH_SHORT).show()
+                                onResetPassword = { newPass, done ->
+                                    viewModel.resetAccountPassword("PROVIDER", p.phone, newPass) { ok, _ -> done(ok) }
                                 },
                                 context = context
                             )
@@ -309,9 +312,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 phone = s.phone,
                                 category = s.categoryId,
                                 password = s.password,
-                                onResetPassword = { newPass ->
-                                    viewModel.resetAccountPassword("STORE", s.phone, newPass)
-                                    Toast.makeText(context, "🔐 تم تحديث كلمة المرور لـ ${s.name}", Toast.LENGTH_SHORT).show()
+                                onResetPassword = { newPass, done ->
+                                    viewModel.resetAccountPassword("STORE", s.phone, newPass) { ok, _ -> done(ok) }
                                 },
                                 context = context
                             )
@@ -328,9 +330,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 phone = prop.phone,
                                 category = "عقار",
                                 password = "",
-                                onResetPassword = { newPass ->
-                                    viewModel.resetAccountPassword("PROPERTY", prop.phone, newPass)
-                                    Toast.makeText(context, "🔐 تم تحديث كلمة المرور لـ ${prop.title}", Toast.LENGTH_SHORT).show()
+                                onResetPassword = { newPass, done ->
+                                    viewModel.resetAccountPassword("PROPERTY", prop.phone, newPass) { ok, _ -> done(ok) }
                                 },
                                 context = context
                             )
@@ -347,9 +348,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 phone = job.phone,
                                 category = "وظيفة",
                                 password = "",
-                                onResetPassword = { newPass ->
-                                    viewModel.resetAccountPassword("JOB", job.phone, newPass)
-                                    Toast.makeText(context, "🔐 تم تحديث كلمة المرور لـ ${job.title}", Toast.LENGTH_SHORT).show()
+                                onResetPassword = { newPass, done ->
+                                    viewModel.resetAccountPassword("JOB", job.phone, newPass) { ok, _ -> done(ok) }
                                 },
                                 context = context
                             )
@@ -391,11 +391,12 @@ fun PasswordEntityCard(
     phone: String,
     category: String,
     password: String?,
-    onResetPassword: (String) -> Unit,
+    onResetPassword: (String, (Boolean) -> Unit) -> Unit,
     context: Context
 ) {
     var editPass by remember(phone) { mutableStateOf("") }
     var showPass by remember { mutableStateOf(false) }
+    var isUpdating by remember(phone) { mutableStateOf(false) }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
@@ -438,10 +439,14 @@ fun PasswordEntityCard(
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
                 )
                 Button(
+                    enabled = !isUpdating,
                     onClick = {
                         if (editPass.isNotBlank()) {
-                            onResetPassword(editPass)
-                            editPass = ""
+                            isUpdating = true
+                            onResetPassword(editPass) { ok ->
+                                isUpdating = false
+                                if (ok) editPass = ""
+                            }
                         } else {
                             Toast.makeText(context, "الرجاء إدخال كلمة المرور الجديدة", Toast.LENGTH_SHORT).show()
                         }
@@ -450,7 +455,15 @@ fun PasswordEntityCard(
                     modifier = Modifier.heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    Text("تحديث 🔒", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    if (isUpdating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = Color.Black,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("تحديث 🔒", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 

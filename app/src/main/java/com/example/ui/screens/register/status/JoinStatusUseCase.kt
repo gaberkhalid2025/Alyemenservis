@@ -194,10 +194,23 @@ class JoinStatusUseCase {
             return JoinStatus.ActiveClient(matchingClient)
         }
 
-        // 6. Check Pending entity with APPROVED or ACCEPTED status
-        val matchingPending = pendingProviders.find { 
-            AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone 
+        // 6. Pick the most relevant pending doc for this phone:
+        //    APPROVED/ACCEPTED > newest PENDING/blank > newest REJECTED (handles re-application with timestamped IDs)
+        fun pendingDocTimestamp(doc: PendingProviderEntity): Long {
+            val idSuffixTs = doc.id.substringAfterLast("_", "").toLongOrNull()
+                ?.takeIf { it > 1_600_000_000_000L } ?: 0L
+            return maxOf(doc.timestamp, idSuffixTs)
         }
+        val matchingPendingDocs = pendingProviders.filter {
+            AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone
+        }
+        val matchingPending = matchingPendingDocs.firstOrNull {
+            it.status.equals("APPROVED", ignoreCase = true) || it.status.equals("ACCEPTED", ignoreCase = true)
+        } ?: matchingPendingDocs
+            .filter { it.status.equals("PENDING", ignoreCase = true) || it.status.isBlank() }
+            .maxByOrNull { pendingDocTimestamp(it) }
+            ?: matchingPendingDocs.maxByOrNull { pendingDocTimestamp(it) }
+
         if (matchingPending != null && (matchingPending.status.equals("APPROVED", ignoreCase = true) || matchingPending.status.equals("ACCEPTED", ignoreCase = true))) {
             val cat = matchingPending.categoryId.uppercase()
             val custom = matchingPending.customCategoryName
@@ -246,7 +259,11 @@ class JoinStatusUseCase {
         }
 
         // 7. Check Rejection Notifications or Pending Provider Rejection Status
-        if (matchingPending != null && (matchingPending.status == "REJECTED" || matchingPending.reason.isNotBlank())) {
+        val hasActivePending = matchingPending != null &&
+            (matchingPending.status.equals("PENDING", ignoreCase = true) || matchingPending.status.isBlank())
+        val activePendingTs = if (hasActivePending) pendingDocTimestamp(matchingPending!!) else 0L
+
+        if (matchingPending != null && (matchingPending.status.equals("REJECTED", ignoreCase = true) || (matchingPending.reason.isNotBlank() && !hasActivePending))) {
             return JoinStatus.Rejected(matchingPending.reason.ifBlank { "تم رفض طلب الانضمام من قبل الإدارة لعدم استيفاء الشروط." })
         }
 
@@ -259,7 +276,8 @@ class JoinStatusUseCase {
         val latestApproval = targetNotifs
             .filter { it.title.contains("موافقة") || it.title.contains("قبول") || it.title.contains("تفعيل") || it.message.contains("تمت الموافقة") }
             .maxByOrNull { it.timestamp }
-        if (latestRejection != null && (latestApproval == null || latestRejection.timestamp >= latestApproval.timestamp)) {
+        val hasNewerActivePending = hasActivePending && latestRejection != null && activePendingTs > latestRejection.timestamp
+        if (latestRejection != null && !hasNewerActivePending && (latestApproval == null || latestRejection.timestamp >= latestApproval.timestamp)) {
             return JoinStatus.Rejected(latestRejection.message)
         }
 

@@ -9,6 +9,9 @@ import com.example.ui.viewmodels.BookingDistributionMode
 import com.example.ui.viewmodels.BookingFormFields
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 
 internal suspend fun loadOnDemandInitialDataHelper(
@@ -91,89 +94,103 @@ internal suspend fun loadOnDemandInitialDataHelper(
             }
         }
 
-        // 3. Layer 2 + Layer 4: Bundle-first & Delta-synced core catalogs
-        appState._categories.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
-            db = db,
-            cache = cache,
-            cacheKey = "categories",
-            bundleId = "categories",
-            collectionName = "categories",
-            clazz = CategoryEntity::class.java,
-            limit = 200L,
-            metaVersions = meta,
-            idSelector = { it.id },
-            parser = ::parseCategorySnapshot,
-            sortAndFilter = { list ->
-                list.distinctBy { it.id }
-                    .sortedWith(compareByDescending<CategoryEntity> { it.isPinned }.thenBy { it.order })
-            },
-            forceFull = forceMetaRefresh
-        )
+        // 3. Layer 2 + Layer 4: Bundle-first & Delta-synced core catalogs in PARALLEL for instant startup
+        coroutineScope {
+            val catsJob = async {
+                appState._categories.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
+                    db = db,
+                    cache = cache,
+                    cacheKey = "categories",
+                    bundleId = "categories",
+                    collectionName = "categories",
+                    clazz = CategoryEntity::class.java,
+                    limit = 200L,
+                    metaVersions = meta,
+                    idSelector = { it.id },
+                    parser = ::parseCategorySnapshot,
+                    sortAndFilter = { list ->
+                        list.distinctBy { it.id }
+                            .sortedWith(compareByDescending<CategoryEntity> { it.isPinned }.thenBy { it.order })
+                    },
+                    forceFull = forceMetaRefresh
+                )
+            }
 
-        appState._cities.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
-            db = db,
-            cache = cache,
-            cacheKey = "cities",
-            bundleId = "cities",
-            collectionName = "cities",
-            clazz = CityEntity::class.java,
-            limit = 100L,
-            metaVersions = meta,
-            idSelector = { it.id },
-            parser = ::parseCitySnapshot,
-            sortAndFilter = { list -> list.distinctBy { it.id }.sortedBy { it.sortOrder } },
-            forceFull = forceMetaRefresh
-        )
+            val citiesJob = async {
+                appState._cities.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
+                    db = db,
+                    cache = cache,
+                    cacheKey = "cities",
+                    bundleId = "cities",
+                    collectionName = "cities",
+                    clazz = CityEntity::class.java,
+                    limit = 100L,
+                    metaVersions = meta,
+                    idSelector = { it.id },
+                    parser = ::parseCitySnapshot,
+                    sortAndFilter = { list -> list.distinctBy { it.id }.sortedBy { it.sortOrder } },
+                    forceFull = forceMetaRefresh
+                )
+            }
 
-        val syncedProviders = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
-            db = db,
-            cache = cache,
-            cacheKey = "providers",
-            bundleId = "providers",
-            collectionName = "providers",
-            clazz = ProviderEntity::class.java,
-            limit = catalogLimit,
-            metaVersions = meta,
-            idSelector = { it.id },
-            parser = ::parseProviderSnapshot,
-            forceFull = forceMetaRefresh
-        )
-        applyProvidersPartitioned(appState, syncedProviders)
-        appState._isProvidersLoading.value = false
+            val providersJob = async {
+                val syncedProviders = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
+                    db = db,
+                    cache = cache,
+                    cacheKey = "providers",
+                    bundleId = "providers",
+                    collectionName = "providers",
+                    clazz = ProviderEntity::class.java,
+                    limit = catalogLimit,
+                    metaVersions = meta,
+                    idSelector = { it.id },
+                    parser = ::parseProviderSnapshot,
+                    forceFull = forceMetaRefresh
+                )
+                applyProvidersPartitioned(appState, syncedProviders)
+                appState._isProvidersLoading.value = false
+            }
 
-        appState._stores.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
-            db = db,
-            cache = cache,
-            cacheKey = "stores",
-            bundleId = "stores",
-            collectionName = "stores",
-            clazz = StoreEntity::class.java,
-            limit = catalogLimit,
-            metaVersions = meta,
-            idSelector = { it.id },
-            parser = ::parseStoreSnapshot,
-            sortAndFilter = { list ->
-                list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
-            },
-            forceFull = forceMetaRefresh
-        )
+            val storesJob = async {
+                appState._stores.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
+                    db = db,
+                    cache = cache,
+                    cacheKey = "stores",
+                    bundleId = "stores",
+                    collectionName = "stores",
+                    clazz = StoreEntity::class.java,
+                    limit = catalogLimit,
+                    metaVersions = meta,
+                    idSelector = { it.id },
+                    parser = ::parseStoreSnapshot,
+                    sortAndFilter = { list ->
+                        list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
+                    },
+                    forceFull = forceMetaRefresh
+                )
+            }
 
-        appState._properties.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
-            db = db,
-            cache = cache,
-            cacheKey = "properties",
-            bundleId = "properties",
-            collectionName = "properties",
-            clazz = PropertyEntity::class.java,
-            limit = catalogLimit,
-            metaVersions = meta,
-            idSelector = { it.id },
-            parser = ::parsePropertySnapshot,
-            sortAndFilter = { list ->
-                list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
-            },
-            forceFull = forceMetaRefresh
-        )
+            val propertiesJob = async {
+                appState._properties.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(
+                    db = db,
+                    cache = cache,
+                    cacheKey = "properties",
+                    bundleId = "properties",
+                    collectionName = "properties",
+                    clazz = PropertyEntity::class.java,
+                    limit = catalogLimit,
+                    metaVersions = meta,
+                    idSelector = { it.id },
+                    parser = ::parsePropertySnapshot,
+                    sortAndFilter = { list ->
+                        list.filter { !it.isDeleted && it.isApproved && it.isActive && !it.isBlocked }
+                    },
+                    forceFull = forceMetaRefresh
+                )
+            }
+
+            awaitAll(catsJob, citiesJob, providersJob, storesJob, propertiesJob)
+        }
 
         // 4. Delta-synced secondary catalogs + Layer 3 CDN products sync
         appState._banners.value = com.example.data.sync.CatalogBundleSyncEngine.syncWithBundleFallback(

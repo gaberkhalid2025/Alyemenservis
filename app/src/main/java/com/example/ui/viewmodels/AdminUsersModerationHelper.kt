@@ -152,6 +152,15 @@ internal fun loadPendingRequestsOp(vm: AdminViewModel) {
             }
             vm._pendingRequestsState.value = list
         }
+        .addOnFailureListener { err ->
+            android.util.Log.e("AdminUsersModeration", "loadPendingRequestsOp failed: ${err.message}")
+            val fsErr = err as? com.google.firebase.firestore.FirebaseFirestoreException
+            if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED &&
+                AdminSecurityManager.isCurrentStaffEmailUnverified()
+            ) {
+                vm.mainViewModel.triggerNotification("🔒 تعذر تحميل الطلبات لأن بريد الإدارة غير موثّق في Firebase.")
+            }
+        }
 }
 
 internal fun approveProviderRequestOp(
@@ -169,22 +178,25 @@ internal fun approveProviderRequestOp(
         val req = snapshot.toObject(JoinRequestEntity::class.java)
         if (req != null) {
             val requestProfession = when (req.type.uppercase()) {
+                "MALL" -> "MALL_OWNER"
                 "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
                 "PROPERTY" -> "PROPERTY_OWNER"
                 "JOB" -> "JOB_POSTER"
+                "JOB_SEEKER" -> "JOB_SEEKER"
                 "CLIENT" -> "CLIENT"
                 else -> "PROVIDER"
             }
+            val resolvedName = req.fullName.ifBlank { req.businessName }.ifBlank { req.propertyTitle }.ifBlank { req.jobTitle }
             val pendingProvider = PendingProviderEntity(
-                id = req.id,
-                name = req.fullName,
+                id = req.id.ifBlank { snapshot.id },
+                name = resolvedName,
                 phone = req.phone,
-                categoryId = req.categoryId,
+                categoryId = req.categoryId.ifBlank { req.type },
                 area = req.city,
-                localNeighborhood = req.neighborhood,
-                status = "APPROVED",
+                localNeighborhood = req.neighborhood.ifBlank { req.area },
+                status = "PENDING",
                 idPhotoBase64 = req.idCardImage,
-                selfiePhotoBase64 = req.profileImage,
+                selfiePhotoBase64 = req.profileImage.ifBlank { req.logoImage },
                 workPhotosBase64 = req.workImages,
                 customCategoryName = req.categoryName,
                 profession = requestProfession,
@@ -204,7 +216,8 @@ internal fun approveProviderRequestOp(
         } else {
             onResult?.invoke(false)
         }
-    }.addOnFailureListener {
+    }.addOnFailureListener { err ->
+        android.util.Log.e("AdminUsersModeration", "approveProviderRequestOp failed: ${err.message}")
         onResult?.invoke(false)
     }
 }

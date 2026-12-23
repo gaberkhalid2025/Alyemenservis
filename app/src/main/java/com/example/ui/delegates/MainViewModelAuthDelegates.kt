@@ -691,8 +691,17 @@ fun MainViewModel.updateBusinessAccountStatus(accountId: String, isActive: Boole
     }
 }
 
-fun MainViewModel.updateEntityImages(collection: String, id: String, profileImg: String, coverImg: String) {
-    if (id.isBlank() || collection.isBlank()) return
+fun MainViewModel.updateEntityImages(
+    collection: String,
+    id: String,
+    profileImg: String,
+    coverImg: String,
+    onResult: ((Boolean, String?) -> Unit)? = null
+) {
+    if (id.isBlank() || collection.isBlank()) {
+        onResult?.invoke(false, "معرف العنصر غير صالح")
+        return
+    }
     val isStaff = AdminSecurityManager.isStaffRole(adminRole.value)
     val cleanUserId = currentUserId.value.trim()
     val cleanUserPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone.value)
@@ -702,7 +711,9 @@ fun MainViewModel.updateEntityImages(collection: String, id: String, profileImg:
         properties.value.any { it.id == id && com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanUserPhone }
     ))
     if (!isStaff && !isSelfOwner) {
-        triggerNotification("⛔ غير مصرح بتحديث صور هذا الحساب")
+        val msg = "⛔ غير مصرح بتحديث صور هذا الحساب"
+        triggerNotification(msg)
+        onResult?.invoke(false, msg)
         return
     }
     val cleanProfile = profileImg.trim()
@@ -721,68 +732,83 @@ fun MainViewModel.updateEntityImages(collection: String, id: String, profileImg:
             updates["images"] = mergedImages
         }
     }
-    if (updates.isNotEmpty()) {
-        viewModelScope.launch {
-            adminViewModel.crud.updateFields(
-                collection = collection,
-                id = id,
-                fields = updates,
-                onSuccess = {
-                    when (collection) {
-                        "stores" -> {
-                            _stores.value = _stores.value.map { s ->
-                                if (s.id == id) {
-                                    val updated = s.copy(
-                                        logoImage = cleanProfile.ifBlank { s.logoImage },
-                                        coverImage = cleanCover.ifBlank { s.coverImage }
-                                    )
-                                    if (selectedStore?.id == id) selectedStore = updated
-                                    if (s.sectionId.contains("mall", ignoreCase = true) || s.name.contains("مول")) {
-                                        com.example.data.repositories.MallRepository.invalidateCache(id)
-                                        val mallUpdates = mutableMapOf<String, Any>("updatedAt" to System.currentTimeMillis())
-                                        if (cleanProfile.isNotBlank()) mallUpdates["logoImage"] = cleanProfile
-                                        if (cleanCover.isNotBlank()) mallUpdates["coverImage"] = cleanCover
-                                        db.collection("malls").document(id).set(mallUpdates, com.google.firebase.firestore.SetOptions.merge())
-                                    }
-                                    updated
-                                } else s
-                            }
-                        }
-                        "providers" -> {
-                            _providers.value = _providers.value.map { p ->
-                                if (p.id == id) {
-                                    val updated = p.copy(
-                                        profileImage = cleanProfile.ifBlank { p.profileImage },
-                                        coverImage = cleanCover.ifBlank { p.coverImage }
-                                    )
-                                    if (selectedProvider?.id == id) selectedProvider = updated
-                                    updated
-                                } else p
-                            }
-                        }
-                        "properties" -> {
-                            @Suppress("UNCHECKED_CAST")
-                            val mergedImages = (updates["images"] as? List<String>)
-                            _properties.value = _properties.value.map { prop ->
-                                if (prop.id == id) {
-                                    val updated = prop.copy(
-                                        images = mergedImages ?: (listOf(cleanCover, cleanProfile) + prop.images).filter { it.isNotBlank() }.distinct()
-                                    )
-                                    if (selectedProperty?.id == id) selectedProperty = updated
-                                    updated
-                                } else prop
-                            }
+    if (updates.isEmpty()) {
+        val msg = "يرجى اختيار صورة واحدة على الأقل قبل الحفظ"
+        triggerNotification(msg)
+        onResult?.invoke(false, msg)
+        return
+    }
+    viewModelScope.launch {
+        adminViewModel.crud.updateFields(
+            collection = collection,
+            id = id,
+            fields = updates,
+            onSuccess = {
+                when (collection) {
+                    "stores" -> {
+                        _stores.value = _stores.value.map { s ->
+                            if (s.id == id) {
+                                val updated = s.copy(
+                                    logoImage = cleanProfile.ifBlank { s.logoImage },
+                                    coverImage = cleanCover.ifBlank { s.coverImage }
+                                )
+                                if (selectedStore?.id == id) selectedStore = updated
+                                if (s.sectionId.contains("mall", ignoreCase = true) || s.name.contains("مول")) {
+                                    com.example.data.repositories.MallRepository.invalidateCache(id)
+                                    val mallUpdates = mutableMapOf<String, Any>("updatedAt" to System.currentTimeMillis())
+                                    if (cleanProfile.isNotBlank()) mallUpdates["logoImage"] = cleanProfile
+                                    if (cleanCover.isNotBlank()) mallUpdates["coverImage"] = cleanCover
+                                    db.collection("malls").document(id).set(mallUpdates, com.google.firebase.firestore.SetOptions.merge())
+                                }
+                                updated
+                            } else s
                         }
                     }
-                    applyFilters()
-                    triggerNotification("📸 تم تحديث الصور بنجاح")
-                },
-                onError = { e ->
-                    android.util.Log.e("MainViewModel", "updateEntityImages failed: ", e)
-                    triggerNotification("❌ تعذر تحديث الصور: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+                    "providers" -> {
+                        _providers.value = _providers.value.map { p ->
+                            if (p.id == id) {
+                                val updated = p.copy(
+                                    profileImage = cleanProfile.ifBlank { p.profileImage },
+                                    coverImage = cleanCover.ifBlank { p.coverImage }
+                                )
+                                if (selectedProvider?.id == id) selectedProvider = updated
+                                updated
+                            } else p
+                        }
+                    }
+                    "properties" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val mergedImages = (updates["images"] as? List<String>)
+                        _properties.value = _properties.value.map { prop ->
+                            if (prop.id == id) {
+                                val updated = prop.copy(
+                                    images = mergedImages ?: (listOf(cleanCover, cleanProfile) + prop.images).filter { it.isNotBlank() }.distinct()
+                                )
+                                if (selectedProperty?.id == id) selectedProperty = updated
+                                updated
+                            } else prop
+                        }
+                    }
                 }
-            )
-        }
+                applyFilters()
+                triggerNotification("📸 تم تحديث الصور وحفظها بنجاح")
+                onResult?.invoke(true, null)
+            },
+            onError = { e ->
+                android.util.Log.e("MainViewModel", "updateEntityImages failed: ", e)
+                val fsErr = e as? com.google.firebase.firestore.FirebaseFirestoreException
+                val userMsg = when {
+                    fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED &&
+                        AdminSecurityManager.isCurrentStaffEmailUnverified() ->
+                        "رفض الخادم حفظ الصور لأن بريد الإدارة غير موثّق في Firebase. افتح رابط التوثيق ثم اضغط (تحققت الآن) داخل لوحة الإدارة."
+                    fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                        "غير مصرح بحفظ الصور على الخادم (PERMISSION_DENIED). تأكد من تسجيل الدخول بالحساب الصحيح."
+                    else -> e.localizedMessage ?: "خطأ في الاتصال بالخادم"
+                }
+                triggerNotification("❌ تعذر تحديث الصور: $userMsg")
+                onResult?.invoke(false, userMsg)
+            }
+        )
     }
 }
 

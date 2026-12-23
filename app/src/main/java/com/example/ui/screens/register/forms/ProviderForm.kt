@@ -12,11 +12,15 @@ import com.example.utils.VisualThemePalette
 fun ProviderForm(
     themeColors: VisualThemePalette,
     onSubmit: (Map<String, Any>) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    submissionResetSignal: Int = 0,
+    externalError: String? = null
 ) {
     UnifiedRegistrationForm(
         role = "PROVIDER",
         themeColors = themeColors,
+        submissionResetSignal = submissionResetSignal,
+        externalError = externalError,
         onRegistrationSuccess = onSubmit
     )
 }

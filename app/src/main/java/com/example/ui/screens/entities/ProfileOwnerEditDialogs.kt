@@ -60,7 +60,15 @@ internal fun ProfileEditPhotosDialog(
             }
             var isUploadingAvatar by remember { mutableStateOf(false) }
             var isUploadingCover by remember { mutableStateOf(false) }
+            var isSaving by remember { mutableStateOf(false) }
             val coroutineScope = rememberCoroutineScope()
+
+            LaunchedEffect(isSaving) {
+                if (isSaving) {
+                    kotlinx.coroutines.delay(15_000L)
+                    isSaving = false
+                }
+            }
 
             val avatarPicker = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.PickVisualMedia()
@@ -163,24 +171,59 @@ internal fun ProfileEditPhotosDialog(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
+                        enabled = !isSaving && !isUploadingAvatar && !isUploadingCover,
                         onClick = {
                             if (isUploadingAvatar || isUploadingCover) {
                                 Toast.makeText(context, "يرجى الانتظار حتى يكتمل رفع الصورة", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
-                            viewModel.updateEntityImages(collectionName, entityId, avatarUrl.trim(), coverUrl.trim())
-                            onDismiss()
+                            isSaving = true
+                            viewModel.updateEntityImages(
+                                collection = collectionName,
+                                id = entityId,
+                                profileImg = avatarUrl.trim(),
+                                coverImg = coverUrl.trim()
+                            ) { ok, err ->
+                                isSaving = false
+                                if (ok) {
+                                    Toast.makeText(context, "✅ تم حفظ الصور بنجاح", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        "❌ ${err ?: "تعذر حفظ الصور"}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("حفظ التغييرات 💾", fontWeight = FontWeight.Bold, color = Color.White)
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                "حفظ 💾",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                fontSize = 13.sp
+                            )
+                        }
                     }
                     OutlinedButton(
+                        enabled = !isSaving,
                         onClick = onDismiss,
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("إلغاء", color = themeColors.textPrimary)
+                        Text("إلغاء", color = themeColors.textPrimary, maxLines = 1, fontSize = 13.sp)
                     }
                 }
             }

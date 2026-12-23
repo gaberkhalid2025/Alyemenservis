@@ -219,31 +219,54 @@ internal class AdminRequestsAndUsersDelegate(
             pendingTechListener = vm.db.collection("pending_providers")
                 .limit(60)
                 .addSnapshotListener { snapshot, error ->
-                    if (error != null) return@addSnapshotListener
+                    if (error != null) {
+                        android.util.Log.e("AdminRequests", "loadPendingTechnicians listener error: ${error.code} ${error.message}")
+                        if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            val msg = if (AdminSecurityManager.isCurrentStaffEmailUnverified()) {
+                                "🔒 تعذر تحميل طلبات الانضمام لأن بريد الإدارة غير موثّق في Firebase. افتح رابط التوثيق ثم اضغط (تحققت الآن)."
+                            } else {
+                                "🔒 تعذر تحميل طلبات الانضمام (PERMISSION_DENIED): تأكد من صلاحية حساب الإدارة."
+                            }
+                            vm.mainViewModel.triggerNotification(msg)
+                        }
+                        return@addSnapshotListener
+                    }
                     if (snapshot != null) {
                         val fetched = snapshot.documents.mapNotNull { doc ->
                             try {
-                                doc.toObject(PendingProviderEntity::class.java)?.copy(id = doc.id)
+                                val parsed = doc.toObject(PendingProviderEntity::class.java)
+                                val resolvedTs = parsed?.timestamp?.takeIf { it > 0L }
+                                    ?: doc.getLong("createdAt")
+                                    ?: doc.getLong("submittedAt")
+                                    ?: 0L
+                                parsed?.copy(id = doc.id, timestamp = resolvedTs)
                             } catch (_: Exception) {
                                 try {
                                     PendingProviderEntity(
                                         id = doc.id,
-                                        name = doc.getString("name") ?: "",
+                                        name = doc.getString("name") ?: doc.getString("ownerName") ?: "",
                                         phone = doc.getString("phone") ?: "",
                                         categoryId = doc.getString("categoryId") ?: "",
                                         area = doc.getString("area") ?: doc.getString("localArea") ?: "",
                                         localNeighborhood = doc.getString("localNeighborhood") ?: "",
                                         status = doc.getString("status") ?: "PENDING",
                                         reason = doc.getString("reason") ?: "",
+                                        profession = doc.getString("profession") ?: "",
+                                        providerType = doc.getString("providerType") ?: "",
+                                        customCategoryName = doc.getString("customCategoryName") ?: "",
+                                        specialization = doc.getString("specialization") ?: "",
+                                        passwordHash = doc.getString("passwordHash") ?: doc.getString("password") ?: "",
                                         idPhotoBase64 = doc.getString("idPhotoBase64") ?: "",
                                         selfiePhotoBase64 = doc.getString("selfiePhotoBase64") ?: "",
                                         workPhotosBase64 = (doc.get("workPhotosBase64") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+                                        productAttachmentsJson = doc.getString("productAttachmentsJson") ?: "",
                                         gpsCoords = doc.getString("gpsCoords") ?: "",
                                         latitude = doc.getDouble("latitude") ?: 0.0,
                                         longitude = doc.getDouble("longitude") ?: 0.0,
                                         experienceYears = doc.getString("experienceYears") ?: "",
                                         qualification = doc.getString("qualification") ?: "",
-                                        description = doc.getString("description") ?: ""
+                                        description = doc.getString("description") ?: "",
+                                        timestamp = doc.getLong("timestamp") ?: doc.getLong("createdAt") ?: 0L
                                     )
                                 } catch (_: Exception) {
                                     null
@@ -253,7 +276,8 @@ internal class AdminRequestsAndUsersDelegate(
                         vm._pendingTechnicians.value = fetched
                     }
                 }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.e("AdminRequests", "loadPendingTechnicians setup failed: ${e.message}")
         }
     }
 

@@ -425,6 +425,8 @@ fun AdminSecureLoginScreen(
                             isLoginLoading = false
                             if (success) {
                                 viewModel.authenticateAdmin(context, "OWNER", rememberMe)
+                                viewModel.adminViewModel.loadPendingTechnicians()
+                                viewModel.setupRealtimeFirestoreListeners()
                                 viewModel.triggerNotification("👑 مرحباً بك في لوحة التحكم (المالك)")
                                 onAuthenticated("OWNER", "BACKDOOR")
                             } else {
@@ -442,6 +444,8 @@ fun AdminSecureLoginScreen(
                             isLoginLoading = false
                             if (success) {
                                 viewModel.authenticateAdmin(context, "ADMIN", rememberMe)
+                                viewModel.adminViewModel.loadPendingTechnicians()
+                                viewModel.setupRealtimeFirestoreListeners()
                                 viewModel.triggerNotification("👑 مرحباً بك في لوحة التحكم")
                                 onAuthenticated("ADMIN", "REG_REQ")
                             } else {
@@ -459,6 +463,8 @@ fun AdminSecureLoginScreen(
                             isLoginLoading = false
                             if (success) {
                                 viewModel.authenticateAdmin(context, "SUPERVISOR", rememberMe)
+                                viewModel.adminViewModel.loadPendingTechnicians()
+                                viewModel.setupRealtimeFirestoreListeners()
                                 viewModel.triggerNotification("💼 مرحباً بك في لوحة التحكم (مشرف)")
                                 onAuthenticated("SUPERVISOR", "REG_REQ")
                             } else {
@@ -471,7 +477,9 @@ fun AdminSecureLoginScreen(
             enabled = emailInput.isNotBlank() && passwordInput.isNotBlank() && !isLoginLoading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFFF59E0B),
-                contentColor = Color.Black
+                contentColor = Color.Black,
+                disabledContainerColor = if (isLoginLoading) Color(0xFFF59E0B).copy(alpha = 0.88f) else Color(0xFFF59E0B).copy(alpha = 0.35f),
+                disabledContentColor = if (isLoginLoading) Color.Black else Color.Black.copy(alpha = 0.6f)
             ),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
@@ -479,11 +487,22 @@ fun AdminSecureLoginScreen(
                 .height(52.dp)
         ) {
             if (isLoginLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = Color.Black,
-                    strokeWidth = 2.dp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.Black,
+                        strokeWidth = 2.5.dp
+                    )
+                    Text(
+                        "جاري التحقق والدخول...",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color.Black
+                    )
+                }
             } else {
                 Icon(Icons.Default.Login, null)
                 Spacer(Modifier.width(8.dp))
@@ -513,8 +532,18 @@ fun AdminSecureLoginScreen(
 fun AdminDashboardTopBar(
     adminRole: String,
     themeColors: VisualThemePalette,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onRefreshListeners: () -> Unit = {}
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showUnverifiedBanner by remember {
+        mutableStateOf(
+            adminRole.trim().uppercase() in setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN", "ADMIN") &&
+                com.example.utils.AdminSecurityManager.isCurrentStaffEmailUnverified()
+        )
+    }
+    var bannerBusy by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -541,6 +570,99 @@ fun AdminDashboardTopBar(
             shape = RoundedCornerShape(8.dp)
         ) {
             Text("تسجيل خروج", color = Color.White, fontSize = 11.sp)
+        }
+    }
+    if (showUnverifiedBanner) {
+        val currentEmail = remember {
+            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF59E0B).copy(alpha = 0.16f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B)),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "⚠️ بريد الإدارة ($currentEmail) غير موثّق بعد في Firebase. بدونه سيرفض الخادم عرض طلبات الاستعادة/الانضمام أو حفظ الصور وتغيير كلمات المرور. التوثيق يتم لمرة واحدة فقط من بريدك.",
+                    color = Color(0xFFFDE68A),
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        enabled = !bannerBusy,
+                        onClick = {
+                            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                            if (user == null) return@Button
+                            bannerBusy = true
+                            user.sendEmailVerification()
+                                .addOnSuccessListener {
+                                    bannerBusy = false
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "📩 تم إرسال رابط التوثيق إلى $currentEmail",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                                .addOnFailureListener { err ->
+                                    bannerBusy = false
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "تعذر الإرسال: ${err.localizedMessage ?: "حاول لاحقاً"}",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Text("إعادة إرسال الرابط", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        enabled = !bannerBusy,
+                        onClick = {
+                            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                            if (user == null) return@OutlinedButton
+                            bannerBusy = true
+                            user.reload().addOnCompleteListener {
+                                user.getIdToken(true).addOnCompleteListener {
+                                    bannerBusy = false
+                                    if (user.isEmailVerified) {
+                                        showUnverifiedBanner = false
+                                        onRefreshListeners()
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "✅ تم توثيق البريد وتفعيل صلاحيات الإدارة بالكامل!",
+                                            android.widget.Toast.LENGTH_LONG
+                                        ).show()
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "لا يزال البريد غير موثّق. افتح الرابط في بريدك أولاً ثم حاول مجدداً.",
+                                            android.widget.Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                            }
+                        },
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B)),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Text("تحققت الآن ✓", color = Color(0xFFFDE68A), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
         }
     }
     Spacer(modifier = Modifier.height(10.dp))

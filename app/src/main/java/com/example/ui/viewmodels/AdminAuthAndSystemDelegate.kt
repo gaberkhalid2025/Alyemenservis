@@ -78,6 +78,10 @@ internal class AdminAuthAndSystemDelegate(
         }
     }
 
+    private fun refreshStaffRealtimeListeners() {
+        runCatching { vm.loadPendingTechnicians() }
+    }
+
     private fun ensurePasswordRecoveryListenerIfStaff(role: String = vm._adminRole.value) {
         val cleanRole = role.trim().uppercase()
         if (cleanRole in staffRoles) {
@@ -209,6 +213,7 @@ internal class AdminAuthAndSystemDelegate(
                     vm._adminRole.value = assignedRole
                     vm._supervisorPermissions.value = perms
                     ensurePasswordRecoveryListenerIfStaff(assignedRole)
+                    refreshStaffRealtimeListeners()
                     if (assignedRole !in fullAccessRoles) {
                         refreshAdminMatrixPermissionsFromFirestore(assignedRole, emptyList())
                     }
@@ -290,6 +295,7 @@ internal class AdminAuthAndSystemDelegate(
                     vm._adminRole.value = "OWNER"
                     vm._supervisorPermissions.value = listOf("ALL")
                     ensurePasswordRecoveryListenerIfStaff("OWNER")
+                    refreshStaffRealtimeListeners()
                     vm._isLoadingState.value = false
                     AdminSecurityManager.consumePendingVerificationNotice()?.let { notice ->
                         vm.mainViewModel.triggerNotification(notice)
@@ -370,6 +376,7 @@ internal class AdminAuthAndSystemDelegate(
                     vm._adminRole.value = verifiedRole
                     vm._supervisorPermissions.value = perms
                     ensurePasswordRecoveryListenerIfStaff(verifiedRole)
+                    refreshStaffRealtimeListeners()
                     if (verifiedRole.uppercase() !in fullAccessRoles) {
                         refreshAdminMatrixPermissionsFromFirestore(verifiedRole, matchingSup?.permissions.orEmpty())
                     }
@@ -567,7 +574,15 @@ internal class AdminAuthAndSystemDelegate(
             .limit(50)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
-                    android.util.Log.w("AdminAuthDelegate", "Recovery requests listener error: ${err.message}")
+                    android.util.Log.w("AdminAuthDelegate", "Recovery requests listener error: ${err.code} - ${err.message}")
+                    if (err.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        val msg = if (AdminSecurityManager.isCurrentStaffEmailUnverified()) {
+                            "⚠️ تعذر قراءة طلبات الاستعادة لأن بريد الإدارة غير موثّق في Firebase. افتح رابط التوثيق ثم اضغط (تحققت الآن)."
+                        } else {
+                            "⚠️ رفض Firestore قراءة طلبات الاستعادة (PERMISSION_DENIED). تأكد من تسجيل الدخول بحساب الإدارة الموثّق."
+                        }
+                        vm.mainViewModel.triggerNotification(msg)
+                    }
                     return@addSnapshotListener
                 }
                 if (snap != null) {

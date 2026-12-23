@@ -106,7 +106,9 @@ object FirestoreDeltaSyncManager {
             return cachedMetaVersions
         }
         return try {
-            val snap = db.collection(META_COLLECTION).document(VERSIONS_DOC).get().await()
+            val snap = kotlinx.coroutines.withTimeoutOrNull(4_500L) {
+                db.collection(META_COLLECTION).document(VERSIONS_DOC).get().await()
+            } ?: throw java.util.concurrent.TimeoutException("meta/versions timeout")
             val result = mutableMapOf<String, Long>()
             snap.data?.forEach { (k, v) ->
                 if (v is Number) result[k] = v.toLong()
@@ -251,22 +253,28 @@ object FirestoreDeltaSyncManager {
             val now = System.currentTimeMillis()
             val finalList: List<T> = if (strategy == SyncStrategy.DELTA) {
                 val threshold = (localMeta.lastSyncAt - CLOCK_SKEW_MARGIN_MS).coerceAtLeast(0L)
-                val deltaSnap = db.collection(collectionName)
-                    .whereGreaterThan("updatedAt", threshold)
-                    .limit(limit)
-                    .get()
-                    .await()
+                val deltaSnap = kotlinx.coroutines.withTimeoutOrNull(7_000L) {
+                    db.collection(collectionName)
+                        .whereGreaterThan("updatedAt", threshold)
+                        .limit(limit)
+                        .get()
+                        .await()
+                } ?: throw java.util.concurrent.TimeoutException("delta sync timeout for $collectionName")
                 val deltas = deltaSnap.documents.mapNotNull(parser)
                 if (deltas.isEmpty() && remoteMeta.version > localMeta.version) {
                     // Version bumped on server but delta query returned 0 docs (missing updatedAt / clock skew):
                     // fetch full collection immediately so updates are never silently lost.
-                    val fullSnap = db.collection(collectionName).limit(limit).get().await()
+                    val fullSnap = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                        db.collection(collectionName).limit(limit).get().await()
+                    } ?: throw java.util.concurrent.TimeoutException("full fallback timeout for $collectionName")
                     fullSnap.documents.mapNotNull(parser)
                 } else {
                     mergeDeltaItems(cachedItems, deltas, idSelector)
                 }
             } else {
-                val fullSnap = db.collection(collectionName).limit(limit).get().await()
+                val fullSnap = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                    db.collection(collectionName).limit(limit).get().await()
+                } ?: throw java.util.concurrent.TimeoutException("full sync timeout for $collectionName")
                 fullSnap.documents.mapNotNull(parser)
             }
 

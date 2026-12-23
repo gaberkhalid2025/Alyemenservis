@@ -82,7 +82,8 @@ data class PendingProviderEntity(
     val longitude: Double = 0.0,
     val experienceYears: String = "",
     val qualification: String = "",
-    val description: String = ""
+    val description: String = "",
+    val timestamp: Long = 0L
 ) {
     @get:com.google.firebase.firestore.Exclude
     val password: String get() = passwordHash

@@ -172,14 +172,22 @@ class AdminCrudOperations(private val db: FirebaseFirestore) {
         try {
             validateCollectionAndId(collection, id)
             val enriched = fields.toMutableMap().apply { putIfAbsent("updatedAt", System.currentTimeMillis()) }
-            try {
-                db.collection(collection).document(id).update(enriched).await()
-            } catch (_: Exception) {
-                db.collection(collection).document(id)
-                    .set(enriched, com.google.firebase.firestore.SetOptions.merge())
-                    .await()
+            val completed = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                try {
+                    db.collection(collection).document(id).update(enriched).await()
+                } catch (_: Exception) {
+                    db.collection(collection).document(id)
+                        .set(enriched, com.google.firebase.firestore.SetOptions.merge())
+                        .await()
+                }
+                true
+            } ?: false
+            if (!completed) {
+                throw java.util.concurrent.TimeoutException("انتهت مهلة حفظ التغييرات. تحقق من اتصال الإنترنت وأعد المحاولة.")
             }
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(db, collection)
+            kotlinx.coroutines.withTimeoutOrNull(4_000L) {
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(db, collection)
+            }
             onSuccess()
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce

@@ -22,6 +22,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal fun AuthViewModel.registerGuestUserHelper(
     context: Context,
@@ -81,8 +82,8 @@ internal fun AuthViewModel.registerGuestUserHelper(
                     putString("user_name", SecurityCryptoUtils.encrypt(name.trim()))
                     putString("user_phone", SecurityCryptoUtils.encrypt(cleanPhone))
                     putString("user_residence", SecurityCryptoUtils.encrypt(residence.trim()))
-                    putString("join_request_phone", SecurityCryptoUtils.encrypt(cleanPhone))
-                    apply()
+                    putString("join_request_phone", "enc::" + SecurityCryptoUtils.encrypt(cleanPhone))
+                    commit()
                 }
 
                 triggerToast("🎉 أهلاً بك في الدليل $name، تم تسجيل وحماية حسابك آمنياً بنجاح!")
@@ -121,10 +122,12 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                 expectedEmails.none { it.equals(preCurEmail, ignoreCase = true) }
             ) {
                 for (candidateEmail in expectedEmails) {
-                    val signedIn = runCatching {
-                        auth.signInWithEmailAndPassword(candidateEmail, cleanPassword).await()
-                        true
-                    }.getOrDefault(false)
+                    val signedIn = withTimeoutOrNull(5_000L) {
+                        runCatching {
+                            auth.signInWithEmailAndPassword(candidateEmail, cleanPassword).await()
+                            true
+                        }.getOrDefault(false)
+                    } ?: false
                     if (signedIn) break
                 }
             }
@@ -136,15 +139,19 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
             val candidateMatches = coroutineScope {
                 candidateCols.map { col ->
                     async {
-                        val docs = runCatching {
-                            db.collection(col).whereIn("phone", limitedVariants).limit(5).get().await()
-                        }.getOrNull()?.documents.orEmpty().toMutableList()
+                        val docs = withTimeoutOrNull(6_000L) {
+                            runCatching {
+                                db.collection(col).whereIn("phone", limitedVariants).limit(5).get().await()
+                            }.getOrNull()
+                        }?.documents.orEmpty().toMutableList()
 
                         if (col in listOf("registered_users", "users")) {
-                            runCatching {
-                                val direct = db.collection(col).document(finalPhone).get().await()
-                                if (direct.exists() && docs.none { it.id == direct.id }) {
-                                    docs.add(direct)
+                            withTimeoutOrNull(4_000L) {
+                                runCatching {
+                                    val direct = db.collection(col).document(finalPhone).get().await()
+                                    if (direct.exists() && docs.none { it.id == direct.id }) {
+                                        docs.add(direct)
+                                    }
                                 }
                             }
                         }
@@ -211,7 +218,8 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                         putBoolean("is_account_logged_in", true)
                         putString("user_account_type", resolvedAccountType)
                         putString("logged_account_id", targetDoc.id)
-                        apply()
+                        putString("join_request_phone", "enc::" + SecurityCryptoUtils.encrypt(finalPhone))
+                        commit()
                     }
                     runCatching {
                         val masterKey = MasterKey.Builder(context)
@@ -393,17 +401,34 @@ internal fun AuthViewModel.listenToPasswordRecoveryStatusHelper(phone: String) {
     passwordRecoveryStatusListener?.remove()
     val cleanPhone = ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }
     if (cleanPhone.length < 7) return
-    passwordRecoveryStatusListener = db.collection("password_recovery_requests").document(cleanPhone)
+    passwordRecoveryStatusListener = db.collection("password_recovery_requests")
+        .whereEqualTo("phone", cleanPhone)
+        .limit(10)
         .addSnapshotListener { snapshot, e ->
             if (e != null) {
                 android.util.Log.w("AuthRecoveryHelper", "Status listener error: ${e.message}")
                 return@addSnapshotListener
             }
-            if (snapshot != null && snapshot.exists()) {
-                val status = snapshot.getString("status") ?: "PENDING"
-                val rawPass = (snapshot.getString("newPassword") ?: snapshot.getString("tempPassword") ?: "").trim()
-                val temp = decryptRecoveryTempPassword(rawPass)
-                _passwordRecoveryStatus.value = AuthViewModel.PasswordRecoveryStatus(status, temp)
+            if (snapshot != null && !snapshot.isEmpty) {
+                val doc = snapshot.documents
+                    .sortedWith(
+                        compareByDescending<DocumentSnapshot> {
+                            maxOf(
+                                it.getLong("resolvedAt") ?: 0L,
+                                it.getLong("timestamp") ?: 0L,
+                                it.getLong("createdAt") ?: 0L
+                            )
+                        }.thenByDescending {
+                            val st = it.getString("status")?.uppercase().orEmpty()
+                            if (st == "RESOLVED" || st == "APPROVED") 1 else 0
+                        }
+                    ).firstOrNull()
+                if (doc != null) {
+                    val status = doc.getString("status") ?: "PENDING"
+                    val rawPass = (doc.getString("newPassword") ?: doc.getString("tempPassword") ?: "").trim()
+                    val temp = decryptRecoveryTempPassword(rawPass)
+                    _passwordRecoveryStatus.value = AuthViewModel.PasswordRecoveryStatus(status, temp)
+                }
             }
         }
 }
@@ -417,19 +442,35 @@ internal fun AuthViewModel.observePasswordRecoveryStatusHelper(
     if (cleanPhone.length < 7) return null
     return try {
         db.collection("password_recovery_requests")
-            .document(cleanPhone)
+            .whereEqualTo("phone", cleanPhone)
+            .limit(10)
             .addSnapshotListener { snapshot, e ->
                 if (e != null) {
                     android.util.Log.w("AuthRecoveryHelper", "Observe recovery listener error: ${e.message}")
                     return@addSnapshotListener
                 }
-                if (snapshot != null && snapshot.exists()) {
-                    val status = snapshot.getString("status") ?: "PENDING"
-                    val rawPass = (snapshot.getString("newPassword") ?: snapshot.getString("tempPassword") ?: "").trim()
-                    val newPassword = decryptRecoveryTempPassword(rawPass)
-                    val accountName = snapshot.getString("name") ?: "صاحب الحساب"
-                    val accountType = snapshot.getString("accountType") ?: "حساب معتمد"
-                    onUpdate(status, newPassword, accountName, accountType)
+                if (snapshot != null && !snapshot.isEmpty) {
+                    val doc = snapshot.documents
+                        .sortedWith(
+                            compareByDescending<DocumentSnapshot> {
+                                maxOf(
+                                    it.getLong("resolvedAt") ?: 0L,
+                                    it.getLong("timestamp") ?: 0L,
+                                    it.getLong("createdAt") ?: 0L
+                                )
+                            }.thenByDescending {
+                                val st = it.getString("status")?.uppercase().orEmpty()
+                                if (st == "RESOLVED" || st == "APPROVED") 1 else 0
+                            }
+                        ).firstOrNull()
+                    if (doc != null) {
+                        val status = doc.getString("status") ?: "PENDING"
+                        val rawPass = (doc.getString("newPassword") ?: doc.getString("tempPassword") ?: "").trim()
+                        val newPassword = decryptRecoveryTempPassword(rawPass)
+                        val accountName = doc.getString("name") ?: "صاحب الحساب"
+                        val accountType = doc.getString("accountType") ?: "حساب معتمد"
+                        onUpdate(status, newPassword, accountName, accountType)
+                    }
                 }
             }
     } catch (e: Exception) {
@@ -468,35 +509,43 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
             )
 
             val savedDocId = try {
-                db.collection("password_recovery_requests")
-                    .document(cleanPhone)
-                    .set(requestData)
-                    .await()
+                withTimeoutOrNull(10_000L) {
+                    db.collection("password_recovery_requests")
+                        .document(cleanPhone)
+                        .set(requestData)
+                        .await()
+                    true
+                } ?: throw IllegalStateException("انتهت مهلة الاتصال بالخادم")
                 cleanPhone
             } catch (firstErr: Exception) {
                 val retryId = "${cleanPhone}_$currentTime"
                 android.util.Log.w("AuthRecoveryHelper", "Retrying recovery doc as $retryId: ${firstErr.message}")
-                db.collection("password_recovery_requests")
-                    .document(retryId)
-                    .set(requestData + ("id" to retryId))
-                    .await()
+                withTimeoutOrNull(10_000L) {
+                    db.collection("password_recovery_requests")
+                        .document(retryId)
+                        .set(requestData + ("id" to retryId))
+                        .await()
+                    true
+                } ?: throw IllegalStateException("انتهت مهلة إرسال طلب الاستعادة")
                 retryId
             }
 
-            runCatching {
-                db.collection("password_resets").document(savedDocId).set(
-                    mapOf(
-                        "id" to savedDocId,
-                        "uid" to currentUid,
-                        "phone" to cleanPhone,
-                        "status" to "PENDING",
-                        "newPassword" to "",
-                        "passwordHash" to "",
-                        "createdAt" to currentTime,
-                        "requestedAt" to currentTime,
-                        "timestamp" to currentTime
-                    )
-                ).await()
+            withTimeoutOrNull(6_000L) {
+                runCatching {
+                    db.collection("password_resets").document(savedDocId).set(
+                        mapOf(
+                            "id" to savedDocId,
+                            "uid" to currentUid,
+                            "phone" to cleanPhone,
+                            "status" to "PENDING",
+                            "newPassword" to "",
+                            "passwordHash" to "",
+                            "createdAt" to currentTime,
+                            "requestedAt" to currentTime,
+                            "timestamp" to currentTime
+                        )
+                    ).await()
+                }
             }
 
             val notifDocId = "PWD_RESET_NOTIF_$savedDocId"

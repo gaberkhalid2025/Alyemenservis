@@ -79,15 +79,15 @@ class AppPreferenceHelper {
 
     fun setJoinRequestPhone(context: Context, phone: String) {
         if (phone.isBlank()) {
-            getYemenServicePrefs(context).edit().remove(KEY_JOIN_REQUEST_PHONE).apply()
+            getYemenServicePrefs(context).edit().remove(KEY_JOIN_REQUEST_PHONE).commit()
             return
         }
         val encrypted = "enc::" + com.example.utils.SecurityCryptoUtils.encrypt(phone)
-        getYemenServicePrefs(context).edit().putString(KEY_JOIN_REQUEST_PHONE, encrypted).apply()
+        getYemenServicePrefs(context).edit().putString(KEY_JOIN_REQUEST_PHONE, encrypted).commit()
     }
 
     fun clearJoinRequestPhone(context: Context) {
-        getYemenServicePrefs(context).edit().remove(KEY_JOIN_REQUEST_PHONE).apply()
+        getYemenServicePrefs(context).edit().remove(KEY_JOIN_REQUEST_PHONE).commit()
     }
 
     // --- Password Recovery Waiting Phone ---
@@ -102,11 +102,11 @@ class AppPreferenceHelper {
 
     fun setPasswordRecoveryWaitingPhone(context: Context, phone: String) {
         if (phone.isBlank()) {
-            getYemenServicePrefs(context).edit().remove(KEY_PASSWORD_RECOVERY_WAITING_PHONE).apply()
+            getYemenServicePrefs(context).edit().remove(KEY_PASSWORD_RECOVERY_WAITING_PHONE).commit()
             return
         }
         val encrypted = "enc::" + com.example.utils.SecurityCryptoUtils.encrypt(phone)
-        getYemenServicePrefs(context).edit().putString(KEY_PASSWORD_RECOVERY_WAITING_PHONE, encrypted).apply()
+        getYemenServicePrefs(context).edit().putString(KEY_PASSWORD_RECOVERY_WAITING_PHONE, encrypted).commit()
     }
 
     // --- Account Login Status ---
