@@ -223,7 +223,11 @@ class StoreManagementViewModel @Inject constructor(
         productListener = db.collection("products")
             .whereEqualTo("storeId", storeId)
             .limit(50)
-            .addSnapshotListener { snap, _ ->
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    android.util.Log.w("StoreManagementVM", "Products listener error for $storeId: ${error.message}")
+                    return@addSnapshotListener
+                }
                 if (snap != null) {
                     val list = snap.toObjects(ProductEntity::class.java)
                     onResult(list)

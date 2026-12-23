@@ -373,7 +373,7 @@ class MainActivity : ComponentActivity() {
                 try {
                     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                     if (cm != null) {
-                        viewModel.updateOnlineStatus(NetworkUtils.isValidatedNetwork(context))
+                        viewModel.updateOnlineStatus(NetworkUtils.hasInternetTransport(context))
 
                         networkCallback?.let { oldCb ->
                             try {
@@ -388,19 +388,18 @@ class MainActivity : ComponentActivity() {
                             .build()
                         val newCb = object : android.net.ConnectivityManager.NetworkCallback() {
                             override fun onAvailable(network: android.net.Network) {
-                                viewModel.updateOnlineStatus(NetworkUtils.isValidatedNetwork(context))
+                                viewModel.updateOnlineStatus(NetworkUtils.hasInternetTransport(context))
                             }
                             override fun onCapabilitiesChanged(
                                 network: android.net.Network,
                                 networkCapabilities: android.net.NetworkCapabilities
                             ) {
                                 viewModel.updateOnlineStatus(
-                                    networkCapabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                                        networkCapabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                                    networkCapabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
                                 )
                             }
                             override fun onLost(network: android.net.Network) {
-                                viewModel.updateOnlineStatus(NetworkUtils.isValidatedNetwork(context))
+                                viewModel.updateOnlineStatus(NetworkUtils.hasInternetTransport(context))
                             }
                         }
                         networkCallback = newCb

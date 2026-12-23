@@ -125,7 +125,8 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
                 isDeleted = false,
                 passwordHash = ctx.resolvedPasswordHash,
                 pdfFileBase64 = resolvedStoreDocUrl,
-                productAttachmentsJson = request.productAttachmentsJson
+                productAttachmentsJson = request.productAttachmentsJson,
+                updatedAt = System.currentTimeMillis()
             )
             vm.db.collection("stores").document(storeId).set(newStore).await()
             if (isMallReq) {
@@ -139,9 +140,23 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
                 try { vm.db.collection("stores").document(cleanPhone).delete().await() } catch (_: Exception) {}
             }
 
-            vm._stores.value = vm._stores.value.filter {
+            val updatedStores = vm._stores.value.filter {
                 it.id != storeId && it.id != request.id && it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
             } + newStore
+            vm._stores.value = updatedStores
+            vm.appContext?.let { appCtx ->
+                runCatching {
+                    com.example.data.LocalAppCacheManager.getShared(appCtx).saveTypedCache(
+                        key = "stores",
+                        items = updatedStores,
+                        clazz = StoreEntity::class.java,
+                        version = 0L,
+                        fullVersion = 0L,
+                        syncedAt = System.currentTimeMillis()
+                    )
+                }
+            }
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
 
             finalizeApprovalCleanupOp(vm, request.id, cleanPhone)
 
@@ -231,7 +246,8 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 passwordHash = ctx.resolvedPasswordHash,
                 price = propPrice,
                 pdfFileBase64 = resolvedPropDocUrl,
-                productAttachmentsJson = request.productAttachmentsJson
+                productAttachmentsJson = request.productAttachmentsJson,
+                updatedAt = System.currentTimeMillis()
             )
             vm.db.collection("properties").document(propId).set(newProp).await()
             if (request.id != propId) {
@@ -241,9 +257,23 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 try { vm.db.collection("properties").document(cleanPhone).delete().await() } catch (_: Exception) {}
             }
 
-            vm._properties.value = vm._properties.value.filter {
+            val updatedProps = vm._properties.value.filter {
                 it.id != propId && it.id != request.id && it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
             } + newProp
+            vm._properties.value = updatedProps
+            vm.appContext?.let { appCtx ->
+                runCatching {
+                    com.example.data.LocalAppCacheManager.getShared(appCtx).saveTypedCache(
+                        key = "properties",
+                        items = updatedProps,
+                        clazz = PropertyEntity::class.java,
+                        version = 0L,
+                        fullVersion = 0L,
+                        syncedAt = System.currentTimeMillis()
+                    )
+                }
+            }
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
 
             finalizeApprovalCleanupOp(vm, request.id, cleanPhone)
 
@@ -274,7 +304,8 @@ internal fun approveJobPosterRequest(vm: AdminViewModel, ctx: ApprovalContext) {
         description = request.description.ifBlank { request.specialization.ifBlank { "إعلان وظيفة معتمد وموثق" } },
         requirements = request.qualification,
         isActive = true,
-        isApproved = true
+        isApproved = true,
+        updatedAt = System.currentTimeMillis()
     )
     vm.viewModelScope.launch {
         try {
@@ -289,6 +320,7 @@ internal fun approveJobPosterRequest(vm: AdminViewModel, ctx: ApprovalContext) {
             vm._jobs.value = vm._jobs.value.filter {
                 it.id != jobId && it.id != request.id && it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
             } + newJob
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
 
             finalizeApprovalCleanupOp(vm, request.id, cleanPhone)
 
@@ -414,7 +446,8 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
                 customCategoryName = request.customCategoryName,
                 passwordHash = ctx.resolvedPasswordHash,
                 isDeleted = false,
-                deletedAt = null
+                deletedAt = null,
+                updatedAt = System.currentTimeMillis()
             )
             vm.db.collection("providers").document(approvedProvider.id).set(approvedProvider).await()
 
@@ -423,6 +456,19 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
             }.toMutableList()
             currentProviders.add(approvedProvider)
             vm.mainViewModel.homeViewModel._providers.value = currentProviders
+            vm.appContext?.let { appCtx ->
+                runCatching {
+                    com.example.data.LocalAppCacheManager.getShared(appCtx).saveTypedCache(
+                        key = "providers",
+                        items = currentProviders,
+                        clazz = ProviderEntity::class.java,
+                        version = 0L,
+                        fullVersion = 0L,
+                        syncedAt = System.currentTimeMillis()
+                    )
+                }
+            }
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
             vm.mainViewModel.applyFilters()
 
             finalizeApprovalCleanupOp(vm, request.id, cleanPhone)

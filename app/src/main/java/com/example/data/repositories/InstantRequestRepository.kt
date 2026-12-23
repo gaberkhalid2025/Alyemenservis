@@ -416,9 +416,14 @@ class InstantRequestRepository(private val context: Context? = null) {
                         }
                     }
                     if (hasRejects) {
-                        rejectBatch.commit()
+                        rejectBatch.commit().addOnFailureListener { err ->
+                            android.util.Log.w("InstantRequestRepo", "Failed rejecting competing offers batch: ${err.message}")
+                        }
                     }
                 }
+            }
+            .addOnFailureListener { err ->
+                android.util.Log.w("InstantRequestRepo", "Failed fetching competing offers for $requestId: ${err.message}")
             }
 
         _requests.value = _requests.value.map {

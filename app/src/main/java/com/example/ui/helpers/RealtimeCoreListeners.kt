@@ -164,7 +164,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
     navDocRef.get(com.google.firebase.firestore.Source.CACHE).addOnSuccessListener { applyNavSettings(it) }
     val navPrefs = ctx?.getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
     val lastNavSync = navPrefs?.getLong("nav_settings_last_sync_ms", 0L) ?: 0L
-    if (lastNavSync == 0L || (System.currentTimeMillis() - lastNavSync) >= 24L * 60L * 60L * 1000L) {
+    if (lastNavSync == 0L || (System.currentTimeMillis() - lastNavSync) >= 5L * 60L * 1000L) {
         navDocRef.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { snap ->
             navPrefs?.edit()?.putLong("nav_settings_last_sync_ms", System.currentTimeMillis())?.apply()
             applyNavSettings(snap)

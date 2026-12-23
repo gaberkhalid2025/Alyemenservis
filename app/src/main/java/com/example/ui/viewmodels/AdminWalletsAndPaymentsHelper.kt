@@ -20,6 +20,9 @@ internal fun saveInternalWalletOp(vm: AdminViewModel, wallet: InternalWalletEnti
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("✅ تم حفظ بيانات المحفظة الرقمية الداخلية (${finalW.ownerName})")
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر حفظ بيانات المحفظة: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun performWalletTransactionOp(

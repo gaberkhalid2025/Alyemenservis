@@ -230,9 +230,13 @@ internal fun AdminDataManagementSectionList(
                         onToggleRecommend = {
                             if (PermissionGuard.hasPermission(adminRoleStr, "JOB_GRANT_VIP", supervisorPermissions)) {
                                 val newRec = !job.isVip
-                                viewModel.db.collection("jobs").document(job.id).update("isVip", newRec)
-                                    .addOnSuccessListener { Toast.makeText(context, if (newRec) "⭐ تم تمييز الوظيفة والتوصية بها!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show() }
-                                    .addOnFailureListener { Toast.makeText(context, "❌ تعذر تحديث الحالة", Toast.LENGTH_SHORT).show() }
+                                viewModel.db.collection("jobs").document(job.id)
+                                    .update(mapOf("isVip" to newRec, "updatedAt" to System.currentTimeMillis()))
+                                    .addOnSuccessListener {
+                                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(viewModel.db, "jobs")
+                                        Toast.makeText(context, if (newRec) "⭐ تم تمييز الوظيفة والتوصية بها!" else "تم إلغاء التوصية", Toast.LENGTH_SHORT).show()
+                                    }
+                                    .addOnFailureListener { err -> Toast.makeText(context, "❌ تعذر تحديث الحالة: ${err.localizedMessage ?: "خطأ"}", Toast.LENGTH_SHORT).show() }
                             } else {
                                 Toast.makeText(context, "🔒 ليس لديك صلاحية تمييز الوظائف", Toast.LENGTH_SHORT).show()
                             }
@@ -247,8 +251,11 @@ internal fun AdminDataManagementSectionList(
                         onDelete = {
                             if (PermissionGuard.hasPermission(adminRoleStr, "JOB_DELETE", supervisorPermissions)) {
                                 viewModel.db.collection("jobs").document(job.id).delete()
-                                    .addOnSuccessListener { Toast.makeText(context, "🗑️ تم حذف إعلان الوظيفة بنجاح!", Toast.LENGTH_SHORT).show() }
-                                    .addOnFailureListener { Toast.makeText(context, "❌ فشل حذف الوظيفة", Toast.LENGTH_SHORT).show() }
+                                    .addOnSuccessListener {
+                                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(viewModel.db, "jobs", includeFullRefresh = true)
+                                        Toast.makeText(context, "🗑️ تم حذف إعلان الوظيفة بنجاح!", Toast.LENGTH_SHORT).show()
+                                    }
+                                    .addOnFailureListener { err -> Toast.makeText(context, "❌ فشل حذف الوظيفة: ${err.localizedMessage ?: "خطأ"}", Toast.LENGTH_SHORT).show() }
                             } else {
                                 Toast.makeText(context, "🔒 ليس لديك صلاحية حذف الوظائف", Toast.LENGTH_SHORT).show()
                             }

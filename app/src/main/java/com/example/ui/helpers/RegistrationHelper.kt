@@ -113,6 +113,7 @@ class RegistrationHelper(
             }
 
             try {
+            var authErrorDetail = ""
             if (password.isNotEmpty()) {
                 val valResult = SecurityCryptoUtils.validatePasswordPolicy(password)
                 if (valResult.first) {
@@ -125,15 +126,34 @@ class RegistrationHelper(
                         if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
                             !auth.currentUser?.email.equals(authEmail, ignoreCase = true)
                         ) {
-                            runCatching {
+                            val createRes = runCatching {
                                 auth.createUserWithEmailAndPassword(authEmail, password.trim()).await()
-                            }.onFailure {
-                                runCatching {
+                            }
+                            if (createRes.isFailure) {
+                                val createErr = createRes.exceptionOrNull()
+                                android.util.Log.w("RegistrationHelper", "createUser failed for $authEmail: ${createErr?.message}")
+                                val signInRes = runCatching {
                                     auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
+                                }
+                                if (signInRes.isFailure) {
+                                    val signInErr = signInRes.exceptionOrNull()
+                                    android.util.Log.w("RegistrationHelper", "signIn failed for $authEmail: ${signInErr?.message}")
+                                    val rawMsg = (signInErr?.message ?: createErr?.message).orEmpty().lowercase()
+                                    authErrorDetail = when {
+                                        "password" in rawMsg || "credential" in rawMsg || "invalid" in rawMsg ->
+                                            "هذا الرقم مسجل مسبقاً بكلمة مرور مختلفة."
+                                        "network" in rawMsg || "resolve" in rawMsg || "timeout" in rawMsg ->
+                                            "تعذر الاتصال بخادم التحقق. تحقق من الإنترنت وأعد المحاولة."
+                                        "too many" in rawMsg ->
+                                            "محاولات كثيرة متتالية. انتظر قليلاً ثم أعد المحاولة."
+                                        else -> signInErr?.localizedMessage ?: createErr?.localizedMessage.orEmpty()
+                                    }
                                 }
                             }
                         }
                     }
+                } else {
+                    authErrorDetail = valResult.second.orEmpty()
                 }
             }
 
@@ -184,7 +204,13 @@ class RegistrationHelper(
                 else -> "PROVIDER"
             }
             val requestDocId = cleanPhone
-            val currentAuthUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
+            val currentAuthUid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+            if (currentAuthUid.isBlank()) {
+                val detailSuffix = if (authErrorDetail.isNotBlank()) " ($authErrorDetail)" else ""
+                triggerNotification("❌ تعذر توثيق جلسة الحساب لإرسال الطلب$detailSuffix")
+                onSubmissionResult?.invoke(false)
+                return@launch
+            }
             val securedPasswordHash = if (password.isNotBlank()) com.example.utils.PasswordHasher.hash(password.trim()) else ""
             val coordParts = gpsCoords.split(",")
             val parsedLat = coordParts.getOrNull(0)?.trim()?.toDoubleOrNull() ?: 15.3694
@@ -311,19 +337,28 @@ class RegistrationHelper(
                 "CLIENT" -> "عميل / مستخدم عادي"
                 else -> "مهني / فني"
             }
-            val adminNotif = NotificationEntity(
-                id = UUID.randomUUID().toString(),
-                title = adminNotifTitle,
-                message = "قدم $name طلب تسجيل جديد كـ ($entityLabel) في مدينة/منطقة $area.",
-                targetType = "SUPERVISOR",
-                targetValue = "ALL",
-                notificationType = "JOIN_REQUEST",
-                relatedRequestId = requestDocId,
-                timestamp = System.currentTimeMillis()
+            val nowNotif = System.currentTimeMillis()
+            val adminNotifId = UUID.randomUUID().toString()
+            val adminNotif = mapOf(
+                "id" to adminNotifId,
+                "title" to adminNotifTitle,
+                "message" to "قدم $name طلب تسجيل جديد كـ ($entityLabel) في مدينة/منطقة $area.",
+                "targetType" to "ADMIN_ONLY",
+                "targetValue" to "ADMIN",
+                "targetAudience" to "ADMIN_ONLY",
+                "senderId" to currentAuthUid,
+                "notificationType" to "JOIN_REQUEST",
+                "relatedRequestId" to requestDocId,
+                "isRead" to false,
+                "fcmSent" to false,
+                "timestamp" to nowNotif,
+                "createdAt" to nowNotif
             )
             try {
-                if (adminNotif.isValid()) db.collection("notifications").document(adminNotif.id).set(adminNotif)
-            } catch (_: Exception) {}
+                db.collection("notifications").document(adminNotifId).set(adminNotif).await()
+            } catch (notifErr: Exception) {
+                android.util.Log.w("RegistrationHelper", "Admin join notification failed: ${notifErr.message}")
+            }
 
             onPendingAdded(newRequest)
             preferenceHelper.setJoinRequestPhone(context, cleanPhone)
@@ -381,10 +416,22 @@ class RegistrationHelper(
             "isApproved" to false,
             "createdAt" to System.currentTimeMillis()
         )
+        if (currentAuthUid.isBlank()) {
+            android.util.Log.w("RegistrationHelper", "registerClientUser skipped cloud write: no authenticated UID")
+            return
+        }
         try {
             db.collection("registered_users").document(cleanPhone).set(userMap)
+                .addOnFailureListener { e ->
+                    android.util.Log.w("RegistrationHelper", "registered_users write failed: ${e.message}")
+                }
             db.collection("users").document(cleanPhone).set(userMap)
-        } catch (e: Exception) {}
+                .addOnFailureListener { e ->
+                    android.util.Log.w("RegistrationHelper", "users write failed: ${e.message}")
+                }
+        } catch (e: Exception) {
+            android.util.Log.w("RegistrationHelper", "registerClientUser exception: ${e.message}")
+        }
         onClientAdded(userMap)
     }
 

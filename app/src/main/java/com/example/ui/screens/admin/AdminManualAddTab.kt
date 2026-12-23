@@ -160,11 +160,18 @@ internal fun LazyListScope.adminManualAddTab(
                         uri?.let { selectedUri ->
                             galleryScope.launch {
                                 val path = FirebaseStorageUploader.getProviderProfilePath(UUID.randomUUID().toString())
-                                val uploadedUrl = FirebaseStorageUploader.uploadImageUri(context, selectedUri, path)
-                                    .getOrElse { selectedUri.toString() }
-                                if (uploadedUrl.isNotEmpty()) {
-                                    state.manualPhotoUrl = uploadedUrl
-                                    Toast.makeText(context, "✅ تم اختيار الصورة ورفعها بنجاح!", Toast.LENGTH_SHORT).show()
+                                val res = FirebaseStorageUploader.uploadImageUri(context, selectedUri, path)
+                                if (res.isSuccess) {
+                                    val uploadedUrl = res.getOrNull().orEmpty()
+                                    if (uploadedUrl.startsWith("https://") || uploadedUrl.startsWith("data:image/")) {
+                                        state.manualPhotoUrl = uploadedUrl
+                                        Toast.makeText(context, "✅ تم اختيار الصورة ورفعها بنجاح!", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "❌ فشل رفع الصورة، يرجى التحقق من الإنترنت والمحاولة مجدداً", Toast.LENGTH_LONG).show()
+                                    }
+                                } else {
+                                    val err = res.exceptionOrNull()?.localizedMessage ?: "خطأ في الشبكة"
+                                    Toast.makeText(context, "❌ فشل رفع الصورة: $err", Toast.LENGTH_LONG).show()
                                 }
                             }
                         }
@@ -248,11 +255,11 @@ internal fun LazyListScope.adminManualAddTab(
                                     isVip = state.manualIsVipGolden && PermissionGuard.hasPermission(state.adminRole, "ADD_GRANT_VIP", state.supervisorPermissions)
                                 )
 
+                                Toast.makeText(context, "⏳ جاري حفظ الفني على السحابة...", Toast.LENGTH_SHORT).show()
                                 state.manualName = ""
                                 state.manualPhone = ""
                                 state.manualStreet = ""
                                 state.manualPhotoUrl = ""
-                                Toast.makeText(context, "🚀 تم إضافة وتفعيل مقدم الخدمة بنجاح!", Toast.LENGTH_SHORT).show()
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
@@ -315,7 +322,7 @@ internal fun LazyListScope.adminManualAddTab(
                                     )
                                 )
                                 pTitle = ""; pPrice = ""; pPhone = ""; pDesc = ""
-                                Toast.makeText(context, "✅ تم إضافة ونشر العقار بنجاح!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "⏳ جاري حفظ العقار على السحابة...", Toast.LENGTH_SHORT).show()
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
@@ -395,7 +402,7 @@ internal fun LazyListScope.adminManualAddTab(
                                     )
                                 )
                                 sName = ""; sPhone = ""; sAddress = ""; sDesc = ""
-                                Toast.makeText(context, "✅ تم إضافة وتفعيل $defaultCategory بنجاح!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "⏳ جاري حفظ المنشأة على السحابة...", Toast.LENGTH_SHORT).show()
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
@@ -455,7 +462,7 @@ internal fun LazyListScope.adminManualAddTab(
                                     )
                                 )
                                 jTitle = ""; jCompany = ""; jPhone = ""; jDesc = ""
-                                Toast.makeText(context, "✅ تم إعلان ونشر الوظيفة بنجاح!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "⏳ جاري حفظ الوظيفة على السحابة...", Toast.LENGTH_SHORT).show()
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),

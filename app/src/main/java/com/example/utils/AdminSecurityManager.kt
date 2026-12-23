@@ -52,26 +52,71 @@ object AdminSecurityManager {
     const val ADMIN_EMAIL = "meh777644@gmail.com"
     const val ADMIN_PBKDF2_HASH = "4wqdLA2aK4RDD6CjqPUMig==:+6fMaXUX1rCFmr9HkWDTslVOdrvxFIwAqencAxEkbTs="
 
+    private val verificationSentEmails = mutableSetOf<String>()
+
+    @Volatile
+    private var pendingVerificationNotice: String? = null
+
+    fun consumePendingVerificationNotice(): String? {
+        val notice = pendingVerificationNotice
+        pendingVerificationNotice = null
+        return notice
+    }
+
+    private fun logWarning(message: String) {
+        runCatching { android.util.Log.w("AdminSecurity", message) }
+    }
+
+    private suspend fun ensureStaffEmailVerifiedOrNotify(user: com.google.firebase.auth.FirebaseUser?, email: String) {
+        if (user == null) return
+        val emailLower = email.trim().lowercase(java.util.Locale.ROOT)
+        runCatching { user.reload().await() }
+        if (user.isEmailVerified) {
+            pendingVerificationNotice = null
+            runCatching { user.getIdToken(true).await() }
+            return
+        }
+        val alreadySent = synchronized(verificationSentEmails) { !verificationSentEmails.add(emailLower) }
+        if (!alreadySent) {
+            val sendRes = runCatching { user.sendEmailVerification().await() }
+            if (sendRes.isSuccess) {
+                pendingVerificationNotice = "📩 بريد الإدارة ($emailLower) غير موثّق بعد في Firebase. أرسلنا رابط توثيق تلقائياً إلى بريدك (تحقق أيضاً من الرسائل غير المرغوب فيها)، افتحه ثم أعد تسجيل الدخول."
+                logWarning("Verification email automatically sent to $emailLower")
+            } else {
+                synchronized(verificationSentEmails) { verificationSentEmails.remove(emailLower) }
+                pendingVerificationNotice = "⚠️ بريد الإدارة ($emailLower) غير موثّق في Firebase وتعذر إرسال رابط التوثيق تلقائياً. حاول مجدداً بعد لحظات."
+                logWarning("Failed to send verification email to $emailLower: ${sendRes.exceptionOrNull()?.message}")
+            }
+        } else {
+            pendingVerificationNotice = "📩 بريد الإدارة ($emailLower) لا يزال غير موثّق. افتح رابط التوثيق المرسل إلى بريدك ثم أعد تسجيل الدخول."
+        }
+    }
+
     private suspend fun ensureFirebaseStaffSession(username: String, password: String) {
         if (!username.contains("@")) return
         try {
             val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
             val current = auth.currentUser
             if (current != null && !current.isAnonymous && current.email.equals(username, ignoreCase = true)) {
+                ensureStaffEmailVerifiedOrNotify(current, username)
                 return
             }
 
-            val signedIn = runCatching {
+            val signInResult = runCatching {
                 auth.signInWithEmailAndPassword(username, password).await()
-            }.isSuccess
-
-            if (!signedIn) {
-                runCatching {
+            }
+            if (signInResult.isFailure) {
+                logWarning("Staff signIn failed for $username: ${signInResult.exceptionOrNull()?.message}")
+                val createResult = runCatching {
                     auth.createUserWithEmailAndPassword(username, password).await()
                 }
+                if (createResult.isFailure) {
+                    logWarning("Staff createUser failed for $username: ${createResult.exceptionOrNull()?.message}")
+                }
             }
-        } catch (_: Exception) {
-            // لا نعطل الدخول في حالة عدم توفر الشبكة
+            ensureStaffEmailVerifiedOrNotify(auth.currentUser, username)
+        } catch (e: Exception) {
+            logWarning("ensureFirebaseStaffSession warning: ${e.message}")
         }
     }
 
@@ -89,6 +134,7 @@ object AdminSecurityManager {
         // منع استخدام تجزئة (Hash) مسروقة ككلمة مرور
         if (SecureHasher.isHashFormat(trimmedPass)) return null
 
+        pendingVerificationNotice = null
         var fallbackAuthRole: String? = null
 
         // 0. التحقق الآمن والفوري عبر البصمة المشفرة لحساب المالك والأدمن (PBKDF2)
@@ -126,9 +172,11 @@ object AdminSecurityManager {
                 if (user != null) {
                     val userEmail = user.email.orEmpty().trim().lowercase(java.util.Locale.ROOT)
                     if (userEmail == OWNER_EMAIL.lowercase(java.util.Locale.ROOT)) {
+                        ensureStaffEmailVerifiedOrNotify(user, userEmail)
                         return "OWNER"
                     }
                     if (userEmail == ADMIN_EMAIL.lowercase(java.util.Locale.ROOT)) {
+                        ensureStaffEmailVerifiedOrNotify(user, userEmail)
                         if (preferredRole != "OWNER") return "ADMIN"
                         fallbackAuthRole = "ADMIN"
                     }

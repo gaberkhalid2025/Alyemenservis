@@ -123,31 +123,116 @@ class SimplifiedRegistrationViewModel(application: Application) : AndroidViewMod
         }
 
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true)
-            val securedHash = com.example.utils.PasswordHasher.hash(_state.value.password.trim())
+            _state.value = _state.value.copy(isLoading = true, successMessage = null)
+            val cleanPass = _state.value.password.trim()
+            val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+            val authEmail = "user_${cleanPhone}@yemen-services.app"
+            val legacyEmail = "usr_${cleanPhone}@yemen-services.app"
+
+            val existing = auth.currentUser
+            if (existing != null && !existing.isAnonymous &&
+                !existing.email.equals(authEmail, ignoreCase = true) &&
+                !existing.email.equals(legacyEmail, ignoreCase = true)
+            ) {
+                runCatching { auth.signOut() }
+            }
+            if (auth.currentUser == null || auth.currentUser?.isAnonymous == true) {
+                runCatching {
+                    auth.createUserWithEmailAndPassword(authEmail, cleanPass).await()
+                }.onFailure {
+                    runCatching {
+                        auth.signInWithEmailAndPassword(authEmail, cleanPass).await()
+                    }.onFailure {
+                        runCatching {
+                            auth.signInWithEmailAndPassword(legacyEmail, cleanPass).await()
+                        }
+                    }
+                }
+            }
+            val currentUid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+            if (currentUid.isBlank()) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    phoneError = "تعذر توثيق جلسة الحساب. تأكد من الاتصال بالإنترنت أو أن الرقم غير مسجل بكلمة مرور مختلفة."
+                )
+                return@launch
+            }
+
+            val now = System.currentTimeMillis()
+            val securedHash = com.example.utils.PasswordHasher.hash(cleanPass)
             val data = mapOf(
+                "id" to cleanPhone,
+                "uid" to currentUid,
+                "userId" to currentUid,
                 "role" to currentRole,
-                "fullName" to _state.value.entityName,
-                "managerName" to _state.value.managerName,
+                "fullName" to _state.value.entityName.trim(),
+                "managerName" to _state.value.managerName.trim(),
                 "phone" to cleanPhone,
-                "city" to _state.value.city,
-                "specialization" to _state.value.specialization,
-                "imageUri" to _state.value.imageUri,
+                "city" to _state.value.city.trim(),
+                "specialization" to _state.value.specialization.trim(),
+                "imageUri" to _state.value.imageUri.trim().takeUnless { it.startsWith("content://") || it.startsWith("file://") }.orEmpty(),
                 "passwordHash" to securedHash,
                 "status" to "PENDING",
-                "createdAt" to Timestamp.now(),
+                "approvalStatus" to "PENDING",
+                "submittedAt" to now,
+                "createdAt" to now,
+                "updatedAt" to now,
                 "type" to currentRole
             )
-            
+            val pendingMap = mapOf(
+                "id" to cleanPhone,
+                "uid" to currentUid,
+                "ownerId" to currentUid,
+                "name" to _state.value.entityName.trim(),
+                "phone" to cleanPhone,
+                "categoryId" to currentRole,
+                "customCategoryName" to _state.value.specialization.trim(),
+                "area" to _state.value.city.trim(),
+                "status" to "PENDING",
+                "profession" to currentRole,
+                "providerType" to currentRole,
+                "password" to "",
+                "passwordHash" to securedHash,
+                "createdAt" to now
+            )
+
             try {
-                FirebaseFirestore.getInstance().collection("join_requests").document(cleanPhone).set(data).await()
-                
+                val db = FirebaseFirestore.getInstance()
+                val batch = db.batch()
+                batch.set(db.collection("join_requests").document(cleanPhone), data)
+                batch.set(db.collection("pending_providers").document(cleanPhone), pendingMap)
+                batch.commit().await()
+
+                val notifId = java.util.UUID.randomUUID().toString()
+                val adminNotif = mapOf(
+                    "id" to notifId,
+                    "title" to "📥 طلب انضمام جديد ($currentRole)",
+                    "message" to "قدم ${_state.value.entityName.trim()} ($cleanPhone) طلب انضمام جديد.",
+                    "targetType" to "ADMIN_ONLY",
+                    "targetValue" to "ADMIN",
+                    "targetAudience" to "ADMIN_ONLY",
+                    "senderId" to currentUid,
+                    "notificationType" to "JOIN_REQUEST",
+                    "relatedRequestId" to cleanPhone,
+                    "isRead" to false,
+                    "fcmSent" to false,
+                    "timestamp" to now,
+                    "createdAt" to now
+                )
+                runCatching {
+                    db.collection("notifications").document(notifId).set(adminNotif).await()
+                }
+
                 draftManager.clearDraft(currentRole)
-                _state.value = _state.value.copy(isLoading = false, successMessage = "تم إرسال طلب التسجيل بنجاح للأدمن")
+                _state.value = _state.value.copy(isLoading = false, successMessage = "تم إرسال طلب التسجيل بنجاح للإدارة")
                 onSuccess(data.mapValues { it.value.toString() })
             } catch (e: Exception) {
                 android.util.Log.w("SimplifiedRegVM", "Submit registration failed: ${e.message}")
-                _state.value = _state.value.copy(isLoading = false, successMessage = null)
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    successMessage = null,
+                    phoneError = "تعذر إرسال الطلب: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}"
+                )
             }
         }
     }

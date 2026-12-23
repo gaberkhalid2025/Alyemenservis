@@ -41,6 +41,36 @@ internal class AdminProvidersAndCatalogDelegate(
             (currentPhone.isNotBlank() && (currentPhone == targetPhone || providerId.endsWith(currentPhone)))
     }
 
+    private fun updateProviderDoc(
+        providerId: String,
+        actionLabel: String,
+        transform: (ProviderEntity) -> ProviderEntity,
+        successMessage: (ProviderEntity) -> String
+    ) {
+        vm.db.collection("providers").document(providerId).get()
+            .addOnSuccessListener { snapshot ->
+                val p = snapshot.toObject(ProviderEntity::class.java)
+                if (p == null) {
+                    vm.mainViewModel.triggerNotification("❌ لم يتم العثور على الفني المطلوب")
+                    return@addOnSuccessListener
+                }
+                val updated = transform(p).copy(updatedAt = System.currentTimeMillis())
+                vm.db.collection("providers").document(providerId).set(updated)
+                    .addOnSuccessListener {
+                        vm.mainViewModel.homeViewModel._providers.value =
+                            vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
+                        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                        vm.mainViewModel.triggerNotification(successMessage(updated))
+                    }
+                    .addOnFailureListener { err ->
+                        vm.mainViewModel.triggerNotification("❌ فشل $actionLabel: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الشبكة"}")
+                    }
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر تحميل بيانات الفني: ${err.localizedMessage ?: "خطأ في الشبكة"}")
+            }
+    }
+
     // ==========================================
     // 🗂️ الأقسام والتصنيفات (Categories)
     // ==========================================
@@ -71,23 +101,32 @@ internal class AdminProvidersAndCatalogDelegate(
         isMainCategory: Boolean = true
     ) {
         if (!requireStaff("تعديل الأقسام")) return
-        vm.db.collection("categories").document(categoryId).get().addOnSuccessListener { snapshot ->
-            val cat = snapshot.toObject(CategoryEntity::class.java)
-            if (cat != null) {
-                val updated = cat.copy(
-                    name = newName,
-                    icon = newIcon,
-                    parentId = parentId,
-                    isMainCategory = isMainCategory,
-                    updatedAt = System.currentTimeMillis()
-                )
-                vm.db.collection("categories").document(categoryId).set(updated)
-                vm.mainViewModel.homeViewModel._categories.value =
-                    vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == categoryId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+        vm.db.collection("categories").document(categoryId).get()
+            .addOnSuccessListener { snapshot ->
+                val cat = snapshot.toObject(CategoryEntity::class.java)
+                if (cat != null) {
+                    val updated = cat.copy(
+                        name = newName,
+                        icon = newIcon,
+                        parentId = parentId,
+                        isMainCategory = isMainCategory,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    vm.db.collection("categories").document(categoryId).set(updated)
+                        .addOnSuccessListener {
+                            vm.mainViewModel.homeViewModel._categories.value =
+                                vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == categoryId) updated else it }
+                            FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+                            vm.mainViewModel.triggerNotification("✏️ تم تعديل القسم وتحديث هيكلته بنجاح: $newName")
+                        }
+                        .addOnFailureListener { err ->
+                            vm.mainViewModel.triggerNotification("❌ فشل تعديل القسم: ${err.localizedMessage ?: "خطأ"}")
+                        }
+                }
             }
-        }
-        vm.mainViewModel.triggerNotification("✏️ تم تعديل القسم وتحديث هيكلته بنجاح: $newName")
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر جلب القسم: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun deleteCategory(categoryId: String) {
@@ -96,19 +135,28 @@ internal class AdminProvidersAndCatalogDelegate(
 
     fun togglePinCategory(categoryId: String) {
         if (!requireStaff("تثبيت الأقسام")) return
-        vm.db.collection("categories").document(categoryId).get().addOnSuccessListener { snapshot ->
-            val cat = snapshot.toObject(CategoryEntity::class.java)
-            if (cat != null) {
-                val updated = cat.copy(isPinned = !cat.isPinned, updatedAt = System.currentTimeMillis())
-                vm.db.collection("categories").document(categoryId).set(updated)
-                vm.mainViewModel.homeViewModel._categories.value =
-                    vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == categoryId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
-                vm.mainViewModel.triggerNotification(
-                    if (updated.isPinned) "📌 تم تثبيت القسم في البداية" else "🔓 تم إلغاء تثبيت القسم"
-                )
+        vm.db.collection("categories").document(categoryId).get()
+            .addOnSuccessListener { snapshot ->
+                val cat = snapshot.toObject(CategoryEntity::class.java)
+                if (cat != null) {
+                    val updated = cat.copy(isPinned = !cat.isPinned, updatedAt = System.currentTimeMillis())
+                    vm.db.collection("categories").document(categoryId).set(updated)
+                        .addOnSuccessListener {
+                            vm.mainViewModel.homeViewModel._categories.value =
+                                vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == categoryId) updated else it }
+                            FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+                            vm.mainViewModel.triggerNotification(
+                                if (updated.isPinned) "📌 تم تثبيت القسم في البداية" else "🔓 تم إلغاء تثبيت القسم"
+                            )
+                        }
+                        .addOnFailureListener { err ->
+                            vm.mainViewModel.triggerNotification("❌ فشل تثبيت القسم: ${err.localizedMessage ?: "خطأ"}")
+                        }
+                }
             }
-        }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر جلب القسم: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun mergeCategories(sourceCategoryId: String, targetCategoryId: String) {
@@ -154,10 +202,15 @@ internal class AdminProvidersAndCatalogDelegate(
         val catId = cat.id.ifEmpty { UUID.randomUUID().toString().take(6) }
         val updated = cat.copy(id = catId, updatedAt = System.currentTimeMillis())
         vm.db.collection("categories").document(catId).set(updated)
-        vm.mainViewModel.homeViewModel._categories.value =
-            vm.mainViewModel.homeViewModel._categories.value.filter { it.id != catId } + updated
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
-        vm.mainViewModel.triggerNotification("📁 تم حفظ وتحديث بيانات القسم: ${updated.name}")
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._categories.value =
+                    vm.mainViewModel.homeViewModel._categories.value.filter { it.id != catId } + updated
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+                vm.mainViewModel.triggerNotification("📁 تم حفظ وتحديث بيانات القسم: ${updated.name}")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل حفظ القسم: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun addSubCategory(parentId: String, nameAr: String, icon: String) {
@@ -173,9 +226,14 @@ internal class AdminProvidersAndCatalogDelegate(
             updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("categories").document(nextId).set(subCat)
-        vm.mainViewModel.homeViewModel._categories.value = vm.mainViewModel.homeViewModel._categories.value + subCat
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
-        vm.mainViewModel.triggerNotification("📂 تم إضافة قسم فرعي جديد: $nameAr")
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._categories.value = vm.mainViewModel.homeViewModel._categories.value + subCat
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+                vm.mainViewModel.triggerNotification("📂 تم إضافة قسم فرعي جديد: $nameAr")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل إضافة القسم الفرعي: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun convertCategoryType(catId: String, newParentId: String, isMain: Boolean) {
@@ -184,24 +242,34 @@ internal class AdminProvidersAndCatalogDelegate(
         if (cat != null) {
             val updated = cat.copy(parentId = newParentId, isMainCategory = isMain, updatedAt = System.currentTimeMillis())
             vm.db.collection("categories").document(catId).set(updated)
-            vm.mainViewModel.homeViewModel._categories.value =
-                vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == catId) updated else it }
-            FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
-            vm.mainViewModel.triggerNotification("🔄 تم تغيير تصنيف القسم بنجاح")
+                .addOnSuccessListener {
+                    vm.mainViewModel.homeViewModel._categories.value =
+                        vm.mainViewModel.homeViewModel._categories.value.map { if (it.id == catId) updated else it }
+                    FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+                    vm.mainViewModel.triggerNotification("🔄 تم تغيير تصنيف القسم بنجاح")
+                }
+                .addOnFailureListener { err ->
+                    vm.mainViewModel.triggerNotification("❌ فشل تغيير تصنيف القسم: ${err.localizedMessage ?: "خطأ"}")
+                }
         }
     }
 
     fun reorderCategories(newOrderedList: List<CategoryEntity>) {
         if (!requireStaff("ترتيب الأقسام")) return
         val now = System.currentTimeMillis()
-        newOrderedList.forEachIndexed { index, cat ->
-            val updated = cat.copy(order = index + 1, updatedAt = now)
-            vm.db.collection("categories").document(cat.id).set(updated)
+        val ordered = newOrderedList.mapIndexed { index, cat -> cat.copy(order = index + 1, updatedAt = now) }
+        val batch = vm.db.batch()
+        ordered.forEach { cat ->
+            batch.set(vm.db.collection("categories").document(cat.id), cat)
         }
-        vm.mainViewModel.homeViewModel._categories.value = newOrderedList.mapIndexed { index, cat ->
-            cat.copy(order = index + 1, updatedAt = now)
-        }
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+        batch.commit()
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._categories.value = ordered
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "categories")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل حفظ ترتيب الأقسام: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     // ==========================================
@@ -219,9 +287,14 @@ internal class AdminProvidersAndCatalogDelegate(
         val nextId = "city_" + UUID.randomUUID().toString().take(4)
         val city = CityEntity(nextId, nameAr, nameEn, icon.ifEmpty { "📍" }, photoUrl, sortOrder, updatedAt = System.currentTimeMillis())
         vm.db.collection("cities").document(nextId).set(city)
-        vm.appState._cities.value = vm.appState._cities.value + city
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities")
-        vm.mainViewModel.triggerNotification("🏙️ تم إضافة مدينة/محافظة: $nameAr")
+            .addOnSuccessListener {
+                vm.appState._cities.value = vm.appState._cities.value + city
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities")
+                vm.mainViewModel.triggerNotification("🏙️ تم إضافة مدينة/محافظة: $nameAr")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل إضافة المدينة: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun updateCity(city: CityEntity) {
@@ -229,17 +302,27 @@ internal class AdminProvidersAndCatalogDelegate(
         if (city.id.isEmpty()) return
         val updated = city.copy(updatedAt = System.currentTimeMillis())
         vm.db.collection("cities").document(updated.id).set(updated)
-        vm.appState._cities.value = vm.appState._cities.value.map { if (it.id == updated.id) updated else it }
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities")
-        vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات المدينة/المحافظة: ${updated.nameAr}")
+            .addOnSuccessListener {
+                vm.appState._cities.value = vm.appState._cities.value.map { if (it.id == updated.id) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities")
+                vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات المدينة/المحافظة: ${updated.nameAr}")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل تحديث المدينة: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun removeCity(cityId: String) {
         if (!requireStaff("حذف المدن")) return
         vm.db.collection("cities").document(cityId).delete()
-        vm.appState._cities.value = vm.appState._cities.value.filter { it.id != cityId }
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities", includeFullRefresh = true)
-        vm.mainViewModel.triggerNotification("🗑️ تم حذف المدينة")
+            .addOnSuccessListener {
+                vm.appState._cities.value = vm.appState._cities.value.filter { it.id != cityId }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "cities", includeFullRefresh = true)
+                vm.mainViewModel.triggerNotification("🗑️ تم حذف المدينة")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل حذف المدينة: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     // ==========================================
@@ -339,166 +422,110 @@ internal class AdminProvidersAndCatalogDelegate(
 
     fun pinProvider(providerId: String, isPinned: Boolean) {
         if (!requireStaff("تثبيت الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(isVip = isPinned, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(if (isPinned) "📌 تم تثبيت الفني" else "📌 تم إلغاء تثبيت الفني")
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "تثبيت الفني",
+            transform = { it.copy(isVip = isPinned) },
+            successMessage = { if (isPinned) "📌 تم تثبيت الفني" else "📌 تم إلغاء تثبيت الفني" }
+        )
     }
 
     fun recommendProvider(providerId: String, isRecommended: Boolean) {
         if (!requireStaff("توصية الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(isRecommended = isRecommended, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(if (isRecommended) "⭐ تمت توصية الفني" else "⭐ تم إلغاء توصية الفني")
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "توصية الفني",
+            transform = { it.copy(isRecommended = isRecommended) },
+            successMessage = { if (isRecommended) "⭐ تمت توصية الفني" else "⭐ تم إلغاء توصية الفني" }
+        )
     }
 
     fun verifyProviderBadge(providerId: String, isVerified: Boolean) {
         if (!requireStaff("توثيق الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "توثيق الفني",
+            transform = {
+                it.copy(
                     isVerified = isVerified,
-                    subscriptionStatus = if (isVerified) "APPROVED" else "PENDING",
-                    updatedAt = System.currentTimeMillis()
+                    subscriptionStatus = if (isVerified) "APPROVED" else "PENDING"
                 )
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(
-            if (isVerified) "🔷 تم توثيق الفني بالشارة الزرقاء" else "🔷 تم إلغاء توثيق الفني"
+            },
+            successMessage = { if (isVerified) "🔷 تم توثيق الفني بالشارة الزرقاء" else "🔷 تم إلغاء توثيق الفني" }
         )
     }
 
     fun toggleProviderSubscription(providerId: String, status: String) {
         if (!requireStaff("تعديل اشتراك الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(subscriptionStatus = status, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(
-            if (status == "APPROVED") "✨ تم تفعيل العضوية الذهبية للفني" else "✨ تم إلغاء العضوية الذهبية"
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "تعديل اشتراك الفني",
+            transform = { it.copy(subscriptionStatus = status) },
+            successMessage = { if (status == "APPROVED") "✨ تم تفعيل العضوية الذهبية للفني" else "✨ تم إلغاء العضوية الذهبية" }
         )
     }
 
     fun toggleProviderSubscription(providerId: String) {
         if (!requireStaff("تبديل اشتراك الفني")) return
-        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
-        provider?.let {
-            val updated = it.copy(
-                subscriptionStatus = if (it.subscriptionStatus == "APPROVED") "EXPIRED" else "APPROVED",
-                updatedAt = System.currentTimeMillis()
-            )
-            vm.mainViewModel.homeViewModel._providers.value =
-                vm.mainViewModel.homeViewModel._providers.value.map { item ->
-                    if (item.id == providerId) updated else item
-                }
-            vm.db.collection("providers").document(providerId).set(updated)
-            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        }
+        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId } ?: return
+        val newStatus = if (provider.subscriptionStatus == "APPROVED") "EXPIRED" else "APPROVED"
+        val updated = provider.copy(subscriptionStatus = newStatus, updatedAt = System.currentTimeMillis())
+        vm.db.collection("providers").document(providerId).set(updated)
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { item -> if (item.id == providerId) updated else item }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل تعديل اشتراك الفني: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun setProviderChatDisabled(providerId: String, disabled: Boolean) {
         if (!requireStaff("إيقاف دردشة الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(isChatDisabled = disabled, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(
-            if (disabled) "🔇 تم إيقاف دردشة الفني إدارياً" else "🔊 تم تفعيل دردشة الفني"
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "إيقاف دردشة الفني",
+            transform = { it.copy(isChatDisabled = disabled) },
+            successMessage = { if (disabled) "🔇 تم إيقاف دردشة الفني إدارياً" else "🔊 تم تفعيل دردشة الفني" }
         )
     }
 
     fun setProviderNotificationsDisabled(providerId: String, disabled: Boolean) {
         if (!requireStaff("إيقاف إشعارات الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(isNotificationsDisabled = disabled, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(
-            if (disabled) "🔕 تم تعطيل إشعارات الفني إدارياً" else "🔔 تم تفعيل إشعارات الفني"
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "إيقاف إشعارات الفني",
+            transform = { it.copy(isNotificationsDisabled = disabled) },
+            successMessage = { if (disabled) "🔕 تم تعطيل إشعارات الفني إدارياً" else "🔔 تم تفعيل إشعارات الفني" }
         )
     }
 
     fun setProviderPaymentRequired(providerId: String, required: Boolean) {
         if (!requireStaff("تعديل اشتراط الدفع للفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(isPaymentRequired = required, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification(
-            if (required) {
-                "💳 تم ربط حساب الفني بنظام الدفع والعمولة الإلزامية"
-            } else {
-                "🔓 تم استثناء الفني من شروط الدفع المسبق والعمولة"
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "تعديل اشتراط الدفع للفني",
+            transform = { it.copy(isPaymentRequired = required) },
+            successMessage = {
+                if (required) "💳 تم ربط حساب الفني بنظام الدفع والعمولة الإلزامية"
+                else "🔓 تم استثناء الفني من شروط الدفع المسبق والعمولة"
             }
         )
     }
 
     fun extendProviderSubscription(providerId: String, extraMs: Long) {
         if (!requireStaff("تمديد اشتراك الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val currentExpiry = if (p.subscriptionExpiry > System.currentTimeMillis()) {
-                    p.subscriptionExpiry
-                } else {
-                    System.currentTimeMillis()
-                }
-                val updated = p.copy(
-                    subscriptionExpiry = currentExpiry + extraMs,
-                    subscriptionStatus = "APPROVED",
-                    updatedAt = System.currentTimeMillis()
-                )
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification("💸 تم تجديد وتمديد اشتراك فني بنجاح!")
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "تمديد اشتراك الفني",
+            transform = { p ->
+                val now = System.currentTimeMillis()
+                val currentExpiry = if (p.subscriptionExpiry > now) p.subscriptionExpiry else now
+                p.copy(subscriptionExpiry = currentExpiry + extraMs, subscriptionStatus = "APPROVED")
+            },
+            successMessage = { "💸 تم تجديد وتمديد اشتراك فني بنجاح!" }
+        )
     }
 
     fun toggleProviderBlock(providerId: String) {
@@ -533,53 +560,61 @@ internal class AdminProvidersAndCatalogDelegate(
             return
         }
         val updated = provider.copy(isAvailable = !provider.isAvailable, updatedAt = System.currentTimeMillis())
-        vm.mainViewModel.homeViewModel._providers.value =
-            vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == updated.id) updated else it }
         vm.db.collection("providers").document(provider.id).set(updated)
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        vm.mainViewModel.triggerNotification("🔄 تم تغيير حالة التوفر لـ ${provider.name}")
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == updated.id) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                vm.mainViewModel.triggerNotification("🔄 تم تغيير حالة التوفر لـ ${provider.name}")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة التوفر: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun toggleProviderPin(providerId: String) {
         if (!requireStaff("تثبيت الفني")) return
-        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
-        provider?.let {
-            val updated = it.copy(isVip = !it.isVip, updatedAt = System.currentTimeMillis())
-            vm.mainViewModel.homeViewModel._providers.value =
-                vm.mainViewModel.homeViewModel._providers.value.map { item ->
-                    if (item.id == providerId) updated else item
-                }
-            vm.db.collection("providers").document(providerId).set(updated)
-            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        }
+        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId } ?: return
+        val updated = provider.copy(isVip = !provider.isVip, updatedAt = System.currentTimeMillis())
+        vm.db.collection("providers").document(providerId).set(updated)
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { item -> if (item.id == providerId) updated else item }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل تثبيت الفني: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun toggleProviderVerification(providerId: String) {
         if (!requireStaff("توثيق الفني")) return
-        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
-        provider?.let {
-            val updated = it.copy(isVerified = !it.isVerified, updatedAt = System.currentTimeMillis())
-            vm.mainViewModel.homeViewModel._providers.value =
-                vm.mainViewModel.homeViewModel._providers.value.map { item ->
-                    if (item.id == providerId) updated else item
-                }
-            vm.db.collection("providers").document(providerId).set(updated)
-            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        }
+        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId } ?: return
+        val updated = provider.copy(isVerified = !provider.isVerified, updatedAt = System.currentTimeMillis())
+        vm.db.collection("providers").document(providerId).set(updated)
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { item -> if (item.id == providerId) updated else item }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل توثيق الفني: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun toggleProviderRecommendation(providerId: String) {
         if (!requireStaff("توصية الفني")) return
-        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId }
-        provider?.let {
-            val updated = it.copy(isRecommended = !it.isRecommended, updatedAt = System.currentTimeMillis())
-            vm.mainViewModel.homeViewModel._providers.value =
-                vm.mainViewModel.homeViewModel._providers.value.map { item ->
-                    if (item.id == providerId) updated else item
-                }
-            vm.db.collection("providers").document(providerId).set(updated)
-            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        }
+        val provider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == providerId } ?: return
+        val updated = provider.copy(isRecommended = !provider.isRecommended, updatedAt = System.currentTimeMillis())
+        vm.db.collection("providers").document(providerId).set(updated)
+            .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { item -> if (item.id == providerId) updated else item }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل توصية الفني: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 
     fun updateProviderEntity(provider: ProviderEntity) {
@@ -600,13 +635,11 @@ internal class AdminProvidersAndCatalogDelegate(
             )
         } else provider
         val updated = safeProvider.copy(updatedAt = System.currentTimeMillis())
-        vm.mainViewModel.homeViewModel._providers.value =
-            vm.mainViewModel.homeViewModel._providers.value.map { item ->
-                if (item.id == updated.id) updated else item
-            }
-        vm.mainViewModel.applyFilters()
         vm.db.collection("providers").document(updated.id).set(updated)
             .addOnSuccessListener {
+                vm.mainViewModel.homeViewModel._providers.value =
+                    vm.mainViewModel.homeViewModel._providers.value.map { item -> if (item.id == updated.id) updated else item }
+                vm.mainViewModel.applyFilters()
                 FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
                 vm.mainViewModel.triggerNotification("💾 تم تحديث بيانات مقدم الخدمة ${updated.name} بنجاح")
             }
@@ -617,17 +650,12 @@ internal class AdminProvidersAndCatalogDelegate(
 
     fun editProviderPhoneAndCategory(providerId: String, newPhone: String, newCategoryId: String) {
         if (!requireStaff("تعديل هاتف وتصنيف الفني")) return
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-            val p = snapshot.toObject(ProviderEntity::class.java)
-            if (p != null) {
-                val updated = p.copy(phone = newPhone, categoryId = newCategoryId, updatedAt = System.currentTimeMillis())
-                vm.db.collection("providers").document(providerId).set(updated)
-                vm.mainViewModel.homeViewModel._providers.value =
-                    vm.mainViewModel.homeViewModel._providers.value.map { if (it.id == providerId) updated else it }
-                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            }
-        }
-        vm.mainViewModel.triggerNotification("✏️ تم تعديل بيانات اتصال وتصنيف الفني")
+        updateProviderDoc(
+            providerId = providerId,
+            actionLabel = "تعديل هاتف وتصنيف الفني",
+            transform = { it.copy(phone = newPhone, categoryId = newCategoryId) },
+            successMessage = { "✏️ تم تعديل بيانات اتصال وتصنيف الفني" }
+        )
     }
 
     fun addNewProvider(
@@ -656,9 +684,28 @@ internal class AdminProvidersAndCatalogDelegate(
             updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("providers").document(newP.id).set(newP)
-        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value + newP
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        vm.mainViewModel.triggerNotification("➕ تم إضافة الفني $name يدوياً")
+            .addOnSuccessListener {
+                val updated = vm.mainViewModel.homeViewModel._providers.value.filter { it.id != newP.id } + newP
+                vm.mainViewModel.homeViewModel._providers.value = updated
+                vm.appContext?.let { ctx ->
+                    runCatching {
+                        com.example.data.LocalAppCacheManager.getShared(ctx).saveTypedCache(
+                            key = "providers",
+                            items = updated,
+                            clazz = ProviderEntity::class.java,
+                            version = 0L,
+                            fullVersion = 0L,
+                            syncedAt = System.currentTimeMillis()
+                        )
+                    }
+                }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                vm.mainViewModel.triggerNotification("✅ تم إضافة الفني $name وحفظه على السحابة بنجاح")
+            }
+            .addOnFailureListener { e ->
+                android.util.Log.e("AdminProviders", "addNewProvider failed", e)
+                vm.mainViewModel.triggerNotification("❌ فشل حفظ الفني $name: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
+            }
     }
 
     fun addNewProviderCustom(
@@ -675,7 +722,10 @@ internal class AdminProvidersAndCatalogDelegate(
     ) {
         if (!requireStaff("إضافة فني مخصص")) return
         val provId = "prov_" + UUID.randomUUID().toString().take(6)
-        val initialForensic = listOfNotNull(forensicImage.takeIf { it.isNotBlank() && it.length < 300_000 })
+        val cleanProfile = profileImage.trim().takeUnless { it.startsWith("content://") || it.startsWith("file://") }.orEmpty()
+        val cleanIdCard = idCardImage.trim().takeUnless { it.startsWith("content://") || it.startsWith("file://") }.orEmpty()
+        val cleanForensic = forensicImage.trim().takeUnless { it.startsWith("content://") || it.startsWith("file://") }.orEmpty()
+        val initialForensic = listOfNotNull(cleanForensic.takeIf { it.isNotBlank() && it.length < 300_000 })
         val newP = ProviderEntity(
             id = provId,
             name = name,
@@ -684,8 +734,8 @@ internal class AdminProvidersAndCatalogDelegate(
             area = street,
             localNeighborhood = street,
             cityId = cityId,
-            profileImage = profileImage.ifEmpty { "https://cdn-icons-png.flaticon.com/512/147/147144.png" },
-            coverImage = idCardImage.ifEmpty { "https://img.freepik.com/free-photo/view-of-yemen_1150-12349.jpg" },
+            profileImage = cleanProfile.ifEmpty { "https://cdn-icons-png.flaticon.com/512/147/147144.png" },
+            coverImage = cleanIdCard.ifEmpty { "https://img.freepik.com/free-photo/view-of-yemen_1150-12349.jpg" },
             workPhotosBase64 = initialForensic,
             previewPrice = price,
             isVip = isVip,
@@ -698,25 +748,44 @@ internal class AdminProvidersAndCatalogDelegate(
             updatedAt = System.currentTimeMillis()
         )
         vm.db.collection("providers").document(newP.id).set(newP)
-        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value + newP
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        if (forensicImage.isNotBlank() && forensicImage.length >= 300_000) {
-            vm.viewModelScope.launch {
-                val uploadedUrl = runCatching {
-                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                        forensicImage,
-                        FirebaseStorageUploader.getPortfolioImagePath(provId),
-                        maxSizeBytes = 250 * 1024L
-                    )
-                }.getOrDefault("")
-                if (uploadedUrl.isNotBlank()) {
-                    vm.db.collection("providers").document(provId)
-                        .update(mapOf("workPhotosBase64" to listOf(uploadedUrl), "updatedAt" to System.currentTimeMillis()))
-                    FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            .addOnSuccessListener {
+                val updated = vm.mainViewModel.homeViewModel._providers.value.filter { it.id != newP.id } + newP
+                vm.mainViewModel.homeViewModel._providers.value = updated
+                vm.appContext?.let { ctx ->
+                    runCatching {
+                        com.example.data.LocalAppCacheManager.getShared(ctx).saveTypedCache(
+                            key = "providers",
+                            items = updated,
+                            clazz = ProviderEntity::class.java,
+                            version = 0L,
+                            fullVersion = 0L,
+                            syncedAt = System.currentTimeMillis()
+                        )
+                    }
                 }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                if (cleanForensic.isNotBlank() && cleanForensic.length >= 300_000) {
+                    vm.viewModelScope.launch {
+                        val uploadedUrl = runCatching {
+                            FirebaseStorageUploader.resolveBase64ToStorageUrl(
+                                cleanForensic,
+                                FirebaseStorageUploader.getPortfolioImagePath(provId),
+                                maxSizeBytes = 250 * 1024L
+                            )
+                        }.getOrDefault("")
+                        if (uploadedUrl.isNotBlank()) {
+                            vm.db.collection("providers").document(provId)
+                                .update(mapOf("workPhotosBase64" to listOf(uploadedUrl), "updatedAt" to System.currentTimeMillis()))
+                            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                        }
+                    }
+                }
+                vm.mainViewModel.triggerNotification("✅ تم إضافة الفني $name وحفظه على السحابة بنجاح")
             }
-        }
-        vm.mainViewModel.triggerNotification("✨ تم إضافة الفني $name يدوياً بالدليل اليمني بنجاح")
+            .addOnFailureListener { e ->
+                android.util.Log.e("AdminProviders", "addNewProviderCustom failed", e)
+                vm.mainViewModel.triggerNotification("❌ فشل حفظ الفني $name على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
+            }
     }
 
     // ==========================================

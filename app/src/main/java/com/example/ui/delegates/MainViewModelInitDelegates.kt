@@ -19,7 +19,14 @@ internal fun MainViewModel.refreshDataHelper() {
         _isRefreshing.value = true
         _uiErrorMessage.value = null
         try {
+            appContext?.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)?.edit()
+                ?.remove("color_scheme_last_sync_ms")
+                ?.remove("nav_settings_last_sync_ms")
+                ?.remove("card_settings_last_sync_ms")
+                ?.apply()
             setupRealtimeFirestoreListeners(forceCatalogRefresh = true)
+            appContext?.let { settingsViewModel.initColorSync(it) }
+            settingsViewModel.loadCardSettings()
         } catch (e: Exception) {
             _uiErrorMessage.value = "تعذر تحديث البيانات: ${e.localizedMessage}"
         } finally {
@@ -145,10 +152,12 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
         if (authStateListener == null) {
             val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
                 val newUid = firebaseAuth.currentUser?.uid
-                if (newUid != null && newUid != lastSyncedAuthUid) {
+                if (newUid != lastSyncedAuthUid) {
                     lastSyncedAuthUid = newUid
                     setupRealtimeFirestoreListeners()
-                    seedFirestoreIfEmpty()
+                    if (newUid != null) {
+                        seedFirestoreIfEmpty()
+                    }
                 }
             }
             authStateListener = listener

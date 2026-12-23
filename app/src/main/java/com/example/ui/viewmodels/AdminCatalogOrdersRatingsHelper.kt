@@ -80,6 +80,9 @@ internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
                 com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
                 vm.mainViewModel.triggerNotification("✅ تم حفظ المنتج بنجاح!")
             }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر حفظ المنتج: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 }
 
@@ -90,16 +93,26 @@ internal fun deleteProductOp(vm: AdminViewModel, productId: String) {
         return
     }
     val now = System.currentTimeMillis()
-    vm._products.value = vm._products.value.filter { it.id != productId }
-    vm.db.collection("products").document(productId).get().addOnSuccessListener { snapshot ->
-        val product = snapshot.toObject(ProductEntity::class.java)
-        if (product != null) {
-            vm.db.collection("products").document(productId).set(product.copy(isDeleted = true, updatedAt = now))
-        } else {
-            vm.db.collection("products").document(productId).update(mapOf("isDeleted" to true, "updatedAt" to now))
-        }
-        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
+    val prevProducts = vm._products.value
+    vm._products.value = prevProducts.filter { it.id != productId }
+    val onFail: (Exception) -> Unit = { err ->
+        vm._products.value = prevProducts
+        vm.mainViewModel.triggerNotification("❌ تعذر حذف المنتج: ${err.localizedMessage ?: "خطأ في الاتصال"}")
     }
+    vm.db.collection("products").document(productId).get()
+        .addOnSuccessListener { snapshot ->
+            val product = snapshot.toObject(ProductEntity::class.java)
+            val task = if (product != null) {
+                vm.db.collection("products").document(productId).set(product.copy(isDeleted = true, updatedAt = now))
+            } else {
+                vm.db.collection("products").document(productId).update(mapOf("isDeleted" to true, "updatedAt" to now))
+            }
+            task.addOnSuccessListener {
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
+                vm.mainViewModel.triggerNotification("🗑️ تم حذف المنتج بنجاح")
+            }.addOnFailureListener(onFail)
+        }
+        .addOnFailureListener(onFail)
 }
 
 internal fun updateProductPriceOp(vm: AdminViewModel, productId: String, newPrice: Double) {
@@ -114,22 +127,30 @@ internal fun updateProductPriceOp(vm: AdminViewModel, productId: String, newPric
     }
     val now = System.currentTimeMillis()
     if (existing != null) {
+        val prevProducts = vm._products.value
         val updated = existing.copy(
             price = newPrice,
             oldPrice = if (existing.price != newPrice) existing.price else existing.oldPrice,
             updatedAt = now
         )
-        vm._products.value = vm._products.value.map { if (it.id == productId) updated else it }
+        vm._products.value = prevProducts.map { if (it.id == productId) updated else it }
         vm.db.collection("products").document(productId)
             .update("price", newPrice, "oldPrice", updated.oldPrice, "updatedAt", now)
             .addOnSuccessListener {
                 com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
                 vm.mainViewModel.triggerNotification("⚡ تم تحديث السعر فورياً لجميع العملاء!")
             }
+            .addOnFailureListener { err ->
+                vm._products.value = prevProducts
+                vm.mainViewModel.triggerNotification("❌ تعذر تحديث السعر: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     } else {
         vm.db.collection("products").document(productId).update("price", newPrice, "updatedAt", now)
             .addOnSuccessListener {
                 com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "products")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر تحديث السعر: ${err.localizedMessage ?: "خطأ في الاتصال"}")
             }
     }
 }
@@ -142,9 +163,8 @@ internal fun saveOfferOp(vm: AdminViewModel, offer: Offer) {
     val targetId = if (offer.id.isEmpty()) vm.db.collection("offers").document().id else offer.id
     val finalOffer = offer.copy(id = targetId, updatedAt = System.currentTimeMillis())
 
-    val currentList = vm.mainViewModel.instantRequestViewModel._offers.value
-        .filter { it.id != targetId }
-        .toMutableList()
+    val prevOffers = vm.mainViewModel.instantRequestViewModel._offers.value
+    val currentList = prevOffers.filter { it.id != targetId }.toMutableList()
     currentList.add(finalOffer)
     vm.mainViewModel.instantRequestViewModel._offers.value = currentList
 
@@ -153,6 +173,7 @@ internal fun saveOfferOp(vm: AdminViewModel, offer: Offer) {
             vm.mainViewModel.triggerNotification("🎁 تم نشر العرض وتحديث الأسعار فورياً!")
         }
         .addOnFailureListener {
+            vm.mainViewModel.instantRequestViewModel._offers.value = prevOffers
             vm.mainViewModel.triggerNotification("⚠️ فشل حفظ العرض: ${it.localizedMessage}")
         }
 }
@@ -163,11 +184,15 @@ internal fun deleteOfferOp(vm: AdminViewModel, offerId: String) {
         vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف العرض متاح لصاحب المتجر أو الإدارة فقط")
         return
     }
-    vm.mainViewModel.instantRequestViewModel._offers.value =
-        vm.mainViewModel.instantRequestViewModel._offers.value.filter { it.id != offerId }
+    val prevOffers = vm.mainViewModel.instantRequestViewModel._offers.value
+    vm.mainViewModel.instantRequestViewModel._offers.value = prevOffers.filter { it.id != offerId }
     vm.db.collection("offers").document(offerId).delete()
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("🗑️ تم حذف العرض بنجاح!")
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.instantRequestViewModel._offers.value = prevOffers
+            vm.mainViewModel.triggerNotification("❌ تعذر حذف العرض: ${err.localizedMessage ?: "خطأ في الاتصال"}")
         }
 }
 
@@ -177,14 +202,17 @@ internal fun toggleOfferStatusOp(vm: AdminViewModel, offerId: String, isActive: 
         vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل حالة العرض متاح لصاحب المتجر أو الإدارة فقط")
         return
     }
-    vm.mainViewModel.instantRequestViewModel._offers.value =
-        vm.mainViewModel.instantRequestViewModel._offers.value.map {
-            if (it.id == offerId) it.copy(isActive = isActive) else it
-        }
+    val prevOffers = vm.mainViewModel.instantRequestViewModel._offers.value
+    vm.mainViewModel.instantRequestViewModel._offers.value = prevOffers.map {
+        if (it.id == offerId) it.copy(isActive = isActive) else it
+    }
     vm.db.collection("offers").document(offerId).update(
         "isActive", isActive,
         "updatedAt", System.currentTimeMillis()
-    )
+    ).addOnFailureListener { err ->
+        vm.mainViewModel.instantRequestViewModel._offers.value = prevOffers
+        vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة العرض: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+    }
 }
 
 internal fun listenToOffersForEntityOp(
@@ -392,8 +420,13 @@ internal fun deleteAllOrdersOp(vm: AdminViewModel, customerPhone: String) {
                     if (idx == chunks.lastIndex) {
                         vm.mainViewModel.triggerNotification("🗑️ تم حذف جميع الطلبات بنجاح.")
                     }
+                }.addOnFailureListener { err ->
+                    vm.mainViewModel.triggerNotification("❌ تعذر حذف بعض الطلبات: ${err.localizedMessage ?: "خطأ في الصلاحيات"}")
                 }
             }
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر جلب الطلبات للحذف: ${err.localizedMessage ?: "خطأ في الاتصال"}")
         }
 }
 

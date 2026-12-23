@@ -12,16 +12,22 @@ internal fun approveRegisteredUserOp(vm: AdminViewModel, userId: String, userNam
     val cleanId = userId.trim()
     if (cleanId.isBlank()) return
 
-    vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
+    val prevList = vm._registeredUsersList.value
+    vm._registeredUsersList.value = prevList.map { u ->
         if (u["id"]?.toString() == cleanId) {
             u.toMutableMap().apply { put("isApproved", true) }
         } else u
     }
     vm.db.collection("registered_users").document(cleanId).update("isApproved", true)
         .addOnSuccessListener {
+            vm.db.collection("users").document(cleanId).update("isApproved", true)
+                .addOnFailureListener { /* Optional mirror doc may not exist */ }
             vm.mainViewModel.triggerNotification("✅ تم قبول وتأكيد طلب انضمام المستخدم $userName بنجاح من قبل الأدمن!")
         }
-    vm.db.collection("users").document(cleanId).update("isApproved", true)
+        .addOnFailureListener { err ->
+            vm._registeredUsersList.value = prevList
+            vm.mainViewModel.triggerNotification("❌ تعذر اعتماد المستخدم $userName: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun toggleBlockRegisteredUserOp(
@@ -38,17 +44,23 @@ internal fun toggleBlockRegisteredUserOp(
     if (cleanId.isBlank()) return
 
     val newBlockedState = !currentBlocked
-    vm._registeredUsersList.value = vm._registeredUsersList.value.map { u ->
+    val prevList = vm._registeredUsersList.value
+    vm._registeredUsersList.value = prevList.map { u ->
         if (u["id"]?.toString() == cleanId) {
             u.toMutableMap().apply { put("isBlocked", newBlockedState) }
         } else u
     }
     vm.db.collection("registered_users").document(cleanId).update("isBlocked", newBlockedState)
         .addOnSuccessListener {
+            vm.db.collection("users").document(cleanId).update("isBlocked", newBlockedState)
+                .addOnFailureListener { /* Optional mirror doc may not exist */ }
             val actionText = if (newBlockedState) "حظر" else "إلغاء حظر"
             vm.mainViewModel.triggerNotification("🛡️ تم $actionText حساب المستخدم $userName بنجاح.")
         }
-    vm.db.collection("users").document(cleanId).update("isBlocked", newBlockedState)
+        .addOnFailureListener { err ->
+            vm._registeredUsersList.value = prevList
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة الحظر للمستخدم $userName: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun deleteRegisteredUserOp(vm: AdminViewModel, userId: String, userName: String) {
@@ -59,12 +71,18 @@ internal fun deleteRegisteredUserOp(vm: AdminViewModel, userId: String, userName
     val cleanId = userId.trim()
     if (cleanId.isBlank()) return
 
-    vm._registeredUsersList.value = vm._registeredUsersList.value.filter { u -> u["id"]?.toString() != cleanId }
+    val prevList = vm._registeredUsersList.value
+    vm._registeredUsersList.value = prevList.filter { u -> u["id"]?.toString() != cleanId }
     vm.db.collection("registered_users").document(cleanId).delete()
         .addOnSuccessListener {
+            vm.db.collection("users").document(cleanId).delete()
+                .addOnFailureListener { /* Optional mirror doc may not exist */ }
             vm.mainViewModel.triggerNotification("🗑️ تم حذف حساب المستخدم $userName من القاعدة بنجاح.")
         }
-    vm.db.collection("users").document(cleanId).delete()
+        .addOnFailureListener { err ->
+            vm._registeredUsersList.value = prevList
+            vm.mainViewModel.triggerNotification("❌ تعذر حذف حساب المستخدم $userName: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun checkAndGetDuplicateAccountTypeOp(

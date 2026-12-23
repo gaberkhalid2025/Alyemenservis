@@ -324,7 +324,34 @@ internal fun AuthViewModel.submitPasswordRecoveryRequestHelper(
         "requestedAt" to currentTime,
         "timestamp" to currentTime
     )
+    fun sendAdminRecoveryNotif(savedDocId: String) {
+        val adminNotifId = "PWD_RESET_ADMIN_$savedDocId"
+        val adminNotif = mapOf(
+            "id" to adminNotifId,
+            "title" to "🔑 طلب استعادة حساب جديد",
+            "message" to "ورد طلب استعادة حساب للرقم: $cleanPhone عبر قناة $channel".take(500),
+            "targetType" to "ADMIN_ONLY",
+            "targetValue" to "ADMIN",
+            "targetAudience" to "ADMIN_ONLY",
+            "notificationType" to "PASSWORD_RECOVERY",
+            "senderId" to currentUid,
+            "isRead" to false,
+            "fcmSent" to false,
+            "timestamp" to currentTime,
+            "createdAt" to currentTime,
+            "dedupKey" to "PWD_RESET_$cleanPhone"
+        )
+        db.collection("notifications").document(adminNotifId).set(adminNotif)
+            .addOnFailureListener { ne ->
+                android.util.Log.w("AuthRecoveryHelper", "Admin recovery notif warning: ${ne.message}")
+            }
+    }
+
     db.collection("password_resets").document(cleanPhone).set(resetRequest)
+        .addOnFailureListener {
+            val retryResetId = "${cleanPhone}_$currentTime"
+            db.collection("password_resets").document(retryResetId).set(resetRequest + ("id" to retryResetId))
+        }
 
     val adminRecoveryRequest = mapOf(
         "id" to cleanPhone,
@@ -338,29 +365,27 @@ internal fun AuthViewModel.submitPasswordRecoveryRequestHelper(
         "timestamp" to currentTime,
         "newPassword" to "",
         "passwordHash" to "",
-        "adminNotes" to "القناة: $channel | ملاحظة: $note"
+        "adminNotes" to "القناة: $channel | ملاحظة: $note".take(500)
     )
     db.collection("password_recovery_requests").document(cleanPhone)
         .set(adminRecoveryRequest)
         .addOnSuccessListener {
-            val adminNotifId = "PWD_RESET_ADMIN_$cleanPhone"
-            val adminNotif = mapOf(
-                "id" to adminNotifId,
-                "title" to "🔑 طلب استعادة حساب جديد",
-                "message" to "ورد طلب استعادة حساب للرقم: $cleanPhone عبر قناة $channel",
-                "targetType" to "ADMIN_ONLY",
-                "targetValue" to "ADMIN",
-                "notificationType" to "PASSWORD_RECOVERY",
-                "timestamp" to currentTime,
-                "dedupKey" to "PWD_RESET_$cleanPhone"
-            )
-            if (adminNotif.isValid()) {
-                db.collection("notifications").document(adminNotifId).set(adminNotif)
-            }
+            sendAdminRecoveryNotif(cleanPhone)
             onComplete(true)
         }
-        .addOnFailureListener {
-            onComplete(false)
+        .addOnFailureListener { firstErr ->
+            val retryId = "${cleanPhone}_$currentTime"
+            android.util.Log.w("AuthRecoveryHelper", "Recovery doc create retry ($retryId): ${firstErr.message}")
+            db.collection("password_recovery_requests").document(retryId)
+                .set(adminRecoveryRequest + ("id" to retryId))
+                .addOnSuccessListener {
+                    sendAdminRecoveryNotif(retryId)
+                    onComplete(true)
+                }
+                .addOnFailureListener { secondErr ->
+                    android.util.Log.e("AuthRecoveryHelper", "Recovery request failed: ${secondErr.message}")
+                    onComplete(false)
+                }
         }
 }
 
@@ -370,7 +395,10 @@ internal fun AuthViewModel.listenToPasswordRecoveryStatusHelper(phone: String) {
     if (cleanPhone.length < 7) return
     passwordRecoveryStatusListener = db.collection("password_recovery_requests").document(cleanPhone)
         .addSnapshotListener { snapshot, e ->
-            if (e != null) return@addSnapshotListener
+            if (e != null) {
+                android.util.Log.w("AuthRecoveryHelper", "Status listener error: ${e.message}")
+                return@addSnapshotListener
+            }
             if (snapshot != null && snapshot.exists()) {
                 val status = snapshot.getString("status") ?: "PENDING"
                 val rawPass = (snapshot.getString("newPassword") ?: snapshot.getString("tempPassword") ?: "").trim()
@@ -391,7 +419,10 @@ internal fun AuthViewModel.observePasswordRecoveryStatusHelper(
         db.collection("password_recovery_requests")
             .document(cleanPhone)
             .addSnapshotListener { snapshot, e ->
-                if (e != null) return@addSnapshotListener
+                if (e != null) {
+                    android.util.Log.w("AuthRecoveryHelper", "Observe recovery listener error: ${e.message}")
+                    return@addSnapshotListener
+                }
                 if (snapshot != null && snapshot.exists()) {
                     val status = snapshot.getString("status") ?: "PENDING"
                     val rawPass = (snapshot.getString("newPassword") ?: snapshot.getString("tempPassword") ?: "").trim()
@@ -436,15 +467,26 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
                 "adminNotes" to ""
             )
 
-            db.collection("password_recovery_requests")
-                .document(cleanPhone)
-                .set(requestData, SetOptions.merge())
-                .await()
+            val savedDocId = try {
+                db.collection("password_recovery_requests")
+                    .document(cleanPhone)
+                    .set(requestData)
+                    .await()
+                cleanPhone
+            } catch (firstErr: Exception) {
+                val retryId = "${cleanPhone}_$currentTime"
+                android.util.Log.w("AuthRecoveryHelper", "Retrying recovery doc as $retryId: ${firstErr.message}")
+                db.collection("password_recovery_requests")
+                    .document(retryId)
+                    .set(requestData + ("id" to retryId))
+                    .await()
+                retryId
+            }
 
             runCatching {
-                db.collection("password_resets").document(cleanPhone).set(
+                db.collection("password_resets").document(savedDocId).set(
                     mapOf(
-                        "id" to cleanPhone,
+                        "id" to savedDocId,
                         "uid" to currentUid,
                         "phone" to cleanPhone,
                         "status" to "PENDING",
@@ -453,31 +495,43 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
                         "createdAt" to currentTime,
                         "requestedAt" to currentTime,
                         "timestamp" to currentTime
-                    ),
-                    SetOptions.merge()
-                )
+                    )
+                ).await()
             }
 
-            val notifDocId = "PWD_RESET_NOTIF_$cleanPhone"
+            val notifDocId = "PWD_RESET_NOTIF_$savedDocId"
             val adminNotif = mapOf(
                 "id" to notifDocId,
-                "title" to "🔑 طلب استعادة كلمة مرور ($name)",
-                "message" to "ورد طلب استعادة وتعيين كلمة مرور للحساب: $name ($accountType) - الهاتف: $cleanPhone",
+                "title" to "🔑 طلب استعادة كلمة مرور ($name)".take(140),
+                "message" to "ورد طلب استعادة وتعيين كلمة مرور للحساب: $name ($accountType) - الهاتف: $cleanPhone".take(500),
                 "targetType" to "ADMIN_ONLY",
                 "targetValue" to "ADMIN",
+                "targetAudience" to "ADMIN_ONLY",
                 "notificationType" to "PASSWORD_RECOVERY",
+                "senderId" to currentUid,
+                "isRead" to false,
+                "fcmSent" to false,
                 "timestamp" to currentTime,
+                "createdAt" to currentTime,
                 "dedupKey" to "PWD_RESET_$cleanPhone"
             )
-            if (adminNotif.isValid()) db.collection("notifications").document(notifDocId).set(adminNotif)
+            db.collection("notifications").document(notifDocId).set(adminNotif)
+                .addOnFailureListener { ne ->
+                    android.util.Log.w("AuthRecoveryHelper", "Recovery admin notif warning: ${ne.message}")
+                }
 
-            val logId = db.collection("activity_logs").document().id
-            val log = ActivityLogEntity(
-                id = logId,
-                action = "🔑 طلب استعادة كلمة المرور للحساب: $name ($cleanPhone - $accountType)",
-                timestamp = currentTime
-            )
-            db.collection("activity_logs").document(logId).set(log)
+            if (currentUid.isNotBlank()) {
+                val logId = db.collection("activity_logs").document().id
+                val log = ActivityLogEntity(
+                    id = logId,
+                    action = "🔑 طلب استعادة كلمة المرور للحساب: $name ($cleanPhone - $accountType)",
+                    timestamp = currentTime
+                )
+                db.collection("activity_logs").document(logId).set(log)
+                    .addOnFailureListener { le ->
+                        android.util.Log.w("AuthRecoveryHelper", "Recovery log warning: ${le.message}")
+                    }
+            }
 
             triggerToast("✅ تم إرسال طلبك للإدارة. سيتم مراجعته والتواصل معك قريباً")
         } catch (e: Exception) {

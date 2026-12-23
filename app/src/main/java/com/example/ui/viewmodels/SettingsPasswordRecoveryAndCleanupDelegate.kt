@@ -17,6 +17,7 @@ import com.example.utils.SecurityCryptoUtils
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -38,79 +39,109 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
             vm.mainViewModel.triggerNotification("❌ كلمة المرور الجديدة غير صالحة")
             return
         }
-        val cleanPhone = phoneOrId.trim().replace(" ", "").replace("+967", "").replace("967", "").replace("+", "")
-        val hashedPass = SecureHasher.hashPassword(cleanNewPass)
-        val passUpdate = mapOf("password" to "", "passwordHash" to hashedPass)
-
         val normalized = ValidatePhoneUseCase.normalizePhone(phoneOrId).filter { it.isDigit() }
-        val targetPhone = normalized.ifBlank { cleanPhone }
+        val targetPhone = normalized.ifBlank { phoneOrId.filter { it.isDigit() } }
+        val hashedPass = SecureHasher.hashPassword(cleanNewPass)
+        val now = System.currentTimeMillis()
+        val passUpdate = mapOf("password" to "", "passwordHash" to hashedPass, "updatedAt" to now)
+
         val phoneVariants = listOf(targetPhone, "0$targetPhone", "+967$targetPhone", "967$targetPhone", "00967$targetPhone")
             .filter { it.isNotBlank() }
             .distinct()
             .take(10)
 
-        fun updateByPhone(collectionName: String) {
-            if (phoneVariants.isNotEmpty()) {
-                vm.db.collection(collectionName)
-                    .whereIn("phone", phoneVariants)
-                    .limit(10)
-                    .get()
-                    .addOnSuccessListener { qs ->
-                        qs.documents.forEach { doc ->
-                            vm.db.collection(collectionName).document(doc.id).update(passUpdate)
+        val targetCollections = when (entityType) {
+            "PROVIDER", "TECHNICIAN", "TECH" -> listOf("providers")
+            "STORE", "RESTAURANT", "MEDICAL", "CENTER", "MALL" -> listOf("stores")
+            "PROPERTY", "PROPERTIES" -> listOf("properties")
+            "JOB" -> listOf("jobs")
+            "USER" -> listOf("registered_users", "users")
+            else -> listOf("stores", "providers", "properties", "registered_users", "users")
+        }
+
+        vm.viewModelScope.launch {
+            var updatedCount = 0
+            var lastError: Exception? = null
+            for (collectionName in targetCollections) {
+                val updatedIds = mutableSetOf<String>()
+                try {
+                    if (phoneVariants.isNotEmpty()) {
+                        val qs = vm.db.collection(collectionName)
+                            .whereIn("phone", phoneVariants)
+                            .limit(10)
+                            .get()
+                            .await()
+                        for (doc in qs.documents) {
+                            doc.reference.update(passUpdate).await()
+                            updatedIds.add(doc.id)
+                            updatedCount++
                         }
                     }
+                    if (targetPhone.length >= 7 && targetPhone !in updatedIds) {
+                        val direct = vm.db.collection(collectionName).document(targetPhone).get().await()
+                        if (direct.exists()) {
+                            direct.reference.update(passUpdate).await()
+                            updatedIds.add(direct.id)
+                            updatedCount++
+                        }
+                    }
+                    if (phoneOrId.isNotBlank() && phoneOrId !in updatedIds && !phoneOrId.contains("/")) {
+                        val byId = runCatching {
+                            vm.db.collection(collectionName).document(phoneOrId.trim()).get().await()
+                        }.getOrNull()
+                        if (byId != null && byId.exists()) {
+                            byId.reference.update(passUpdate).await()
+                            updatedIds.add(byId.id)
+                            updatedCount++
+                        }
+                    }
+                    if (updatedIds.isNotEmpty()) {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(vm.db, collectionName)
+                    }
+                } catch (e: Exception) {
+                    lastError = e
+                    Log.e("SettingsRecovery", "resetAccountPassword failed in $collectionName", e)
+                }
             }
-            if (targetPhone.length >= 7) {
-                vm.db.collection(collectionName).document(targetPhone).get().addOnSuccessListener { doc ->
-                    if (doc != null && doc.exists()) {
-                        doc.reference.update(passUpdate)
+
+            if (updatedCount > 0) {
+                when (entityType) {
+                    "PROVIDER", "TECHNICIAN", "TECH" -> {
+                        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value.map {
+                            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
+                                it.copy(passwordHash = hashedPass, updatedAt = now)
+                            } else it
+                        }
+                    }
+                    "STORE", "RESTAURANT", "MEDICAL", "CENTER", "MALL" -> {
+                        vm.mainViewModel.adminViewModel._stores.value = vm.mainViewModel.adminViewModel._stores.value.map {
+                            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
+                                it.copy(passwordHash = hashedPass, updatedAt = now)
+                            } else it
+                        }
+                    }
+                    "PROPERTY", "PROPERTIES" -> {
+                        vm.mainViewModel._properties.value = vm.mainViewModel._properties.value.map {
+                            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
+                                it.copy(passwordHash = hashedPass, updatedAt = now)
+                            } else it
+                        }
                     }
                 }
+                val logId = vm.db.collection("activity_logs").document().id
+                val log = ActivityLogEntity(
+                    id = logId,
+                    action = "🔑 إعادة تعيين كلمة المرور للحساب ($entityType - $targetPhone)",
+                    timestamp = now
+                )
+                runCatching { vm.db.collection("activity_logs").document(logId).set(log) }
+                vm.mainViewModel.triggerNotification("✅ تم تحديث كلمة المرور على السحابة ($updatedCount سجل) للحساب ($phoneOrId) بنجاح!")
+            } else if (lastError != null) {
+                vm.mainViewModel.triggerNotification("❌ فشل تحديث كلمة المرور: ${lastError.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
+            } else {
+                vm.mainViewModel.triggerNotification("⚠️ لم يتم العثور على أي حساب مطابق للرقم ($phoneOrId) في قسم ($entityType)")
             }
         }
-
-        when (entityType) {
-            "PROVIDER", "TECHNICIAN", "TECH" -> {
-                updateByPhone("providers")
-                vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value.map {
-                    if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone) {
-                        it.copy(passwordHash = hashedPass)
-                    } else it
-                }
-            }
-            "STORE", "RESTAURANT", "MEDICAL", "CENTER", "MALL" -> {
-                updateByPhone("stores")
-                vm.mainViewModel.adminViewModel._stores.value = vm.mainViewModel.adminViewModel._stores.value.map {
-                    if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone) {
-                        it.copy(passwordHash = hashedPass)
-                    } else it
-                }
-            }
-            "PROPERTY", "PROPERTIES" -> {
-                updateByPhone("properties")
-                vm.mainViewModel._properties.value = vm.mainViewModel._properties.value.map {
-                    if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone) {
-                        it.copy(passwordHash = hashedPass)
-                    } else it
-                }
-            }
-            "JOB" -> updateByPhone("jobs")
-            "USER" -> {
-                updateByPhone("registered_users")
-                updateByPhone("users")
-            }
-        }
-
-        val logId = vm.db.collection("activity_logs").document().id
-        val log = ActivityLogEntity(
-            id = logId,
-            action = "🔑 إعادة تعيين كلمة المرور للحساب ($entityType - $cleanPhone)",
-            timestamp = System.currentTimeMillis()
-        )
-        vm.db.collection("activity_logs").document(logId).set(log)
-
-        vm.mainViewModel.triggerNotification("🔑 تم تحديث وإعادة تعيين كلمة المرور للحساب ($phoneOrId) بنجاح!")
     }
 
     fun requestAdminPasswordReset(phone: String) {
@@ -239,21 +270,44 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
             .distinct()
             .take(10)
 
+        val now = System.currentTimeMillis()
+        val passUpdateWithTime = passUpdate + ("updatedAt" to now)
         val collections = listOf("providers", "pending_providers", "stores", "properties", "registered_users", "users", "join_requests")
-        for (col in collections) {
-            vm.db.collection(col).whereIn("phone", phoneVariants).get().addOnSuccessListener { snap ->
-                for (doc in snap.documents) {
-                    doc.reference.update(passUpdate)
+        vm.viewModelScope.launch {
+            var updatedCount = 0
+            var lastErr: Exception? = null
+            for (col in collections) {
+                val updatedIds = mutableSetOf<String>()
+                try {
+                    val snap = vm.db.collection(col).whereIn("phone", phoneVariants).get().await()
+                    for (doc in snap.documents) {
+                        doc.reference.update(passUpdateWithTime).await()
+                        updatedIds.add(doc.id)
+                        updatedCount++
+                    }
+                    if (cleanPhone !in updatedIds) {
+                        val direct = vm.db.collection(col).document(cleanPhone).get().await()
+                        if (direct.exists()) {
+                            direct.reference.update(passUpdateWithTime).await()
+                            updatedIds.add(direct.id)
+                            updatedCount++
+                        }
+                    }
+                    if (updatedIds.isNotEmpty()) {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(vm.db, col)
+                    }
+                } catch (e: Exception) {
+                    lastErr = e
+                    Log.e("SettingsRecovery", "adminResetAccountPassword failed in $col", e)
                 }
             }
-            vm.db.collection(col).document(cleanPhone).get().addOnSuccessListener { doc ->
-                if (doc != null && doc.exists()) {
-                    doc.reference.update(passUpdate)
-                }
+            if (updatedCount == 0 && lastErr != null) {
+                vm.mainViewModel.triggerNotification("❌ فشل تحديث كلمة المرور على السحابة: ${lastErr.localizedMessage ?: "خطأ في الصلاحيات"}")
+            } else if (updatedCount > 0) {
+                vm.mainViewModel.triggerNotification("✅ تم تحديث كلمة المرور فعلياً في ($updatedCount) سجل على السحابة!")
             }
         }
 
-        val now = System.currentTimeMillis()
         val resolvePayload = mapOf(
             "status" to "RESOLVED",
             "newPassword" to encryptedNewPass,
@@ -432,8 +486,13 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                         snapshot?.documents?.chunked(450)?.forEach { chunk ->
                             val batch = vm.db.batch()
                             chunk.forEach { doc -> batch.delete(doc.reference) }
-                            batch.commit()
+                            batch.commit().addOnFailureListener { err ->
+                                Log.w("SettingsViewModel", "autoCleanupData batch delete failed: ${err.message}")
+                            }
                         }
+                    }
+                    .addOnFailureListener { err ->
+                        Log.w("SettingsViewModel", "autoCleanupData query failed: ${err.message}")
                     }
             } catch (e: Exception) {
                 Log.e("SettingsViewModel", "Error in autoCleanupData", e)

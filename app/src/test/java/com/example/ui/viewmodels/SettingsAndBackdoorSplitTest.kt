@@ -130,6 +130,8 @@ class SettingsAndBackdoorSplitTest {
         every { mockDocRef.update(any<Map<String, Any?>>()) } returns mockVoidTask
         every { mockDocRef.delete() } returns mockVoidTask
         every { mockCollection.whereEqualTo(any<String>(), any()) } returns mockQuery
+        every { mockCollection.whereIn(any<String>(), any<List<Any>>()) } returns mockQuery
+        every { mockQuery.limit(any<Long>()) } returns mockQuery
         every { mockQuery.get() } returns mockQueryTask
 
         mockkStatic(FirebaseFirestore::class)
@@ -333,6 +335,33 @@ class SettingsAndBackdoorSplitTest {
         // Admin reset updates matching provider & store password hashes
         vm.adminResetAccountPassword("777555666", "NewPass99", "DIRECT_PASSWORD", "علي")
         assertNotEquals("old", appState._providers.value.first().passwordHash)
+
+        // Reset must NOT mutate local store state when Firestore has no confirmed match
+        vm.resetAccountPassword("STORE", "777999000", "StorePass77")
+        assertEquals("old", appState._stores.value.first().passwordHash)
+
+        // When Firestore returns a matching store document, update succeeds and local state refreshes
+        val matchedDoc = mockk<com.google.firebase.firestore.DocumentSnapshot>(relaxed = true)
+        every { matchedDoc.id } returns "s1"
+        every { matchedDoc.exists() } returns true
+        every { matchedDoc.reference } returns mockDocRef
+        val matchedSnap = mockk<QuerySnapshot>(relaxed = true)
+        every { matchedSnap.documents } returns listOf(matchedDoc)
+        every { mockQueryTask.isComplete } returns true
+        every { mockQueryTask.isSuccessful } returns true
+        every { mockQueryTask.isCanceled } returns false
+        every { mockQueryTask.exception } returns null
+        every { mockQueryTask.result } returns matchedSnap
+        every { mockDocRef.update(any<Map<String, Any>>()) } returns mockVoidTask
+        val missingDocSnap = mockk<com.google.firebase.firestore.DocumentSnapshot>(relaxed = true)
+        every { missingDocSnap.exists() } returns false
+        val missingDocTask = mockk<Task<com.google.firebase.firestore.DocumentSnapshot>>(relaxed = true)
+        every { missingDocTask.isComplete } returns true
+        every { missingDocTask.isSuccessful } returns true
+        every { missingDocTask.isCanceled } returns false
+        every { missingDocTask.exception } returns null
+        every { missingDocTask.result } returns missingDocSnap
+        every { mockDocRef.get() } returns missingDocTask
 
         vm.resetAccountPassword("STORE", "777999000", "StorePass77")
         assertNotEquals("old", appState._stores.value.first().passwordHash)

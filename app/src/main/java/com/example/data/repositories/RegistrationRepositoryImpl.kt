@@ -101,34 +101,40 @@ class RegistrationRepositoryImpl(
                 else -> type
             }
 
-            // 1. Admin Notification
-            val notification = NotificationEntity(
-                id = notifId,
-                title = "📥 طلب انضمام جديد ($typeTitle)",
-                message = "قدم $applicantName ($phone) طلب انضمام جديد كـ ($typeTitle). يرجى مراجعة بيانات الطلب والموافقة عليه.",
-                targetType = "ADMIN",
-                targetValue = "ALL",
-                notificationType = "JOIN_REQUEST",
-                relatedRequestId = requestId,
-                isRead = false,
-                fcmSent = false,
-                timestamp = System.currentTimeMillis(),
-                createdAt = System.currentTimeMillis()
+            val now = System.currentTimeMillis()
+            val senderUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+            // 1. Admin Notification (matches firestore.rules ADMIN_ONLY/ADMIN contract)
+            val notification = mapOf(
+                "id" to notifId,
+                "title" to "📥 طلب انضمام جديد ($typeTitle)",
+                "message" to "قدم $applicantName ($phone) طلب انضمام جديد كـ ($typeTitle). يرجى مراجعة بيانات الطلب والموافقة عليه.",
+                "targetType" to "ADMIN_ONLY",
+                "targetValue" to "ADMIN",
+                "targetAudience" to "ADMIN_ONLY",
+                "senderId" to senderUid.ifBlank { "SYSTEM" },
+                "notificationType" to "JOIN_REQUEST",
+                "relatedRequestId" to requestId,
+                "isRead" to false,
+                "fcmSent" to false,
+                "timestamp" to now,
+                "createdAt" to now
             )
 
             // 2. Applicant Notification
-            val userNotification = NotificationEntity(
-                id = userNotifId,
-                title = "📨 تم استلام طلب انضمامك بنجاح",
-                message = "أهلاً $applicantName، تم استلام طلب تسجيلك كـ ($typeTitle) وجاري مراجعته والتحقق من البيانات من قِبل إدارة التطبيق. نسعد بانضمامك وسنبلغك بإشعار فور التفعيل والاعتماد!",
-                targetType = "USER",
-                targetValue = phone,
-                notificationType = "JOIN_REQUEST",
-                relatedRequestId = requestId,
-                isRead = false,
-                fcmSent = false,
-                timestamp = System.currentTimeMillis(),
-                createdAt = System.currentTimeMillis()
+            val userNotification = mapOf(
+                "id" to userNotifId,
+                "title" to "📨 تم استلام طلب انضمامك بنجاح",
+                "message" to "أهلاً $applicantName، تم استلام طلب تسجيلك كـ ($typeTitle) وجاري مراجعته والتحقق من البيانات من قِبل إدارة التطبيق. نسعد بانضمامك وسنبلغك بإشعار فور التفعيل والاعتماد!",
+                "targetType" to "USER",
+                "targetValue" to phone,
+                "targetAudience" to "SPECIFIC_USERS",
+                "senderId" to senderUid.ifBlank { phone },
+                "notificationType" to "JOIN_REQUEST",
+                "relatedRequestId" to requestId,
+                "isRead" to false,
+                "fcmSent" to false,
+                "timestamp" to now,
+                "createdAt" to now
             )
 
             firestore.collection(AppConstants.COL_NOTIFICATIONS).document(notifId).set(notification).await()
@@ -167,18 +173,27 @@ class RegistrationRepositoryImpl(
             }
             runCatching { auth.signOut() }
         }
+        var lastErr: Throwable? = null
         runCatching {
             auth.createUserWithEmailAndPassword(authEmail, cleanPassword).await()
-        }.onFailure {
+        }.onFailure { createErr ->
+            lastErr = createErr
             runCatching {
                 auth.signInWithEmailAndPassword(authEmail, cleanPassword).await()
             }.onFailure {
                 runCatching {
                     auth.signInWithEmailAndPassword(legacyEmail, cleanPassword).await()
+                }.onFailure { legacyErr ->
+                    lastErr = legacyErr
                 }
             }
         }
-        return auth.currentUser?.uid ?: ""
+        val uid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+        if (uid.isBlank()) {
+            Log.e("RegistrationRepository", "Auth session failed for $cleanPhone", lastErr)
+            throw IllegalStateException("تعذر إنشاء جلسة الحساب على السحابة. تحقق من اتصال الإنترنت أو أن الرقم غير مسجل بكلمة مرور أخرى.")
+        }
+        return uid
     }
 
     override suspend fun registerClient(client: RegistrationEntity.Client): Result<String> {

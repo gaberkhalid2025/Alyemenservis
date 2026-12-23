@@ -85,8 +85,11 @@ internal fun AdminDataManagementEditDialog(
                         Toast.makeText(context, "يرجى كتابة الاسم أو العنوان", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
+                    val now = System.currentTimeMillis()
+                    var bumpCollection = ""
                     val task = when (editingEntity) {
                         is StoreEntity -> {
+                            bumpCollection = "stores"
                             viewModel.db.collection("stores").document(editingEntity.id).update(
                                 mapOf(
                                     "name" to editName.trim(),
@@ -94,7 +97,8 @@ internal fun AdminDataManagementEditDialog(
                                     "logoImage" to editLogoUrl.trim(),
                                     "coverImage" to editCoverUrl.trim(),
                                     "workingHours" to editPriceOrSalary.trim(),
-                                    "description" to editServicesOrProducts.trim()
+                                    "description" to editServicesOrProducts.trim(),
+                                    "updatedAt" to now
                                 )
                             )
                         }
@@ -104,6 +108,7 @@ internal fun AdminDataManagementEditDialog(
                                 Toast.makeText(context, "يرجى إدخال سعر رقمي صحيح", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
+                            bumpCollection = "properties"
                             val updatedImages = listOfNotNull(
                                 editLogoUrl.trim().ifBlank { null },
                                 editCoverUrl.trim().ifBlank { null }
@@ -114,21 +119,25 @@ internal fun AdminDataManagementEditDialog(
                                     "phone" to editPhone.trim(),
                                     "price" to (prc ?: editingEntity.price),
                                     "images" to updatedImages,
-                                    "description" to editServicesOrProducts.trim()
+                                    "description" to editServicesOrProducts.trim(),
+                                    "updatedAt" to now
                                 )
                             )
                         }
                         is JobEntity -> {
+                            bumpCollection = "jobs"
                             viewModel.db.collection("jobs").document(editingEntity.id).update(
                                 mapOf(
                                     "title" to editName.trim(),
                                     "companyName" to editPhone.trim(),
                                     "salary" to editPriceOrSalary.trim(),
-                                    "description" to editServicesOrProducts.trim()
+                                    "description" to editServicesOrProducts.trim(),
+                                    "updatedAt" to now
                                 )
                             )
                         }
                         is ProviderEntity -> {
+                            bumpCollection = "providers"
                             viewModel.db.collection("providers").document(editingEntity.id).update(
                                 mapOf(
                                     "name" to editName.trim(),
@@ -136,18 +145,26 @@ internal fun AdminDataManagementEditDialog(
                                     "profileImage" to editLogoUrl.trim(),
                                     "coverImage" to editCoverUrl.trim(),
                                     "profession" to editPriceOrSalary.trim(),
-                                    "area" to editServicesOrProducts.trim()
+                                    "area" to editServicesOrProducts.trim(),
+                                    "updatedAt" to now
                                 )
                             )
                         }
                         else -> null
                     }
-                    task?.addOnSuccessListener {
-                        Toast.makeText(context, "✅ تم حفظ التعديلات والمزامنة الفورية سحابياً!", Toast.LENGTH_SHORT).show()
-                    }?.addOnFailureListener { err ->
-                        Toast.makeText(context, "❌ تعذر حفظ التعديلات: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                    if (task != null) {
+                        task.addOnSuccessListener {
+                            if (bumpCollection.isNotBlank()) {
+                                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(viewModel.db, bumpCollection)
+                            }
+                            Toast.makeText(context, "✅ تم حفظ التعديلات والمزامنة الفورية سحابياً!", Toast.LENGTH_SHORT).show()
+                            onDismiss()
+                        }.addOnFailureListener { err ->
+                            Toast.makeText(context, "❌ تعذر حفظ التعديلات: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الشبكة"}", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        onDismiss()
                     }
-                    onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 modifier = Modifier.heightIn(min = 48.dp)
@@ -246,6 +263,13 @@ internal fun AdminDataManagementAddDialog(
                         "المراكز الطبية" -> "medical"
                         else -> "stores"
                     }
+                    val now = System.currentTimeMillis()
+                    val bumpCollection = when (selectedSection) {
+                        "العقارات" -> "properties"
+                        "إعلانات الوظائف" -> "jobs"
+                        "الفنيين والمهن" -> "providers"
+                        else -> "stores"
+                    }
                     val task = if (selectedSection == "العقارات") {
                         val newProp = PropertyEntity(
                             id = newId,
@@ -254,7 +278,8 @@ internal fun AdminDataManagementAddDialog(
                             cityId = newCity.trim(),
                             price = newPriceOrSalary.trim().toDoubleOrNull() ?: 100000.0,
                             images = listOfNotNull(newLogoUrl.trim().ifBlank { null }, newCoverUrl.trim().ifBlank { null }),
-                            isApproved = true
+                            isApproved = true,
+                            updatedAt = now
                         )
                         viewModel.db.collection("properties").document(newId).set(newProp)
                     } else if (selectedSection == "إعلانات الوظائف") {
@@ -264,7 +289,8 @@ internal fun AdminDataManagementAddDialog(
                             companyName = newPhone.trim(),
                             cityId = newCity.trim(),
                             salary = newPriceOrSalary.trim(),
-                            isActive = true
+                            isActive = true,
+                            updatedAt = now
                         )
                         viewModel.db.collection("jobs").document(newId).set(newJob)
                     } else if (selectedSection == "الفنيين والمهن") {
@@ -276,7 +302,8 @@ internal fun AdminDataManagementAddDialog(
                             profession = newPriceOrSalary.trim().ifBlank { "فني متخصص" },
                             profileImage = newLogoUrl.trim(),
                             coverImage = newCoverUrl.trim(),
-                            isVerified = true
+                            isVerified = true,
+                            updatedAt = now
                         )
                         viewModel.db.collection("providers").document(newId).set(newProv)
                     } else {
@@ -289,16 +316,18 @@ internal fun AdminDataManagementAddDialog(
                             logoImage = newLogoUrl.trim(),
                             coverImage = newCoverUrl.trim(),
                             workingHours = newPriceOrSalary.trim(),
-                            isVerified = true
+                            isVerified = true,
+                            updatedAt = now
                         )
                         viewModel.db.collection("stores").document(newId).set(newStore)
                     }
                     task.addOnSuccessListener {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(viewModel.db, bumpCollection)
                         Toast.makeText(context, "✅ تمت إضافة العنصر بنجاح والمزامنة الفورية!", Toast.LENGTH_SHORT).show()
+                        onDismiss()
                     }.addOnFailureListener { err ->
-                        Toast.makeText(context, "❌ فشل حفظ العنصر: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "❌ فشل حفظ العنصر: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الشبكة"}", Toast.LENGTH_SHORT).show()
                     }
-                    onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 modifier = Modifier.heightIn(min = 48.dp)

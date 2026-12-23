@@ -578,13 +578,19 @@ fun StoreCreateEditDialog(
                             return@Button
                         }
                         val resolvedPasswordInput = if (password.isNotBlank()) password else (store?.passwordHash ?: "")
-                        val newStore = StoreEntity(
+                        val baseStore = store ?: StoreEntity(
+                            ownerId = currentUserId,
+                            ownerName = currentUserName.ifEmpty { "تاجر يمني" },
+                            isActive = AdminSecurityManager.isStaffRole(adminRole),
+                            isApproved = AdminSecurityManager.isStaffRole(adminRole)
+                        )
+                        val newStore = baseStore.copy(
                             id = store?.id ?: "",
                             sectionId = store?.sectionId ?: sectionId,
                             name = name,
                             description = description,
-                            ownerId = currentUserId,
-                            ownerName = currentUserName.ifEmpty { "تاجر يمني" },
+                            ownerId = baseStore.ownerId.ifBlank { currentUserId },
+                            ownerName = baseStore.ownerName.ifBlank { currentUserName.ifEmpty { "تاجر يمني" } },
                             phone = phone,
                             categoryId = selectedCatId,
                             cityId = selectedCityId,
@@ -592,13 +598,13 @@ fun StoreCreateEditDialog(
                             workingHours = workingHours,
                             logoImage = logoImageBase64,
                             coverImage = coverImageBase64,
-                            isActive = if (AdminSecurityManager.isStaffRole(adminRole)) true else (store?.isActive ?: false), // Auto-approve if added by admin
+                            isActive = if (AdminSecurityManager.isStaffRole(adminRole)) true else (store?.isActive ?: false),
                             isApproved = if (AdminSecurityManager.isStaffRole(adminRole)) true else (store?.isApproved ?: false),
                             passwordHash = resolvedPasswordInput,
                             maxImages = customMaxPhotosInput.toIntOrNull() ?: (store?.maxImages ?: 5),
                             pdfFileUri = pdfUriText,
                             pdfFileBase64 = pdfBase64Text,
-                            pdfStatus = if (pdfBase64Text.isNotEmpty()) (store?.pdfStatus ?: "PENDING") else "",
+                            pdfStatus = if (pdfBase64Text.isNotEmpty()) (store?.pdfStatus ?: "PENDING") else baseStore.pdfStatus,
                             images = storePhotosList
                         )
                         viewModel.saveStore(newStore)

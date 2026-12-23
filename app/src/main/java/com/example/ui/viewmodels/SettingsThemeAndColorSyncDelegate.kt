@@ -68,7 +68,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
             }
             val prefs = com.example.MyApplication.instance?.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
             val lastSyncMs = prefs?.getLong("card_settings_last_sync_ms", 0L) ?: 0L
-            val ttlMs = 24L * 60L * 60L * 1000L
+            val ttlMs = 2L * 60L * 1000L
             if (lastSyncMs == 0L || (System.currentTimeMillis() - lastSyncMs) >= ttlMs) {
                 docRef.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { snapshot ->
                     prefs?.edit()?.putLong("card_settings_last_sync_ms", System.currentTimeMillis())?.apply()
@@ -102,11 +102,14 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         // 3. مزامنة الثيم سحابياً مباشرة بدون قراءة إضافية مكررة (توفير حصة Spark)
         if (com.example.utils.AdminSecurityManager.hasSupervisorPermission(currentAdminRole())) {
             vm.db.collection("settings").document("main_settings")
-                .set(mapOf("activeThemeId" to cleanTheme), SetOptions.merge())
+                .set(mapOf("activeThemeId" to cleanTheme, "updatedAt" to System.currentTimeMillis()), SetOptions.merge())
+                .addOnSuccessListener {
+                    vm.mainViewModel.triggerNotification("🎨 تم تغيير مظهر التطبيق ومزامنته سحابياً إلى $cleanTheme")
+                }
                 .addOnFailureListener { e ->
                     Log.w("SettingsViewModel", "Theme merge warning: ${e.message}")
+                    vm.mainViewModel.triggerNotification("⚠️ تم تطبيق المظهر محلياً، تعذرت المزامنة السحابية: ${e.localizedMessage ?: "خطأ في الاتصال"}")
                 }
-            vm.mainViewModel.triggerNotification("🎨 تم تغيير مظهر التطبيق ومزامنته سحابياً إلى $cleanTheme")
         } else {
             vm.mainViewModel.triggerNotification("🎨 تم تطبيق المظهر بنجاح")
         }
@@ -114,20 +117,22 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
 
     fun saveCustomSettingsState(newSettings: AdminSettingsEntity) {
         if (!requireAdminPermission("حفظ إعدادات التطبيق")) return
+        val stamped = newSettings.copy(ownerPassword = "")
         vm.runSafeFirestoreCallback(
             operation = { onSuccess, onFailure ->
-                vm.db.collection("settings").document("main_settings").set(newSettings, SetOptions.merge())
+                vm.db.collection("settings").document("main_settings").set(stamped, SetOptions.merge())
                     .addOnSuccessListener {
-                        vm._settings.value = newSettings
+                        vm.db.collection("settings").document("main_settings")
+                            .update("updatedAt", System.currentTimeMillis())
+                        vm._settings.value = stamped
                         onSuccess()
                     }
                     .addOnFailureListener { e ->
-                        vm._settings.value = newSettings
                         onFailure(e)
                     }
             },
             onSuccess = { vm.mainViewModel.triggerNotification("✅ تم حفظ ومزامنة كافة إعدادات التطبيق والدفع سحابياً بنجاح!") },
-            onError = { vm.mainViewModel.triggerNotification("⚠️ تم حفظ الإعدادات محلياً، وسيتم المزامنة سحابياً فور توفر الاتصال") },
+            onError = { e -> vm.mainViewModel.triggerNotification("❌ تعذر حفظ الإعدادات سحابياً: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}") },
             errorMessage = "فشل حفظ الإعدادات"
         )
     }
@@ -241,7 +246,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
 
         val prefs = context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
         val lastColorSyncMs = prefs.getLong("color_scheme_last_sync_ms", 0L)
-        val colorTtlMs = 24L * 60L * 60L * 1000L
+        val colorTtlMs = 2L * 60L * 1000L
         val schemeRef = vm.db.collection("app_settings").document("color_scheme")
 
         if (lastColorSyncMs == 0L || (System.currentTimeMillis() - lastColorSyncMs) >= colorTtlMs) {
@@ -255,14 +260,16 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
                             if (cloudScheme != null) {
                                 val currentLocal = vm._colorScheme.value
                                 if (cloudScheme.version > currentLocal.version) {
+                                    val isAdminUser = com.example.utils.AdminSecurityManager.hasAdminPermission(currentAdminRole())
                                     val cloudSerialized = ColorSyncManager.serializeColorScheme(cloudScheme)
                                     val localSerialized = ColorSyncManager.serializeColorScheme(currentLocal)
-                                    if (cloudSerialized != localSerialized) {
+                                    if (cloudSerialized != localSerialized && isAdminUser && vm._pendingConflictScheme.value != null) {
                                         vm._pendingConflictScheme.value = cloudScheme
                                         vm._colorSyncStatus.value = ColorSyncStatus.CONFLICT
                                     } else {
                                         ColorSyncManager.saveLocalColorScheme(context, cloudScheme)
                                         vm._colorScheme.value = cloudScheme
+                                        vm._pendingConflictScheme.value = null
                                         vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                                     }
                                 } else if (cloudScheme.version < currentLocal.version) {
@@ -337,6 +344,9 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         vm.db.collection("app_settings").document("color_scheme").set(newScheme)
             .addOnSuccessListener {
                 ColorSyncManager.saveLocalColorScheme(context, newScheme)
+                context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+                    .edit().putLong("color_scheme_last_sync_ms", System.currentTimeMillis()).apply()
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "color_themes")
                 vm._colorScheme.value = newScheme
                 vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                 addNewSyncLog(
@@ -610,20 +620,35 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         val nextId = "palette_" + UUID.randomUUID().toString().take(6)
         val newPal = ColorPaletteEntity(nextId, name, primaryHex, secondaryHex, backgroundHex, surfaceHex)
         vm.db.collection("color_themes").document(nextId).set(newPal)
-        vm.mainViewModel.triggerNotification("🎨 تم إضافة اللون $name بنجاح")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("🎨 تم إضافة اللون $name بنجاح")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر إضافة اللون $name: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 
     fun updateColorPalette(id: String, name: String, primaryHex: String, secondaryHex: String, backgroundHex: String = "#0A0F0D", surfaceHex: String = "#121D18") {
         if (!requireAdminPermission("تعديل ثيم الألوان")) return
         val updatedPal = ColorPaletteEntity(id, name, primaryHex, secondaryHex, backgroundHex, surfaceHex)
         vm.db.collection("color_themes").document(id).set(updatedPal)
-        vm.mainViewModel.triggerNotification("✏️ تم تعديل اللون $name بنجاح")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("✏️ تم تعديل اللون $name بنجاح")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر تعديل اللون $name: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 
     fun deleteColorPalette(id: String) {
         if (!requireAdminPermission("حذف ثيم الألوان")) return
         vm.db.collection("color_themes").document(id).delete()
-        vm.mainViewModel.triggerNotification("🗑️ تم حذف اللون بنجاح")
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("🗑️ تم حذف اللون بنجاح")
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ تعذر حذف اللون: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 
     fun cleanup() {

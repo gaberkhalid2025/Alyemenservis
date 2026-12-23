@@ -232,14 +232,16 @@ fun BackdoorLoginDialog(
                                             securityManager.resetAttempts()
                                             onDismiss()
                                             viewModel.authenticateAdmin(context, "OWNER", rememberMe)
-                                            viewModel.triggerNotification("🔓 مرحباً بك بصلاحية المالك - تم تسجيل الدخول بنجاح!")
+                                            val notice = com.example.utils.AdminSecurityManager.consumePendingVerificationNotice()
+                                            viewModel.triggerNotification(notice ?: "🔓 مرحباً بك بصلاحية المالك - تم تسجيل الدخول بنجاح!")
                                         }
                                         "ADMIN" -> {
                                             failedAttempts = 0
                                             securityManager.resetAttempts()
                                             onDismiss()
                                             viewModel.authenticateAdmin(context, "ADMIN", rememberMe)
-                                            viewModel.triggerNotification("🔓 مرحباً بك بصلاحية مدير النظام - تم تسجيل الدخول بنجاح!")
+                                            val notice = com.example.utils.AdminSecurityManager.consumePendingVerificationNotice()
+                                            viewModel.triggerNotification(notice ?: "🔓 مرحباً بك بصلاحية مدير النظام - تم تسجيل الدخول بنجاح!")
                                         }
                                         "SUPERVISOR" -> {
                                             val matchingSup = supervisors.find {

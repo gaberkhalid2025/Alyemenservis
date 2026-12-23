@@ -213,6 +213,9 @@ internal class AdminAuthAndSystemDelegate(
                         refreshAdminMatrixPermissionsFromFirestore(assignedRole, emptyList())
                     }
                     vm._isLoadingState.value = false
+                    AdminSecurityManager.consumePendingVerificationNotice()?.let { notice ->
+                        vm.mainViewModel.triggerNotification(notice)
+                    }
                     onResult(true, null)
                     return@launch
                 }
@@ -288,6 +291,9 @@ internal class AdminAuthAndSystemDelegate(
                     vm._supervisorPermissions.value = listOf("ALL")
                     ensurePasswordRecoveryListenerIfStaff("OWNER")
                     vm._isLoadingState.value = false
+                    AdminSecurityManager.consumePendingVerificationNotice()?.let { notice ->
+                        vm.mainViewModel.triggerNotification(notice)
+                    }
                     onResult(true, null)
                     return@launch
                 }
@@ -560,7 +566,11 @@ internal class AdminAuthAndSystemDelegate(
         passwordRecoveryListenerRegistration = vm.db.collection("password_recovery_requests")
             .limit(50)
             .addSnapshotListener { snap, err ->
-                if (err == null && snap != null) {
+                if (err != null) {
+                    android.util.Log.w("AdminAuthDelegate", "Recovery requests listener error: ${err.message}")
+                    return@addSnapshotListener
+                }
+                if (snap != null) {
                     try {
                         val requests = snap.documents.mapNotNull { doc ->
                             val m = doc.data?.toMutableMap() ?: return@mapNotNull null

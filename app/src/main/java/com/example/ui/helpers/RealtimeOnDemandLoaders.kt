@@ -21,7 +21,7 @@ internal suspend fun loadOnDemandInitialDataHelper(
         val ctx = com.example.MyApplication.instance
         val cache = ctx?.let { LocalAppCacheManager.getShared(it) }
         val limit = RealtimeSyncHelper.ON_DEMAND_FETCH_LIMIT
-        val catalogLimit = RealtimeSyncHelper.REALTIME_QUERY_LIMIT
+        val catalogLimit = maxOf(RealtimeSyncHelper.ON_DEMAND_FETCH_LIMIT, 100L)
 
         // Layer 1: Hydrate cold cache from bundled initial_catalog.json at 0 reads
         if (ctx != null && cache != null) {
@@ -201,7 +201,8 @@ internal suspend fun loadOnDemandInitialDataHelper(
             metaVersions = meta,
             idSelector = { it.id },
             parser = { doc -> runCatching { doc.toObject(CustomProfileTabEntity::class.java)?.copy(id = doc.id) }.getOrNull() },
-            sortAndFilter = { list -> list.sortedBy { it.displayOrder } }
+            sortAndFilter = { list -> list.sortedBy { it.displayOrder } },
+            forceFull = forceMetaRefresh
         )
 
         appState._colorPalettes.value = FirestoreDeltaSyncManager.syncCollection(
@@ -213,7 +214,8 @@ internal suspend fun loadOnDemandInitialDataHelper(
             limit = limit,
             metaVersions = meta,
             idSelector = { it.id },
-            parser = { doc -> runCatching { doc.toObject(ColorPaletteEntity::class.java)?.copy(id = doc.id) }.getOrNull() }
+            parser = { doc -> runCatching { doc.toObject(ColorPaletteEntity::class.java)?.copy(id = doc.id) }.getOrNull() },
+            forceFull = forceMetaRefresh
         )
 
         appState._products.value = com.example.data.sync.CdnCatalogSyncManager.syncProductsWithCdnFallback(
@@ -242,7 +244,8 @@ internal suspend fun loadOnDemandInitialDataHelper(
                         it.copy(id = doc.id, isDeleted = isDel, isActive = act, isPinned = pin)
                     }
                 }.getOrNull()
-            }
+            },
+            forceFull = forceMetaRefresh
         )
     } catch (ce: kotlinx.coroutines.CancellationException) {
         throw ce

@@ -278,7 +278,12 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         }
         val newSup = SupervisorEntity(id = nextId, name = cleanName, role = role, passcodeHash = hashedPass, permissions = permissions)
         db.collection("supervisors").document(nextId).set(newSup)
-        triggerToast("🔑 تم إضافة المشرف $cleanName وتعيين ${permissions.size} صلاحية بنجاح")
+            .addOnSuccessListener {
+                triggerToast("🔑 تم إضافة المشرف $cleanName وتعيين ${permissions.size} صلاحية بنجاح")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ تعذر إضافة المشرف $cleanName: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الاتصال"}")
+            }
     }
 
     fun editSupervisor(id: String, name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {
@@ -300,7 +305,12 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         }
         val updatedSup = SupervisorEntity(id = id, name = cleanName, role = role, passcodeHash = finalPass, permissions = permissions)
         db.collection("supervisors").document(id).set(updatedSup)
-        triggerToast("✏️ تم تعديل بيانات وصلاحيات المشرف $cleanName (${permissions.size} صلاحية) بنجاح")
+            .addOnSuccessListener {
+                triggerToast("✏️ تم تعديل بيانات وصلاحيات المشرف $cleanName (${permissions.size} صلاحية) بنجاح")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ تعذر تعديل المشرف $cleanName: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الاتصال"}")
+            }
     }
 
     fun updateSupervisorPermissions(id: String, permissions: List<String>) {
@@ -309,7 +319,12 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
             return
         }
         db.collection("supervisors").document(id).update("permissions", permissions)
-        triggerToast("🛡️ تم تحديث الصلاحيات الممنوحة للمشرف (${permissions.size} صلاحية)")
+            .addOnSuccessListener {
+                triggerToast("🛡️ تم تحديث الصلاحيات الممنوحة للمشرف (${permissions.size} صلاحية)")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ تعذر تحديث صلاحيات المشرف: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الاتصال"}")
+            }
     }
 
     fun removeSupervisor(id: String) {
@@ -318,7 +333,12 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
             return
         }
         db.collection("supervisors").document(id).delete()
-        triggerToast("🗑️ تم إلغاء صلاحية المشرف بنجاح")
+            .addOnSuccessListener {
+                triggerToast("🗑️ تم إلغاء صلاحية المشرف بنجاح")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ تعذر حذف المشرف: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الاتصال"}")
+            }
     }
 
     fun submitPasswordRecoveryRequest(

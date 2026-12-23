@@ -326,9 +326,14 @@ open class HomeViewModel @Inject constructor(
             updatedAt = System.currentTimeMillis()
         )
         db.collection("banners").document(banner.id).set(banner)
-        _banners.value = _banners.value + banner
-        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners")
-        triggerToast("🖼️ تم إضافة إعلان جديد: $title")
+            .addOnSuccessListener {
+                _banners.value = _banners.value + banner
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners")
+                triggerToast("🖼️ تم إضافة إعلان جديد: $title")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ تعذر إضافة الإعلان: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 
     fun deleteBanner(bannerId: String) {
@@ -337,9 +342,14 @@ open class HomeViewModel @Inject constructor(
             return
         }
         db.collection("banners").document(bannerId).delete()
-        _banners.value = _banners.value.filter { it.id != bannerId }
-        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners", includeFullRefresh = true)
-        triggerToast("🗑️ تم حذف الإعلان")
+            .addOnSuccessListener {
+                _banners.value = _banners.value.filter { it.id != bannerId }
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "banners", includeFullRefresh = true)
+                triggerToast("🗑️ تم حذف الإعلان")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ تعذر حذف الإعلان: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
     }
 
     fun addNewCategory(nameAr: String, nameEn: String, icon: String, description: String, parentId: String = "", isMainCategory: Boolean = true) {
@@ -360,9 +370,14 @@ open class HomeViewModel @Inject constructor(
             updatedAt = System.currentTimeMillis()
         )
         db.collection("categories").document(nextId).set(extraCat)
-        _categories.value = _categories.value + extraCat
-        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories")
-        triggerToast("📂 تم إضافة القسم الجديد $nameAr بنجاح!")
+            .addOnSuccessListener {
+                _categories.value = _categories.value + extraCat
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories")
+                triggerToast("📂 تم إضافة القسم الجديد $nameAr بنجاح!")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ فشل إضافة القسم: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الشبكة"}")
+            }
     }
 
     fun deleteCategory(categoryId: String) {
@@ -371,9 +386,14 @@ open class HomeViewModel @Inject constructor(
             return
         }
         db.collection("categories").document(categoryId).delete()
-        _categories.value = _categories.value.filter { it.id != categoryId }
-        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories", includeFullRefresh = true)
-        triggerToast("🗑️ تم حذف القسم بنجاح")
+            .addOnSuccessListener {
+                _categories.value = _categories.value.filter { it.id != categoryId }
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories", includeFullRefresh = true)
+                triggerToast("🗑️ تم حذف القسم بنجاح")
+            }
+            .addOnFailureListener { err ->
+                triggerToast("❌ فشل حذف القسم: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الشبكة"}")
+            }
     }
 
     // ==========================================

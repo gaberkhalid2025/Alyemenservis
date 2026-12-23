@@ -272,25 +272,30 @@ fun AdminSystemSettingsScreenContent(
                 if (isSavingSettings) return@Button
                 isSavingSettings = true
                 val langCode = if (defaultLanguage == "English") "en" else "ar"
+                val now = System.currentTimeMillis()
                 val updated = settingsState.copy(
                     appName = appDisplayName,
                     welcomeMessage = welcomeMessage,
                     appVersion = systemVersion,
                     appDownloadUrl = updateDownloadUrl,
                     showLangIcon = showLanguageToggle,
-                    appLanguage = langCode
+                    appLanguage = langCode,
+                    ownerPassword = ""
                 )
-                viewModel.saveCustomSettingsState(updated)
-                viewModel.settingsViewModel.updateAppLanguage(langCode)
                 viewModel.preferenceHelper.setValhallaTilesUrl(context, valhallaTilesUrl)
                 viewModel.db.collection("settings").document("navigation_settings").set(
-                    mapOf("valhallaTilesDownloadUrl" to valhallaTilesUrl, "updatedAt" to System.currentTimeMillis()),
+                    mapOf("valhallaTilesDownloadUrl" to valhallaTilesUrl, "updatedAt" to now),
                     com.google.firebase.firestore.SetOptions.merge()
-                ).addOnFailureListener { err ->
+                ).addOnSuccessListener {
+                    context.getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
+                        .edit().putLong("nav_settings_last_sync_ms", now).apply()
+                }.addOnFailureListener { err ->
                     android.util.Log.w("AdminSettings", "Failed to update navigation settings: ${err.message}")
                 }
                 viewModel.db.collection("settings").document("main_settings").set(
                     mapOf(
+                        "appName" to appDisplayName,
+                        "welcomeMessage" to welcomeMessage,
                         "appVersion" to systemVersion,
                         "minRequiredVersion" to minRequiredVersion,
                         "forceUpdateEnabled" to forceUpdateEnabled,
@@ -302,16 +307,17 @@ fun AdminSystemSettingsScreenContent(
                         "showLangIcon" to showLanguageToggle,
                         "defaultCurrency" to defaultCurrency,
                         "defaultThemeMode" to defaultThemeMode,
-                        "updatedAt" to System.currentTimeMillis()
+                        "updatedAt" to now
                     ),
                     com.google.firebase.firestore.SetOptions.merge()
                 ).addOnSuccessListener {
                     isSavingSettings = false
+                    viewModel.settingsViewModel._settings.value = updated
                     Toast.makeText(context, "✅ تم حفظ ومزامنة إعدادات وتفضيلات النظام سحابياً!", Toast.LENGTH_SHORT).show()
                 }.addOnFailureListener { err ->
                     isSavingSettings = false
                     android.util.Log.w("AdminSettings", "Failed saving main_settings", err)
-                    Toast.makeText(context, "❌ تعذر حفظ الإعدادات، تحقق من الاتصال وحاول مجدداً", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "❌ تعذر حفظ الإعدادات: ${err.localizedMessage ?: "تحقق من الاتصال وحاول مجدداً"}", Toast.LENGTH_LONG).show()
                 }
             },
             enabled = !isSavingSettings,

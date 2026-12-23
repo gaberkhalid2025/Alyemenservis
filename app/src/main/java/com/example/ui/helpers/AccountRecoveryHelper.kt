@@ -363,52 +363,79 @@ class AccountRecoveryHelper(
             "passwordHash" to "",
             "adminNotes" to "القناة: $safeChannel"
         )
-        db.collection("password_recovery_requests").document(cleanPhone).set(reqData).addOnSuccessListener {
+        fun onRecoverySaved(savedDocId: String) {
             runCatching {
-                db.collection("password_resets").document(cleanPhone).set(
-                    mapOf(
-                        "id" to cleanPhone,
-                        "uid" to currentUid,
-                        "phone" to cleanPhone,
-                        "channel" to safeChannel,
-                        "status" to "PENDING",
-                        "newPassword" to "",
-                        "passwordHash" to "",
-                        "createdAt" to now,
-                        "requestedAt" to now,
-                        "timestamp" to now
-                    ),
-                    com.google.firebase.firestore.SetOptions.merge()
+                val resetData = mapOf(
+                    "id" to savedDocId,
+                    "uid" to currentUid,
+                    "phone" to cleanPhone,
+                    "channel" to safeChannel,
+                    "status" to "PENDING",
+                    "newPassword" to "",
+                    "passwordHash" to "",
+                    "createdAt" to now,
+                    "requestedAt" to now,
+                    "timestamp" to now
                 )
+                db.collection("password_resets").document(savedDocId).set(resetData)
+                    .addOnFailureListener { e ->
+                        android.util.Log.w("AccountRecovery", "password_resets write warning: ${e.message}")
+                    }
             }
             onPasswordWaitingPhoneSet(cleanPhone)
             preferenceHelper.setPasswordRecoveryWaitingPhone(context, cleanPhone)
-            val adminNotif = NotificationEntity(
-                id = "PWD_NOTIF_$cleanPhone",
-                title = "🔑 طلب استعادة كلمة مرور ($safeName)",
-                message = "قدم $safeName ($safeType) ذو الرقم $cleanPhone طلباً لاستعادة وتعيين كلمة المرور عبر قناة ($safeChannel).",
-                targetType = "ADMIN_ONLY",
-                targetValue = "ADMIN",
-                notificationType = "PASSWORD_RECOVERY",
-                timestamp = now,
-                dedupKey = "PWD_RESET_${cleanPhone}"
+            val notifId = "PWD_NOTIF_$savedDocId"
+            val adminNotif = mapOf(
+                "id" to notifId,
+                "title" to "🔑 طلب استعادة كلمة مرور ($safeName)".take(140),
+                "message" to "قدم $safeName ($safeType) ذو الرقم $cleanPhone طلباً لاستعادة وتعيين كلمة المرور عبر قناة ($safeChannel).".take(500),
+                "targetType" to "ADMIN_ONLY",
+                "targetValue" to "ADMIN",
+                "targetAudience" to "ADMIN_ONLY",
+                "notificationType" to "PASSWORD_RECOVERY",
+                "senderId" to currentUid,
+                "isRead" to false,
+                "fcmSent" to false,
+                "timestamp" to now,
+                "createdAt" to now,
+                "dedupKey" to "PWD_RESET_$cleanPhone"
             )
-            try { if (adminNotif.isValid()) db.collection("notifications").document(adminNotif.id).set(adminNotif) } catch (e: Exception) {}
-            
-            // Log in activity_logs (بدون أي كلمة مرور أو هاش صريح)
-            val logId = db.collection("activity_logs").document().id
-            val log = com.example.data.ActivityLogEntity(
-                id = logId,
-                action = "🔑 طلب استعادة كلمة مرور للحساب: $safeName ($cleanPhone - $safeType) عبر القناة: $safeChannel",
-                timestamp = now
-            )
-            db.collection("activity_logs").document(logId).set(log)
+            db.collection("notifications").document(notifId).set(adminNotif)
+                .addOnFailureListener { e ->
+                    android.util.Log.w("AccountRecovery", "Admin recovery notif failed: ${e.message}")
+                }
+
+            if (currentUid.isNotBlank()) {
+                val logId = db.collection("activity_logs").document().id
+                val log = com.example.data.ActivityLogEntity(
+                    id = logId,
+                    action = "🔑 طلب استعادة كلمة مرور للحساب: $safeName ($cleanPhone - $safeType) عبر القناة: $safeChannel",
+                    timestamp = now
+                )
+                db.collection("activity_logs").document(logId).set(log)
+                    .addOnFailureListener { e ->
+                        android.util.Log.w("AccountRecovery", "activity_logs write warning: ${e.message}")
+                    }
+            }
 
             triggerNotification("🔑 طلب استعادة كلمة مرور جديد من: $safeName ($cleanPhone)")
             onResult(true)
-        }.addOnFailureListener {
-            onResult(false)
         }
+
+        db.collection("password_recovery_requests").document(cleanPhone).set(reqData)
+            .addOnSuccessListener { onRecoverySaved(cleanPhone) }
+            .addOnFailureListener { firstErr ->
+                // Existing PENDING doc blocks non-staff overwrite: retry with a unique timestamped doc ID.
+                val retryId = "${cleanPhone}_$now"
+                val retryData = reqData + ("id" to retryId)
+                android.util.Log.w("AccountRecovery", "Initial recovery create failed (${firstErr.message}), retrying as $retryId")
+                db.collection("password_recovery_requests").document(retryId).set(retryData)
+                    .addOnSuccessListener { onRecoverySaved(retryId) }
+                    .addOnFailureListener { secondErr ->
+                        android.util.Log.e("AccountRecovery", "Recovery request failed: ${secondErr.message}", secondErr)
+                        onResult(false)
+                    }
+            }
     }
 
     fun adminResolvePasswordReset(

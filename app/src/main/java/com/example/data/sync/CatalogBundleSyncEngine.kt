@@ -91,10 +91,23 @@ object CatalogBundleSyncEngine {
             return@withContext sortAndFilter(cachedItems)
         }
 
-        if (strategy == FirestoreDeltaSyncManager.SyncStrategy.FULL && cache != null) {
+        if (!forceFull && strategy == FirestoreDeltaSyncManager.SyncStrategy.FULL && cache != null) {
             val bundleItems = try {
                 val bundleDoc = db.collection(BUNDLES_COLLECTION).document(bundleId).get().await()
-                parseBundleDocument(cache.moshi, bundleDoc, clazz)
+                val bundleVersion = bundleDoc.getLong("version") ?: -1L
+                val bundleFullVersion = bundleDoc.getLong("fullVersion") ?: -1L
+                val isBundleFresh = bundleDoc.exists() &&
+                    bundleFullVersion == remoteMeta.fullVersion &&
+                    (remoteMeta.version <= 0L || bundleVersion >= remoteMeta.version)
+                if (isBundleFresh) {
+                    parseBundleDocument(cache.moshi, bundleDoc, clazz)
+                } else {
+                    Log.d(
+                        TAG,
+                        "Skipping stale/unversioned bundle ($bundleId): bundle(v=$bundleVersion, full=$bundleFullVersion) vs remote(v=${remoteMeta.version}, full=${remoteMeta.fullVersion})"
+                    )
+                    emptyList()
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Bundle fetch ($bundleId) fallback to collection: ${e.message}")
                 emptyList()

@@ -28,55 +28,53 @@ internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
     val targetId = if (safeJob.id.isEmpty()) vm.db.collection("jobs").document().id else safeJob.id
     val finalJob = safeJob.copy(id = targetId, phone = cleanPhone, updatedAt = System.currentTimeMillis())
 
-    val updatedJobs = vm._jobs.value.filter { it.id != targetId }.toMutableList()
-    updatedJobs.add(finalJob)
-    vm._jobs.value = updatedJobs
-
     vm.db.collection("jobs").document(targetId).set(finalJob)
         .addOnSuccessListener {
+            val updatedJobs = vm._jobs.value.filter { it.id != targetId }.toMutableList()
+            updatedJobs.add(finalJob)
+            vm._jobs.value = updatedJobs
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification(
-                if (finalJob.isApproved) "✅ تم حفظ ونشر الإعلان الوظيفي بنجاح!" else "📨 تم تقديم إعلان الوظيفة للمراجع من قبل الأدمن!"
+                if (finalJob.isApproved) "✅ تم حفظ ونشر الإعلان الوظيفي على السحابة بنجاح!" else "📨 تم تقديم إعلان الوظيفة للمراجعة من قبل الأدمن!"
             )
         }
-        .addOnFailureListener {
-            vm.mainViewModel.triggerNotification("⚠️ تم إدراج الوظيفة محلياً وفي انتظار المزامنة")
+        .addOnFailureListener { e ->
+            android.util.Log.e("AdminJobs", "saveJob failed", e)
+            vm.mainViewModel.triggerNotification("❌ تعذر حفظ الوظيفة على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
         }
 }
 
 internal fun deleteJobOp(vm: AdminViewModel, jobId: String) {
     if (!requireJobStaff(vm, "حذف الإعلان الوظيفي")) return
+    val prev = vm._jobs.value
     val now = System.currentTimeMillis()
-    vm._jobs.value = vm._jobs.value.map {
-        if (it.id == jobId) it.copy(isDeleted = true, updatedAt = now) else it
-    }
-    val updates = hashMapOf<String, Any?>(
-        "isDeleted" to true,
-        "deletedAt" to now,
-        "updatedAt" to now
-    )
+    vm._jobs.value = prev.map { if (it.id == jobId) it.copy(isDeleted = true, updatedAt = now) else it }
+    val updates = hashMapOf<String, Any?>("isDeleted" to true, "deletedAt" to now, "updatedAt" to now)
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification("🗑️ تم نقل الإعلان الوظيفي لسلة المحذوفات")
         }
+        .addOnFailureListener { err ->
+            vm._jobs.value = prev
+            vm.mainViewModel.triggerNotification("❌ فشل حذف الإعلان الوظيفي: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun restoreJobOp(vm: AdminViewModel, jobId: String) {
     if (!requireJobStaff(vm, "استعادة الإعلان الوظيفي")) return
+    val prev = vm._jobs.value
     val now = System.currentTimeMillis()
-    vm._jobs.value = vm._jobs.value.map {
-        if (it.id == jobId) it.copy(isDeleted = false, updatedAt = now) else it
-    }
-    val updates = hashMapOf<String, Any?>(
-        "isDeleted" to false,
-        "deletedAt" to null,
-        "updatedAt" to now
-    )
+    vm._jobs.value = prev.map { if (it.id == jobId) it.copy(isDeleted = false, updatedAt = now) else it }
+    val updates = hashMapOf<String, Any?>("isDeleted" to false, "deletedAt" to null, "updatedAt" to now)
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
             vm.mainViewModel.triggerNotification("♻️ تم استعادة الإعلان الوظيفي بنجاح")
+        }
+        .addOnFailureListener { err ->
+            vm._jobs.value = prev
+            vm.mainViewModel.triggerNotification("❌ فشل استعادة الإعلان الوظيفي: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
@@ -84,52 +82,59 @@ internal fun deleteJobPermanentlyOp(vm: AdminViewModel, jobId: String) {
     if (!requireJobStaff(vm, "الحذف النهائي للإعلان الوظيفي")) return
     vm.db.collection("jobs").document(jobId).delete()
         .addOnSuccessListener {
+            vm._jobs.value = vm._jobs.value.filterNot { it.id == jobId }
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs", includeFullRefresh = true)
             vm.mainViewModel.triggerNotification("🗑️ تم حذف الإعلان الوظيفي نهائياً من النظام")
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل الحذف النهائي للوظيفة: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
 internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boolean) {
     if (!requireJobStaff(vm, "اعتماد الإعلان الوظيفي")) return
+    val prev = vm._jobs.value
     val now = System.currentTimeMillis()
-    vm._jobs.value = vm._jobs.value.map {
-        if (it.id == jobId) it.copy(isApproved = isApproved, isActive = isApproved, updatedAt = now) else it
-    }
+    vm._jobs.value = prev.map { if (it.id == jobId) it.copy(isApproved = isApproved, isActive = isApproved, updatedAt = now) else it }
     val updates = mapOf("isApproved" to isApproved, "isActive" to isApproved, "updatedAt" to now)
     val targetJob = vm._jobs.value.find { it.id == jobId }
-    if (targetJob != null && isApproved) {
-        val notification = NotificationEntity(
-            id = UUID.randomUUID().toString(),
-            title = "🎉 تم قبول ونشر إعلان وظيفتك!",
-            message = "تهانينا! تم قبول ونشر إعلان الوظيفة (${targetJob.title}) للجميع!",
-            targetType = "USER",
-            targetValue = targetJob.phone,
-            targetAudience = "SPECIFIC_USERS",
-            timestamp = now
-        )
-        vm.mainViewModel._notifications.value = listOf(notification) + vm.mainViewModel._notifications.value
-        try {
-            if (notification.isValid()) {
-                vm.db.collection("notifications").document(notification.id).set(notification)
-            }
-        } catch (_: Exception) {
-        }
-    }
     vm.db.collection("jobs").document(jobId).update(updates)
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
+            if (targetJob != null && isApproved) {
+                val notification = NotificationEntity(
+                    id = UUID.randomUUID().toString(),
+                    title = "🎉 تم قبول ونشر إعلان وظيفتك!",
+                    message = "تهانينا! تم قبول ونشر إعلان الوظيفة (${targetJob.title}) للجميع!",
+                    targetType = "USER",
+                    targetValue = targetJob.phone,
+                    targetAudience = "SPECIFIC_USERS",
+                    timestamp = now
+                )
+                vm.mainViewModel._notifications.value = listOf(notification) + vm.mainViewModel._notifications.value
+                runCatching {
+                    if (notification.isValid()) {
+                        vm.db.collection("notifications").document(notification.id).set(notification)
+                            .addOnFailureListener { e -> android.util.Log.w("AdminJobs", "Job approval notif failed: ${e.message}") }
+                    }
+                }
+            }
+            vm.db.collection("pending_providers").document(jobId).delete()
+            vm.db.collection("join_requests").document(jobId).update(
+                mapOf(
+                    "status" to if (isApproved) "APPROVED" else "REJECTED",
+                    "approvalStatus" to if (isApproved) "APPROVED" else "REJECTED"
+                )
+            )
+            vm._pendingProviders.value = vm._pendingProviders.value.filter { it.id != jobId }
             vm.mainViewModel.triggerNotification(
                 if (isApproved) "✅ تم قبول ونشر إعلان الوظيفة بنجاح!" else "❌ تم رفض إعلان الوظيفة"
             )
         }
-    vm.db.collection("pending_providers").document(jobId).delete()
-    vm.db.collection("join_requests").document(jobId).update(
-        mapOf(
-            "status" to if (isApproved) "APPROVED" else "REJECTED",
-            "approvalStatus" to if (isApproved) "APPROVED" else "REJECTED"
-        )
-    )
-    vm._pendingProviders.value = vm._pendingProviders.value.filter { it.id != jobId }
+        .addOnFailureListener { err ->
+            vm._jobs.value = prev
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة الإعلان الوظيفي: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun setJobBlockedOp(vm: AdminViewModel, jobId: String, isBlocked: Boolean, reason: String) {
@@ -142,6 +147,9 @@ internal fun setJobBlockedOp(vm: AdminViewModel, jobId: String, isBlocked: Boole
                 if (isBlocked) "🚫 تم حظر الإعلان الوظيفي ($reason)" else "✅ تم إلغاء حظر الإعلان الوظيفي"
             )
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل تحديث حظر الوظيفة: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun setJobPinnedOp(vm: AdminViewModel, jobId: String, isPinned: Boolean) {
@@ -152,6 +160,9 @@ internal fun setJobPinnedOp(vm: AdminViewModel, jobId: String, isPinned: Boolean
             vm.mainViewModel.triggerNotification(
                 if (isPinned) "📌 تم تثبيت الوظيفة في الصدارة" else "📌 تم إلغاء تثبيت الوظيفة"
             )
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل تثبيت الوظيفة: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
@@ -164,6 +175,9 @@ internal fun setJobVipOp(vm: AdminViewModel, jobId: String, isVip: Boolean) {
                 if (isVip) "🏆 تم تمييز الإعلان الوظيفي كـ VIP" else "🔒 تم إلغاء شارة VIP عن الوظيفة"
             )
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل تحديث شارة VIP للوظيفة: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun setJobChatDisabledOp(vm: AdminViewModel, jobId: String, isDisabled: Boolean) {
@@ -174,6 +188,9 @@ internal fun setJobChatDisabledOp(vm: AdminViewModel, jobId: String, isDisabled:
             vm.mainViewModel.triggerNotification(
                 if (isDisabled) "🔇 تم إيقاف الدردشة للإعلان الوظيفي" else "💬 تم تفعيل الدردشة للإعلان الوظيفي"
             )
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل تحديث دردشة الوظيفة: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
@@ -235,13 +252,16 @@ internal fun sendNotificationToApplicantsOp(vm: AdminViewModel, title: String, m
         title = title,
         message = message,
         targetType = if (jobId.isNotEmpty()) "JOB_APPLICANTS" else "ALL",
-        targetValue = jobId,
+        targetValue = if (jobId.isNotEmpty()) jobId else "ALL",
         timestamp = System.currentTimeMillis()
     )
     if (notif.isValid()) {
         vm.db.collection("notifications").document(notif.id).set(notif)
             .addOnSuccessListener {
                 vm.mainViewModel.triggerNotification("🔔 تم إرسال الإشعار لجميع المتقدمين للوظائف بنجاح!")
+            }
+            .addOnFailureListener { e ->
+                vm.mainViewModel.triggerNotification("❌ تعذر إرسال الإشعار: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
             }
     }
 }
@@ -290,26 +310,31 @@ internal fun redirectBookingToEntityOp(
 internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: String) {
     if (!requireJobStaff(vm, "رفع الحظر")) return
     val now = System.currentTimeMillis()
+    val payload = mapOf("isBlocked" to false, "updatedAt" to now)
     when (entityType.uppercase()) {
         "PROVIDER" -> {
-            vm.db.collection("providers").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            vm.db.collection("providers").document(entityId).update(payload)
+                .addOnSuccessListener {
+                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                    vm.mainViewModel.triggerNotification("✅ تم إلغاء حظر الكيان بنجاح!")
+                }
+                .addOnFailureListener { err ->
+                    vm.mainViewModel.triggerNotification("❌ فشل رفع الحظر: ${err.localizedMessage ?: "خطأ"}")
+                }
         }
         "STORE", "RESTAURANT", "MEDICAL" -> setStoreBlockedOp(vm, entityId, false, "")
         "PROPERTY" -> setPropertyBlockedOp(vm, entityId, false, "")
         "JOB" -> setJobBlockedOp(vm, entityId, false, "")
         else -> {
-            vm.db.collection("stores").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
-            vm.db.collection("properties").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
-            vm.db.collection("jobs").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
-            vm.db.collection("providers").document(entityId).update(mapOf("isBlocked" to false, "updatedAt" to now))
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "jobs")
+            val cols = listOf("stores", "properties", "jobs", "providers")
+            cols.forEach { col ->
+                vm.db.collection(col).document(entityId).update(payload)
+                    .addOnSuccessListener { com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, col) }
+                    .addOnFailureListener { err -> android.util.Log.w("AdminCrossOps", "unban skipped on $col/$entityId: ${err.message}") }
+            }
+            vm.mainViewModel.triggerNotification("✅ تم إرسال طلب إلغاء الحظر للكيان!")
         }
     }
-    vm.mainViewModel.triggerNotification("✅ تم إلغاء حظر الكيان بنجاح!")
 }
 
 internal fun restoreEntityOp(vm: AdminViewModel, entityType: String, entityId: String) {

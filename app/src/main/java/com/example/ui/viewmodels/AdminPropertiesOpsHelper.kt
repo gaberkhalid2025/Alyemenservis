@@ -76,10 +76,6 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
         passwordHash = resolvedPasswordHash
     )
 
-    val updatedProps = vm._properties.value.filter { it.id != targetId }.toMutableList()
-    updatedProps.add(finalProp)
-    vm._properties.value = updatedProps
-
     if (rawPassword.isNotEmpty() && !SecureHasher.isValidHash(rawPassword)) {
         createSecondaryAuthUserHelper(vm, vm.resolveAuthEmailForPhone(cleanPhone), rawPassword)
     }
@@ -93,7 +89,7 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
             } else {
                 FirebaseStorageUploader.resolveBase64ToStorageUrl(img, photoPath)
             }
-        }
+        }.filter { it.isNotBlank() && !it.startsWith("content://") && !it.startsWith("file://") }
         val finalPdfUrl = if (finalProp.pdfFileBase64.isNotBlank()) {
             FirebaseStorageUploader.resolveBase64ToStorageUrl(
                 finalProp.pdfFileBase64,
@@ -101,39 +97,58 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
             )
         } else ""
 
+        val now = System.currentTimeMillis()
         val uploadedProp = finalProp.copy(
             images = finalImages,
             pdfFileBase64 = finalPdfUrl,
-            updatedAt = System.currentTimeMillis()
+            updatedAt = now
         )
-        val currentList = vm._properties.value.filter { it.id != targetId }.toMutableList()
-        currentList.add(uploadedProp)
-        vm._properties.value = currentList
 
         vm.db.collection("properties").document(targetId).set(uploadedProp)
             .addOnSuccessListener {
-                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-                if (!uploadedProp.isActive || !uploadedProp.isApproved) {
-                    val adminNotif = NotificationEntity(
-                        id = UUID.randomUUID().toString(),
-                        title = "🏡 طلب انضمام عقار/مكتب عقاري جديد",
-                        message = "قدم المكتب/العقار '${uploadedProp.title}' طلب انضمام جديد بمنطقة ${uploadedProp.cityId}.",
-                        targetType = "ADMIN_ONLY",
-                        targetValue = "ADMIN",
-                        targetAudience = "ADMIN_ONLY",
-                        timestamp = System.currentTimeMillis()
-                    )
-                    try {
-                        if (adminNotif.isValid()) {
-                            vm.db.collection("notifications").document(adminNotif.id).set(adminNotif)
-                        }
-                    } catch (_: Exception) {
+                val currentList = vm._properties.value.filter { it.id != targetId }.toMutableList()
+                currentList.add(uploadedProp)
+                vm._properties.value = currentList
+                vm.appContext?.let { appCtx ->
+                    runCatching {
+                        com.example.data.LocalAppCacheManager.getShared(appCtx).saveTypedCache(
+                            key = "properties",
+                            items = currentList,
+                            clazz = com.example.data.PropertyEntity::class.java,
+                            version = 0L,
+                            fullVersion = 0L,
+                            syncedAt = now
+                        )
                     }
                 }
-                vm.mainViewModel.triggerNotification("✅ تم تسجيل بيانات العقار بنجاح!")
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
+                if (!uploadedProp.isActive || !uploadedProp.isApproved) {
+                    val notifId = UUID.randomUUID().toString()
+                    val senderId = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+                    val adminNotif = mapOf(
+                        "id" to notifId,
+                        "title" to "🏡 طلب انضمام عقار/مكتب عقاري جديد",
+                        "message" to "قدم المكتب/العقار '${uploadedProp.title}' طلب انضمام جديد بمنطقة ${uploadedProp.cityId}.",
+                        "targetType" to "ADMIN_ONLY",
+                        "targetValue" to "ADMIN",
+                        "targetAudience" to "ADMIN_ONLY",
+                        "senderId" to senderId,
+                        "notificationType" to "JOIN_REQUEST",
+                        "isRead" to false,
+                        "fcmSent" to false,
+                        "timestamp" to now,
+                        "createdAt" to now
+                    )
+                    vm.db.collection("notifications").document(notifId).set(adminNotif)
+                        .addOnFailureListener { ne ->
+                            android.util.Log.w("AdminProperties", "Property admin notif failed: ${ne.message}")
+                        }
+                }
+                vm.mainViewModel.triggerNotification("✅ تم حفظ العقار على السحابة بنجاح!")
             }
-            .addOnFailureListener {
-                vm.mainViewModel.triggerNotification("⚠️ تم الحفظ محلياً وبانتظار مزامنة السحابة")
+            .addOnFailureListener { e ->
+                android.util.Log.e("AdminProperties", "saveProperty failed", e)
+                vm.mainViewModel.triggerNotification("❌ تعذر حفظ العقار على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
             }
     }
 }
@@ -190,15 +205,23 @@ internal fun restorePropertyOp(vm: AdminViewModel, propertyId: String) {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
             vm.mainViewModel.triggerNotification("♻️ تم استعادة العقار بنجاح")
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل استعادة العقار: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun deletePropertyPermanentlyOp(vm: AdminViewModel, propertyId: String) {
     if (!requirePropertyStaff(vm, "الحذف النهائي للعقار")) return
-    vm._properties.value = vm._properties.value.filter { it.id != propertyId }
+    val prev = vm._properties.value
+    vm._properties.value = prev.filter { it.id != propertyId }
     vm.db.collection("properties").document(propertyId).delete()
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties", includeFullRefresh = true)
             vm.mainViewModel.triggerNotification("🗑️ تم حذف العقار نهائياً من النظام")
+        }
+        .addOnFailureListener { err ->
+            vm._properties.value = prev
+            vm.mainViewModel.triggerNotification("❌ فشل الحذف النهائي للعقار: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
@@ -211,8 +234,9 @@ internal fun setPropertyActiveOp(vm: AdminViewModel, propertyId: String, isActiv
             it.phone.trim().replace(" ", "").replace("+", "") == cleanTargetId.replace(" ", "").replace("+", "")
     }
     val docId = targetProp?.id ?: cleanTargetId
+    val prev = vm._properties.value
 
-    vm._properties.value = vm._properties.value.map {
+    vm._properties.value = prev.map {
         if (it.id == docId || it.id == cleanTargetId) it.copy(isActive = isActive, isApproved = isActive, updatedAt = now) else it
     }
 
@@ -247,11 +271,11 @@ internal fun setPropertyActiveOp(vm: AdminViewModel, propertyId: String, isActiv
             timestamp = now
         )
         vm.mainViewModel._notifications.value = listOf(notification) + vm.mainViewModel._notifications.value
-        try {
+        runCatching {
             if (notification.isValid()) {
                 vm.db.collection("notifications").document(notification.id).set(notification)
+                    .addOnFailureListener { e -> android.util.Log.w("AdminProperties", "Property approval notif failed: ${e.message}") }
             }
-        } catch (_: Exception) {
         }
     }
 
@@ -262,7 +286,7 @@ internal fun setPropertyActiveOp(vm: AdminViewModel, propertyId: String, isActiv
                 if (isActive) "✅ تم تفعيل ونشر العقار للجميع" else "🔒 تم إلغاء تفعيل ونشر العقار"
             )
         }
-        .addOnFailureListener {
+        .addOnFailureListener { err ->
             if (targetProp != null) {
                 vm.db.collection("properties").document(docId)
                     .set(targetProp.copy(isActive = isActive, isApproved = isActive, updatedAt = now))
@@ -272,115 +296,107 @@ internal fun setPropertyActiveOp(vm: AdminViewModel, propertyId: String, isActiv
                             if (isActive) "✅ تم تفعيل ونشر العقار للجميع" else "🔒 تم إلغاء تفعيل ونشر العقار"
                         )
                     }
+                    .addOnFailureListener { fallbackErr ->
+                        vm._properties.value = prev
+                        vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة العقار: ${fallbackErr.localizedMessage ?: "خطأ"}")
+                    }
+            } else {
+                vm._properties.value = prev
+                vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة العقار: ${err.localizedMessage ?: "خطأ"}")
             }
         }
 }
 
-internal fun setPropertyPinnedOp(vm: AdminViewModel, propertyId: String, isPinned: Boolean) {
-    if (!requirePropertyStaff(vm, "تثبيت العقار")) return
-    val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isPinned = isPinned, updatedAt = now) else it
-    }
-    val updates = mapOf("isPinned" to isPinned, "pinned" to isPinned, "updatedAt" to now)
+private fun updatePropertyFlag(
+    vm: AdminViewModel,
+    propertyId: String,
+    actionLabel: String,
+    updates: Map<String, Any>,
+    localTransform: (PropertyEntity) -> PropertyEntity,
+    successMessage: String
+) {
+    if (!requirePropertyStaff(vm, actionLabel)) return
+    val prev = vm._properties.value
+    vm._properties.value = prev.map { if (it.id == propertyId) localTransform(it) else it }
     vm.db.collection("properties").document(propertyId).update(updates)
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isPinned) "📌 تم تمييز وتثبيت العقار في الصدارة" else "📌 تم إلغاء تثبيت العقار"
-            )
+            vm.mainViewModel.triggerNotification(successMessage)
         }
+        .addOnFailureListener { err ->
+            vm._properties.value = prev
+            vm.mainViewModel.triggerNotification("❌ فشل $actionLabel: ${err.localizedMessage ?: "خطأ"}")
+        }
+}
+
+internal fun setPropertyPinnedOp(vm: AdminViewModel, propertyId: String, isPinned: Boolean) {
+    val now = System.currentTimeMillis()
+    updatePropertyFlag(
+        vm, propertyId, "تثبيت العقار",
+        mapOf("isPinned" to isPinned, "pinned" to isPinned, "updatedAt" to now),
+        { it.copy(isPinned = isPinned, updatedAt = now) },
+        if (isPinned) "📌 تم تمييز وتثبيت العقار في الصدارة" else "📌 تم إلغاء تثبيت العقار"
+    )
 }
 
 internal fun setPropertyVipOp(vm: AdminViewModel, propertyId: String, isVip: Boolean) {
-    if (!requirePropertyStaff(vm, "تعديل VIP للعقار")) return
     val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isVip = isVip, updatedAt = now) else it
-    }
-    vm.db.collection("properties").document(propertyId).update(mapOf("isVip" to isVip, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isVip) "🏆 تم تمييز العقار بشارة VIP" else "🔒 تم إلغاء شارة VIP عن العقار"
-            )
-        }
+    updatePropertyFlag(
+        vm, propertyId, "تعديل VIP للعقار",
+        mapOf("isVip" to isVip, "updatedAt" to now),
+        { it.copy(isVip = isVip, updatedAt = now) },
+        if (isVip) "🏆 تم تمييز العقار بشارة VIP" else "🔒 تم إلغاء شارة VIP عن العقار"
+    )
 }
 
 internal fun setPropertyVerifiedOp(vm: AdminViewModel, propertyId: String, isVerified: Boolean) {
-    if (!requirePropertyStaff(vm, "توثيق العقار")) return
     val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isVerified = isVerified, updatedAt = now) else it
-    }
-    vm.db.collection("properties").document(propertyId).update(mapOf("isVerified" to isVerified, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isVerified) "🛡️ تم توثيق إعلان العقار" else "🔒 تم إلغاء التوثيق عن العقار"
-            )
-        }
+    updatePropertyFlag(
+        vm, propertyId, "توثيق العقار",
+        mapOf("isVerified" to isVerified, "updatedAt" to now),
+        { it.copy(isVerified = isVerified, updatedAt = now) },
+        if (isVerified) "🛡️ تم توثيق إعلان العقار" else "🔒 تم إلغاء التوثيق عن العقار"
+    )
 }
 
 internal fun setPropertyRecommendedOp(vm: AdminViewModel, propertyId: String, isRecommended: Boolean) {
-    if (!requirePropertyStaff(vm, "ترشيح العقار")) return
     val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isRecommended = isRecommended, updatedAt = now) else it
-    }
-    vm.db.collection("properties").document(propertyId).update(mapOf("isRecommended" to isRecommended, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isRecommended) "💖 تم ترشيح العقار كموصى به" else "🔒 تم إلغاء ترشيح العقار"
-            )
-        }
+    updatePropertyFlag(
+        vm, propertyId, "ترشيح العقار",
+        mapOf("isRecommended" to isRecommended, "updatedAt" to now),
+        { it.copy(isRecommended = isRecommended, updatedAt = now) },
+        if (isRecommended) "💖 تم ترشيح العقار كموصى به" else "🔒 تم إلغاء ترشيح العقار"
+    )
 }
 
 internal fun setPropertyBlockedOp(vm: AdminViewModel, propertyId: String, isBlocked: Boolean, reason: String) {
-    if (!requirePropertyStaff(vm, "حظر العقار")) return
     val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isBlocked = isBlocked, blockReason = reason, updatedAt = now) else it
-    }
-    val updates = mapOf("isBlocked" to isBlocked, "blockReason" to reason, "updatedAt" to now)
-    vm.db.collection("properties").document(propertyId).update(updates)
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isBlocked) "🚫 تم حظر إعلان العقار بنجاح ($reason)" else "✅ تم إلغاء حظر إعلان العقار"
-            )
-        }
+    updatePropertyFlag(
+        vm, propertyId, "حظر العقار",
+        mapOf("isBlocked" to isBlocked, "blockReason" to reason, "updatedAt" to now),
+        { it.copy(isBlocked = isBlocked, blockReason = reason, updatedAt = now) },
+        if (isBlocked) "🚫 تم حظر إعلان العقار بنجاح ($reason)" else "✅ تم إلغاء حظر إعلان العقار"
+    )
 }
 
 internal fun setPropertyChatDisabledOp(vm: AdminViewModel, propertyId: String, isDisabled: Boolean) {
-    if (!requirePropertyStaff(vm, "إيقاف دردشة العقار")) return
     val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isChatDisabled = isDisabled, updatedAt = now) else it
-    }
-    vm.db.collection("properties").document(propertyId).update(mapOf("isChatDisabled" to isDisabled, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isDisabled) "🔇 تم إيقاف الدردشة للمعلن" else "💬 تم تفعيل الدردشة للمعلن"
-            )
-        }
+    updatePropertyFlag(
+        vm, propertyId, "إيقاف دردشة العقار",
+        mapOf("isChatDisabled" to isDisabled, "updatedAt" to now),
+        { it.copy(isChatDisabled = isDisabled, updatedAt = now) },
+        if (isDisabled) "🔇 تم إيقاف الدردشة للمعلن" else "💬 تم تفعيل الدردشة للمعلن"
+    )
 }
 
 internal fun setPropertyNotificationsDisabledOp(vm: AdminViewModel, propertyId: String, isDisabled: Boolean) {
-    if (!requirePropertyStaff(vm, "إيقاف إشعارات العقار")) return
     val now = System.currentTimeMillis()
-    vm._properties.value = vm._properties.value.map {
-        if (it.id == propertyId) it.copy(isNotificationsDisabled = isDisabled, updatedAt = now) else it
-    }
-    vm.db.collection("properties").document(propertyId).update(mapOf("isNotificationsDisabled" to isDisabled, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-            vm.mainViewModel.triggerNotification(
-                if (isDisabled) "🔕 تم كتم الإشعارات للمعلن" else "🔔 تم تفعيل الإشعارات للمعلن"
-            )
-        }
+    updatePropertyFlag(
+        vm, propertyId, "إيقاف إشعارات العقار",
+        mapOf("isNotificationsDisabled" to isDisabled, "updatedAt" to now),
+        { it.copy(isNotificationsDisabled = isDisabled, updatedAt = now) },
+        if (isDisabled) "🔕 تم كتم الإشعارات للمعلن" else "🔔 تم تفعيل الإشعارات للمعلن"
+    )
 }
 
 internal fun setPropertyPaymentEnabledOp(vm: AdminViewModel, propertyId: String, isEnabled: Boolean) {
@@ -392,6 +408,9 @@ internal fun setPropertyPaymentEnabledOp(vm: AdminViewModel, propertyId: String,
             vm.mainViewModel.triggerNotification(
                 if (isEnabled) "💳 تم تفعيل نظام الدفع للعقار" else "🔒 تم تعطيل نظام الدفع للعقار"
             )
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث إعدادات الدفع للعقار: ${err.localizedMessage ?: "خطأ في الاتصال"}")
         }
 }
 
@@ -405,21 +424,31 @@ internal fun togglePropertyBlockedOp(vm: AdminViewModel, propertyId: String, isB
                 if (isBlocked) "🚫 تم حظر العقار" else "✅ تم إلغاء حظر العقار"
             )
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث حظر العقار: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun approvePropertyPdfOp(vm: AdminViewModel, propertyId: String, approve: Boolean) {
     if (!requirePropertyStaff(vm, "اعتماد ملف PDF للعقار")) return
-    vm.db.collection("properties").document(propertyId).get().addOnSuccessListener { snapshot ->
-        val prop = snapshot.toObject(PropertyEntity::class.java)
-        if (prop != null) {
-            vm.db.collection("properties").document(propertyId)
-                .set(prop.copy(pdfStatus = if (approve) "APPROVED" else "REJECTED", updatedAt = System.currentTimeMillis()))
-                .addOnSuccessListener {
-                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
-                    vm.mainViewModel.triggerNotification(
-                        if (approve) "✅ تم قبول ملف الـ PDF للعقار بنجاح!" else "❌ تم رفض ملف الـ PDF للعقار."
-                    )
-                }
+    vm.db.collection("properties").document(propertyId).get()
+        .addOnSuccessListener { snapshot ->
+            val prop = snapshot.toObject(PropertyEntity::class.java)
+            if (prop != null) {
+                vm.db.collection("properties").document(propertyId)
+                    .set(prop.copy(pdfStatus = if (approve) "APPROVED" else "REJECTED", updatedAt = System.currentTimeMillis()))
+                    .addOnSuccessListener {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "properties")
+                        vm.mainViewModel.triggerNotification(
+                            if (approve) "✅ تم قبول ملف الـ PDF للعقار بنجاح!" else "❌ تم رفض ملف الـ PDF للعقار."
+                        )
+                    }
+                    .addOnFailureListener { err ->
+                        vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة ملف الـ PDF: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+                    }
+            }
         }
-    }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر قراءة بيانات العقار: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }

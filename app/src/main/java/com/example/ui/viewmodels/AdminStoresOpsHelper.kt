@@ -77,17 +77,33 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
     }
     val safeStore = if (isStaff) {
         store
+    } else if (existing != null) {
+        store.copy(
+            ownerId = existing.ownerId,
+            rating = existing.rating,
+            numReviews = existing.numReviews,
+            isActive = existing.isActive,
+            isApproved = existing.isApproved,
+            isPinned = existing.isPinned,
+            isVip = existing.isVip,
+            isVerified = existing.isVerified,
+            isRecommended = existing.isRecommended,
+            isBlocked = existing.isBlocked,
+            paymentEnabled = existing.paymentEnabled,
+            pdfStatus = existing.pdfStatus,
+            createdAt = existing.createdAt
+        )
     } else {
         store.copy(
-            isActive = existing?.isActive ?: false,
-            isApproved = existing?.isApproved ?: false,
-            isPinned = existing?.isPinned ?: false,
-            isVip = existing?.isVip ?: false,
-            isVerified = existing?.isVerified ?: false,
-            isRecommended = existing?.isRecommended ?: false,
-            isBlocked = existing?.isBlocked ?: false,
-            paymentEnabled = existing?.paymentEnabled ?: false,
-            pdfStatus = existing?.pdfStatus ?: "PENDING"
+            isActive = false,
+            isApproved = false,
+            isPinned = false,
+            isVip = false,
+            isVerified = false,
+            isRecommended = false,
+            isBlocked = false,
+            paymentEnabled = false,
+            pdfStatus = "PENDING"
         )
     }
     val finalStore = safeStore.copy(
@@ -96,10 +112,6 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
         ownerId = if (safeStore.ownerId.isEmpty()) cleanPhone else safeStore.ownerId,
         passwordHash = resolvedPasswordHash
     )
-
-    val updatedStores = vm._stores.value.filter { it.id != targetId }.toMutableList()
-    updatedStores.add(finalStore)
-    vm._stores.value = updatedStores
 
     if (rawPassword.isNotEmpty() && !SecureHasher.isValidHash(rawPassword)) {
         createSecondaryAuthUserHelper(vm, vm.resolveAuthEmailForPhone(cleanPhone), rawPassword)
@@ -142,34 +154,75 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
             updatedAt = System.currentTimeMillis()
         )
 
-        val currentList = vm._stores.value.filter { it.id != targetId }.toMutableList()
-        currentList.add(uploadedStore)
-        vm._stores.value = currentList
+        val saveTask = if (!isStaff && existing != null) {
+            val ownerUpdate = hashMapOf<String, Any>(
+                "name" to uploadedStore.name,
+                "description" to uploadedStore.description,
+                "phone" to uploadedStore.phone,
+                "categoryId" to uploadedStore.categoryId,
+                "cityId" to uploadedStore.cityId,
+                "localNeighborhood" to uploadedStore.localNeighborhood,
+                "workingHours" to uploadedStore.workingHours,
+                "logoImage" to uploadedStore.logoImage,
+                "coverImage" to uploadedStore.coverImage,
+                "images" to uploadedStore.images,
+                "pdfFileUri" to uploadedStore.pdfFileUri,
+                "pdfFileBase64" to uploadedStore.pdfFileBase64,
+                "updatedAt" to uploadedStore.updatedAt
+            )
+            if (uploadedStore.passwordHash.isNotBlank()) {
+                ownerUpdate["password"] = ""
+                ownerUpdate["passwordHash"] = uploadedStore.passwordHash
+            }
+            vm.db.collection("stores").document(targetId).update(ownerUpdate)
+        } else {
+            vm.db.collection("stores").document(targetId).set(uploadedStore)
+        }
 
-        vm.db.collection("stores").document(targetId).set(uploadedStore)
+        saveTask
             .addOnSuccessListener {
-                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-                if (!uploadedStore.isActive || !uploadedStore.isApproved) {
-                    val adminNotif = NotificationEntity(
-                        id = UUID.randomUUID().toString(),
-                        title = "🏪 طلب انضمام نشاط تجاري جديد",
-                        message = "قدم النشاط التجاري '${uploadedStore.name}' (${uploadedStore.categoryId}) طلب انضمام جديد بمنطقة ${uploadedStore.cityId}.",
-                        targetType = "ADMIN_ONLY",
-                        targetValue = "ADMIN",
-                        targetAudience = "ADMIN_ONLY",
-                        timestamp = System.currentTimeMillis()
-                    )
-                    try {
-                        if (adminNotif.isValid()) {
-                            vm.db.collection("notifications").document(adminNotif.id).set(adminNotif)
-                        }
-                    } catch (_: Exception) {
+                val currentList = vm._stores.value.filter { it.id != targetId }.toMutableList()
+                currentList.add(uploadedStore)
+                vm._stores.value = currentList
+                vm.appContext?.let { appCtx ->
+                    runCatching {
+                        com.example.data.LocalAppCacheManager.getShared(appCtx).saveTypedCache(
+                            key = "stores",
+                            items = currentList,
+                            clazz = StoreEntity::class.java,
+                            version = 0L,
+                            fullVersion = 0L,
+                            syncedAt = System.currentTimeMillis()
+                        )
                     }
                 }
-                vm.mainViewModel.triggerNotification("✅ تم حفظ وتأكيد بيانات الطلب بنجاح!")
+                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+                if (!uploadedStore.isActive || !uploadedStore.isApproved) {
+                    val nowNotif = System.currentTimeMillis()
+                    val adminNotifId = UUID.randomUUID().toString()
+                    val senderUid = vm.firebaseAuth.currentUser?.uid.orEmpty().ifBlank { "SYSTEM" }
+                    val adminNotif = mapOf(
+                        "id" to adminNotifId,
+                        "title" to "🏪 طلب انضمام نشاط تجاري جديد",
+                        "message" to "قدم النشاط التجاري '${uploadedStore.name}' (${uploadedStore.categoryId}) طلب انضمام جديد بمنطقة ${uploadedStore.cityId}.",
+                        "targetType" to "ADMIN_ONLY",
+                        "targetValue" to "ADMIN",
+                        "targetAudience" to "ADMIN_ONLY",
+                        "senderId" to senderUid,
+                        "notificationType" to "JOIN_REQUEST",
+                        "relatedRequestId" to targetId,
+                        "isRead" to false,
+                        "fcmSent" to false,
+                        "timestamp" to nowNotif,
+                        "createdAt" to nowNotif
+                    )
+                    vm.db.collection("notifications").document(adminNotifId).set(adminNotif)
+                }
+                vm.mainViewModel.triggerNotification("✅ تم حفظ وتحديث البيانات على السحابة بنجاح!")
             }
-            .addOnFailureListener {
-                vm.mainViewModel.triggerNotification("⚠️ تم حفظ الطلب محلياً وفي انتظار مزامنة الشبكة")
+            .addOnFailureListener { e ->
+                android.util.Log.e("AdminStoresOps", "saveStoreOp failed for $targetId", e)
+                vm.mainViewModel.triggerNotification("❌ تعذر حفظ التعديلات على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
             }
     }
 }
@@ -226,15 +279,23 @@ internal fun restoreStoreOp(vm: AdminViewModel, storeId: String) {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
             vm.mainViewModel.triggerNotification("♻️ تم استعادة المتجر بنجاح")
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل استعادة المتجر: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun deleteStorePermanentlyOp(vm: AdminViewModel, storeId: String) {
     if (!requireStoreStaff(vm, "الحذف النهائي للمتجر")) return
-    vm._stores.value = vm._stores.value.filter { it.id != storeId }
+    val prev = vm._stores.value
+    vm._stores.value = prev.filter { it.id != storeId }
     vm.db.collection("stores").document(storeId).delete()
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores", includeFullRefresh = true)
             vm.mainViewModel.triggerNotification("🗑️ تم حذف المتجر نهائياً من النظام")
+        }
+        .addOnFailureListener { err ->
+            vm._stores.value = prev
+            vm.mainViewModel.triggerNotification("❌ فشل الحذف النهائي للمتجر: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
@@ -247,8 +308,9 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
             it.phone.trim().replace(" ", "").replace("+", "") == cleanTargetId.replace(" ", "").replace("+", "")
     }
     val docId = targetStore?.id ?: cleanTargetId
+    val prev = vm._stores.value
 
-    vm._stores.value = vm._stores.value.map {
+    vm._stores.value = prev.map {
         if (it.id == docId || it.id == cleanTargetId) it.copy(isActive = isActive, isApproved = isActive, updatedAt = now) else it
     }
 
@@ -286,8 +348,12 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
         try {
             if (notification.isValid()) {
                 vm.db.collection("notifications").document(notification.id).set(notification)
+                    .addOnFailureListener { e ->
+                        android.util.Log.w("AdminStores", "Store approval notif failed: ${e.message}")
+                    }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.w("AdminStores", "Store approval notif exception: ${e.message}")
         }
     }
 
@@ -298,7 +364,7 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
                 if (isActive) "✅ تم تفعيل المتجر والموافقة عليه" else "🔒 تم إلغاء تفعيل المتجر"
             )
         }
-        .addOnFailureListener {
+        .addOnFailureListener { err ->
             if (targetStore != null) {
                 vm.db.collection("stores").document(docId)
                     .set(targetStore.copy(isActive = isActive, isApproved = isActive, updatedAt = now))
@@ -308,115 +374,107 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
                             if (isActive) "✅ تم تفعيل المتجر والموافقة عليه" else "🔒 تم إلغاء تفعيل المتجر"
                         )
                     }
+                    .addOnFailureListener { fallbackErr ->
+                        vm._stores.value = prev
+                        vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة المتجر: ${fallbackErr.localizedMessage ?: "خطأ"}")
+                    }
+            } else {
+                vm._stores.value = prev
+                vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة المتجر: ${err.localizedMessage ?: "خطأ"}")
             }
         }
 }
 
-internal fun setStorePinnedOp(vm: AdminViewModel, storeId: String, isPinned: Boolean) {
-    if (!requireStoreStaff(vm, "تثبيت المتجر")) return
-    val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isPinned = isPinned, updatedAt = now) else it
-    }
-    val updates = mapOf("isPinned" to isPinned, "pinned" to isPinned, "updatedAt" to now)
+private fun updateStoreFlag(
+    vm: AdminViewModel,
+    storeId: String,
+    actionLabel: String,
+    updates: Map<String, Any>,
+    localTransform: (StoreEntity) -> StoreEntity,
+    successMessage: String
+) {
+    if (!requireStoreStaff(vm, actionLabel)) return
+    val prev = vm._stores.value
+    vm._stores.value = prev.map { if (it.id == storeId) localTransform(it) else it }
     vm.db.collection("stores").document(storeId).update(updates)
         .addOnSuccessListener {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isPinned) "📌 تم تثبيت المتجر في الشاشة الرئيسية" else "📌 تم إلغاء تثبيت المتجر"
-            )
+            vm.mainViewModel.triggerNotification(successMessage)
         }
+        .addOnFailureListener { err ->
+            vm._stores.value = prev
+            vm.mainViewModel.triggerNotification("❌ فشل $actionLabel: ${err.localizedMessage ?: "خطأ"}")
+        }
+}
+
+internal fun setStorePinnedOp(vm: AdminViewModel, storeId: String, isPinned: Boolean) {
+    val now = System.currentTimeMillis()
+    updateStoreFlag(
+        vm, storeId, "تثبيت المتجر",
+        mapOf("isPinned" to isPinned, "pinned" to isPinned, "updatedAt" to now),
+        { it.copy(isPinned = isPinned, updatedAt = now) },
+        if (isPinned) "📌 تم تثبيت المتجر في الشاشة الرئيسية" else "📌 تم إلغاء تثبيت المتجر"
+    )
 }
 
 internal fun setStoreVipOp(vm: AdminViewModel, storeId: String, isVip: Boolean) {
-    if (!requireStoreStaff(vm, "تعديل VIP للمتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isVip = isVip, updatedAt = now) else it
-    }
-    vm.db.collection("stores").document(storeId).update(mapOf("isVip" to isVip, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isVip) "🏆 تم تمييز المتجر بشارة VIP" else "🔒 تم إلغاء شارة VIP عن المتجر"
-            )
-        }
+    updateStoreFlag(
+        vm, storeId, "تعديل VIP للمتجر",
+        mapOf("isVip" to isVip, "updatedAt" to now),
+        { it.copy(isVip = isVip, updatedAt = now) },
+        if (isVip) "🏆 تم تمييز المتجر بشارة VIP" else "🔒 تم إلغاء شارة VIP عن المتجر"
+    )
 }
 
 internal fun setStoreVerifiedOp(vm: AdminViewModel, storeId: String, isVerified: Boolean) {
-    if (!requireStoreStaff(vm, "توثيق المتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isVerified = isVerified, updatedAt = now) else it
-    }
-    vm.db.collection("stores").document(storeId).update(mapOf("isVerified" to isVerified, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isVerified) "🛡️ تم توثيق حساب المتجر" else "🔒 تم إلغاء التوثيق عن المتجر"
-            )
-        }
+    updateStoreFlag(
+        vm, storeId, "توثيق المتجر",
+        mapOf("isVerified" to isVerified, "updatedAt" to now),
+        { it.copy(isVerified = isVerified, updatedAt = now) },
+        if (isVerified) "🛡️ تم توثيق حساب المتجر" else "🔒 تم إلغاء التوثيق عن المتجر"
+    )
 }
 
 internal fun setStoreRecommendedOp(vm: AdminViewModel, storeId: String, isRecommended: Boolean) {
-    if (!requireStoreStaff(vm, "ترشيح المتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isRecommended = isRecommended, updatedAt = now) else it
-    }
-    vm.db.collection("stores").document(storeId).update(mapOf("isRecommended" to isRecommended, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isRecommended) "💖 تم ترشيح المتجر كموصى به" else "🔒 تم إلغاء ترشيح المتجر"
-            )
-        }
+    updateStoreFlag(
+        vm, storeId, "ترشيح المتجر",
+        mapOf("isRecommended" to isRecommended, "updatedAt" to now),
+        { it.copy(isRecommended = isRecommended, updatedAt = now) },
+        if (isRecommended) "💖 تم ترشيح المتجر كموصى به" else "🔒 تم إلغاء ترشيح المتجر"
+    )
 }
 
 internal fun setStoreBlockedOp(vm: AdminViewModel, storeId: String, isBlocked: Boolean, reason: String) {
-    if (!requireStoreStaff(vm, "حظر المتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isBlocked = isBlocked, blockReason = reason, updatedAt = now) else it
-    }
-    val updates = mapOf("isBlocked" to isBlocked, "blockReason" to reason, "updatedAt" to now)
-    vm.db.collection("stores").document(storeId).update(updates)
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isBlocked) "🚫 تم حظر المحل/المركز بنجاح ($reason)" else "✅ تم إلغاء حظر المحل/المركز"
-            )
-        }
+    updateStoreFlag(
+        vm, storeId, "حظر المتجر",
+        mapOf("isBlocked" to isBlocked, "blockReason" to reason, "updatedAt" to now),
+        { it.copy(isBlocked = isBlocked, blockReason = reason, updatedAt = now) },
+        if (isBlocked) "🚫 تم حظر المحل/المركز بنجاح ($reason)" else "✅ تم إلغاء حظر المحل/المركز"
+    )
 }
 
 internal fun setStoreChatDisabledOp(vm: AdminViewModel, storeId: String, isDisabled: Boolean) {
-    if (!requireStoreStaff(vm, "إيقاف دردشة المتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isChatDisabled = isDisabled, updatedAt = now) else it
-    }
-    vm.db.collection("stores").document(storeId).update(mapOf("isChatDisabled" to isDisabled, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isDisabled) "🔇 تم إيقاف الدردشة للمتجر" else "💬 تم تفعيل الدردشة للمتجر"
-            )
-        }
+    updateStoreFlag(
+        vm, storeId, "إيقاف دردشة المتجر",
+        mapOf("isChatDisabled" to isDisabled, "updatedAt" to now),
+        { it.copy(isChatDisabled = isDisabled, updatedAt = now) },
+        if (isDisabled) "🔇 تم إيقاف الدردشة للمتجر" else "💬 تم تفعيل الدردشة للمتجر"
+    )
 }
 
 internal fun setStoreNotificationsDisabledOp(vm: AdminViewModel, storeId: String, isDisabled: Boolean) {
-    if (!requireStoreStaff(vm, "إيقاف إشعارات المتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
-        if (it.id == storeId) it.copy(isNotificationsDisabled = isDisabled, updatedAt = now) else it
-    }
-    vm.db.collection("stores").document(storeId).update(mapOf("isNotificationsDisabled" to isDisabled, "updatedAt" to now))
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isDisabled) "🔕 تم كتم الإشعارات للمتجر" else "🔔 تم تفعيل الإشعارات للمتجر"
-            )
-        }
+    updateStoreFlag(
+        vm, storeId, "إيقاف إشعارات المتجر",
+        mapOf("isNotificationsDisabled" to isDisabled, "updatedAt" to now),
+        { it.copy(isNotificationsDisabled = isDisabled, updatedAt = now) },
+        if (isDisabled) "🔕 تم كتم الإشعارات للمتجر" else "🔔 تم تفعيل الإشعارات للمتجر"
+    )
 }
 
 internal fun setStorePaymentEnabledOp(vm: AdminViewModel, storeId: String, isEnabled: Boolean) {
@@ -428,6 +486,9 @@ internal fun setStorePaymentEnabledOp(vm: AdminViewModel, storeId: String, isEna
             vm.mainViewModel.triggerNotification(
                 if (isEnabled) "💳 تم تفعيل نظام الدفع والمحفظة للمتجر" else "🔒 تم تعطيل نظام الدفع للمتجر"
             )
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث إعدادات الدفع للمتجر: ${err.localizedMessage ?: "خطأ في الاتصال"}")
         }
 }
 
@@ -441,57 +502,46 @@ internal fun toggleStoreBlockedOp(vm: AdminViewModel, storeId: String, isBlocked
                 if (isBlocked) "🚫 تم حظر المتجر" else "✅ تم إلغاء حظر المتجر"
             )
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث حظر المتجر: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun toggleStoreActiveOp(vm: AdminViewModel, storeId: String) {
-    if (!requireStoreStaff(vm, "تفعيل أو إيقاف المتجر")) return
-    val store = vm._stores.value.find { it.id == storeId }
-    if (store != null) {
-        val updated = store.copy(isActive = !store.isActive)
-        saveStoreOp(vm, updated)
-        vm.mainViewModel.triggerNotification(
-            if (!updated.isActive) "🔒 تم حظر/إيقاف المحل/المركز مؤقتاً" else "🟢 تم تفعيل المحل/المركز"
-        )
-    }
+    val store = vm._stores.value.find { it.id == storeId } ?: return
+    setStoreActiveOp(vm, storeId, !store.isActive)
 }
 
 internal fun toggleStorePinnedOp(vm: AdminViewModel, storeId: String) {
-    if (!requireStoreStaff(vm, "تثبيت المتجر")) return
-    val store = vm._stores.value.find { it.id == storeId }
-    if (store != null) {
-        val updated = store.copy(isPinned = !store.isPinned)
-        saveStoreOp(vm, updated)
-        vm.mainViewModel.triggerNotification(
-            if (updated.isPinned) "📌 تم تثبيت المحل في البداية" else "🔓 تم إلغاء تثبيت المحل"
-        )
-    }
+    val store = vm._stores.value.find { it.id == storeId } ?: return
+    setStorePinnedOp(vm, storeId, !store.isPinned)
 }
 
 internal fun toggleStoreChatDisabledOp(vm: AdminViewModel, storeId: String) {
-    if (!requireStoreStaff(vm, "إيقاف دردشة المتجر")) return
-    val store = vm._stores.value.find { it.id == storeId }
-    if (store != null) {
-        val updated = store.copy(isChatDisabled = !store.isChatDisabled)
-        saveStoreOp(vm, updated)
-        vm.mainViewModel.triggerNotification(
-            if (updated.isChatDisabled) "🚫 تم إيقاف المحادثات للمحل/المركز" else "💬 تم تفعيل المحادثات للمحل/المركز"
-        )
-    }
+    val store = vm._stores.value.find { it.id == storeId } ?: return
+    setStoreChatDisabledOp(vm, storeId, !store.isChatDisabled)
 }
 
 internal fun approveStorePdfOp(vm: AdminViewModel, storeId: String, approve: Boolean) {
     if (!requireStoreStaff(vm, "اعتماد ملف PDF للمتجر")) return
-    vm.db.collection("stores").document(storeId).get().addOnSuccessListener { snapshot ->
-        val store = snapshot.toObject(StoreEntity::class.java)
-        if (store != null) {
-            vm.db.collection("stores").document(storeId)
-                .set(store.copy(pdfStatus = if (approve) "APPROVED" else "REJECTED", updatedAt = System.currentTimeMillis()))
-                .addOnSuccessListener {
-                    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-                    vm.mainViewModel.triggerNotification(
-                        if (approve) "✅ تم قبول ملف الـ PDF للمحل بنجاح!" else "❌ تم رفض ملف الـ PDF للمحل."
-                    )
-                }
+    vm.db.collection("stores").document(storeId).get()
+        .addOnSuccessListener { snapshot ->
+            val store = snapshot.toObject(StoreEntity::class.java)
+            if (store != null) {
+                vm.db.collection("stores").document(storeId)
+                    .set(store.copy(pdfStatus = if (approve) "APPROVED" else "REJECTED", updatedAt = System.currentTimeMillis()))
+                    .addOnSuccessListener {
+                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+                        vm.mainViewModel.triggerNotification(
+                            if (approve) "✅ تم قبول ملف الـ PDF للمحل بنجاح!" else "❌ تم رفض ملف الـ PDF للمحل."
+                        )
+                    }
+                    .addOnFailureListener { err ->
+                        vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة ملف الـ PDF للمحل: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+                    }
+            }
         }
-    }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر قراءة بيانات المحل: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
