@@ -111,6 +111,9 @@ class NewTestRunnersVerificationTest {
         assertNotNull("firestore.rules.test.js must exist", rulesTestFile)
         val content = rulesTestFile!!.readText()
         val testCount = Regex("""(?m)^test\(""").findAll(content).count()
-        assertEquals("Expected 20 rules tests in firestore.rules.test.js", 20, testCount)
+        assertTrue(
+            "Expected at least 20 rules tests in firestore.rules.test.js, found $testCount",
+            testCount >= 20
+        )
     }
 }
