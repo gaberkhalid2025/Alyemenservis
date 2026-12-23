@@ -227,12 +227,20 @@ internal fun rejectProviderRequestOp(
             "rejectionReason" to reason
         )
     ).addOnSuccessListener {
-        vm.db.collection("pending_providers").document(requestId).delete()
+        vm.db.collection("pending_providers").document(requestId).set(
+            mapOf(
+                "status" to "REJECTED",
+                "reason" to reason.ifBlank { "لم تستوفِ المستندات أو الشروط المطلوبة" },
+                "updatedAt" to System.currentTimeMillis()
+            ),
+            com.google.firebase.firestore.SetOptions.merge()
+        ).addOnFailureListener { /* Best effort mirror update */ }
         vm.recordAuditLog("REJECT_REQUEST", "تم رفض طلب الانضمام $requestId. السبب: $reason")
         loadPendingRequestsOp(vm)
         vm.mainViewModel.triggerNotification("🚫 تم رفض طلب الانضمام.")
         onResult?.invoke(true)
-    }.addOnFailureListener {
+    }.addOnFailureListener { err ->
+        vm.mainViewModel.triggerNotification("❌ تعذر رفض طلب الانضمام: ${err.localizedMessage ?: "خطأ في الاتصال"}")
         onResult?.invoke(false)
     }
 }

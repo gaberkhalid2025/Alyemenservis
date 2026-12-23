@@ -171,13 +171,22 @@ internal class AdminRequestsAndUsersDelegate(
                 } catch (_: Exception) {
                 }
             }
+            val pendingRejectUpdates = mapOf(
+                "status" to "REJECTED",
+                "reason" to finalReason,
+                "updatedAt" to now
+            )
             try {
-                vm.db.collection("pending_providers").document(request.id).delete().await()
+                vm.db.collection("pending_providers").document(request.id)
+                    .set(pendingRejectUpdates, com.google.firebase.firestore.SetOptions.merge())
+                    .await()
             } catch (_: Exception) {
             }
             if (cleanPhone.isNotEmpty() && cleanPhone != request.id) {
                 try {
-                    vm.db.collection("pending_providers").document(cleanPhone).delete().await()
+                    vm.db.collection("pending_providers").document(cleanPhone)
+                        .set(pendingRejectUpdates, com.google.firebase.firestore.SetOptions.merge())
+                        .await()
                 } catch (_: Exception) {
                 }
             }

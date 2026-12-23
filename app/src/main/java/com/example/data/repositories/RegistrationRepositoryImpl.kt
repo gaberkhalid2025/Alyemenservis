@@ -313,6 +313,9 @@ class RegistrationRepositoryImpl(
                 "status" to "PENDING",
                 "profession" to "PROVIDER",
                 "providerType" to "PROVIDER",
+                "selfiePhotoBase64" to provider.identityDocumentUrl.ifBlank { "" },
+                "idPhotoBase64" to provider.identityDocumentUrl,
+                "workPhotosBase64" to provider.workImages,
                 "password" to "",
                 "passwordHash" to hashedPassword,
                 "createdAt" to System.currentTimeMillis()
@@ -378,6 +381,8 @@ class RegistrationRepositoryImpl(
                 "status" to "PENDING",
                 "profession" to "STORE_OWNER",
                 "providerType" to "STORE_OWNER",
+                "selfiePhotoBase64" to store.logoUrl,
+                "workPhotosBase64" to store.storeImages,
                 "password" to "",
                 "passwordHash" to hashedPassword,
                 "createdAt" to System.currentTimeMillis()
@@ -443,6 +448,8 @@ class RegistrationRepositoryImpl(
                 "status" to "PENDING",
                 "profession" to "STORE_OWNER",
                 "providerType" to "STORE_OWNER",
+                "selfiePhotoBase64" to restaurant.logoUrl,
+                "workPhotosBase64" to restaurant.menuImageUrls,
                 "password" to "",
                 "passwordHash" to hashedPassword,
                 "createdAt" to System.currentTimeMillis()
@@ -507,6 +514,7 @@ class RegistrationRepositoryImpl(
                 "status" to "PENDING",
                 "profession" to "STORE_OWNER",
                 "providerType" to "STORE_OWNER",
+                "selfiePhotoBase64" to medical.logoUrl,
                 "password" to "",
                 "passwordHash" to hashedPassword,
                 "createdAt" to System.currentTimeMillis()
@@ -573,6 +581,8 @@ class RegistrationRepositoryImpl(
                 "status" to "PENDING",
                 "profession" to "PROPERTY_OWNER",
                 "providerType" to "PROPERTY_OWNER",
+                "selfiePhotoBase64" to property.imageUrls.firstOrNull().orEmpty(),
+                "workPhotosBase64" to property.imageUrls,
                 "password" to "",
                 "passwordHash" to hashedPassword,
                 "createdAt" to System.currentTimeMillis()

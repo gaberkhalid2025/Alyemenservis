@@ -132,4 +132,14 @@ object TrustedBackendClient {
             .put("role", role.trim().uppercase())
         return postAuthenticated("/admin/set-role", payload)
     }
+
+    suspend fun resetUserPassword(
+        phone: String,
+        newPassword: String
+    ): Result<JSONObject> {
+        val payload = JSONObject()
+            .put("phone", phone.trim())
+            .put("newPassword", newPassword.trim())
+        return postAuthenticated("/admin/reset-password", payload)
+    }
 }

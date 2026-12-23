@@ -70,6 +70,16 @@ function makeFakeDb() {
       claims.set(uid, obj);
       return { ok: true };
     },
+    async lookupUsersByEmails(emails) {
+      return emails
+        .filter((e) => e.includes("771234567"))
+        .slice(0, 1)
+        .map((email) => ({ localId: "uid_771234567", email }));
+    },
+    async updateUserPassword(uid, newPassword) {
+      claims.set(`pwd:${uid}`, newPassword);
+      return { ok: true };
+    },
   };
 }
 
@@ -346,4 +356,68 @@ test("POST /admin/set-role restricts access to verified owner and validates role
   });
   assert.equal(ok.statusCode, 200);
   assert.equal(db.claims.get("u_2").role, "SUPERVISOR");
+});
+
+test("POST /admin/reset-password enforces staff role, validates input, updates Auth password, and logs audit", async () => {
+  const db = makeFakeDb();
+  const nonStaff = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "u_1", email: "user@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const denied = mockRes();
+  await nonStaff({
+    req: {
+      method: "POST",
+      path: "/admin/reset-password",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { phone: "771234567", newPassword: "NewStrongPassword1!" },
+    },
+    res: denied,
+  });
+  assert.equal(denied.statusCode, 403);
+
+  const staff = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "adm_1", email: "owner@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const weakPwd = mockRes();
+  await staff({
+    req: {
+      method: "POST",
+      path: "/admin/reset-password",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { phone: "771234567", newPassword: "123" },
+    },
+    res: weakPwd,
+  });
+  assert.equal(weakPwd.statusCode, 400);
+
+  const missingUser = mockRes();
+  await staff({
+    req: {
+      method: "POST",
+      path: "/admin/reset-password",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { phone: "779999999", newPassword: "ValidPassword1!" },
+    },
+    res: missingUser,
+  });
+  assert.equal(missingUser.statusCode, 404);
+
+  const ok = mockRes();
+  await staff({
+    req: {
+      method: "POST",
+      path: "/admin/reset-password",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { phone: "+967771234567", newPassword: "ValidPassword1!" },
+    },
+    res: ok,
+  });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.payload.updatedCount, 1);
+  assert.equal(db.claims.get("pwd:uid_771234567"), "ValidPassword1!");
+  assert.ok(db.commits.length >= 1);
 });

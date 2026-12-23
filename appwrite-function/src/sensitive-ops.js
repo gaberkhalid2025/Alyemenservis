@@ -399,3 +399,82 @@ export async function handleSetUserRole(body, env, user, adminDb) {
     },
   };
 }
+
+/**
+ * POST /admin/reset-password
+ * Staff-only endpoint to synchronize a user's Firebase Auth password after an admin reset.
+ * Looks up candidate synthetic phone emails and updates every matching Firebase Auth account,
+ * recording an immutable audit entry without ever logging the plaintext password.
+ */
+export async function handleResetUserPassword(body, env, user, adminDb) {
+  if (!isStaffUser(user, env)) {
+    return { status: 403, body: { error: "Forbidden: staff role required" } };
+  }
+  const rawPhone = String(body?.phone || "").replace(/\D+/g, "");
+  const normalizedPhone = rawPhone.startsWith("00967")
+    ? rawPhone.slice(5)
+    : rawPhone.startsWith("967") && rawPhone.length > 9
+      ? rawPhone.slice(3)
+      : rawPhone.startsWith("0") && rawPhone.length > 9
+        ? rawPhone.slice(1)
+        : rawPhone;
+  const newPassword = String(body?.newPassword || "").trim();
+
+  if (normalizedPhone.length < 7 || normalizedPhone.length > 15) {
+    return { status: 400, body: { error: "Invalid phone number" } };
+  }
+  if (newPassword.length < 6 || newPassword.length > 128) {
+    return { status: 400, body: { error: "Password must be between 6 and 128 characters" } };
+  }
+
+  const candidateEmails = [
+    `user_${normalizedPhone}@yemen-services.app`,
+    `usr_${normalizedPhone}@yemen-services.app`,
+    `${normalizedPhone}@yemen-services.app`,
+  ];
+
+  const matchedUsers = await adminDb.lookupUsersByEmails(candidateEmails);
+  if (!Array.isArray(matchedUsers) || matchedUsers.length === 0) {
+    return {
+      status: 404,
+      body: { ok: false, error: "No matching Firebase Auth account found", updatedCount: 0 },
+    };
+  }
+
+  const updatedUids = [];
+  for (const matched of matchedUsers) {
+    const uid = String(matched?.localId || "").trim();
+    if (!uid) continue;
+    await adminDb.updateUserPassword(uid, newPassword);
+    updatedUids.push(uid);
+  }
+
+  const now = Date.now();
+  const auditId = `audit_pwd_${now}_${crypto.randomUUID().slice(0, 8)}`;
+  await adminDb.commitWrites((projectId) => [
+    {
+      update: {
+        name: fullDocResourceName(projectId, `audit_logs/${auditId}`),
+        fields: encodeFields({
+          id: auditId,
+          action: "AUTH_PASSWORD_RESET",
+          targetPhone: normalizedPhone,
+          updatedCount: updatedUids.length,
+          actorUid: user.uid,
+          actorEmail: user.email || "",
+          createdAt: now,
+        }),
+      },
+      currentDocument: { exists: false },
+    },
+  ]);
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      updatedCount: updatedUids.length,
+      auditId,
+    },
+  };
+}

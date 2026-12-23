@@ -228,5 +228,52 @@ export function createFirestoreAdminClient(env = process.env, fetchImpl = fetch)
       }
       return await res.json();
     },
+
+    async lookupUsersByEmails(emails) {
+      const cleanEmails = (Array.isArray(emails) ? emails : [])
+        .map((e) => String(e || "").trim().toLowerCase())
+        .filter((e) => e.includes("@"))
+        .slice(0, 10);
+      if (cleanEmails.length === 0) return [];
+      const { accessToken, projectId } = await getAdminAccessToken(env, fetchImpl);
+      const url = `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/accounts:lookup`;
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: cleanEmails }),
+      });
+      if (!res.ok) {
+        const err = new Error(`Firebase Auth lookup failed (${res.status})`);
+        err.status = res.status === 400 ? 400 : 502;
+        throw err;
+      }
+      const data = await res.json();
+      return Array.isArray(data?.users) ? data.users : [];
+    },
+
+    async updateUserPassword(targetUid, newPassword) {
+      const { accessToken, projectId } = await getAdminAccessToken(env, fetchImpl);
+      const url = `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/accounts:update`;
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          localId: targetUid,
+          password: newPassword,
+        }),
+      });
+      if (!res.ok) {
+        const err = new Error(`Firebase Auth password update failed (${res.status})`);
+        err.status = res.status === 400 ? 400 : 502;
+        throw err;
+      }
+      return await res.json();
+    },
   };
 }
