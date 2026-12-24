@@ -239,27 +239,42 @@
 
 ### 🔟 الملفات الكبيرة والمقسّمة (Large & Refactored Files)
 
-**ملفات تم تقسيمها / تقليصها بنجاح ✅:**
-- `AdminPanelLayout.kt` — ~118 سطر ✅ (مقسّم إلى `AdminSection*` و `Admin*Panel` و `AdminPanelDialogs`)
+**ملفات تم تقسيمها / تقليصها بنجاح ✅ (تحديث 2026-12-24):**
+- `AdminPanelLayout.kt` — **122 سطر** ✅ (منسّق رئيسي يوجّه إلى `AdminSection*` و `Admin*Panel` و `AdminPanelDialogs`)
 - `ChatRepository.kt` — ~193 سطر ✅ (مفوّض عبر `ChatChannelDelegate` و `ChatMessageDelegate`)
 - `OwnerBackdoorPanelLayout.kt` — ~246 سطر ✅ (مقسّم إلى `OwnerBackdoor*Section` و `OwnerBackdoorStateHolder`)
 - `SettingsViewModel.kt` — ~342 سطر ✅ (مفوّض عبر delegates)
-- `AdminViewModel.kt` — ~857 سطر ✅ (مقلّص ومفوّض عبر `AdminRequestsAndUsersDelegate` و `AdminStoresPropertiesJobsDelegate` وغيرها)
+- `AdminViewModel.kt` — **858 سطر** ✅ (مقلّص ومفوّض عبر Delegates)
 - `MainViewModel.kt` — ~847 سطر ✅ (مفوّض عبر Delegates)
-- `MainActivity.kt` — ~627 سطر ⚠️ (ملف تهيئة — يُترك مستقراً دون إضافات عشوائية)
+- `MainActivity.kt` — **735 سطر** ⚠️ (ملف تهيئة — يُترك مستقراً دون إضافات عشوائية)
+- **الدفعة الآمنة 1 (`>=500`: 86 → 83):** `AppThemesCatalog.kt` (158) + `Part1` (274) + `Part2` (274)، `ServicesBrowserComponents.kt` (234) + `ServicesFilterBottomSheet.kt` (312) + `ServicesCategoryChips.kt` (306)، `FavoritesScreenLayout.kt` (492) + `FavoriteItemCards.kt` (224).
+- **الدفعة الآمنة 2 (`>=500`: 83 → 79، `>=800`: 17 → 15):** `ProductAttachmentsSection.kt` (472) + `SpecialOffersSection.kt` (402)، `StoreCustomerCartModals.kt` (410) + `StoreProductItemCard.kt` (271)، `AdminSectionBackupAndDataClean.kt` (458) + `AdminSectionDataClean.kt` (246)، `ChatBubbleItem.kt` (406) + `ChatBubbleMediaContent.kt` (416) + `ChatBubbleOverlays.kt` (215).
+- **الدفعة الآمنة 3 (`>=500`: 79 → 75):** `BookingCardItem.kt` (343) + `BookingCardActions.kt` (356)، `ProfileTabContent.kt` (279) + `ProfileTabBusinessAndMedical.kt` (305) + `ProfileTabPropertyAndJob.kt` (232)، `StoreCreateEditDialog.kt` (488) + `StoreCreateEditMediaAndCategories.kt` (207)، `AdminPaymentPanel.kt` (443) + `AdminPaymentDialogs.kt` (311).
+- **الدفعة الآمنة 4 (`>=500`: 75 → 71):** `AdminStoresPropertiesPanel.kt` (478) + `AdminStoresPropertiesDialogs.kt` (176)، `MapScreenDialogsHost.kt` (282) + `MapScreenSosAndDownloadDialogs.kt` (220) + `MapScreenDestinationPickerDialog.kt` (229)، `AdminOperationsAndBookingDialogs.kt` (420) + `AdminBookingRedirectDialog.kt` (195)، `MedicalCentersScreen.kt` (278) + `MedicalCenterCard.kt` (345).
 
-**أكبر الملفات الحالية التي يُمنع تضخيمها وتحتاج تجزئة مستقبلية:**
-1. `StoreCustomerCatalogView.kt` — ~1351 سطر (أولوية عالية: فصل السلة، العروض، الأطباء، والتقييمات)
-2. `QuickServiceRequestDialog.kt` — ~1285 سطر (أولوية عالية: تجزئة خطوات الطلب السريع)
-3. `MapLayersBottomSheet.kt` — ~1241 سطر (أولوية متوسطة: فصل بطاقات الطبقات)
-4. `ChatInputBar.kt` — ~1216 سطر (أولوية متوسطة: فصل شريط الصوت والمرفقات)
-5. `MapScreenViewportAndOverlays.kt` — ~1205 سطر (أولوية متوسطة: فصل الأشرطة العائمة)
-6. `AdminSectionCommsAndEngagement.kt` — ~1119 سطر (أولوية متوسطة)
-7. `RealtimeSyncHelper.kt` — ~1071 سطر (أولوية عالية: فصل مزامنة الكيانات)
-8. `ProfileOwnerAdminControlBar.kt` — ~1062 سطر (أولوية متوسطة: فصل حوارات التعديل)
-9. `AdminStoresPropertiesJobsDelegate.kt` — ~1038 سطر (أولوية متوسطة: فصل العقارات والوظائف)
-10. `AdminPermissionsData.kt` — ~964 سطر (بيانات صلاحيات — أولوية منخفضة)
-11. `OrdersScreenLayout.kt` — ~759 سطر (يُقسّم إلى بطاقات وحوارات مستقلة)
+**الملخص الحالي (`app/src/main`):** **700** ملف Kotlin (**183,860 سطر**) | `>=500`: **71** | `>=800`: **15** | `>=1000`: **4**.
+
+**أكبر 20 ملفاً حالياً التي يُمنع تضخيمها وتحتاج تجزئة مستقبلية:**
+1. `NavigationScreen.kt` — 1301 سطر
+2. `MapScreenContent.kt` — 1266 سطر
+3. `RealValhallaNavigator.kt` — 1044 سطر
+4. `AppNavigator.kt` — 1001 سطر
+5. `RegistrationTestScreen.kt` — 989 سطر
+6. `MainViewModelAuthDelegates.kt` — 898 سطر
+7. `UnifiedRegistrationForm.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+8. `AdminRequestsPanel.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+9. `ValhallaTileDownloader.kt` — 881 سطر
+10. `MapLibreMapView.kt` — 880 سطر
+11. `AdminViewModel.kt` — 858 سطر
+12. `AdminProvidersAndCatalogDelegate.kt` — 858 سطر
+13. `BookingRepository.kt` — 841 سطر
+14. `OfflineTileInterceptor.kt` — 825 سطر
+15. `ChatScreen.kt` — 801 سطر
+16. `RegistrationRepositoryImpl.kt` — 794 سطر
+17. `AdminPanelAuthAndHeader.kt` — 754 سطر
+18. `PlaceSearchV2.kt` — 746 سطر
+19. `MainActivity.kt` — 735 سطر
+20. `SettingsPasswordRecoveryAndCleanupDelegate.kt` — 720 سطر (ملف محمي بعقود `verify_contracts.mjs`)
 
 **القاعدة:**
 - هذه الملفات **ممنوع أن تنمو أكثر**.
@@ -329,25 +344,30 @@
 - **يخدمان مسارات مختلفة — لا تحذف أحدهما**
 
 
-### 1️⃣4️⃣ حالة اختبارات الوحدة
+### 1️⃣4️⃣ حالة اختبارات الوحدة والتحقق متعدد الطبقات
 
-**الوضع الحالي:**
-- يوجد 61 ملف اختبار فعلي في `app/src/test/` تغطي الوحدات الحرجة والأمان وقاعدة البيانات المحلية Room والـ ViewModels (أكثر من 398 حالة اختبار).
+**الوضع الحالي (تحديث 2026-12-24):**
+- يوجد **71** ملف اختبار `*Test.kt` (إجمالي **75** ملف Kotlin في `app/src/test/`، **452** حالة `@Test`) تغطي الوحدات الحرجة، الأمان، Room، Compose/Robolectric، والـ ViewModels.
 - مساعدة الاختبارات جاهزة في `app/src/test/java/com/example/utils/` (`CoroutineTestRule`, `TestMockFactory`).
+- طبقات التحقق الإضافية (مفعّلة في `.github/workflows/verify_before_apk.yml`):
+  - **العقود بين الطبقات:** `node scripts/verify_contracts.mjs` (`9/9` ناجح).
+  - **اختبارات خادم Appwrite:** `node --test appwrite-function/test/main.test.js` (`8/8` ناجح).
+  - **اختبارات قواعد Firestore على المحاكي الفعلي:** `firebase emulators:exec --only firestore "node --test test/firestore.rules.test.js"` (`26/26` ناجح).
 
 **الخطة الكاملة:** راجع `TESTING_PLAN.md` و `TESTING_GUIDE.md` في جذر المشروع.
 
 **المكتبات المعتمدة في الاختبارات:**
-- MockK & Robolectric
+- MockK & Robolectric & Compose Test
 - Turbine & kotlinx-coroutines-test
+- `@firebase/rules-unit-testing` & Node built-in test runner
 
 **الأولويات:**
-- عالية: BookingRepository, ChatRepository, WalletManager
+- عالية: BookingRepository, ChatRepository, WalletManager، وقواعد Firestore
 - متوسطة: ValidatePhoneUseCase, BookingStateMachine, ChatCryptoManager
 - منخفضة: بقية الفئات
 
 **قاعدة:**
-- لا نسخة نهائية بدون اختبارات وحدة أساسية على الأقل
+- لا نسخة نهائية بدون تمرير طبقات التحقق الثلاث واختبارات الوحدة الأساسية على الأقل.
 
 
 

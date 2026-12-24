@@ -315,98 +315,24 @@ fun AdminPaymentPanel(
             }
 
             // Dynamic Gateways Management Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        "🔌 إدارة بوابات الدفع الإلكترونية (Live Gateways)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    gatewaysList.forEach { gateway ->
-                        val isGatewayActive = gateway.isEnabled && gateway.apiKey.isNotBlank()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(textColor.copy(alpha = 0.03f))
-                                .border(0.5.dp, textColor.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(gateway.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = textColor)
-                                Text(gateway.description, fontSize = 10.5.sp, color = textColor.copy(alpha = 0.6f))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.padding(top = 4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(5.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isGatewayActive) Color(0xFF10B981) else Color(0xFF94A3B8))
-                                    )
-                                    Text(
-                                        text = if (isGatewayActive) "نشط (ربط بوابة حقيقية) ✓" else "غير نشط (وضع محلي تجريبي)",
-                                        fontSize = 9.sp,
-                                        color = if (isGatewayActive) Color(0xFF10B981) else textColor.copy(alpha = 0.5f),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        if (!canConfigGateways) {
-                                            Toast.makeText(context, "ليس لديك صلاحية تعديل بوابات الدفع", Toast.LENGTH_SHORT).show()
-                                            return@IconButton
-                                        }
-                                        editingGateway = gateway
-                                        editApiKey = if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(gateway.apiKey)) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.apiKey) else gateway.apiKey
-                                        editMerchantId = if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(gateway.merchantId)) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.merchantId) else gateway.merchantId
-                                        editSecret = if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(gateway.secret)) com.example.utils.SecurityCryptoUtils.decryptCrossDevice(gateway.secret) else gateway.secret
-                                        editEndpoint = gateway.endpoint
-                                        showEditGatewayDialog = true
-                                    },
-                                    enabled = canConfigGateways,
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = primaryColor, modifier = Modifier.size(20.dp))
-                                }
-
-                                Switch(
-                                    checked = gateway.isEnabled,
-                                    enabled = canConfigGateways,
-                                    onCheckedChange = { checked ->
-                                        if (!canConfigGateways) {
-                                            Toast.makeText(context, "ليس لديك صلاحية تعديل بوابات الدفع", Toast.LENGTH_SHORT).show()
-                                            return@Switch
-                                        }
-                                        val updated = gateway.copy(isEnabled = checked)
-                                        gatewayIntegration.saveGateway(context, updated)
-                                        gatewaysList = gatewayIntegration.getGateways(context)
-                                        Toast.makeText(context, "تم حفظ حالة ${gateway.name}", Toast.LENGTH_SHORT).show()
-                                    }
-                                )
-                            }
-                        }
-                    }
+            AdminLiveGatewaysCard(
+                context = context,
+                cardBg = cardBg,
+                textColor = textColor,
+                primaryColor = primaryColor,
+                canConfigGateways = canConfigGateways,
+                gatewaysList = gatewaysList,
+                gatewayIntegration = gatewayIntegration,
+                onGatewaysUpdated = { gatewaysList = it },
+                onEditGateway = { gateway, apiKey, merchantId, secret, endpoint ->
+                    editingGateway = gateway
+                    editApiKey = apiKey
+                    editMerchantId = merchantId
+                    editSecret = secret
+                    editEndpoint = endpoint
+                    showEditGatewayDialog = true
                 }
-            }
+            )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -482,163 +408,36 @@ fun AdminPaymentPanel(
     }
 
     if (showOverrideDialog) {
-        AlertDialog(
-            onDismissRequest = { showOverrideDialog = false },
-            title = { Text("تعديل رصيد أو تجاوز دفع إداري") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = overrideTargetId,
-                        onValueChange = { overrideTargetId = it },
-                        label = { Text("معرف المستخدم / المحفظة") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = overrideAmount,
-                        onValueChange = { overrideAmount = it },
-                        label = { Text("المبلغ (ريال يمني)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val cleanTarget = overrideTargetId.trim()
-                        val amt = overrideAmount.trim().toDoubleOrNull()
-                        if (cleanTarget.isBlank() || amt == null || !amt.isFinite() || amt == 0.0) {
-                            Toast.makeText(context, "يرجى إدخال معرف المحفظة ومبلغ صالح غير صفري", Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        onAdminOverride?.invoke(cleanTarget, amt)
-                        Toast.makeText(context, "تم تسجيل التعديل الإداري بنجاح: $amt ر.ي", Toast.LENGTH_SHORT).show()
-                        showOverrideDialog = false
-                    }
-                ) {
-                    Text("تنفيذ")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showOverrideDialog = false }) {
-                    Text("إلغاء")
-                }
-            }
+        AdminPaymentOverrideDialog(
+            context = context,
+            overrideTargetId = overrideTargetId,
+            overrideAmount = overrideAmount,
+            onTargetIdChange = { overrideTargetId = it },
+            onAmountChange = { overrideAmount = it },
+            onAdminOverride = onAdminOverride,
+            onDismiss = { showOverrideDialog = false }
         )
     }
 
     if (showEditGatewayDialog) {
         editingGateway?.let { gateway ->
-            AlertDialog(
-                onDismissRequest = { showEditGatewayDialog = false },
-                title = { Text("تعديل إعدادات بوابة ${gateway.name}") },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = editApiKey,
-                        onValueChange = { editApiKey = it },
-                        label = { Text("مفتاح واجهة التطبيق (API Key)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = editMerchantId,
-                        onValueChange = { editMerchantId = it },
-                        label = { Text("معرف التاجر (Merchant ID)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = editSecret,
-                        onValueChange = { editSecret = it },
-                        label = { Text("السر الخاص (Secret Key)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = editEndpoint,
-                        onValueChange = { editEndpoint = it },
-                        label = { Text("عنوان بوابة الدفع (Endpoint URL)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Text(
-                        "🔒 ملاحظة أمنية: يتم تشفير وحفظ المفاتيح السرية محلياً وسحابياً بأعلى معايير الحماية (AES-GCM KeyStore).",
-                        fontSize = 9.5.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                        lineHeight = 13.sp
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val updated = gateway.copy(
-                            apiKey = editApiKey,
-                            merchantId = editMerchantId,
-                            secret = editSecret,
-                            endpoint = editEndpoint
-                        )
-                        gatewayIntegration.saveGateway(context, updated)
-                        gatewaysList = gatewayIntegration.getGateways(context)
-                        Toast.makeText(context, "تم حفظ الإعدادات المشفرة لـ ${gateway.name} بنجاح ✓", Toast.LENGTH_SHORT).show()
-                        showEditGatewayDialog = false
-                    }
-                ) {
-                    Text("حفظ مشفر")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditGatewayDialog = false }) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
-    }
-}
-
-@Composable
-fun PaymentSectorToggleRow(
-    title: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    checked: Boolean,
-    enabled: Boolean = true,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+            AdminEditGatewayDialog(
+                context = context,
+                gateway = gateway,
+                editApiKey = editApiKey,
+                editMerchantId = editMerchantId,
+                editSecret = editSecret,
+                editEndpoint = editEndpoint,
+                onApiKeyChange = { editApiKey = it },
+                onMerchantIdChange = { editMerchantId = it },
+                onSecretChange = { editSecret = it },
+                onEndpointChange = { editEndpoint = it },
+                onSave = { updated ->
+                    gatewayIntegration.saveGateway(context, updated)
+                    gatewaysList = gatewayIntegration.getGateways(context)
+                },
+                onDismiss = { showEditGatewayDialog = false }
             )
-            Column {
-                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-            }
         }
-        Switch(
-            checked = checked,
-            enabled = enabled,
-            onCheckedChange = onCheckedChange
-        )
     }
 }

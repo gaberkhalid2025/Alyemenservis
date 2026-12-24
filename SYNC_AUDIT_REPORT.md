@@ -44,3 +44,15 @@
 2. **Batch Querying & Limits**: تقييد الاستعلامات بحد أقصى (Limit 20-50) للأوامر المتكررة مع Pagination.
 3. **Auto Listener Cleanup**: إلغاء الاستماع وتفريغ التسجيلات عند إغلاق الشاشات لمنع تسريب الذاكرة والاستهلاك الزائد.
 4. **Deduplication Engine**: منع تكرار كتابة الإشعارات أو إرسالها خلال فترات متقاربة.
+
+---
+
+## 🆕 ملحق تحديث البنية والتحقق — 24 ديسمبر 2026
+- **خادم خلفي ورفع وسائط**: تمت إضافة خادم **Appwrite Cloud Function** (`appwrite-function/src/main.js` — `alyemen-backend`، `node 22`) ورفع الوسائط عبر **ImageKit** (`https://ik.imagekit.io/alyemenservices`) من خلال `ImageUploadClient.kt` و `ImageKitUrl.kt`.
+- **توسيع قواعد حماية Firestore (`firestore.rules` — 1372 سطر)**: تغطي المجموعات الفرعية `galleries` (سطر 223)، `doctors` (سطر 229)، `special_offers` (سطر 234)، `malls` (سطر 775)، و `ratings` (سطر 1136).
+- **تحقق مؤتمت فعلي**:
+  - اختبارات العقود (`node scripts/verify_contracts.mjs`): **9/9** ناجح.
+  - اختبارات خادم Appwrite (`node --test appwrite-function/test/main.test.js`): **8/8** ناجح (خط الأساس).
+  - اختبارات محاكي قواعد Firestore (`npm run test:rules`): **26/26** ناجح (خط الأساس).
+  - جميع الفحوصات مدمجة في مسار GitHub Actions: `.github/workflows/verify_before_apk.yml`.
+- **ملاحظة صدق**: الفحوصات المؤتمتة لا تغني عن التحقق اليدوي على هاتف أندرويد فعلي لتدفقات رفع الصور وحفظ إعدادات المتاجر والعيادات والمطاعم واستلام الإشعارات.

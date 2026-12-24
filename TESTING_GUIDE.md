@@ -109,3 +109,26 @@ fun testFlow() = runTest {
 2. **الاستقلالية**: لا يجب أن يعتمد اختبار على نتيجة اختبار آخر.
 3. **الوضوح**: استخدم أسماء اختبارات تعبر عن السلوك المتوقع (يفضل بالعربية لمطابقة سياق المشروع).
 4. **عزل التبعيات**: لا تستخدم Firebase أو الشبكة أو قاعدة البيانات الحقيقية؛ استخدم المحاكاة (Mocks) أو النسخ المزيفة (Fakes).
+
+---
+
+## 🧪 طبقات التحقق الإضافية في المشروع (تحديث 2026-12-24)
+
+إجمالي اختبارات `app/src/test/`: **71 ملف `*Test.kt`** (**75 ملف Kotlin**، **452 حالة `@Test`**).
+
+```bash
+# فحص العقود بين الكود والقواعد والخادم (9/9)
+node scripts/verify_contracts.mjs
+
+# اختبارات خادم Appwrite Cloud Function (8/8)
+node --test appwrite-function/test/main.test.js
+
+# اختبارات قواعد حماية Firestore على المحاكي الفعلي (26/26)
+npm run test:rules
+
+# تشغيل الاختبارات المستهدفة لـ Compose/Robolectric (13/13)
+./gradlew :app:testDebugUnitTest \
+  --tests com.example.CriticalScreensComposeTest \
+  --tests com.example.CriticalFlowsRegressionTest \
+  --tests com.example.NewTestRunnersVerificationTest
+```

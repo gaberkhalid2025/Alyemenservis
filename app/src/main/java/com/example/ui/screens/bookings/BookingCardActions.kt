@@ -1,0 +1,356 @@
+package com.example.ui.screens.bookings
+
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.BookingEntity
+import com.example.utils.SecureHasher
+
+@Composable
+internal fun BookingPinVerifyDialog(
+    booking: BookingEntity,
+    context: Context,
+    enteredPinText: String,
+    onEnteredPinChange: (String) -> Unit,
+    onVerified: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("🔒 أدخل رمز الأمان (PIN)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "يرجى كتابة رمز الأمان المكون من 4 أرقام لتأكيد الهوية وعرض الرمز الأصلي للحجز:",
+                    fontSize = 12.sp,
+                    color = Color(0xFF94A3B8)
+                )
+                OutlinedTextField(
+                    value = enteredPinText,
+                    onValueChange = { if (it.length <= 6) onEnteredPinChange(it) },
+                    placeholder = { Text("مثال: 1234", fontSize = 12.sp, color = Color(0xFF64748B)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color(0xFF00E5FF),
+                        unfocusedBorderColor = Color(0xFF334155)
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val targetHash = booking.effectivePin
+                    val isVerified = SecureHasher.verifyPin(enteredPinText, targetHash)
+                    if (isVerified) {
+                        onVerified(enteredPinText)
+                        Toast.makeText(context, "✅ تم التحقق من الرمز بنجاح!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "❌ رمز الأمان (PIN) غير صحيح!", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF))
+            ) {
+                Text("تحقق ✅", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء ❌", color = Color(0xFF94A3B8))
+            }
+        },
+        containerColor = Color(0xFF1E293B)
+    )
+}
+
+@Composable
+internal fun BookingCardActionButtons(
+    booking: BookingEntity,
+    isAdmin: Boolean,
+    isUserTheClient: Boolean,
+    isTerminalState: Boolean,
+    canModifyOrCancel: Boolean,
+    isPaymentFeatureEnabled: Boolean,
+    onStatusChange: (BookingEntity, String) -> Unit,
+    onEditClick: (BookingEntity) -> Unit,
+    onCancelClick: (BookingEntity) -> Unit,
+    onDeleteClick: (BookingEntity) -> Unit,
+    onOpenChatClick: (BookingEntity) -> Unit,
+    onTrackStatusClick: ((BookingEntity) -> Unit)?,
+    onSubmitPaymentClick: ((BookingEntity) -> Unit)?
+) {
+    // Action Buttons based on Role
+    if (isAdmin) {
+        // Admin Actions: Full Control
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedButton(
+                onClick = { onOpenChatClick(booking) },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
+                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f)),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(vertical = 6.dp)
+            ) {
+                Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(2.dp))
+                Text("محادثة", fontSize = 11.sp)
+            }
+
+            Button(
+                onClick = { onEditClick(booking) },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6), contentColor = Color.White),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(vertical = 6.dp)
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(2.dp))
+                Text("تعديل", fontSize = 11.sp)
+            }
+
+            if (!isTerminalState) {
+                Button(
+                    onClick = { onCancelClick(booking) },
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444), contentColor = Color.White),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(2.dp))
+                    Text("إلغاء", fontSize = 11.sp)
+                }
+            } else {
+                Button(
+                    onClick = { onDeleteClick(booking) },
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(2.dp))
+                    Text("حذف", fontSize = 11.sp)
+                }
+            }
+        }
+    } else if (!isUserTheClient) {
+        // Provider / Technician Actions
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedButton(
+                onClick = { onOpenChatClick(booking) },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
+                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f)),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(vertical = 6.dp)
+            ) {
+                Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(2.dp))
+                Text("العميل", fontSize = 11.sp)
+            }
+
+            when (booking.status.uppercase()) {
+                "PENDING", "UNDER_REVIEW" -> {
+                    Button(
+                        onClick = { onStatusChange(booking, "ACCEPTED") },
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
+                        modifier = Modifier.weight(1.2f),
+                        contentPadding = PaddingValues(vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text("قبول الحجز", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Button(
+                        onClick = { onStatusChange(booking, "REJECTED") },
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444), contentColor = Color.White),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text("اعتذار", fontSize = 11.sp)
+                    }
+                }
+                "APPROVED", "ACCEPTED" -> {
+                    Button(
+                        onClick = { onStatusChange(booking, "IN_PROGRESS") },
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6), contentColor = Color.White),
+                        modifier = Modifier.weight(1.5f),
+                        contentPadding = PaddingValues(vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text("بدء تنفيذ الخدمة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                "IN_PROGRESS", "STARTED" -> {
+                    Button(
+                        onClick = { onStatusChange(booking, "COMPLETED") },
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6), contentColor = Color.White),
+                        modifier = Modifier.weight(1.5f),
+                        contentPadding = PaddingValues(vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text("إكمال وتسليم الخدمة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    } else {
+        // Client / Customer Actions
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedButton(
+                onClick = { onOpenChatClick(booking) },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
+                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f)),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(vertical = 6.dp)
+            ) {
+                Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(2.dp))
+                Text("محادثة", fontSize = 11.sp)
+            }
+
+            if (!isTerminalState) {
+                if (booking.status.uppercase() in listOf("IN_PROGRESS", "STARTED")) {
+                    Button(
+                        onClick = { onStatusChange(booking, "COMPLETED") },
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
+                        modifier = Modifier.weight(1.2f),
+                        contentPadding = PaddingValues(vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text("تأكيد إكمال", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Button(
+                    onClick = { onEditClick(booking) },
+                    enabled = canModifyOrCancel,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6), contentColor = Color.White),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(2.dp))
+                    Text("تعديل", fontSize = 11.sp)
+                }
+
+                Button(
+                    onClick = { onCancelClick(booking) },
+                    enabled = canModifyOrCancel,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444), contentColor = Color.White),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(2.dp))
+                    Text("إلغاء", fontSize = 11.sp)
+                }
+            } else {
+                // For terminal states (completed/cancelled), client can delete the card locally or from list
+                Button(
+                    onClick = { onDeleteClick(booking) },
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569), contentColor = Color.White),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(2.dp))
+                    Text("حذف من السجل", fontSize = 11.sp)
+                }
+            }
+        }
+    }
+
+    val canSubmitPaymentProof = isPaymentFeatureEnabled &&
+        isUserTheClient &&
+        onSubmitPaymentClick != null &&
+        (booking.totalAmount > 0.0 || booking.advancePayment > 0.0 || booking.price > 0.0) &&
+        booking.status.uppercase() in listOf("APPROVED", "ACCEPTED", "IN_PROGRESS", "COMPLETED") &&
+        booking.paymentStatus.uppercase() !in listOf("PAID", "CONFIRMED", "COMPLETED", "VERIFIED")
+
+    if (onTrackStatusClick != null || canSubmitPaymentProof) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (onTrackStatusClick != null) {
+                OutlinedButton(
+                    onClick = { onTrackStatusClick(booking) },
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF00E5FF)),
+                    border = BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("track_booking_${booking.id}"),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("تتبع المسار", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            if (canSubmitPaymentProof) {
+                Button(
+                    onClick = { onSubmitPaymentClick?.invoke(booking) },
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669), contentColor = Color.White),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("pay_booking_${booking.id}"),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("إثبات السداد 💳", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
