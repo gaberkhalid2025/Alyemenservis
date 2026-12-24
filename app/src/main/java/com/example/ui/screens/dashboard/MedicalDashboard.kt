@@ -216,22 +216,38 @@ fun MedicalDashboard(
                     0 -> {
                         Column(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .fillMaxSize()
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(text = "🩺 أطباء المركز والعيادات (${doctors.size})", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                Text(
+                                    text = "🩺 أطباء المركز والعيادات (${doctors.size})",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = themeColors.textPrimary,
+                                    maxLines = 2,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 Button(
                                     onClick = { showAddDoctorDialog = true },
                                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text("إضافة طبيب 🩺", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "إضافة طبيب 🩺",
+                                        fontSize = 12.sp,
+                                        color = Color.Black,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
 
@@ -247,7 +263,9 @@ fun MedicalDashboard(
                             } else {
                                 LazyColumn(
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
                                 ) {
                                     items(doctors, key = { it.id }) { doc ->
                                         Card(

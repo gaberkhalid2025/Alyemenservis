@@ -115,7 +115,7 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
     settingsViewModel.getStores = { _stores }
     settingsViewModel.getProperties = { _properties }
     settingsViewModel.getPasswordRecoveryWaitingPhone = { _passwordRecoveryWaitingPhone }
-    settingsViewModel.setPasswordRecoveryWaitingPhone = { _passwordRecoveryWaitingPhone.value = it }
+    settingsViewModel.setPasswordRecoveryWaitingPhone = { setPasswordRecoveryWaitingPhone(it) }
     settingsViewModel.verifyAdminOrOwnerPassword = { password ->
         verifyAdminOrOwnerPassword(password)
     }

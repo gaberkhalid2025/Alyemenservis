@@ -124,28 +124,39 @@ class JobRepository @Inject constructor(
     ): Result<String> {
         return try {
             val docId = job.id.ifBlank { java.util.UUID.randomUUID().toString() }
-            val data = mapOf(
-                "id" to docId,
-                "sectionId" to "jobs",
-                "ownerId" to ownerId,
-                "title" to job.title.trim(),
-                "jobTitle" to job.title.trim(),
-                "companyName" to job.companyName.trim(),
-                "salary" to job.salary.trim(),
-                "salaryRange" to job.salary.trim(),
-                "requirements" to job.requirements.trim(),
-                "jobRequirements" to job.requirements.trim(),
-                "phone" to phone.trim(),
-                "cityId" to cityId.trim(),
-                "address" to neighborhood.trim(),
-                "applicantsCount" to job.applicantsCount,
-                "isActive" to true,
-                "isApproved" to true,
-                "isDeleted" to false,
-                "isBlocked" to false,
-                "createdAt" to System.currentTimeMillis(),
-                "updatedAt" to System.currentTimeMillis()
-            )
+            val currentUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            val ownerUid = currentUser?.uid.orEmpty()
+            val emailPhone = currentUser?.email
+                ?.substringBefore("@")
+                ?.removePrefix("user_")
+                ?.removePrefix("usr_")
+                ?.takeIf { it.any(Char::isDigit) }
+                ?.let { com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(it).filter(Char::isDigit) }
+                .orEmpty()
+            val resolvedPhone = phone.trim().ifBlank { emailPhone }
+            val data = buildMap<String, Any> {
+                put("id", docId)
+                put("sectionId", "jobs")
+                put("ownerId", ownerId.trim())
+                if (ownerUid.isNotBlank()) put("ownerUid", ownerUid)
+                put("title", job.title.trim())
+                put("jobTitle", job.title.trim())
+                put("companyName", job.companyName.trim())
+                put("salary", job.salary.trim())
+                put("salaryRange", job.salary.trim())
+                put("requirements", job.requirements.trim())
+                put("jobRequirements", job.requirements.trim())
+                put("phone", resolvedPhone)
+                put("cityId", cityId.trim())
+                put("address", neighborhood.trim())
+                put("applicantsCount", job.applicantsCount)
+                put("isActive", true)
+                put("isApproved", true)
+                put("isDeleted", false)
+                put("isBlocked", false)
+                put("createdAt", System.currentTimeMillis())
+                put("updatedAt", System.currentTimeMillis())
+            }
             firestore.collection(com.example.utils.AppConstants.COL_JOBS).document(docId).set(data).await()
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(firestore, "jobs")
             Result.success(docId)

@@ -552,12 +552,20 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
             message = message,
             targetType = "USER",
             targetValue = cleanPhone,
+            targetAudience = "SPECIFIC_USERS",
+            targetUserIds = listOf(cleanPhone),
+            notificationType = "PASSWORD_RESET",
             timestamp = now,
-            dedupKey = "PWD_RESET_$cleanPhone"
+            dedupKey = "PWD_RESET_${cleanPhone}_$now"
         )
-        vm.db.collection("notifications").document(notifId).set(userNotif).addOnSuccessListener {
-            vm.mainViewModel.triggerNotification("✅ تم إرسال إشعار إعادة التعيين للمستخدم بنجاح!")
-        }
+        vm.db.collection("notifications").document(notifId).set(userNotif)
+            .addOnSuccessListener {
+                vm.mainViewModel.triggerNotification("✅ تم إرسال إشعار إعادة التعيين داخل التطبيق (يصل للمستخدم عند تسجيل دخوله)")
+            }
+            .addOnFailureListener { err ->
+                Log.e("SettingsRecovery", "Failed sending password reset notif", err)
+                vm.mainViewModel.triggerNotification("❌ تعذر إرسال الإشعار داخل التطبيق: ${err.localizedMessage ?: "خطأ في الصلاحيات"}")
+            }
     }
 
     fun requestPasswordRecoveryForStore(name: String, phone: String, password: String) {

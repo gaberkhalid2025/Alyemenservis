@@ -421,4 +421,52 @@ class CriticalScreensComposeTest {
             unmockkStatic("com.example.ui.MainViewModelAuthDelegatesKt")
         }
     }
+
+    @Test
+    fun `tabProductsServices renders populated product card with price availability and actions`() {
+        var editedItem: com.example.domain.entities.ProductItemEntity? = null
+        var toggledTo: Boolean? = null
+        val sampleProduct = com.example.domain.entities.ProductItemEntity(
+            id = "prod_1",
+            ownerId = "store_1",
+            title = "بهارات مشكلة يمنية",
+            description = "خلطة بهارات طازجة مطحونة",
+            priceYer = 2000.0,
+            category = "توابل",
+            isAvailable = true,
+            isOffer = true,
+            discountPercent = 10
+        )
+
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                com.example.ui.screens.dashboard.TabProductsServices(
+                    products = listOf(sampleProduct),
+                    titleLabel = "كتالوج المنتجات والمخزون",
+                    addButtonLabel = "إضافة منتج جديد 📦",
+                    themeColors = testTheme,
+                    onAddProduct = { _, _, _, _ -> },
+                    onDeleteProduct = { },
+                    onUpdateProduct = { updated ->
+                        editedItem = updated
+                        toggledTo = updated.isAvailable
+                    }
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("كتالوج المنتجات والمخزون (1)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("إضافة منتج جديد 📦").assertIsDisplayed()
+        composeTestRule.onNodeWithText("بهارات مشكلة يمنية").assertIsDisplayed()
+        composeTestRule.onNodeWithText("2000 ر.ي").assertIsDisplayed()
+        composeTestRule.onNodeWithText("متوفر ✓").assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals("prod_1", editedItem?.id)
+        assertEquals(false, toggledTo)
+        composeTestRule.onNodeWithContentDescription("تعديل").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("حذف").assertIsDisplayed()
+    }
 }
+

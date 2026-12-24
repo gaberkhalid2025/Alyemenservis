@@ -48,124 +48,145 @@ fun UnifiedProductsServicesSection(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.2f))
-                    .border(1.dp, themeColors.accent.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (imageUrl.isNotBlank()) {
-                    SmartAsyncImage(
-                        model = imageUrl,
-                        contentDescription = title,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Text(text = "📦", fontSize = 24.sp)
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .border(1.dp, themeColors.accent.copy(alpha = 0.3f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (imageUrl.isNotBlank()) {
+                        SmartAsyncImage(
+                            model = imageUrl,
+                            contentDescription = title,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(text = "📦", fontSize = 24.sp)
+                    }
+
+                    if (isOffer) {
+                        Surface(
+                            color = Color(0xFFEF4444),
+                            shape = RoundedCornerShape(bottomStart = 6.dp),
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        ) {
+                            Text(
+                                text = "عرض 🎁",
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
                 }
 
-                if (isOffer) {
-                    Surface(
-                        color = Color(0xFFEF4444),
-                        shape = RoundedCornerShape(bottomStart = 6.dp),
-                        modifier = Modifier.align(Alignment.TopEnd)
-                    ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = title.ifBlank { "عنصر بدون اسم" },
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = themeColors.textPrimary,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                    if (description.isNotBlank()) {
                         Text(
-                            text = "عرض 🎁",
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            text = description,
+                            fontSize = 11.5.sp,
+                            color = themeColors.textSecondary,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
                 }
             }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = themeColors.textPrimary
-                )
-                if (description.isNotBlank()) {
-                    Text(
-                        text = description,
-                        fontSize = 10.5.sp,
-                        color = themeColors.textSecondary,
-                        maxLines = 1
-                    )
-                }
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
-                // السعر مع ميزة التعديل السريع المباشر (In-line Quick Edit)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
                         onClick = { showQuickPriceDialog = true },
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = Color(0xFF10B981).copy(alpha = 0.15f),
-                        border = androidx.compose.foundation.BorderStroke(0.6.dp, Color(0xFF10B981))
+                        border = androidx.compose.foundation.BorderStroke(0.8.dp, Color(0xFF10B981))
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "$price ريال يمني",
-                                fontSize = 11.5.sp,
+                                text = "$price ر.ي",
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF10B981)
+                                color = Color(0xFF10B981),
+                                maxLines = 1,
+                                softWrap = false
                             )
                             Text("✏️", fontSize = 10.sp)
                         }
                     }
 
-                    // شارة التوفر / نفد بالمخزون
                     if (onToggleAvailability != null) {
                         Surface(
                             onClick = { onToggleAvailability(!isAvailable) },
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (isAvailable) Color(0xFF065F46).copy(alpha = 0.2f) else Color(0xFFEF4444).copy(alpha = 0.2f)
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isAvailable) Color(0xFF065F46).copy(alpha = 0.25f) else Color(0xFFEF4444).copy(alpha = 0.22f)
                         ) {
                             Text(
-                                text = if (isAvailable) "متوفر بالمخزون ✓" else "نفد من المخزون ✕",
-                                fontSize = 9.sp,
+                                text = if (isAvailable) "متوفر ✓" else "نفد ✕",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isAvailable) Color(0xFF34D399) else Color(0xFFF87171),
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                             )
                         }
                     }
                 }
-            }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (onEditClick != null) {
-                    IconButton(onClick = onEditClick, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = Color.LightGray, modifier = Modifier.size(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (onEditClick != null) {
+                        IconButton(onClick = onEditClick, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = Color.LightGray, modifier = Modifier.size(20.dp))
+                        }
                     }
-                }
-                if (onDeleteClick != null) {
-                    IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "حذف", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                    if (onDeleteClick != null) {
+                        IconButton(onClick = onDeleteClick, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Delete, contentDescription = "حذف", tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }

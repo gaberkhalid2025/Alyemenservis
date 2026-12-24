@@ -32,13 +32,14 @@ import com.example.data.repositories.MallTenantItem
 import com.example.domain.entities.DashboardStatsEntity
 import com.example.ui.MainViewModel
 import com.example.ui.helpers.AppPreferenceHelper
-import com.example.ui.screens.dashboard.components.UnifiedEmptyState
+import com.example.ui.screens.dashboard.components.AddMallTenantDialog
+import com.example.ui.screens.dashboard.components.MallDirectoryTab
 import com.example.ui.screens.dashboard.components.UnifiedLoadingIndicator
 import com.example.ui.screens.dashboard.viewmodels.StoreDashboardViewModel
+import com.example.ui.screens.dashboard.viewmodels.formatDashboardError
 import com.example.utils.BookingStatus
 import com.example.utils.VisualThemePalette
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
  * 🏬 MallDashboard
@@ -315,8 +316,12 @@ fun MallDashboard(
                                 res.onSuccess {
                                     mallEntity = it
                                     Toast.makeText(context, "تم حذف المحل من الدليل 🗑️", Toast.LENGTH_SHORT).show()
-                                }.onFailure {
-                                    Toast.makeText(context, "تعذر الحفظ الآن، يرجى المحاولة", Toast.LENGTH_SHORT).show()
+                                }.onFailure { err ->
+                                    Toast.makeText(
+                                        context,
+                                        formatDashboardError(err, "تعذر الحفظ الآن، يرجى المحاولة"),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             }
                         }
@@ -424,8 +429,12 @@ fun MallDashboard(
                     res.onSuccess {
                         mallEntity = it
                         Toast.makeText(context, "تمت إضافة المحل إلى دليل المول ✅", Toast.LENGTH_SHORT).show()
-                    }.onFailure {
-                        Toast.makeText(context, "فشل حفظ الدليل", Toast.LENGTH_SHORT).show()
+                    }.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            formatDashboardError(err, "فشل حفظ الدليل"),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             }
@@ -433,267 +442,3 @@ fun MallDashboard(
     }
 }
 
-@Composable
-private fun MallDirectoryTab(
-    mall: MallEntity,
-    floorsCount: Int,
-    tenants: List<MallTenantItem>,
-    selectedFloorFilter: Int,
-    isSaving: Boolean,
-    themeColors: VisualThemePalette,
-    onSelectFloor: (Int) -> Unit,
-    onFloorsCountChange: (Int) -> Unit,
-    onOpenAddTenant: () -> Unit,
-    onDeleteTenant: (String) -> Unit
-) {
-    val visibleTenants = remember(tenants, selectedFloorFilter) {
-        if (selectedFloorFilter < 0) tenants else tenants.filter { it.floorNumber == selectedFloorFilter }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, themeColors.border)
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "هيكل الطوابق (${mall.floorsCount.coerceAtLeast(floorsCount)} طوابق)",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = themeColors.textPrimary
-                            )
-                            Text(
-                                text = "حدّد عدد الطوابق لتنظيم المحلات للزوار",
-                                fontSize = 11.sp,
-                                color = themeColors.textSecondary
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { if (floorsCount > 1) onFloorsCountChange(floorsCount - 1) },
-                                enabled = !isSaving && floorsCount > 1,
-                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
-                            }
-                            Text(
-                                text = "$floorsCount",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = themeColors.accent
-                            )
-                            OutlinedButton(
-                                onClick = { if (floorsCount < 20) onFloorsCountChange(floorsCount + 1) },
-                                enabled = !isSaving && floorsCount < 20,
-                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
-                            }
-                        }
-                    }
-
-                    Button(
-                        onClick = onOpenAddTenant,
-                        enabled = !isSaving,
-                        colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("mall_add_tenant_btn")
-                    ) {
-                        Text("إضافة محل مستأجر جديد 🏪", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
-
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterChip(
-                        selected = selectedFloorFilter == -1,
-                        onClick = { onSelectFloor(-1) },
-                        label = { Text("الكل (${tenants.size})", fontSize = 11.5.sp) }
-                    )
-                }
-                items((1..floorsCount).toList(), key = { it }) { floor ->
-                    val count = tenants.count { it.floorNumber == floor }
-                    FilterChip(
-                        selected = selectedFloorFilter == floor,
-                        onClick = { onSelectFloor(floor) },
-                        label = { Text("${MallRepository.defaultFloorLabel(floor)} ($count)", fontSize = 11.5.sp) }
-                    )
-                }
-            }
-        }
-
-        if (visibleTenants.isEmpty()) {
-            item {
-                UnifiedEmptyState(
-                    title = "دليل المحلات فارغ حالياً",
-                    description = "أضف المحلات والمطاعم والماركات الموجودة داخل المول مع رقم الدور والوحدة ليسهل على الزوار الوصول إليها.",
-                    iconText = "🏬",
-                    actionLabel = "إضافة محل الآن",
-                    onActionClick = onOpenAddTenant,
-                    themeColors = themeColors
-                )
-            }
-        } else {
-            items(visibleTenants, key = { it.id }) { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, themeColors.border)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = item.shopName,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = themeColors.textPrimary
-                            )
-                            Text(
-                                text = "${item.floorLabel.ifBlank { MallRepository.defaultFloorLabel(item.floorNumber) }}${if (item.unitCode.isNotBlank()) " • وحدة ${item.unitCode}" else ""}",
-                                fontSize = 11.5.sp,
-                                color = themeColors.accent,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (item.category.isNotBlank()) {
-                                Text(text = "النشاط: ${item.category}", fontSize = 11.sp, color = themeColors.textSecondary)
-                            }
-                            if (item.phone.isNotBlank()) {
-                                Text(text = "الهاتف: ${item.phone}", fontSize = 11.sp, color = themeColors.textSecondary)
-                            }
-                        }
-                        IconButton(onClick = { onDeleteTenant(item.id) }) {
-                            Text("🗑️", fontSize = 16.sp)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddMallTenantDialog(
-    maxFloors: Int,
-    themeColors: VisualThemePalette,
-    onDismiss: () -> Unit,
-    onAdd: (MallTenantItem) -> Unit
-) {
-    var shopName by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
-    var unitCode by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var floorNumber by remember { mutableIntStateOf(1) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("إضافة محل لدليل المول 🏪", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = shopName,
-                    onValueChange = { shopName = it },
-                    label = { Text("اسم المحل / العلامة التجارية") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = category,
-                    onValueChange = { category = it },
-                    label = { Text("التصنيف (ملابس، عطور، إلكترونيات...)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("الدور: ${MallRepository.defaultFloorLabel(floorNumber)}", fontSize = 12.sp, color = themeColors.textPrimary, modifier = Modifier.weight(1f))
-                    OutlinedButton(
-                        onClick = { if (floorNumber > 1) floorNumber-- },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        contentPadding = PaddingValues(0.dp)
-                    ) { Text("−") }
-                    OutlinedButton(
-                        onClick = { if (floorNumber < maxFloors) floorNumber++ },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        contentPadding = PaddingValues(0.dp)
-                    ) { Text("+") }
-                }
-                OutlinedTextField(
-                    value = unitCode,
-                    onValueChange = { unitCode = it },
-                    label = { Text("رقم البوابة / المحل (اختياري)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    label = { Text("رقم تواصل المحل (اختياري)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (shopName.isNotBlank()) {
-                        onAdd(
-                            MallTenantItem(
-                                id = UUID.randomUUID().toString().take(8),
-                                floorNumber = floorNumber,
-                                floorLabel = MallRepository.defaultFloorLabel(floorNumber),
-                                shopName = shopName.trim(),
-                                category = category.trim(),
-                                unitCode = unitCode.trim(),
-                                phone = phone.trim()
-                            )
-                        )
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
-            ) {
-                Text("حفظ المحل", color = Color.Black, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء") }
-        }
-    )
-}

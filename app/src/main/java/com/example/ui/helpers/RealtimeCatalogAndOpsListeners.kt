@@ -240,11 +240,16 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
             }
         }
 
-        val personalTargets = listOfNotNull(
-            fbUser.uid.takeIf { it.isNotBlank() },
-            userPhone.takeIf { it.isNotBlank() },
-            rawEmailPhone.takeIf { it.isNotBlank() }
-        ).distinct().take(10)
+        val personalTargets = buildList {
+            if (fbUser.uid.isNotBlank()) add(fbUser.uid)
+            if (userPhone.isNotBlank()) {
+                add(userPhone)
+                add("0$userPhone")
+                add("+967$userPhone")
+                add("967$userPhone")
+            }
+            if (rawEmailPhone.isNotBlank()) add(rawEmailPhone)
+        }.distinct().take(10)
 
         if (personalTargets.isNotEmpty()) {
             registerQueryListener(

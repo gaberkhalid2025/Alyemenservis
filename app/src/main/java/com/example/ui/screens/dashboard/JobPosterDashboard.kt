@@ -139,16 +139,23 @@ fun JobPosterDashboard(
                     0 -> {
                         Column(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .fillMaxSize()
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(text = "💼 الشواغر المنشورة (${jobs.size})", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                Text(
+                                    text = "💼 الشواغر المنشورة (${jobs.size})",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = themeColors.textPrimary,
+                                    maxLines = 2,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 Button(
                                     onClick = {
                                         editingJobId = null
@@ -160,9 +167,17 @@ fun JobPosterDashboard(
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                                     shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.heightIn(min = 44.dp)
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text("نشر وظيفة 💼", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "نشر وظيفة 💼",
+                                        fontSize = 12.sp,
+                                        color = Color.Black,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
 
@@ -178,7 +193,9 @@ fun JobPosterDashboard(
                             } else {
                                 LazyColumn(
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
                                 ) {
                                     items(jobs, key = { it.id }) { job ->
                                         Card(
@@ -293,19 +310,19 @@ fun JobPosterDashboard(
                                                         onClick = { viewModel.adminViewModel.acceptJobApplication(app.id) },
                                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                                         shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                                         contentPadding = PaddingValues(horizontal = 6.dp)
                                                     ) {
-                                                        Text("قبول ✅", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                                        Text("قبول ✅", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                                     }
                                                     Button(
                                                         onClick = { viewModel.adminViewModel.rejectJobApplication(app.id, "تم الاعتذار عن الطلب") },
                                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                                                         shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                                         contentPadding = PaddingValues(horizontal = 6.dp)
                                                     ) {
-                                                        Text("رفض ❌", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                                        Text("رفض ❌", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                                     }
                                                 }
                                                 if (app.applicantPhone.isNotBlank()) {
@@ -317,10 +334,10 @@ fun JobPosterDashboard(
                                                             )
                                                         },
                                                         shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                                         contentPadding = PaddingValues(horizontal = 6.dp)
                                                     ) {
-                                                        Text("اتصال 📞", fontSize = 11.sp, color = themeColors.accent)
+                                                        Text("اتصال 📞", fontSize = 11.sp, color = themeColors.accent, maxLines = 1, softWrap = false)
                                                     }
                                                 }
                                             }

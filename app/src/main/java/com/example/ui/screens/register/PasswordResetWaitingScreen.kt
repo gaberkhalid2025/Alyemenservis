@@ -85,15 +85,8 @@ fun PasswordResetWaitingScreen(
     
     val targetPhoneFromVm by viewModel.passwordRecoveryWaitingPhone.collectAsStateWithLifecycle()
     val cleanPhone = remember(targetPhoneFromVm, context) {
-        val raw = if (targetPhoneFromVm.isNotBlank()) {
-            targetPhoneFromVm
-        } else {
-            val fromHelper = viewModel.preferenceHelper.getPasswordRecoveryWaitingPhone(context)
-            if (com.example.utils.SecurityCryptoUtils.isEncryptedPayload(fromHelper)) {
-                com.example.utils.SecurityCryptoUtils.decrypt(fromHelper)
-            } else {
-                fromHelper
-            }
+        val raw = targetPhoneFromVm.ifBlank {
+            viewModel.preferenceHelper.getPasswordRecoveryWaitingPhone(context)
         }
         com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(raw).filter { it.isDigit() }
     }
@@ -102,6 +95,7 @@ fun PasswordResetWaitingScreen(
     var newPassword by rememberSaveable { mutableStateOf("") }
     var accountName by rememberSaveable { mutableStateOf("صاحب الحساب") }
     var accountType by rememberSaveable { mutableStateOf("حساب معتمد") }
+    var showManualPasswordEntry by rememberSaveable { mutableStateOf(false) }
     var isSubmittingLogin by remember { mutableStateOf(false) }
     var enteredPassword by rememberSaveable { mutableStateOf("") }
     val clipboardScope = rememberCoroutineScope()
@@ -112,7 +106,7 @@ fun PasswordResetWaitingScreen(
         try { getSecurePrefs(context) } catch(e: Exception) { null }
     }
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
-    val isResolved = status == "RESOLVED" || status == "APPROVED"
+    val isResolved = status == "RESOLVED" || status == "APPROVED" || showManualPasswordEntry
 
     // ⏳ حماية زمنية (30 ثانية) لمنع تعليق زر تسجيل الدخول (القاعدة 7)
     LaunchedEffect(isSubmittingLogin) {
@@ -222,7 +216,11 @@ fun PasswordResetWaitingScreen(
 
                     if (isResolved) {
                         Text(
-                            text = "🎉 تم إعادة تعيين كلمة المرور بنجاح!",
+                            text = if (status == "RESOLVED" || status == "APPROVED") {
+                                "🎉 تم إعادة تعيين كلمة المرور بنجاح!"
+                            } else {
+                                "🔑 الدخول بكلمة المرور الجديدة"
+                            },
                             fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF10B981),
@@ -490,6 +488,22 @@ fun PasswordResetWaitingScreen(
                             color = themeColors.accent,
                             trackColor = Color.DarkGray
                         )
+
+                        Button(
+                            onClick = { showManualPasswordEntry = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Text(
+                                text = "لدي كلمة المرور الجديدة — تسجيل الدخول",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -531,12 +545,17 @@ fun PasswordResetWaitingScreen(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp)
                         ) {
-                            Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("واتساب", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text("واتساب", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            }
                         }
 
                         // Telegram
@@ -549,12 +568,17 @@ fun PasswordResetWaitingScreen(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0EA5E9)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("تيليجرام", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text("تيليجرام", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            }
                         }
 
                         // In-app chat
@@ -563,25 +587,48 @@ fun PasswordResetWaitingScreen(
                                 viewModel.openSupportChat()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp)
                         ) {
-                            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("محادثة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text("محادثة", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                 }
             }
 
-            // Return to Home Button
+            // Return to Home Button (preserves waiting state across app restarts)
             OutlinedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 border = BorderStroke(1.dp, Color.Gray)
             ) {
-                Text("العودة إلى الصفحة الرئيسية 🏠", fontSize = 12.sp, color = Color.White)
+                Text("العودة إلى الصفحة الرئيسية 🏠", fontSize = 12.sp, color = Color.White, maxLines = 1, softWrap = false)
+            }
+
+            // Explicit cancel action so users can switch phone or return to registration if needed
+            TextButton(
+                onClick = {
+                    viewModel.preferenceHelper.setPasswordRecoveryWaitingPhone(context, "")
+                    viewModel.setPasswordRecoveryWaitingPhone("")
+                    onBackClick()
+                },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(
+                    text = "إلغاء طلب الاستعادة والعودة للتسجيل",
+                    fontSize = 12.sp,
+                    color = Color(0xFFF87171),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }

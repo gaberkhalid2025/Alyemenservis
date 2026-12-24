@@ -41,6 +41,13 @@ fun TabOffersCoupons(
             viewModel.loadOffersForEntity(storeId)
         }
     }
+    LaunchedEffect(viewModel) {
+        viewModel.eventFlow.collect { event ->
+            if (event is DashboardEvent.ShowToast) {
+                Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     val offersList by viewModel.offers.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
     var editingOffer by remember { mutableStateOf<SpecialOfferEntity?>(null) }
@@ -61,16 +68,23 @@ fun TabOffersCoupons(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "🏷️ العروض والتخفيضات والكوبونات (${displayedOffers.size})", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+            Text(
+                text = "🏷️ العروض والتخفيضات والكوبونات (${displayedOffers.size})",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = themeColors.textPrimary,
+                maxLines = 2,
+                modifier = Modifier.weight(1f)
+            )
             Button(
                 onClick = {
                     editingOffer = null
@@ -82,9 +96,17 @@ fun TabOffersCoupons(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.heightIn(min = 44.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("إضافة عرض ➕", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(
+                    "إضافة عرض ➕",
+                    fontSize = 12.sp,
+                    color = Color.Black,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
@@ -100,7 +122,9 @@ fun TabOffersCoupons(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
                 items(displayedOffers, key = { it.id }) { offer ->
                     Card(
@@ -203,12 +227,12 @@ fun TabOffersCoupons(
     if (target != null) {
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            title = { Text("تأكيد حذف العرض 🗑️", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) },
+            title = { Text("تأكيد حذف العرض 🗑️", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary) },
             text = {
                 Text(
                     "هل أنت متأكد من رغبتك في حذف العرض '${target.title}'؟ لن يتمكن العملاء من استخدامه بعد الحذف.",
                     fontSize = 12.sp,
-                    color = Color.LightGray
+                    color = themeColors.textSecondary
                 )
             },
             confirmButton = {
@@ -216,7 +240,6 @@ fun TabOffersCoupons(
                     onClick = {
                         viewModel.deleteOffer(target.id)
                         itemToDelete = null
-                        Toast.makeText(context, "تم حذف العرض بنجاح 🗑️", Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
                 ) {
@@ -225,10 +248,10 @@ fun TabOffersCoupons(
             },
             dismissButton = {
                 TextButton(onClick = { itemToDelete = null }) {
-                    Text("إلغاء", color = Color.Gray)
+                    Text("إلغاء", color = themeColors.textSecondary)
                 }
             },
-            containerColor = Color(0xFF1E293B)
+            containerColor = themeColors.surface
         )
     }
 

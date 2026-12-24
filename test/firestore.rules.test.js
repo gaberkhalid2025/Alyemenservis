@@ -821,4 +821,205 @@ test('24. إعادة إرسال طلب الانضمام بمعرّف فريد م
   );
 });
 
+test('25. مالك المتجر (+967) يحدّث الغلاف والمنتجات المرتبطة بـ storeId مع منع الغرباء', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('stores').doc('store_auto_id').set({
+      id: 'store_auto_id',
+      name: 'اليسري للبهارات',
+      phone: '+967770111666',
+      ownerId: 'legacy_owner_ref',
+      isApproved: true,
+      isActive: true,
+    });
+    await db.collection('password_recovery_requests').doc('770111666').set({
+      id: '770111666',
+      phone: '770111666',
+      status: 'RESOLVED',
+      newPassword: 'gcm3:secret',
+    });
+    await db.collection('notifications').doc('n_priv_reset').set({
+      id: 'n_priv_reset',
+      title: 'إعادة تعيين كلمة المرور',
+      targetType: 'USER',
+      targetValue: '770111666',
+      targetAudience: 'SPECIFIC_USERS',
+      notificationType: 'PASSWORD_RESET',
+    });
+  });
 
+  const ownerDb = testEnv
+    .authenticatedContext('store_owner_uid', {
+      email: 'user_770111666@yemen-services.app',
+      firebase: { sign_in_provider: 'password' },
+    })
+    .firestore();
+  const intruderDb = testEnv
+    .authenticatedContext('intruder_uid', {
+      email: 'user_779998888@yemen-services.app',
+      firebase: { sign_in_provider: 'password' },
+    })
+    .firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  await assertSucceeds(
+    ownerDb.collection('stores').doc('store_auto_id').update({
+      coverImage: 'https://ik.imagekit.io/alyemenservices/covers/spices.webp',
+      workingHours: '9:00 AM - 10:00 PM',
+    })
+  );
+
+  await assertSucceeds(
+    ownerDb.collection('products').doc('prod_owner_1').set({
+      id: 'prod_owner_1',
+      ownerId: 'store_auto_id',
+      storeId: 'store_auto_id',
+      title: 'بهارات يمنية فاخرة',
+      priceYer: 2000,
+      imageUrl: 'https://ik.imagekit.io/alyemenservices/products/spices.webp',
+      isAvailable: true,
+    })
+  );
+  await assertSucceeds(
+    ownerDb.collection('products').doc('prod_owner_1').update({
+      priceYer: 2500,
+      isAvailable: false,
+    })
+  );
+  await assertFails(
+    intruderDb.collection('products').doc('prod_owner_1').update({ priceYer: 1 })
+  );
+  await assertFails(
+    intruderDb.collection('stores').doc('store_auto_id').update({ name: 'مهكر' })
+  );
+  await assertSucceeds(ownerDb.collection('products').doc('prod_owner_1').delete());
+
+  await assertSucceeds(ownerDb.collection('notifications').doc('n_priv_reset').get());
+  await assertFails(unauthDb.collection('notifications').doc('n_priv_reset').get());
+  await assertFails(unauthDb.collection('password_recovery_requests').doc('770111666').get());
+});
+
+test('26. لوحات التحكم (الأطباء، المعارض، العروض، الرد على التقييمات، المولات) مع منع الاختراق', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('stores').doc('store_dash_1').set({
+      id: 'store_dash_1',
+      name: 'مركز الأمل الطبي ومول الأمل',
+      phone: '771112223',
+      ownerId: 'legacy_clinic_owner',
+      isApproved: true,
+      isActive: true,
+    });
+    await db.collection('malls').doc('store_dash_1').set({
+      id: 'store_dash_1',
+      name: 'مول الأمل',
+      ownerId: 'legacy_clinic_owner',
+      floorsCount: 3,
+    });
+    await db.collection('ratings').doc('rev_dash_1').set({
+      id: 'rev_dash_1',
+      userId: 'customer_uid_9',
+      targetId: 'store_dash_1',
+      rating: 5,
+      comment: 'ممتاز',
+    });
+  });
+
+  const ownerDb = testEnv
+    .authenticatedContext('dash_owner_uid', {
+      email: 'user_771112223@yemen-services.app',
+      firebase: { sign_in_provider: 'password' },
+    })
+    .firestore();
+  const intruderDb = testEnv
+    .authenticatedContext('intruder_dash_uid', {
+      email: 'user_779990001@yemen-services.app',
+      firebase: { sign_in_provider: 'password' },
+    })
+    .firestore();
+
+  // الطبيب: إضافة + حذف ناعم بواسطة مالك المركز الطبي
+  await assertSucceeds(
+    ownerDb.collection('doctors').doc('doc_1').set({
+      id: 'doc_1',
+      ownerId: 'store_dash_1',
+      storeId: 'store_dash_1',
+      ownerUid: 'dash_owner_uid',
+      phone: '771112223',
+      name: 'د. أحمد',
+      specialty: 'باطنية',
+    })
+  );
+  await assertFails(intruderDb.collection('doctors').doc('doc_1').update({ isDeleted: true }));
+  await assertSucceeds(ownerDb.collection('doctors').doc('doc_1').update({ isDeleted: true }));
+
+  // المعرض: إضافة + حذف بواسطة المالك، ومنع الغريب
+  await assertSucceeds(
+    ownerDb.collection('galleries').doc('gal_1').set({
+      id: 'gal_1',
+      ownerId: 'store_dash_1',
+      ownerUid: 'dash_owner_uid',
+      phone: '771112223',
+      title: 'أعمال سابقة',
+      imageUrls: ['https://ik.imagekit.io/alyemenservices/galleries/g1.webp'],
+    })
+  );
+  await assertFails(intruderDb.collection('galleries').doc('gal_1').delete());
+  await assertSucceeds(ownerDb.collection('galleries').doc('gal_1').delete());
+
+  // العروض الخاصة: إضافة + تحديث + حذف بواسطة المالك، ومنع الغريب
+  await assertSucceeds(
+    ownerDb.collection('special_offers').doc('off_1').set({
+      id: 'off_1',
+      providerId: 'store_dash_1',
+      ownerId: 'store_dash_1',
+      storeId: 'store_dash_1',
+      ownerUid: 'dash_owner_uid',
+      title: 'خصم 20%',
+      discountPercent: 20,
+      isEnabled: true,
+    })
+  );
+  await assertFails(intruderDb.collection('special_offers').doc('off_1').update({ discountPercent: 99 }));
+  await assertSucceeds(ownerDb.collection('special_offers').doc('off_1').update({ isEnabled: false }));
+  await assertSucceeds(ownerDb.collection('special_offers').doc('off_1').delete());
+
+  // الرد على التقييمات: ينجح للمالك مع repliedByUid ويفشل للغريب
+  await assertSucceeds(
+    ownerDb.collection('ratings').doc('rev_dash_1').update({
+      ownerReply: 'شكراً لتقييمك!',
+      replyText: 'شكراً لتقييمك!',
+      repliedAt: Date.now(),
+      repliedByUid: 'dash_owner_uid',
+    })
+  );
+  await assertFails(
+    intruderDb.collection('ratings').doc('rev_dash_1').update({
+      ownerReply: 'اختراق',
+      replyText: 'اختراق',
+      repliedAt: Date.now(),
+      repliedByUid: 'intruder_dash_uid',
+    })
+  );
+
+  // المول: ينجح تحديث الطوابق للمالك ويُمنع الغريب من سرقة ملكية المول
+  await assertSucceeds(
+    ownerDb.collection('malls').doc('store_dash_1').update({ floorsCount: 5 })
+  );
+  await assertFails(
+    intruderDb.collection('malls').doc('store_dash_1').update({
+      ownerId: 'intruder_dash_uid',
+      floorsCount: 99,
+    })
+  );
+  // منع الغريب من ربط منتج بمتجر الضحية عبر storeId
+  await assertFails(
+    intruderDb.collection('products').doc('hijack_prod').set({
+      id: 'hijack_prod',
+      ownerId: 'intruder_dash_uid',
+      storeId: 'store_dash_1',
+      title: 'منتج مسروق',
+      priceYer: 1,
+    })
+  );
+});

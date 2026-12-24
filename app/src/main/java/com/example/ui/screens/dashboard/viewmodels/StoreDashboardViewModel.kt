@@ -112,8 +112,16 @@ class StoreDashboardViewModel @Inject constructor(
             val res = productsRepository.addProduct(newProduct)
             res.onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تمت إضافة المنتج بنجاح 📦"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء حفظ المنتج"))
+            }.onFailure { err ->
+                _eventFlow.emit(
+                    DashboardEvent.ShowToast(
+                        formatDashboardError(
+                            err,
+                            fallback = "حدث خطأ أثناء حفظ المنتج",
+                            permissionMessage = "تعذر حفظ المنتج: يرجى تسجيل الخروج وإعادة الدخول لتحديث صلاحية الحساب"
+                        )
+                    )
+                )
             }
         }
     }
@@ -123,7 +131,15 @@ class StoreDashboardViewModel @Inject constructor(
             productsRepository.deleteProduct(id).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف المنتج 🗑️"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حذف المنتج"))
+                _eventFlow.emit(
+                    DashboardEvent.ShowToast(
+                        formatDashboardError(
+                            e,
+                            fallback = "فشل حذف المنتج",
+                            permissionMessage = "تعذر الحذف: يرجى إعادة تسجيل الدخول لتحديث الصلاحية"
+                        )
+                    )
+                )
             }
         }
     }
@@ -133,7 +149,15 @@ class StoreDashboardViewModel @Inject constructor(
             productsRepository.updateProduct(product).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث المنتج بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث المنتج"))
+                _eventFlow.emit(
+                    DashboardEvent.ShowToast(
+                        formatDashboardError(
+                            e,
+                            fallback = "فشل تحديث المنتج",
+                            permissionMessage = "تعذر تحديث المنتج: يرجى إعادة تسجيل الدخول لتحديث الصلاحية"
+                        )
+                    )
+                )
             }
         }
     }
@@ -143,7 +167,15 @@ class StoreDashboardViewModel @Inject constructor(
             ratingsRepository.replyToRating(reviewId, replyText).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حفظ وإرسال الرد للعميل بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "تعذر حفظ الرد"))
+                _eventFlow.emit(
+                    DashboardEvent.ShowToast(
+                        formatDashboardError(
+                            e,
+                            fallback = "تعذر حفظ الرد",
+                            permissionMessage = "تعذر إرسال الرد: يرجى إعادة تسجيل الدخول لتحديث الصلاحية"
+                        )
+                    )
+                )
             }
         }
     }
@@ -177,7 +209,11 @@ class StoreDashboardViewModel @Inject constructor(
             ).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حفظ بيانات المتجر بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حفظ البيانات"))
+                _eventFlow.emit(
+                    DashboardEvent.ShowToast(
+                        formatDashboardError(e, fallback = "فشل حفظ البيانات")
+                    )
+                )
             }
         }
     }
@@ -186,7 +222,13 @@ class StoreDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             dashboardRepository.changeBusinessPassword(ownerId, "STORE", oldPass, newPass)
                 .onSuccess { _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث كلمة المرور بنجاح 🔑")) }
-                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث كلمة المرور")) }
+                .onFailure { e ->
+                    _eventFlow.emit(
+                        DashboardEvent.ShowToast(
+                            formatDashboardError(e, fallback = "فشل تحديث كلمة المرور")
+                        )
+                    )
+                }
         }
     }
 

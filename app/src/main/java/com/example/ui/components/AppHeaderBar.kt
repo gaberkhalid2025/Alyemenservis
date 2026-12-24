@@ -308,10 +308,13 @@ fun AppHeaderBar(
 
                     Text(
                         text = titleText,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = CairoFontFamily,
                         color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
 

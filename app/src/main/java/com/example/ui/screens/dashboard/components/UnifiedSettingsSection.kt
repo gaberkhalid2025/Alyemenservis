@@ -167,6 +167,10 @@ fun UnifiedSettingsSection(
                     value = hoursInput,
                     onValueChange = { hoursInput = it },
                     label = { Text("ساعات أوقات العمل (مثال: 8 ص - 10 م)", color = themeColors.textSecondary) },
+                    singleLine = true,
+                    textStyle = LocalTextStyle.current.copy(
+                        textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrLtr
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = themeColors.accent,

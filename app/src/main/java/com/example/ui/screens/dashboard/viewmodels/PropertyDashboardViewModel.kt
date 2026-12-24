@@ -112,7 +112,7 @@ class PropertyDashboardViewModel @Inject constructor(
             productsRepository.addProduct(prop).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم إدراج العقار بنجاح 🏠"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل إدراج العقار"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إدراج العقار", "تعذر إدراج العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -122,7 +122,7 @@ class PropertyDashboardViewModel @Inject constructor(
             productsRepository.deleteProduct(id).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف العقار 🗑️"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حذف العقار"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل حذف العقار", "تعذر حذف العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -132,7 +132,7 @@ class PropertyDashboardViewModel @Inject constructor(
             productsRepository.updateProduct(product).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث بيانات العقار بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث بيانات العقار"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تحديث بيانات العقار", "تعذر تحديث العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -142,7 +142,7 @@ class PropertyDashboardViewModel @Inject constructor(
             ratingsRepository.replyToRating(reviewId, replyText).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم الرد على تقييم المكتب بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "تعذر حفظ الرد"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "تعذر حفظ الرد", "تعذر إرسال الرد: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -176,7 +176,7 @@ class PropertyDashboardViewModel @Inject constructor(
             ).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث بيانات المكتب العقاري ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث البيانات"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تحديث البيانات")))
             }
         }
     }
@@ -185,7 +185,7 @@ class PropertyDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             dashboardRepository.changeBusinessPassword(ownerId, "PROPERTY", oldPass, newPass)
                 .onSuccess { _eventFlow.emit(DashboardEvent.ShowToast("تم تغيير كلمة المرور بنجاح 🔑")) }
-                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تغيير كلمة المرور")) }
+                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تغيير كلمة المرور"))) }
         }
     }
 

@@ -238,35 +238,48 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                             .putString("logged_account_id", targetDoc.id)
                             .apply()
                     }
-                    runCatching {
+                    val fbAuthSynced = runCatching {
                         val auth = FirebaseAuth.getInstance()
                         val primaryEmail = "user_${finalPhone}@yemen-services.app"
                         val legacyEmail = "usr_${finalPhone}@yemen-services.app"
                         val altEmail = "${finalPhone}@yemen-services.app"
                         val curEmail = auth.currentUser?.email.orEmpty()
                         val expectedEmails = setOf(primaryEmail, legacyEmail, altEmail)
-                        if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
-                            expectedEmails.none { it.equals(curEmail, ignoreCase = true) }
+                        if (auth.currentUser != null && auth.currentUser?.isAnonymous == false &&
+                            expectedEmails.any { it.equals(curEmail, ignoreCase = true) }
                         ) {
-                            if (curEmail.isNotBlank()) runCatching { auth.signOut() }
+                            true
+                        } else {
                             val signedInPrimary = runCatching {
                                 auth.signInWithEmailAndPassword(primaryEmail, cleanPassword).await()
                                 true
                             }.getOrDefault(false)
-                            if (!signedInPrimary) {
-                                val signedInLegacy = runCatching {
+                            val signedInLegacy = if (!signedInPrimary) {
+                                runCatching {
                                     auth.signInWithEmailAndPassword(legacyEmail, cleanPassword).await()
                                     true
                                 }.getOrDefault(false)
-                                if (!signedInLegacy) {
-                                    runCatching {
-                                        auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword).await()
-                                    }.onFailure { err ->
-                                        android.util.Log.w("AuthLoginHelper", "Virtual Firebase Auth sync skipped: ${err.message}")
-                                    }
-                                }
-                            }
+                            } else false
+                            val signedInAlt = if (!signedInPrimary && !signedInLegacy) {
+                                runCatching {
+                                    auth.signInWithEmailAndPassword(altEmail, cleanPassword).await()
+                                    true
+                                }.getOrDefault(false)
+                            } else false
+                            val createdPrimary = if (!signedInPrimary && !signedInLegacy && !signedInAlt) {
+                                runCatching {
+                                    auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword).await()
+                                    true
+                                }.onFailure { err ->
+                                    android.util.Log.w("AuthLoginHelper", "Virtual Firebase Auth sync skipped: ${err.message}")
+                                }.getOrDefault(false)
+                            } else false
+                            signedInPrimary || signedInLegacy || signedInAlt || createdPrimary
                         }
+                    }.getOrDefault(false)
+                    if (!fbAuthSynced) {
+                        android.util.Log.w("AuthLoginHelper", "Firebase Auth session not established for $finalPhone")
+                        triggerToast("⚠️ تم الدخول محلياً، لكن تعذر توثيق جلسة الخادم — قد يفشل رفع الصور وحفظ التعديلات حتى تتطابق كلمة المرور مع الخادم")
                     }
                     if (_adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
                         _adminRole.value = when (resolvedAccountType) {

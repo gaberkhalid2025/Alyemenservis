@@ -48,11 +48,13 @@ service cloud.firestore {
     }
 
     function emailMatchesPhoneOrId(val) {
-      return ('email' in request.auth.token) && request.auth.token.email is string && val is string && val.size() > 0 && (
-        request.auth.token.email == (val + '@yemen-services.app') ||
-        request.auth.token.email == ('user_' + val + '@yemen-services.app') ||
-        request.auth.token.email == ('usr_' + val + '@yemen-services.app')
-      );
+      let email = ('email' in request.auth.token) ? request.auth.token.email : '';
+      return email is string &&
+        email.matches('^[^@]+@yemen-services\\.app$') &&
+        val is string && val.size() > 0 && (
+          email.split('@')[0].replace('^user_', '').replace('^usr_', '') == val ||
+          email.split('@')[0].replace('^user_', '').replace('^usr_', '') == val.replace('^(\\+?00967|\\+?967|0)', '')
+        );
     }
 
     function matchesOwner(data) {
@@ -61,10 +63,8 @@ service cloud.firestore {
         (('ownerUid' in data) && data.ownerUid == request.auth.uid) ||
         (('providerId' in data) && data.providerId == request.auth.uid) ||
         (('storeId' in data) && data.storeId == request.auth.uid) ||
-        (('entityId' in data) && data.entityId == request.auth.uid) ||
         (('userId' in data) && data.userId == request.auth.uid) ||
         (('uid' in data) && data.uid == request.auth.uid) ||
-        (('id' in data) && data.id == request.auth.uid) ||
         (('phone' in data) && emailMatchesPhoneOrId(data.phone)) ||
         (('ownerId' in data) && emailMatchesPhoneOrId(data.ownerId)) ||
         (('providerId' in data) && emailMatchesPhoneOrId(data.providerId)) ||
@@ -137,14 +137,35 @@ service cloud.firestore {
         request.resource.data.numReviews <= oldCount + 1;
     }
 
-    function canAttachToStoreOrEntity(data) {
-      return matchesOwner(data) && (
-        !('storeId' in data) ||
-        !(data.storeId is string) ||
-        data.storeId.size() == 0 ||
-        !exists(/databases/$(db)/documents/stores/$(data.storeId)) ||
-        matchesOwner(get(/databases/$(db)/documents/stores/$(data.storeId)).data)
+    function ownsEntityRecord(data) {
+      return isSignedIn() && data != null && (
+        (('ownerUid' in data) && data.ownerUid == request.auth.uid) ||
+        (('ownerId' in data) && data.ownerId == request.auth.uid) ||
+        (('phone' in data) && emailMatchesPhoneOrId(data.phone)) ||
+        (('ownerId' in data) && emailMatchesPhoneOrId(data.ownerId))
       );
+    }
+
+    function ownsParentEntityById(entityId) {
+      return entityId is string && entityId.size() > 0 && (
+        (exists(/databases/$(db)/documents/stores/$(entityId)) &&
+          ownsEntityRecord(get(/databases/$(db)/documents/stores/$(entityId)).data)) ||
+        (exists(/databases/$(db)/documents/providers/$(entityId)) &&
+          ownsEntityRecord(get(/databases/$(db)/documents/providers/$(entityId)).data)) ||
+        (exists(/databases/$(db)/documents/properties/$(entityId)) &&
+          ownsEntityRecord(get(/databases/$(db)/documents/properties/$(entityId)).data))
+      );
+    }
+
+    function canAttachToStoreOrEntity(data) {
+      let hasStore = ('storeId' in data) && data.storeId is string && data.storeId.size() > 0;
+      let storeExists = hasStore && exists(/databases/$(db)/documents/stores/$(data.storeId));
+      return (storeExists && ownsEntityRecord(get(/databases/$(db)/documents/stores/$(data.storeId)).data)) ||
+        (!storeExists && (
+          matchesOwner(data) ||
+          (hasStore && ownsParentEntityById(data.storeId)) ||
+          (('ownerId' in data) && (!hasStore || data.ownerId != data.storeId) && ownsParentEntityById(data.ownerId))
+        ));
     }
 
     function okImageUrl(val) {
@@ -196,24 +217,24 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create: if isRealUser() && isValidId(productId) && (isStaff() || (canAttachToStoreOrEntity(request.resource.data) && validOptionalImageOnCreate(request.resource.data)));
-      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'storeId']) && validOptionalImageOnUpdate());
-      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
+      allow update: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || (('storeId' in resource.data) && ownsParentEntityById(resource.data.storeId))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'storeId']) && validOptionalImageOnUpdate());
+      allow delete: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || (('storeId' in resource.data) && ownsParentEntityById(resource.data.storeId))));
     }
     match /galleries/{itemId} {
       allow read: if true;
       allow create: if isRealUser() && isValidId(itemId) && (isStaff() || (canAttachToStoreOrEntity(request.resource.data) && validOptionalImageOnCreate(request.resource.data)));
-      allow update: if isStaff() || (isRealUser() && matchesOwner(resource.data) && validOptionalImageOnUpdate());
-      allow delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
+      allow update: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || (('ownerId' in resource.data) && ownsParentEntityById(resource.data.ownerId))) && validOptionalImageOnUpdate());
+      allow delete: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || (('ownerId' in resource.data) && ownsParentEntityById(resource.data.ownerId))));
     }
     match /doctors/{doctorId} {
       allow read: if true;
       allow create: if isRealUser() && isValidId(doctorId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
-      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || (('storeId' in resource.data) && ownsParentEntityById(resource.data.storeId)) || (('ownerId' in resource.data) && ownsParentEntityById(resource.data.ownerId))));
     }
     match /special_offers/{offerId} {
       allow read: if true;
       allow create: if isRealUser() && isValidId(offerId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
-      allow update, delete: if isStaff() || (isRealUser() && matchesOwner(resource.data));
+      allow update, delete: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || (('providerId' in resource.data) && ownsParentEntityById(resource.data.providerId)) || (('storeId' in resource.data) && ownsParentEntityById(resource.data.storeId))));
     }
     function matchesOfferOwner(data) {
       return data != null && (
@@ -753,7 +774,8 @@ service cloud.firestore {
     }
     match /malls/{mallId} {
       allow read: if true;
-      allow create, update: if isRealUser() && (isStaff() || matchesOwner(request.resource.data));
+      allow create: if isRealUser() && isValidId(mallId) && (isStaff() || matchesOwner(request.resource.data) || ownsParentEntityById(mallId));
+      allow update: if isStaff() || (isRealUser() && (matchesOwner(resource.data) || ownsParentEntityById(mallId)) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId']));
       allow delete: if isStaff();
     }
     match /public_tracking/{token} {

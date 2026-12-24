@@ -88,8 +88,9 @@ class OffersViewModel @Inject constructor(
                     _eventFlow.emit(DashboardEvent.ShowToast("تمت إضافة العرض بنجاح ✅"))
                 }
                 .onFailure { e ->
-                    _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل إضافة العرض"))
-                    _error.value = e.localizedMessage ?: "فشل إضافة العرض"
+                    val msg = formatDashboardError(e, "فشل إضافة العرض", "تعذر إضافة العرض: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")
+                    _eventFlow.emit(DashboardEvent.ShowToast(msg))
+                    _error.value = msg
                 }
         }
     }
@@ -102,8 +103,9 @@ class OffersViewModel @Inject constructor(
                     _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث العرض بنجاح ✅"))
                 }
                 .onFailure { e ->
-                    _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث العرض"))
-                    _error.value = e.localizedMessage ?: "فشل تحديث العرض"
+                    val msg = formatDashboardError(e, "فشل تحديث العرض", "تعذر تحديث العرض: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")
+                    _eventFlow.emit(DashboardEvent.ShowToast(msg))
+                    _error.value = msg
                 }
         }
     }
@@ -116,8 +118,9 @@ class OffersViewModel @Inject constructor(
                     _eventFlow.emit(DashboardEvent.ShowToast("تم حذف العرض بنجاح 🗑️"))
                 }
                 .onFailure { e ->
-                    _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حذف العرض"))
-                    _error.value = e.localizedMessage ?: "فشل حذف العرض"
+                    val msg = formatDashboardError(e, "فشل حذف العرض", "تعذر حذف العرض: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")
+                    _eventFlow.emit(DashboardEvent.ShowToast(msg))
+                    _error.value = msg
                 }
         }
     }

@@ -64,6 +64,7 @@ fun RegisterScreen(
     var submissionExternalError by remember { mutableStateOf<String?>(null) }
 
     val joinPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
+    val passwordRecoveryWaitingPhone by viewModel.passwordRecoveryWaitingPhone.collectAsStateWithLifecycle()
     val pendingProviders by viewModel.pendingProviders.collectAsStateWithLifecycle()
     val providers by viewModel.providers.collectAsStateWithLifecycle()
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
@@ -72,6 +73,16 @@ fun RegisterScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val registeredUsersList by viewModel.registeredUsersList.collectAsStateWithLifecycle()
+
+    // إذا كان لدى المستخدم طلب استعادة كلمة مرور قيد الانتظار، نبقيه على شاشة انتظار الاستعادة حتى بعد إعادة فتح التطبيق
+    if (passwordRecoveryWaitingPhone.isNotBlank() && !forceShowForm) {
+        PasswordResetWaitingScreen(
+            viewModel = viewModel,
+            themeColors = themeColors,
+            onBackClick = onBackClick
+        )
+        return
+    }
 
     val useCase = remember { JoinStatusUseCase() }
     val currentStatus = remember(joinPhone, pendingProviders, providers, stores, properties, categories, notifications, jobs, registeredUsersList, preferredRole) {

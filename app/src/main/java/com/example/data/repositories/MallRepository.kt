@@ -98,7 +98,14 @@ object MallRepository {
                 floorsDirectoryJson = encodedJson
             )
             val db = FirebaseFirestore.getInstance()
-            db.collection(MALLS_COLLECTION).document(updated.id).set(updated, SetOptions.merge()).await()
+            val currentUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull().orEmpty()
+            val mallDoc = db.collection(MALLS_COLLECTION).document(updated.id)
+            mallDoc.set(updated, SetOptions.merge()).await()
+            if (currentUid.isNotBlank()) {
+                runCatching {
+                    mallDoc.set(mapOf("ownerUid" to currentUid, "storeId" to updated.id), SetOptions.merge()).await()
+                }
+            }
             db.collection(STORES_COLLECTION).document(updated.id).set(
                 mapOf(
                     "sectionId" to "malls",

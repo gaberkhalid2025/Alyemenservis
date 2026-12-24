@@ -78,7 +78,15 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     fun getOrGenerateUserId(): String = getOrGenerateUserIdHelper()
 
     fun setPasswordRecoveryWaitingPhone(phone: String) {
-        _passwordRecoveryWaitingPhone.value = phone
+        val cleanPhone = if (phone.isBlank()) {
+            ""
+        } else {
+            ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }.ifBlank { phone.trim() }
+        }
+        _passwordRecoveryWaitingPhone.value = cleanPhone
+        cachedAppContext?.let { ctx ->
+            runCatching { com.example.ui.helpers.AppPreferenceHelper().setPasswordRecoveryWaitingPhone(ctx, cleanPhone) }
+        }
     }
 
     fun setJoinRequestPhone(context: Context, phone: String) {

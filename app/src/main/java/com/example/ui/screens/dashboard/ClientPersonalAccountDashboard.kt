@@ -118,7 +118,7 @@ fun ClientPersonalAccountDashboard(
             onClick = { onNavigateToSupportChat() },
             colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(46.dp)
+            modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Icon(imageVector = Icons.Default.Email, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
@@ -184,7 +184,7 @@ fun ClientPersonalAccountDashboard(
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
-                Text("💼 الانضمام كشريك", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("💼 الانضمام كشريك", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
             Button(
                 onClick = { viewModel.logout(context) },
@@ -193,7 +193,7 @@ fun ClientPersonalAccountDashboard(
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
-                Text("🚪 تسجيل الخروج", color = Color.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("🚪 تسجيل الخروج", color = Color.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
 

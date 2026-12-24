@@ -121,8 +121,8 @@ class TechnicianDashboardViewModel @Inject constructor(
             val res = productsRepository.addProduct(newProduct)
             res.onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تمت إضافة الخدمة بنجاح ✅"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء الإضافة"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء الإضافة", "تعذر إضافة الخدمة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -132,7 +132,7 @@ class TechnicianDashboardViewModel @Inject constructor(
             productsRepository.deleteProduct(id).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف الخدمة بنجاح 🗑️"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حذف الخدمة"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل حذف الخدمة", "تعذر حذف الخدمة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -142,7 +142,7 @@ class TechnicianDashboardViewModel @Inject constructor(
             productsRepository.updateProduct(product).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث الخدمة والسعر بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث الخدمة"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تحديث الخدمة", "تعذر تحديث الخدمة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -176,7 +176,7 @@ class TechnicianDashboardViewModel @Inject constructor(
             ).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث بيانات ملفك الشخصي ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث البيانات"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تحديث البيانات")))
             }
         }
     }
@@ -185,7 +185,7 @@ class TechnicianDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             dashboardRepository.changeBusinessPassword(ownerId, "PROVIDER", oldPass, newPass)
                 .onSuccess { _eventFlow.emit(DashboardEvent.ShowToast("تم تغيير كلمة المرور بنجاح 🔑")) }
-                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تغيير كلمة المرور")) }
+                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تغيير كلمة المرور"))) }
         }
     }
 
@@ -207,8 +207,8 @@ class TechnicianDashboardViewModel @Inject constructor(
                 )
                 galleryRepository.saveGalleryAlbum(album).onSuccess {
                     _eventFlow.emit(DashboardEvent.ShowToast("تم حفظ الصورة في المعرض بنجاح ✅"))
-                }.onFailure {
-                    _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء حفظ الصورة"))
+                }.onFailure { e ->
+                    _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء حفظ الصورة", "تعذر حفظ الصورة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
                 }
             } else {
                 _eventFlow.emit(DashboardEvent.ShowToast("جاري رفع الصورة... ⏳"))
@@ -223,11 +223,11 @@ class TechnicianDashboardViewModel @Inject constructor(
                     )
                     galleryRepository.saveGalleryAlbum(album).onSuccess {
                         _eventFlow.emit(DashboardEvent.ShowToast("تم حفظ الصورة في المعرض بنجاح ✅"))
-                    }.onFailure {
-                        _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء حفظ الصورة"))
+                    }.onFailure { e ->
+                        _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء حفظ الصورة", "تعذر حفظ الصورة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
                     }
-                }.onFailure {
-                    _eventFlow.emit(DashboardEvent.ShowToast("فشل رفع الصورة ❌"))
+                }.onFailure { e ->
+                    _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل رفع الصورة ❌", "تعذر رفع الصورة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
                 }
             }
         }
@@ -237,8 +237,8 @@ class TechnicianDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             galleryRepository.deleteGalleryAlbum(albumId).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف الصورة بنجاح 🗑️"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء الحذف"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء الحذف", "تعذر حذف الصورة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }

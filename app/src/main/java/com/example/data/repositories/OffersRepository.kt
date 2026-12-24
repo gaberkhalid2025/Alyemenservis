@@ -108,17 +108,30 @@ class OffersRepository @Inject constructor(
         return try {
             val docId = offer.id.ifBlank { java.util.UUID.randomUUID().toString() }
             val finalOffer = offer.copy(id = docId)
-            val syncMeta = mapOf(
-                "ownerId" to finalOffer.providerId,
-                "storeId" to finalOffer.providerId,
-                "isActive" to finalOffer.isEnabled,
-                "updatedAt" to System.currentTimeMillis()
-            )
+            val currentUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            val ownerUid = currentUser?.uid.orEmpty()
+            val emailPhone = currentUser?.email
+                ?.substringBefore("@")
+                ?.removePrefix("user_")
+                ?.removePrefix("usr_")
+                ?.takeIf { it.any(Char::isDigit) }
+                ?.let { com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(it).filter(Char::isDigit) }
+                .orEmpty()
+            val syncMeta = buildMap<String, Any> {
+                put("ownerId", finalOffer.providerId)
+                put("storeId", finalOffer.providerId)
+                if (ownerUid.isNotBlank()) put("ownerUid", ownerUid)
+                if (emailPhone.length >= 7) put("phone", emailPhone)
+                put("isActive", finalOffer.isEnabled)
+                put("updatedAt", System.currentTimeMillis())
+            }
             val offerDoc = firestore.collection("special_offers").document(docId)
             offerDoc.set(finalOffer).await()
-            runCatching { offerDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await() }
+            offerDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await()
             try {
-                firestore.collection("offers").document(docId).set(finalOffer).await()
+                val legacyDoc = firestore.collection("offers").document(docId)
+                legacyDoc.set(finalOffer).await()
+                runCatching { legacyDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await() }
             } catch (_: Exception) {}
             lastOffersFetchMs = 0L
             val updatedOffers = if (isUpdate) {

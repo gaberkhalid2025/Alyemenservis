@@ -36,22 +36,38 @@ fun TabGalleryAlbums(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "📸 معرض الصور والأعمال (${albums.size})", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+            Text(
+                text = "📸 معرض الصور والأعمال (${albums.size})",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = themeColors.textPrimary,
+                maxLines = 2,
+                modifier = Modifier.weight(1f)
+            )
             Button(
                 onClick = { showAddDialog = true },
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("إضافة صورة 📸", fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(
+                    "إضافة صورة 📸",
+                    fontSize = 12.sp,
+                    color = Color.Black,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
@@ -69,7 +85,9 @@ fun TabGalleryAlbums(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 600.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
                 items(albums, key = { it.id }) { item ->
                     Card(

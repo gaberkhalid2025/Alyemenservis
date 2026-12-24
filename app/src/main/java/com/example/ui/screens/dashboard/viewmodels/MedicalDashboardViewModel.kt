@@ -118,8 +118,8 @@ class MedicalDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             medicalRepository.addDoctor(ownerId, doc).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تمت إضافة الطبيب بنجاح 🩺"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء الإضافة"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء الإضافة", "تعذر إضافة الطبيب: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -128,8 +128,8 @@ class MedicalDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             medicalRepository.deleteDoctor(id).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف الطبيب 🗑️"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء الحذف"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء الحذف", "تعذر حذف الطبيب: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -167,7 +167,7 @@ class MedicalDashboardViewModel @Inject constructor(
             productsRepository.addProduct(service).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تمت إضافة الخدمة الطبية 💊"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل إضافة الخدمة"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إضافة الخدمة", "تعذر إضافة الخدمة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -177,7 +177,7 @@ class MedicalDashboardViewModel @Inject constructor(
             productsRepository.deleteProduct(id).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف الخدمة الطبية 🗑️"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حذف الخدمة الطبية"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل حذف الخدمة الطبية", "تعذر حذف الخدمة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -187,7 +187,7 @@ class MedicalDashboardViewModel @Inject constructor(
             productsRepository.updateProduct(product).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث الخدمة الطبية بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث الخدمة الطبية"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تحديث الخدمة الطبية", "تعذر تحديث الخدمة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -197,7 +197,7 @@ class MedicalDashboardViewModel @Inject constructor(
             ratingsRepository.replyToRating(reviewId, replyText).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم الرد على تقييم المريض بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "تعذر حفظ الرد"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "تعذر حفظ الرد", "تعذر إرسال الرد: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -231,7 +231,7 @@ class MedicalDashboardViewModel @Inject constructor(
             ).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث بيانات المركز بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تحديث البيانات"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تحديث البيانات")))
             }
         }
     }
@@ -240,7 +240,7 @@ class MedicalDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             dashboardRepository.changeBusinessPassword(ownerId, "MEDICAL", oldPass, newPass)
                 .onSuccess { _eventFlow.emit(DashboardEvent.ShowToast("تم تغيير كلمة المرور بنجاح 🔑")) }
-                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تغيير كلمة المرور")) }
+                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تغيير كلمة المرور"))) }
         }
     }
 

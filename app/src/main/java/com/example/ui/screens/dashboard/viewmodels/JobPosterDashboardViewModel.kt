@@ -109,8 +109,8 @@ class JobPosterDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             jobRepository.postJob(ownerId, item, ownerPhone, ownerCityId, ownerNeighborhood).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم نشر الشاغر الوظيفي بنجاح 💼"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء النشر"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء النشر", "تعذر نشر الوظيفة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -128,8 +128,8 @@ class JobPosterDashboardViewModel @Inject constructor(
             jobRepository.updateJob(updated).onSuccess {
                 _jobs.value = _jobs.value.map { if (it.id == jobId) updated else it }
                 _eventFlow.emit(DashboardEvent.ShowToast("تم تحديث بيانات الوظيفة بنجاح ✅"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("تعذر تحديث الوظيفة"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "تعذر تحديث الوظيفة", "تعذر تحديث الوظيفة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -138,8 +138,8 @@ class JobPosterDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             jobRepository.deleteJob(id).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حذف إعلان الوظيفة 🗑️"))
-            }.onFailure {
-                _eventFlow.emit(DashboardEvent.ShowToast("حدث خطأ أثناء الحذف"))
+            }.onFailure { e ->
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "حدث خطأ أثناء الحذف", "تعذر حذف الوظيفة: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }
@@ -173,7 +173,7 @@ class JobPosterDashboardViewModel @Inject constructor(
             ).onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم حفظ بيانات المعلن بنجاح ✅"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل حفظ البيانات"))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل حفظ البيانات")))
             }
         }
     }
@@ -182,7 +182,7 @@ class JobPosterDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             dashboardRepository.changeBusinessPassword(ownerId, "JOB", oldPass, newPass)
                 .onSuccess { _eventFlow.emit(DashboardEvent.ShowToast("تم تغيير كلمة المرور بنجاح 🔑")) }
-                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(e.localizedMessage ?: "فشل تغيير كلمة المرور")) }
+                .onFailure { e -> _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل تغيير كلمة المرور"))) }
         }
     }
 

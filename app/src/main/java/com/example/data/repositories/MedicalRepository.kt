@@ -77,14 +77,26 @@ class MedicalRepository @Inject constructor(
     suspend fun addDoctor(ownerId: String, doctor: DoctorItem): Result<String> {
         return try {
             val docId = doctor.id.ifBlank { java.util.UUID.randomUUID().toString() }
-            val data = mapOf(
-                "id" to docId,
-                "ownerId" to ownerId,
-                "name" to doctor.name,
-                "specialty" to doctor.specialty,
-                "workingHours" to doctor.workingHours,
-                "createdAt" to System.currentTimeMillis()
-            )
+            val currentUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            val ownerUid = currentUser?.uid.orEmpty()
+            val emailPhone = currentUser?.email
+                ?.substringBefore("@")
+                ?.removePrefix("user_")
+                ?.removePrefix("usr_")
+                ?.takeIf { it.any(Char::isDigit) }
+                ?.let { com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(it).filter(Char::isDigit) }
+                .orEmpty()
+            val data = buildMap<String, Any> {
+                put("id", docId)
+                put("ownerId", ownerId.trim())
+                put("storeId", ownerId.trim())
+                if (ownerUid.isNotBlank()) put("ownerUid", ownerUid)
+                if (emailPhone.length >= 7) put("phone", emailPhone)
+                put("name", doctor.name.trim())
+                put("specialty", doctor.specialty.trim())
+                put("workingHours", doctor.workingHours.trim())
+                put("createdAt", System.currentTimeMillis())
+            }
             firestore.collection("doctors").document(docId).set(data).await()
             Result.success(docId)
         } catch (e: Exception) {

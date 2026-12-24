@@ -210,7 +210,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             contentPadding = PaddingValues(horizontal = 4.dp),
                                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("واتساب", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("واتساب", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                         }
 
                                         Button(
@@ -228,7 +228,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             contentPadding = PaddingValues(horizontal = 4.dp),
                                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("تيليجرام", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("تيليجرام", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                         }
 
                                         Button(
@@ -246,9 +246,9 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                            modifier = Modifier.weight(0.85f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("SMS", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text("SMS", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                         }
 
                                         Button(
@@ -258,16 +258,19 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                                     title = "🔑 تحديث طلب استعادة الحساب",
                                                     message = "تمت معالجة طلب استعادة كلمة المرور لحسابك. يرجى التواصل مع الإدارة عبر الدعم أو الدخول بكلمة المرور المعتمدة.",
                                                     targetType = "USER",
-                                                    targetValue = targetPhone
+                                                    targetValue = targetPhone,
+                                                    targetAudience = "SPECIFIC_USERS",
+                                                    targetUserIds = listOf(targetPhone),
+                                                    notificationType = "PASSWORD_RESET"
                                                 )
-                                                Toast.makeText(context, "🔔 تم إرسال إشعار التحديث إلى $reqName بنجاح!", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, "🔔 تم حفظ إشعار التحديث لـ $reqName (يصل عند تسجيل الدخول داخل التطبيق)", Toast.LENGTH_LONG).show()
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.weight(1.1f).heightIn(min = 48.dp)
+                                            modifier = Modifier.weight(1.15f).heightIn(min = 48.dp)
                                         ) {
-                                            Text("إشعار فوري 🔔", fontSize = 9.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                                            Text("إشعار فوري", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }
@@ -483,7 +486,7 @@ fun PasswordEntityCard(
                     modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Text("🟢 واتساب", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("🟢 واتساب", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 Button(
@@ -501,7 +504,7 @@ fun PasswordEntityCard(
                     modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Text("✈️ تيليجرام", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("✈️ تيليجرام", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 Button(
@@ -520,7 +523,7 @@ fun PasswordEntityCard(
                     modifier = Modifier.heightIn(min = 48.dp).weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Text("💬 SMS", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("💬 SMS", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
