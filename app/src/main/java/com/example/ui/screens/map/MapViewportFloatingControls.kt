@@ -42,6 +42,7 @@ internal fun BoxScope.MapViewportFloatingControls(
     onOpenSavedAddresses: () -> Unit
 ) {
     // 🌐 زر كرية زجاجية أنيقة لنمط الخريطة (قياسي / قمر صناعي / تضاريس / أوفلاين) مع قائمة منسدلة
+    val scheme = MaterialTheme.colorScheme
     var showMapTypeDropdown by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
@@ -58,11 +59,7 @@ internal fun BoxScope.MapViewportFloatingControls(
             description = "نمط الخريطة",
             onClick = { showMapTypeDropdown = true },
             active = true,
-            tint = when (state.currentMapMode) {
-                MapMode.SATELLITE, MapMode.SATELLITE_CLARITY -> MapUi.RoyalTop
-                MapMode.TOPO -> Color(0xFFF59E0B)
-                else -> Color(0xFF10B981)
-            },
+            tint = scheme.tertiary,
             size = 48.dp,
             modifier = Modifier.testTag("map_type_dropdown_btn")
         )
@@ -70,9 +67,9 @@ internal fun BoxScope.MapViewportFloatingControls(
         DropdownMenu(
             expanded = showMapTypeDropdown,
             onDismissRequest = { showMapTypeDropdown = false },
-            containerColor = MapUi.SurfaceSolid,
+            containerColor = scheme.surface,
             modifier = Modifier
-                .border(1.dp, MapUi.BorderGlow, RoundedCornerShape(16.dp))
+                .border(1.dp, scheme.outline.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
                 .widthIn(min = 210.dp)
         ) {
             val isSat = state.currentMapMode == MapMode.SATELLITE &&
@@ -82,14 +79,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "🛰️ قمر صناعي (أقمار حقيقية)",
                         fontWeight = if (isSat) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSat) MapUi.RoyalTop else Color.White
+                        color = if (isSat) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.SatelliteAlt, contentDescription = null, tint = if (isSat) MapUi.RoyalTop else Color(0xFF94A3B8))
+                    Icon(Icons.Default.SatelliteAlt, contentDescription = null, tint = if (isSat) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isSat) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = MapUi.RoyalTop, modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.SATELLITE
@@ -105,14 +102,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "💎 قمر فائق الوضوح (Clarity)",
                         fontWeight = if (isClarity) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isClarity) MapUi.RoyalTop else Color.White
+                        color = if (isClarity) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.SatelliteAlt, contentDescription = null, tint = if (isClarity) MapUi.RoyalTop else Color(0xFF94A3B8))
+                    Icon(Icons.Default.SatelliteAlt, contentDescription = null, tint = if (isClarity) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isClarity) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = MapUi.RoyalTop, modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.SATELLITE_CLARITY
@@ -128,14 +125,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "✨ خريطة شوارع (Esri VELA)",
                         fontWeight = if (isVela) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isVela) Color(0xFF10B981) else Color.White
+                        color = if (isVela) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.Map, contentDescription = null, tint = if (isVela) Color(0xFF10B981) else Color(0xFF94A3B8))
+                    Icon(Icons.Default.Map, contentDescription = null, tint = if (isVela) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isVela) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.VELA
@@ -151,14 +148,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "🌐 خريطة OSM القياسية",
                         fontWeight = if (isStandard) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isStandard) Color(0xFF10B981) else Color.White
+                        color = if (isStandard) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.Layers, contentDescription = null, tint = if (isStandard) Color(0xFF10B981) else Color(0xFF94A3B8))
+                    Icon(Icons.Default.Layers, contentDescription = null, tint = if (isStandard) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isStandard) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.OSM
@@ -174,14 +171,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "🗺️ شوارع HOT الميدانية",
                         fontWeight = if (isHot) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isHot) Color(0xFF10B981) else Color.White
+                        color = if (isHot) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.Public, contentDescription = null, tint = if (isHot) Color(0xFF10B981) else Color(0xFF94A3B8))
+                    Icon(Icons.Default.Public, contentDescription = null, tint = if (isHot) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isHot) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.HOT
@@ -197,14 +194,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "⛰️ خريطة تضاريس (Topo)",
                         fontWeight = if (isTopo) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isTopo) Color(0xFFF59E0B) else Color.White
+                        color = if (isTopo) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.Terrain, contentDescription = null, tint = if (isTopo) Color(0xFFF59E0B) else Color(0xFF94A3B8))
+                    Icon(Icons.Default.Terrain, contentDescription = null, tint = if (isTopo) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isTopo) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.currentMapMode = MapMode.TOPO
@@ -219,14 +216,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                     Text(
                         "وضع أوفلاين بدون إنترنت",
                         fontWeight = if (isOffline) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isOffline) Color(0xFF10B981) else Color.White
+                        color = if (isOffline) scheme.tertiary else scheme.onSurface
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.CloudOff, contentDescription = null, tint = if (isOffline) Color(0xFF10B981) else Color(0xFF94A3B8))
+                    Icon(Icons.Default.CloudOff, contentDescription = null, tint = if (isOffline) scheme.tertiary else scheme.onSurfaceVariant)
                 },
                 trailingIcon = if (isOffline) {
-                    { Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(16.dp)) }
                 } else null,
                 onClick = {
                     state.mapLayer = if (isOffline) MapLayer.STANDARD else MapLayer.VALHALLA_OFFLINE
@@ -234,20 +231,20 @@ internal fun BoxScope.MapViewportFloatingControls(
                 }
             )
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
 
             DropdownMenuItem(
                 text = {
                     Text(
                         if (state.showLabelsOnMap) "إخفاء أسماء الشوارع" else "إظهار أسماء الشوارع",
-                        color = Color.White
+                        color = scheme.onSurface
                     )
                 },
                 leadingIcon = {
                     Icon(
                         if (state.showLabelsOnMap) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                         contentDescription = null,
-                        tint = MapUi.Accent
+                        tint = scheme.tertiary
                     )
                 },
                 onClick = {
@@ -258,10 +255,10 @@ internal fun BoxScope.MapViewportFloatingControls(
 
             DropdownMenuItem(
                 text = {
-                    Text("تصفية معالم الخريطة", color = Color.White)
+                    Text("تصفية معالم الخريطة", color = scheme.onSurface)
                 },
                 leadingIcon = {
-                    Icon(Icons.Default.Place, contentDescription = null, tint = MapUi.Accent)
+                    Icon(Icons.Default.Place, contentDescription = null, tint = scheme.tertiary)
                 },
                 onClick = {
                     state.showLandmarkFilterSheet = true
@@ -313,14 +310,14 @@ internal fun BoxScope.MapViewportFloatingControls(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF00E5FF))
+                    .background(scheme.tertiary)
             )
         }
 
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF0F172A).copy(alpha = 0.96f),
-            border = BorderStroke(1.2.dp, Color(0xFF00E5FF)),
+            color = scheme.surface.copy(alpha = 0.96f),
+            border = BorderStroke(1.2.dp, scheme.tertiary),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -329,25 +326,26 @@ internal fun BoxScope.MapViewportFloatingControls(
         ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val active = centerCoords ?: (safeUserLat to safeUserLng)
-                Text("📌 تحديد نقطة يدوياً على الخريطة", color = Color(0xFF00E5FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("📌 تحديد نقطة يدوياً على الخريطة", color = scheme.tertiary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "حرّك الخريطة لوضع المؤشر على المكان المطلوب أو اضغط مباشرة فوقه (${OfflineYemenGazetteer.formatCoordinates(active.first, active.second)})",
-                    color = Color(0xFFCBD5E1),
+                    color = scheme.onSurfaceVariant,
                     fontSize = 11.5.sp
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = { onMapPicked(active.first, active.second) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
                         Text("تثبيت هذه النقطة ✓", fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = onCancelPinPick,
+                        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f)),
                         modifier = Modifier.height(48.dp)
                     ) {
-                        Text("إلغاء", color = Color(0xFF94A3B8))
+                        Text("إلغاء", color = scheme.onSurfaceVariant)
                     }
                 }
             }
@@ -362,7 +360,7 @@ internal fun BoxScope.MapViewportFloatingControls(
             if (savedAddresses.isEmpty()) onOpenLandmarkAddress()
             else onOpenSavedAddresses()
         },
-        tint = MapUi.RoyalTop,
+        tint = scheme.tertiary,
         size = 48.dp,
         modifier = Modifier
             .align(Alignment.BottomStart)

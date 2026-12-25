@@ -37,15 +37,16 @@ internal fun MapOfflineDownloadDialog(
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadStatusText by remember { mutableStateOf("") }
 
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = { if (!isDownloading) onDismiss() },
-        containerColor = Color(0xFF0B0F19),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
+        containerColor = scheme.surface,
+        titleContentColor = scheme.onSurface,
+        textContentColor = scheme.onSurface,
         shape = RoundedCornerShape(20.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFF38BDF8))
+                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = scheme.primary)
                 Text("تحميل خرائط الملاحة أوفلاين", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
         },
@@ -53,17 +54,17 @@ internal fun MapOfflineDownloadDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "للحصول على أدق النتائج والملاحة في اليمن بدون إنترنت، يرجى تحميل حزمة خرائط اليمن.\nحجم التنزيل: ~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت مضغوطة (تُفكّ إلى ~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت على الجهاز).",
-                    color = Color.White,
+                    color = scheme.onSurface,
                     fontSize = 13.sp
                 )
                 if (isDownloading) {
                     LinearProgressIndicator(
                         progress = { downloadProgress },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                        color = Color(0xFF10B981),
-                        trackColor = Color(0xFF1E293B)
+                        color = scheme.primary,
+                        trackColor = scheme.surfaceVariant
                     )
-                    Text(downloadStatusText, color = Color(0xFF10B981), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(downloadStatusText, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
@@ -88,16 +89,19 @@ internal fun MapOfflineDownloadDialog(
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("map_download_offline_confirm_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary
+                    )
                 ) {
-                    Text("تحميل الآن (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت)", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("تحميل الآن (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت)", fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             if (!isDownloading) {
-                TextButton(onClick = onDismiss) {
-                    Text("لاحقاً", color = Color(0xFF94A3B8))
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("لاحقاً", color = scheme.onSurfaceVariant)
                 }
             }
         }
@@ -124,37 +128,42 @@ internal fun MapSosEmergencyDialog(
             .minByOrNull { MapDistanceCalculator.calculateDistanceMeters(safeUserLat, safeUserLng, it.latitude, it.longitude) }
     }
     val sosText = SosDispatcher.buildMessage(safeUserLat, safeUserLng, null)
+    val scheme = MaterialTheme.colorScheme
+    val emergencyRed = Color(0xFFDC2626)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
+        containerColor = scheme.surface,
         shape = RoundedCornerShape(20.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Emergency, contentDescription = null, tint = Color(0xFFEF4444))
-                Text("🚨 نداء فزعة طوارئ", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Icon(Icons.Default.Emergency, contentDescription = null, tint = emergencyRed)
+                Text("🚨 نداء فزعة طوارئ", color = scheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!hasRealLocation) {
-                    Text("لم يتم تحديد موقعك الحقيقي بعد، فلن يُرسَل موقع. يمكنك الاتصال مباشرة.", color = Color(0xFFF59E0B), fontSize = 13.sp)
+                    Text("لم يتم تحديد موقعك الحقيقي بعد، فلن يُرسَل موقع. يمكنك الاتصال مباشرة.", color = scheme.tertiary, fontSize = 13.sp)
                 } else {
-                    Text("سيتم استخدام موقعك الحالي. لا يُعتبر النداء مرسلاً إلا بعد تأكيد الإرسال أدناه.", color = Color(0xFFCBD5E1), fontSize = 13.sp)
+                    Text("سيتم استخدام موقعك الحالي. لا يُعتبر النداء مرسلاً إلا بعد تأكيد الإرسال أدناه.", color = scheme.onSurfaceVariant, fontSize = 13.sp)
                 }
                 if (NavConfig.EMERGENCY_NUMBER.isNotBlank()) {
                     Button(
                         onClick = { SosDispatcher.safeStart(context, SosDispatcher.dialIntent(NavConfig.EMERGENCY_NUMBER)) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = ButtonDefaults.buttonColors(containerColor = emergencyRed, contentColor = Color.White),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) { Text("📞 اتصال بالطوارئ ${NavConfig.EMERGENCY_NUMBER}", fontWeight = FontWeight.Bold) }
                 }
                 nearest?.let { p ->
-                    Text("أقرب فني: ${p.name}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("أقرب فني: ${p.name}", color = scheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Button(
                         onClick = { SosDispatcher.safeStart(context, SosDispatcher.dialIntent(p.phone)) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text("📞 اتصل بـ ${p.name}")
                     }
@@ -165,7 +174,7 @@ internal fun MapSosEmergencyDialog(
                                     coroutineScope.launch { snackbarHostState.showSnackbar("تعذر فتح تطبيق الرسائل") }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text("✉️ أرسل رسالة SMS بموقعي (تعمل بلا إنترنت)")
                         }
@@ -174,7 +183,7 @@ internal fun MapSosEmergencyDialog(
                 if (hasRealLocation) {
                     OutlinedButton(
                         onClick = { SosDispatcher.safeStart(context, SosDispatcher.shareIntent(sosText)) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text("📤 مشاركة موقعي (واتساب وغيره)")
                     }
@@ -194,8 +203,8 @@ internal fun MapSosEmergencyDialog(
                                 )
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = ButtonDefaults.buttonColors(containerColor = emergencyRed, contentColor = Color.White),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text("🚨 إرسال نداء عبر التطبيق", fontWeight = FontWeight.Bold)
                     }
@@ -205,15 +214,16 @@ internal fun MapSosEmergencyDialog(
         confirmButton = {
             if (NavConfig.EMERGENCY_NUMBER.isNotBlank()) {
                 TextButton(
-                    onClick = { SosDispatcher.safeStart(context, SosDispatcher.dialIntent(NavConfig.EMERGENCY_NUMBER)) }
+                    onClick = { SosDispatcher.safeStart(context, SosDispatcher.dialIntent(NavConfig.EMERGENCY_NUMBER)) },
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("📞 اتصال بالطوارئ ${NavConfig.EMERGENCY_NUMBER}", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+                    Text("📞 اتصال بالطوارئ ${NavConfig.EMERGENCY_NUMBER}", color = emergencyRed, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = Color(0xFF94A3B8))
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("إغلاق", color = scheme.onSurfaceVariant)
             }
         }
     )

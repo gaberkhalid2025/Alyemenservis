@@ -39,12 +39,13 @@ fun MedicalCenterCard(
     val context = LocalContext.current
     var showReviewsDialog by remember { mutableStateOf(false) }
 
+    val scheme = MaterialTheme.colorScheme
     val isVerified = provider.isVerified || provider.subscriptionStatus == "APPROVED" || provider.isVip
     val isVip = provider.isVip
     val coverImg = provider.coverImage.ifBlank { "" }
     val logoImg = provider.profileImage.ifBlank { "" }
 
-    // 3D Card Container with layered depth and medical cyan/emerald/gold metallic borders
+    // 3D Card Container with layered depth reactive to the active theme
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = themeColors.surface,
@@ -54,9 +55,9 @@ fun MedicalCenterCard(
             width = if (isVip) 1.5.dp else 1.dp,
             brush = Brush.linearGradient(
                 colors = when {
-                    isVip -> listOf(Color(0xFFFFDF00), Color(0xFF0284C7), Color(0xFFFFDF00).copy(alpha = 0.4f))
-                    isVerified -> listOf(Color(0xFF06B6D4), Color(0xFF10B981), Color(0xFF06B6D4).copy(alpha = 0.3f))
-                    else -> listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f))
+                    isVip -> listOf(scheme.primary, scheme.tertiary, scheme.primary.copy(alpha = 0.4f))
+                    isVerified -> listOf(scheme.primary, scheme.secondary, scheme.primary.copy(alpha = 0.35f))
+                    else -> listOf(scheme.outlineVariant, scheme.outlineVariant.copy(alpha = 0.35f))
                 }
             )
         ),
@@ -70,9 +71,9 @@ fun MedicalCenterCard(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.05f),
+                            scheme.onSurface.copy(alpha = 0.04f),
                             Color.Transparent,
-                            Color.Black.copy(alpha = 0.45f)
+                            Color.Black.copy(alpha = 0.18f)
                         )
                     )
                 )
@@ -82,7 +83,7 @@ fun MedicalCenterCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(82.dp)
-                    .background(Color(0xFF0F172A))
+                    .background(scheme.surfaceVariant)
             ) {
                 if (coverImg.isNotBlank()) {
                     SmartAsyncImage(
@@ -96,7 +97,7 @@ fun MedicalCenterCard(
                             .fillMaxSize()
                             .background(
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF082F49), Color(0xFF0F172A), Color(0xFF064E3B))
+                                    listOf(scheme.surfaceVariant, themeColors.surface, scheme.primaryContainer.copy(alpha = 0.5f))
                                 )
                             ),
                         contentAlignment = Alignment.Center
@@ -142,16 +143,16 @@ fun MedicalCenterCard(
                 ) {
                     if (isVip || isVerified) {
                         Surface(
-                            color = if (isVip) Color(0xFFB45309).copy(alpha = 0.9f) else Color(0xFF0E7490).copy(alpha = 0.9f),
+                            color = if (isVip) scheme.primary else scheme.secondary,
                             shape = RoundedCornerShape(6.dp),
                             shadowElevation = 2.dp,
-                            border = BorderStroke(0.5.dp, if (isVip) Color(0xFFFFD700) else Color(0xFF22D3EE))
+                            border = BorderStroke(0.5.dp, scheme.outlineVariant)
                         ) {
                             Text(
                                 text = if (isVip) "👑 VIP" else "مركز موثق ✓",
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = if (isVip) scheme.onPrimary else scheme.onSecondary,
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                             )
                         }
@@ -197,9 +198,9 @@ fun MedicalCenterCard(
                     // Floating 3D Logo
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xFF0F172A),
+                        color = scheme.surfaceVariant,
                         shadowElevation = 6.dp,
-                        border = BorderStroke(2.dp, if (isVip) Color(0xFFFFD700) else Color(0xFF06B6D4)),
+                        border = BorderStroke(2.dp, if (isVip) scheme.primary else scheme.secondary),
                         modifier = Modifier
                             .offset(y = (-18).dp)
                             .size(46.dp)
@@ -236,7 +237,7 @@ fun MedicalCenterCard(
                         Text(
                             text = specText,
                             fontSize = 9.5.sp,
-                            color = Color(0xFF06B6D4),
+                            color = scheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -270,12 +271,12 @@ fun MedicalCenterCard(
                     Text(
                         text = if (provider.isAvailable) "🟢 متاح" else "⚪ مغلق",
                         fontSize = 8.5.sp,
-                        color = if (provider.isAvailable) Color(0xFF10B981) else themeColors.textSecondary,
+                        color = if (provider.isAvailable) scheme.primary else themeColors.textSecondary,
                         maxLines = 1
                     )
                 }
 
-                // 3. Compact 3D Action Buttons: [تفاصيل] [حجز موعد]
+                // 3. Compact 3D Action Buttons: [تفاصيل] [محادثة] [حجز موعد]
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -287,45 +288,46 @@ fun MedicalCenterCard(
                     // Button 1: Details
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = themeColors.accent,
+                        color = scheme.secondary,
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = scheme.onSecondary, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
 
                     // Button 2: Instant Chat
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = themeColors.primary,
+                        color = scheme.primary,
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onChatClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
+                            Text("محادثة 💬", color = scheme.onPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
 
                     // Button 3: Book Appointment
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF10B981),
+                        color = scheme.primaryContainer,
                         shadowElevation = 2.dp,
+                        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onBookAppointmentClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("حجز موعد 🩺", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
+                            Text("حجز موعد 🩺", color = scheme.onPrimaryContainer, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }

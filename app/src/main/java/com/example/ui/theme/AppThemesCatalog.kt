@@ -49,7 +49,7 @@ data class ThemeSpecItem(
                     (c.green * 255).toInt(),
                     (c.blue * 255).toInt()
                 )
-            ) > 0.38
+            ) > 0.22
         val onPrimary = if (isBright(primary)) Color(0xFF1A1408) else Color.White
         val onSecondary = if (isBright(secondary)) Color(0xFF1A1408) else textPrimary
         val onTertiary = if (isBright(accent)) Color(0xFF1A1408) else Color.White

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,28 +34,28 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// [نظام خرائط وملاحة عالمي - ملكنا] نظام التصميم الزجاجي بالأزرق الملكي والأيقونات ثلاثية الأبعاد
+// نظام التصميم الزجاجي الموحّد للخرائط والملاحة (متوافق مع الثيم الزيتوني الذهبي الفاخر)
 object MapUi {
-    val Bg = Color(0xFF0B1220)
-    val Surface = Color(0xEB0F172A)
-    val SurfaceTop = Color(0xF0172542)
-    val SurfaceSolid = Color(0xFF111B2E)
-    val Border = Color.White.copy(alpha = 0.14f)
-    val BorderGlow = Color(0xFF93C5FD).copy(alpha = 0.28f)
-    val Accent = Color(0xFF00E5FF)
-    val RoyalTop = Color(0xFF5B86FF)
-    val RoyalMid = Color(0xFF3A6BFF)
-    val RoyalDeep = Color(0xFF2851D8)
-    val RoyalShadow = Color(0xFF1E3A8A)
+    val Bg = OliveObsidianBackground
+    val Surface = OliveSurfaceCard.copy(alpha = 0.94f)
+    val SurfaceTop = OliveMedallionFill.copy(alpha = 0.96f)
+    val SurfaceSolid = OliveSurfaceCard
+    val Border = OliveGoldBorder.copy(alpha = 0.42f)
+    val BorderGlow = OliveGoldAccent.copy(alpha = 0.58f)
+    val Accent = OliveGoldBright
+    val RoyalTop = OliveGoldBright
+    val RoyalMid = OliveGoldPrimary
+    val RoyalDeep = Color(0xFFB3791F)
+    val RoyalShadow = Color(0xFF4F360D)
     val RedTop = Color(0xFFF87171)
     val RedMid = Color(0xFFEF4444)
     val RedDeep = Color(0xFFB91C1C)
-    val Ok = Color(0xFF10B981)
-    val Warn = Color(0xFFF59E0B)
+    val Ok = OliveGoldAccent
+    val Warn = OliveGoldBright
     val Danger = Color(0xFFEF4444)
-    val TextPrimary = Color.White
-    val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF94A3B8)
+    val TextPrimary = OliveTextIvory
+    val TextSecondary = OliveTextSand
+    val TextMuted = OliveTextSand.copy(alpha = 0.78f)
     val RadiusL = 20.dp
     val RadiusM = 16.dp
     val RadiusS = 12.dp
@@ -73,8 +74,8 @@ object MapUi {
     val GlassRimBrush: Brush
         get() = Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.24f),
-                Color(0xFF93C5FD).copy(alpha = 0.10f),
+                OliveGoldBright.copy(alpha = 0.35f),
+                OliveGoldBorder.copy(alpha = 0.16f),
                 Color.White.copy(alpha = 0.05f)
             )
         )
@@ -101,11 +102,12 @@ fun GlassPanel(
     shape: Shape = RoundedCornerShape(MapUi.RadiusM),
     content: @Composable BoxScope.() -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MapUi.SurfaceSolid)
-            .border(BorderStroke(1.dp, MapUi.Border), shape),
+            .background(scheme.surface.copy(alpha = 0.96f))
+            .border(BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)), shape),
         content = content
     )
 }
@@ -120,9 +122,10 @@ fun GlassIconButton(
     tint: Color? = null,
     size: Dp = 48.dp
 ) {
-    val fg = tint ?: if (active) MapUi.Accent else MapUi.TextPrimary
-    val bg = if (active) Color(0xFF172542) else MapUi.SurfaceSolid
-    val borderCol = if (active) MapUi.Accent.copy(alpha = 0.55f) else MapUi.Border
+    val scheme = MaterialTheme.colorScheme
+    val fg = tint ?: if (active) scheme.tertiary else scheme.onSurface
+    val bg = if (active) scheme.surfaceVariant else scheme.surface.copy(alpha = 0.95f)
+    val borderCol = if (active) scheme.tertiary.copy(alpha = 0.72f) else scheme.outline.copy(alpha = 0.55f)
     Box(
         modifier = modifier
             .size(size)
@@ -146,12 +149,13 @@ fun RoyalBlueGemButton(
     shape: Shape = CircleShape,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(MapUi.RoyalMid)
-            .border(1.dp, Color.White.copy(alpha = 0.30f), shape)
+            .background(Brush.verticalGradient(listOf(scheme.tertiary, scheme.primary)))
+            .border(1.2.dp, scheme.tertiary.copy(alpha = 0.85f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -191,12 +195,13 @@ fun StatusPill(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier
             .widthIn(max = 270.dp)
             .clip(RoundedCornerShape(50))
-            .background(MapUi.SurfaceSolid)
-            .border(1.dp, color.copy(alpha = 0.70f), RoundedCornerShape(50))
+            .background(scheme.surface.copy(alpha = 0.96f))
+            .border(1.dp, color.copy(alpha = 0.72f), RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -204,7 +209,7 @@ fun StatusPill(
         icon?.let { Icon(it, null, tint = color, modifier = Modifier.size(14.dp)) }
         Text(
             text = text,
-            color = Color.White,
+            color = scheme.onSurface,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,

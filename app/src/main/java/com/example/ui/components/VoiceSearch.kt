@@ -83,9 +83,10 @@ fun VoiceSearchDialog(
         }
     }
 
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
+        containerColor = scheme.surface,
         title = null,
         text = {
             Column(
@@ -103,7 +104,7 @@ fun VoiceSearchDialog(
                     },
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = scheme.onSurface
                 )
 
                 // Pulsing Mic Circle (clickable to retry listening)
@@ -117,12 +118,12 @@ fun VoiceSearchDialog(
                         modifier = Modifier
                             .size(90.dp)
                             .scale(if (isListening) pulseScale else 1f)
-                            .background(Color(0xFF00E5FF).copy(alpha = 0.2f), CircleShape)
+                            .background(scheme.primary.copy(alpha = 0.2f), CircleShape)
                     )
 
                     Surface(
                         shape = CircleShape,
-                        color = if (isListening) Color(0xFF00E5FF) else if (hasValidResult) Color(0xFF10B981) else Color(0xFFF59E0B),
+                        color = if (isListening) scheme.primary else if (hasValidResult) scheme.tertiary else scheme.secondaryContainer,
                         modifier = Modifier.size(60.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -137,14 +138,14 @@ fun VoiceSearchDialog(
                 // Recognized text box
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF334155),
+                    color = scheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = recognizedText,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF38BDF8),
+                        color = scheme.primary,
                         modifier = Modifier.padding(14.dp)
                     )
                 }
@@ -157,7 +158,7 @@ fun VoiceSearchDialog(
                     listOf("كهربائي منازل", "مطعم شواية", "شقة مفروشة").forEach { suggestion ->
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF1E293B),
+                            color = scheme.surfaceVariant,
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .clickable {
@@ -173,7 +174,7 @@ fun VoiceSearchDialog(
                                 Text(
                                     text = suggestion,
                                     fontSize = 10.sp,
-                                    color = Color(0xFFCBD5E1)
+                                    color = scheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -191,7 +192,7 @@ fun VoiceSearchDialog(
                 },
                 enabled = hasValidResult && recognizedText.isNotBlank(),
                 modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF), contentColor = Color(0xFF0F172A))
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
             ) {
                 Text("تأكيد البحث")
             }
@@ -201,7 +202,7 @@ fun VoiceSearchDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("إلغاء", color = Color(0xFFCBD5E1))
+                Text("إلغاء", color = scheme.onSurfaceVariant)
             }
         }
     )

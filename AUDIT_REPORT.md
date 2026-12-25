@@ -1,9 +1,9 @@
 # 🧪 التقرير الهندسي الشامل المحدّث — تطبيق دليل خدمات اليمن (`AlYemenServices`)
 
 تاريخ التحديث: **25 ديسمبر 2026**
-- عدد ملفات الكود المصدري (`app/src/main`): **738 ملف Kotlin** (**185,516 سطر**).
-- عدد ملفات الاختبار (`app/src/test`): **71 ملف `*Test.kt`** (إجمالي **75 ملف Kotlin**، **452 حالة `@Test`**).
-- الملفات الكبيرة المتبقية: **35** ملفاً `>= 500` سطر | **13** ملفاً `>= 800` سطر | **4** ملفات `>= 1000` سطر (انخفضت ملفات `>= 500` من **86** إلى **71** ثم **66** ثم **35** بعد إتمام **7 مراحل** تقسيم آمن بإجمالي **31** ملفاً مقسّماً).
+- عدد ملفات الكود المصدري (`app/src/main`): **738 ملف Kotlin** (**185,640 سطر**).
+- عدد ملفات الاختبار (`app/src/test`): **71 ملف `*Test.kt`** (إجمالي **75 ملف Kotlin**، **77** ملف `TEST-*.xml`، **452 حالة اختبار**).
+- الملفات الكبيرة المتبقية: **36** ملفاً `>= 500` سطر | **13** ملفاً `>= 800` سطر | **4** ملفات `>= 1000` سطر (انخفضت من **86** بعد إتمام **7 مراحل** تقسيم آمن بإجمالي **31** ملفاً مقسّماً).
 
 ---
 
@@ -12,7 +12,7 @@
 | النظام | الحالة | أبرز المكونات والملفات المعتمدة |
 |---|---|---|
 | **الخرائط والملاحة 3D** | ✅ محدّث ومصلح | `NavigationScreen.kt` (1306 سطر — `currentRouteBearing`)، `NavigationRouteHelpers.kt` و`NavigationHudMirror.kt` (إصلاح انعكاس الأسهم في RTL)، `BearingTracker.kt` (`hasBearing`/`seed`)، `CompassSensor.kt` (`DisplayManager`)، `map3d.html` (`bearing: 0`)، `nav3d.html`/`map.html` (`#map { direction: ltr; }`)، `MapScreenContent.kt` (1266 سطر)، `RealValhallaNavigator.kt` (1044 سطر) |
-| **الثيمات والهوية البصرية** | ✅ محدّث ومتفاعل | ثيم **الزيتوني الذهبي الفاخر (`OLIVE_GOLD_LUXURY`)** كافتراضي جديد ضمن **29** ثيماً قابلة للتبديل الديناميكي عبر `Color.kt`/`Theme.kt`/`AppThemesCatalog.kt`، مع ربط `AppHeaderBar`، `AppFooterBar`، `CustomComponents`، `BannerSliderView`، `CategoryGridSection`، `FloatingIconsOverlay`، `ThemeSelectionDialog`، وعروض الأقسام الخمسة مع الحفاظ على مواقع الأيقونات |
+| **الثيمات والهوية البصرية** | ✅ محدّث ومصلح التباين | ثيم **الزيتوني الذهبي الفاخر (`OLIVE_GOLD_LUXURY`)** كافتراضي ضمن **29** ثيماً مع خفض عتبة `isBright` إلى `0.22` (تباين `#1A1408` فوق `#D89A34` = **`7.49:1`**)، ومواءمة `MapUi.kt` وتحويل **37** ملفاً من الواجهات والحوارات إلى `MaterialTheme.colorScheme` مع أهداف لمس `48.dp` (انخفضت الألوان القديمة الثابتة من `1,154` إلى `874` في المسح الموسّع) |
 | **المحادثات والتواجد** | ✅ مستقر | `ChatScreen.kt` (801 سطر)، `ChatRepository.kt` (مفوّض عبر `ChatChannelDelegate` و `ChatMessageDelegate`)، `ChatBubbleItem.kt` (406 سطر)، `ChatBubbleMediaContent.kt` (416 سطر)، `ChatBubbleOverlays.kt` (215 سطر)، `ChatCryptoManager.kt`، `ChatPresenceManager.kt` |
 | **الحجوزات والمواعيد** | ✅ مستقر | `BookingRepository.kt` (841 سطر)، `BookingCardItem.kt` (343 سطر) + `BookingCardActions.kt` (356 سطر)، `BookingStateMachine.kt`، `BookingSecurityHelper.kt` |
 | **الطلبات العاجلة والمزايدة** | ✅ مستقر | `RequestServiceScreen.kt`، `OfferSelectionScreen.kt`، `InstantRequestViewModel.kt` |
@@ -28,7 +28,7 @@
 
 - **العقود بين الطبقات (`node scripts/verify_contracts.mjs`)**: `9/9` ناجح (`0` فشل).
 - **بناء Kotlin (`./gradlew :app:compileDebugKotlin --no-daemon`)**: `BUILD SUCCESSFUL`.
-- **اختبارات Android/Compose/Robolectric المستهدفة** (`CriticalScreensComposeTest`, `CriticalFlowsRegressionTest`, `NewTestRunnersVerificationTest`): `13/13` ناجح (`7+4+2`، `0` فشل، `0` أخطاء، `0` متخطى).
+- **الاختبارات الكاملة (`./gradlew :app:testDebugUnitTest --no-daemon`)**: **`452/452`** ناجح عبر **`77`** ملف `TEST-*.xml` (`0` فشل، `0` أخطاء، `0` متخطى).
 - **اختبارات خادم Appwrite (`node --test appwrite-function/test/main.test.js`)**: `8/8` ناجح (خط الأساس؛ لم يتغيّر كود الخادم).
 - **اختبارات قواعد Firestore على المحاكي الفعلي (`firebase emulators:exec --only firestore "node --test test/firestore.rules.test.js"`)**: `26/26` ناجح (خط الأساس؛ لم تتغيّر القواعد).
 

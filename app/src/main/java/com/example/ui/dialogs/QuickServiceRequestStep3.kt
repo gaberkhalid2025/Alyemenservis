@@ -64,7 +64,7 @@ internal fun Step3ContactAndSubmit(
             text = "3️⃣ بيانات التواصل ومراجعة الطلب:",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = themeColors.textPrimary
         )
 
         // Phone Input (Auto-filled)
@@ -81,12 +81,12 @@ internal fun Step3ContactAndSubmit(
                 Text("🇾🇪 +967", fontSize = 11.sp, color = themeColors.accent, modifier = Modifier.padding(start = 8.dp))
             },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFF10B981),
-                unfocusedBorderColor = Color.DarkGray,
-                focusedContainerColor = Color(0xFF1E293B),
-                unfocusedContainerColor = Color(0xFF1E293B)
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
+                focusedBorderColor = themeColors.primary,
+                unfocusedBorderColor = themeColors.border.copy(alpha = 0.45f),
+                focusedContainerColor = themeColors.surface,
+                unfocusedContainerColor = themeColors.surface
             )
         )
 
@@ -100,12 +100,12 @@ internal fun Step3ContactAndSubmit(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFF10B981),
-                unfocusedBorderColor = Color.DarkGray,
-                focusedContainerColor = Color(0xFF1E293B),
-                unfocusedContainerColor = Color(0xFF1E293B)
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
+                focusedBorderColor = themeColors.primary,
+                unfocusedBorderColor = themeColors.border.copy(alpha = 0.45f),
+                focusedContainerColor = themeColors.surface,
+                unfocusedContainerColor = themeColors.surface
             )
         )
 
@@ -121,12 +121,12 @@ internal fun Step3ContactAndSubmit(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFF10B981),
-                unfocusedBorderColor = Color.DarkGray,
-                focusedContainerColor = Color(0xFF1E293B),
-                unfocusedContainerColor = Color(0xFF1E293B)
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
+                focusedBorderColor = themeColors.primary,
+                unfocusedBorderColor = themeColors.border.copy(alpha = 0.45f),
+                focusedContainerColor = themeColors.surface,
+                unfocusedContainerColor = themeColors.surface
             )
         )
 
@@ -134,8 +134,8 @@ internal fun Step3ContactAndSubmit(
 
         // Summary Review Card
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.5f)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+            border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.6f)),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -148,20 +148,20 @@ internal fun Step3ContactAndSubmit(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("ملخص طلبك قبل الإطلاق:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-                Text("🏷️ القسم والتخصص: $sectionArabic — $selectedSpecialty", fontSize = 11.sp, color = Color.White)
-                Text("📍 الموقع: $selectedCity ${if (neighborhood.isNotBlank()) "($neighborhood)" else ""}", fontSize = 11.sp, color = Color.White)
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.25f))
+                Text("🏷️ القسم والتخصص: $sectionArabic — $selectedSpecialty", fontSize = 11.sp, color = themeColors.textPrimary)
+                Text("📍 الموقع: $selectedCity ${if (neighborhood.isNotBlank()) "($neighborhood)" else ""}", fontSize = 11.sp, color = themeColors.textPrimary)
                 if (hasExactCoords) {
-                    Text("🛰️ الإحداثيات الدقيقة: مرفقة لتحديد أقرب مقدمي الخدمة", fontSize = 10.5.sp, color = Color(0xFF34D399))
+                    Text("🛰️ الإحداثيات الدقيقة: مرفقة لتحديد أقرب مقدمي الخدمة", fontSize = 10.5.sp, color = themeColors.accent)
                 }
-                Text("📝 عنوان الطلب: ${serviceTitle.ifBlank { "طلب خدمة" }}", fontSize = 11.sp, color = Color.White)
+                Text("📝 عنوان الطلب: ${serviceTitle.ifBlank { "طلب خدمة" }}", fontSize = 11.sp, color = themeColors.textPrimary)
                 if (selectedSection != "SERVICES" && deliveryMethod.isNotBlank()) {
-                    Text("🛵 طريقة الاستلام/المعاينة: $deliveryMethod", fontSize = 11.sp, color = Color.LightGray)
+                    Text("🛵 طريقة الاستلام/المعاينة: $deliveryMethod", fontSize = 11.sp, color = themeColors.textSecondary)
                 }
                 if (hasAttachment) {
-                    Text("📷 المرفقات: صورة توضيحية جاهزة للرفع", fontSize = 10.5.sp, color = Color(0xFF38BDF8))
+                    Text("📷 المرفقات: صورة توضيحية جاهزة للرفع", fontSize = 10.5.sp, color = themeColors.accent)
                 }
-                Text("⏱️ وقت التنفيذ: $urgencyTime", fontSize = 11.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                Text("⏱️ وقت التنفيذ: $urgencyTime", fontSize = 11.sp, color = themeColors.primary, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -178,6 +178,7 @@ internal fun QuickServiceSuccessDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDone,
+        containerColor = themeColors.surface,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("🚀", fontSize = 24.sp)
@@ -189,11 +190,11 @@ internal fun QuickServiceSuccessDialog(
                 Text(
                     text = "تم توجيه طلبك فوراً للمزودين والمتخصصين في $selectedCity، وستصلك العروض والمزايدات مباشرة على حسابك.",
                     fontSize = 11.5.sp,
-                    color = Color.LightGray,
+                    color = themeColors.textSecondary,
                     textAlign = TextAlign.Center
                 )
                 Surface(
-                    color = Color(0xFF1E293B),
+                    color = themeColors.secondary,
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.5.dp, themeColors.accent),
                     modifier = Modifier.fillMaxWidth()
@@ -203,17 +204,17 @@ internal fun QuickServiceSuccessDialog(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("كود متابعة الطلب:", fontSize = 10.sp, color = Color.Gray)
+                        Text("كود متابعة الطلب:", fontSize = 10.sp, color = themeColors.textSecondary)
                         Text(
                             text = requestCode,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF10B981)
+                            color = themeColors.accent
                         )
                         if (secretPin != null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("الرمز السري (PIN):", fontSize = 10.sp, color = Color.Gray)
-                                Text(secretPin, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFDE047))
+                                Text("الرمز السري (PIN):", fontSize = 10.sp, color = themeColors.textSecondary)
+                                Text(secretPin, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.primary)
                             }
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -224,26 +225,26 @@ internal fun QuickServiceSuccessDialog(
                                 clipboard?.setPrimaryClip(clip)
                                 Toast.makeText(context, "📋 تم نسخ كود الطلب للحافظة!", Toast.LENGTH_SHORT).show()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary, contentColor = themeColors.scheme.onPrimary),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.height(32.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("نسخ الكود للحافظة", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("نسخ الكود للحافظة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-                Text("يمكنك متابعة العروض المقدمة من قسم 'طلباتي' في أي وقت.", fontSize = 10.sp, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center)
+                Text("يمكنك متابعة العروض المقدمة من قسم 'طلباتي' في أي وقت.", fontSize = 10.sp, color = themeColors.textSecondary, textAlign = TextAlign.Center)
             }
         },
         confirmButton = {
             Button(
                 onClick = onDone,
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                modifier = Modifier.fillMaxWidth()
+                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = themeColors.scheme.onTertiary),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Text("الانتقال إلى طلباتي 📋", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("الانتقال إلى طلباتي 📋", fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
     )

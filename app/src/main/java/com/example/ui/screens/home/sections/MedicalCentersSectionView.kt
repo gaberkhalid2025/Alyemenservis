@@ -111,6 +111,7 @@ fun MedicalCentersSectionView(
         }
     }
 
+    val scheme = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // رأس القسم وزر إضافة مركز
         Row(
@@ -124,26 +125,29 @@ fun MedicalCentersSectionView(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
-                    color = Color.White
+                    color = scheme.onBackground
                 )
                 Text(
                     text = tr("تصفح المستشفيات والعيادات والمختبرات والصيدليات مع حجز المواعيد", "Browse hospitals, clinics, labs, pharmacies & book appointments"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
-                    color = Color.Gray,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }
             Button(
                 onClick = onCreateMedicalClick,
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.primary,
+                    contentColor = scheme.onPrimary
+                ),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 32.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr("إضافة مركز", "Add Center"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة مركز", "Add Center"), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -159,31 +163,33 @@ fun MedicalCentersSectionView(
                 Surface(
                     onClick = { selectedSubCategory = subCat },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
+                    color = if (isSelected) scheme.primary else scheme.surfaceVariant,
+                    border = BorderStroke(1.dp, if (isSelected) scheme.primary else scheme.outlineVariant),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(
-                        text = if (isEn) subCategoryLabelsEn[subCat] ?: subCat else subCat,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSelected) Color.Black else Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(
+                            text = if (isEn) subCategoryLabelsEn[subCat] ?: subCat else subCat,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) scheme.onPrimary else scheme.onSurface
+                        )
+                    }
                 }
             }
         }
 
         if (filteredList.isEmpty()) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                border = BorderStroke(1.dp, themeColors.border),
+                colors = CardDefaults.cardColors(containerColor = scheme.surface),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
                     text = tr("لا توجد مراكز طبية أو عيادات مسجلة في هذا القسم حالياً.", "No medical centers or clinics are listed in this category yet."),
                     fontSize = 12.sp,
-                    color = themeColors.textSecondary,
+                    color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(24.dp),
                     textAlign = TextAlign.Center
                 )
@@ -198,8 +204,8 @@ fun MedicalCentersSectionView(
                     Card(
                         onClick = { onStoreClick(store) },
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                        border = BorderStroke(1.dp, themeColors.border),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
                         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -224,8 +230,8 @@ fun MedicalCentersSectionView(
                                         modifier = Modifier
                                             .size(50.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF0F766E).copy(alpha = 0.25f))
-                                            .border(1.2.dp, Color(0xFF2DD4BF), CircleShape),
+                                            .background(scheme.primaryContainer.copy(alpha = 0.6f))
+                                            .border(1.2.dp, scheme.primary, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         val logo = store.logoImage.ifBlank { store.coverImage }
@@ -251,20 +257,20 @@ fun MedicalCentersSectionView(
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 fontFamily = CairoFontFamily,
-                                                color = Color.White,
+                                                color = scheme.onSurface,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             if (store.isVerified) {
                                                 Surface(
                                                     shape = RoundedCornerShape(4.dp),
-                                                    color = Color(0xFF10B981)
+                                                    color = scheme.tertiary
                                                 ) {
                                                     Text(
                                                         text = tr("معتمد ✓", "Verified ✓"),
                                                         fontSize = 9.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = Color.White,
+                                                        color = scheme.onTertiary,
                                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                                     )
                                                 }
@@ -273,7 +279,7 @@ fun MedicalCentersSectionView(
                                         Text(
                                             text = store.description.ifBlank { tr("استشارات طبية ورعاية صحية متكاملة", "Medical consultations and comprehensive healthcare") },
                                             fontSize = 11.sp,
-                                            color = Color(0xFF00E5FF),
+                                            color = scheme.primary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -282,14 +288,14 @@ fun MedicalCentersSectionView(
 
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = Color(0xFF10B981).copy(alpha = 0.15f),
-                                    border = BorderStroke(0.8.dp, Color(0xFF10B981).copy(alpha = 0.5f))
+                                    color = scheme.tertiary.copy(alpha = 0.15f),
+                                    border = BorderStroke(0.8.dp, scheme.tertiary.copy(alpha = 0.5f))
                                 ) {
                                     Text(
                                         text = tr("متاح اليوم ✓", "Available Today ✓"),
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF10B981),
+                                        color = scheme.tertiary,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
@@ -304,13 +310,13 @@ fun MedicalCentersSectionView(
                                 Text(
                                     text = "📍 ${if (store.cityId.isBlank()) tr("اليمن", "Yemen") else localizeCityName(store.cityId, isEn)} - ${store.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") }}",
                                     fontSize = 11.sp,
-                                    color = Color(0xFF94A3B8)
+                                    color = scheme.onSurfaceVariant
                                 )
                                 if (store.workingHours.isNotBlank()) {
                                     Text(
                                         text = "⏱️ ${store.workingHours}",
                                         fontSize = 10.5.sp,
-                                        color = Color(0xFF94A3B8)
+                                        color = scheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -318,18 +324,18 @@ fun MedicalCentersSectionView(
                             if (store.medicalLicenseNo.isNotBlank()) {
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = Color.White.copy(alpha = 0.05f)
+                                    color = scheme.surfaceVariant
                                 ) {
                                     Text(
                                         text = "${tr("📜 ترخيص طبي معتمد:", "📜 Medical License:")} ${store.medicalLicenseNo}",
                                         fontSize = 10.sp,
-                                        color = Color(0xFF2DD4BF),
+                                        color = scheme.primary,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
                             }
 
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.07f), thickness = 0.8.dp)
+                            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f), thickness = 0.8.dp)
 
                             // رسوم الكشفية وأزرار الحجز والتواصل
                             val minConsultFee = remember(allProducts, store.id) {
@@ -342,12 +348,12 @@ fun MedicalCentersSectionView(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
-                                    Text(tr("رسوم الكشفية", "Consultation Fee"), fontSize = 9.sp, color = Color(0xFF64748B))
+                                    Text(tr("رسوم الكشفية", "Consultation Fee"), fontSize = 9.sp, color = scheme.onSurfaceVariant)
                                     Text(
                                         text = if (minConsultFee != null) "${tr("من", "From")} ${com.example.utils.formatCurrencyYer(minConsultFee)}" else tr("حسب العيادة والتخصص", "By clinic & specialty"),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color(0xFF10B981),
+                                        color = scheme.tertiary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -363,13 +369,16 @@ fun MedicalCentersSectionView(
                                             viewModel.navigateToScreen(com.example.ui.AppScreens.CREATE_BOOKING)
                                         },
                                         shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = scheme.primary,
+                                            contentColor = scheme.onPrimary
+                                        ),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                        modifier = Modifier.heightIn(min = 44.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
                                         Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(tr("حجز موعد", "Book Appointment"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(tr("حجز موعد", "Book Appointment"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                     }
 
                                     if (store.phone.isNotBlank()) {
@@ -380,9 +389,9 @@ fun MedicalCentersSectionView(
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
-                                                .background(Color(0xFF10B981), RoundedCornerShape(12.dp))
+                                                .background(scheme.tertiary, RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = scheme.onTertiary, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -393,9 +402,9 @@ fun MedicalCentersSectionView(
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
-                                                .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
+                                                .background(scheme.secondaryContainer, RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -418,9 +427,9 @@ fun MedicalCentersSectionView(
                                         },
                                         modifier = Modifier
                                             .size(48.dp)
-                                            .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
+                                            .background(scheme.primaryContainer, RoundedCornerShape(12.dp))
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }

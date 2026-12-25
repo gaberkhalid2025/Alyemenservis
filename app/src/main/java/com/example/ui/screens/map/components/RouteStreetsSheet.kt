@@ -166,11 +166,12 @@ fun RouteStreetsBottomSheet(
     onSelectStreet: (Double, Double, String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        contentColor = Color.White,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.3f)) },
+        containerColor = scheme.surface,
+        contentColor = scheme.onSurface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.onSurfaceVariant.copy(alpha = 0.4f)) },
         modifier = Modifier.testTag("route_streets_bottom_sheet")
     ) {
         Column(
@@ -192,7 +193,7 @@ fun RouteStreetsBottomSheet(
                     Icon(
                         imageVector = Icons.Default.AltRoute,
                         contentDescription = null,
-                        tint = Color(0xFF00E5FF),
+                        tint = scheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                     Column {
@@ -200,12 +201,12 @@ fun RouteStreetsBottomSheet(
                             text = "شوارع ومناطق خط السير (${streets.size})",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = scheme.onSurface
                         )
                         Text(
                             text = "انقر على أي شارع أو منطقة لتفقدها على الخريطة دون قطع الملاحة",
                             fontSize = 11.sp,
-                            color = Color(0xFF94A3B8)
+                            color = scheme.onSurfaceVariant
                         )
                     }
                 }
@@ -217,12 +218,12 @@ fun RouteStreetsBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "إغلاق",
-                        tint = Color(0xFF94A3B8)
+                        tint = scheme.onSurfaceVariant
                     )
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
 
             if (streets.isEmpty()) {
                 Box(
@@ -233,7 +234,7 @@ fun RouteStreetsBottomSheet(
                 ) {
                     Text(
                         "جاري استخراج أسماء الشوارع من خط السير...",
-                        color = Color(0xFF94A3B8),
+                        color = scheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
                 }
@@ -248,13 +249,14 @@ fun RouteStreetsBottomSheet(
                         val isCurrent = idx == currentStreetIndex
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = if (isCurrent) Color(0xFF10B981).copy(alpha = 0.20f) else Color(0xFF1E293B).copy(alpha = 0.7f),
+                            color = if (isCurrent) scheme.primaryContainer.copy(alpha = 0.55f) else scheme.surfaceVariant.copy(alpha = 0.7f),
                             border = BorderStroke(
                                 1.dp,
-                                if (isCurrent) Color(0xFF10B981) else Color(0xFF334155)
+                                if (isCurrent) scheme.primary else scheme.outlineVariant
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .clickable {
                                     onSelectStreet(street.lat, street.lng, street.name)
                                     onDismiss()
@@ -267,14 +269,14 @@ fun RouteStreetsBottomSheet(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (isCurrent) Color(0xFF10B981) else Color(0xFF0F172A),
-                                    border = BorderStroke(1.dp, if (isCurrent) Color(0xFF10B981) else Color(0xFF00E5FF).copy(alpha = 0.5f)),
+                                    color = if (isCurrent) scheme.primary else scheme.surface,
+                                    border = BorderStroke(1.dp, if (isCurrent) scheme.primary else scheme.secondary.copy(alpha = 0.6f)),
                                     modifier = Modifier.size(30.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = "${street.index}",
-                                            color = Color.White,
+                                            color = if (isCurrent) scheme.onPrimary else scheme.onSurface,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -284,7 +286,7 @@ fun RouteStreetsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = street.name,
-                                        color = if (isCurrent) Color(0xFF10B981) else Color.White,
+                                        color = if (isCurrent) scheme.primary else scheme.onSurface,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -293,7 +295,7 @@ fun RouteStreetsBottomSheet(
                                     if (street.instruction.isNotBlank()) {
                                         Text(
                                             text = street.instruction,
-                                            color = Color(0xFF94A3B8),
+                                            color = scheme.onSurfaceVariant,
                                             fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -304,14 +306,14 @@ fun RouteStreetsBottomSheet(
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
                                         text = MapDistanceCalculator.formatDistance(street.distanceM),
-                                        color = Color(0xFF00E5FF),
+                                        color = scheme.secondary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (isCurrent) {
                                         Text(
                                             text = "المسار الحالي 📍",
-                                            color = Color(0xFF10B981),
+                                            color = scheme.primary,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold
                                         )

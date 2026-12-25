@@ -91,10 +91,11 @@ fun BookingEditDialog(
         false
     )
 
+    val scheme = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = scheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(8.dp)
@@ -116,20 +117,20 @@ fun BookingEditDialog(
                         text = "✏️ تعديل تفاصيل الحجز",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF00E5FF)
+                        color = scheme.primary
                     )
                     IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = scheme.onSurfaceVariant)
                     }
                 }
 
                 // 8-hour policy notice
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (canModify) Color(0xFF0F766E).copy(alpha = 0.2f) else Color(0xFF7F1D1D).copy(alpha = 0.2f),
+                    color = if (canModify) scheme.primaryContainer.copy(alpha = 0.65f) else scheme.errorContainer.copy(alpha = 0.65f),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        if (canModify) Color(0xFF14B8A6).copy(alpha = 0.4f) else Color(0xFFEF4444).copy(alpha = 0.4f)
+                        if (canModify) scheme.primary.copy(alpha = 0.45f) else scheme.error.copy(alpha = 0.45f)
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -138,12 +139,12 @@ fun BookingEditDialog(
                             text = "قاعدة الـ 8 ساعات للتعديل والإلغاء:",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (canModify) Color(0xFF5EEAD4) else Color(0xFFFCA5A5)
+                            color = if (canModify) scheme.onPrimaryContainer else scheme.onErrorContainer
                         )
                         Text(
                             text = remainingText,
                             fontSize = 11.sp,
-                            color = Color(0xFFCBD5E1)
+                            color = if (canModify) scheme.onPrimaryContainer.copy(alpha = 0.85f) else scheme.onErrorContainer.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -152,13 +153,13 @@ fun BookingEditDialog(
                     val remainingSec = BookingSecurityHelper.getRemainingLockoutSeconds(context, booking.id)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFEF4444).copy(alpha = 0.15f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEF4444)),
+                        color = scheme.errorContainer.copy(alpha = 0.7f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, scheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "🔒 تم قفل الحجز مؤقتاً بسبب 3 محاولات غير صحيحة. يرجى الانتظار (${remainingSec / 60} دقيقة).",
-                            color = Color(0xFFFCA5A5),
+                            color = scheme.onErrorContainer,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(10.dp)
                         )
@@ -169,13 +170,13 @@ fun BookingEditDialog(
                 OutlinedTextField(
                     value = fullName,
                     onValueChange = { fullName = it },
-                    label = { Text("الاسم الكامل", color = Color(0xFF94A3B8)) },
+                    label = { Text("الاسم الكامل", color = scheme.onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF475569)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -185,8 +186,8 @@ fun BookingEditDialog(
                     onClick = { datePickerDialog.show() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569))
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -194,7 +195,7 @@ fun BookingEditDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(if (selectedDate.isNotBlank()) selectedDate else "تحديد التاريخ")
-                        Icon(Icons.Default.DateRange, contentDescription = null, tint = Color(0xFF00E5FF))
+                        Icon(Icons.Default.DateRange, contentDescription = null, tint = scheme.primary)
                     }
                 }
 
@@ -203,8 +204,8 @@ fun BookingEditDialog(
                     onClick = { timePickerDialog.show() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569))
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -212,7 +213,7 @@ fun BookingEditDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(if (selectedTime.isNotBlank()) selectedTime else "تحديد الوقت")
-                        Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = Color(0xFF00E5FF))
+                        Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = scheme.primary)
                     }
                 }
 
@@ -220,13 +221,13 @@ fun BookingEditDialog(
                 OutlinedTextField(
                     value = fullAddress,
                     onValueChange = { fullAddress = it },
-                    label = { Text("العنوان / الحي / الشارع", color = Color(0xFF94A3B8)) },
+                    label = { Text("العنوان / الحي / الشارع", color = scheme.onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF475569)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -235,13 +236,13 @@ fun BookingEditDialog(
                 OutlinedTextField(
                     value = serviceDetails,
                     onValueChange = { serviceDetails = it },
-                    label = { Text("تفاصيل الخدمة المطلوبة", color = Color(0xFF94A3B8)) },
+                    label = { Text("تفاصيل الخدمة المطلوبة", color = scheme.onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF475569)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     shape = RoundedCornerShape(12.dp),
                     minLines = 2
@@ -252,22 +253,22 @@ fun BookingEditDialog(
                     OutlinedTextField(
                         value = passwordInput,
                         onValueChange = { passwordInput = it; errorMessage = null },
-                        label = { Text("رمز PIN أو كلمة مرور الحجز (4 أرقام)", color = Color(0xFF94A3B8)) },
+                        label = { Text("رمز PIN أو كلمة مرور الحجز (4 أرقام)", color = scheme.onSurfaceVariant) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF00E5FF),
-                            unfocusedBorderColor = Color(0xFF475569)
+                            focusedTextColor = scheme.onSurface,
+                            unfocusedTextColor = scheme.onSurface,
+                            focusedBorderColor = scheme.primary,
+                            unfocusedBorderColor = scheme.outlineVariant
                         ),
                         shape = RoundedCornerShape(12.dp)
                     )
                 }
 
                 errorMessage?.let { msg ->
-                    Text(text = msg, color = Color(0xFFEF4444), fontSize = 12.sp)
+                    Text(text = msg, color = scheme.error, fontSize = 12.sp)
                 }
 
                 // Action Buttons
@@ -279,7 +280,7 @@ fun BookingEditDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF94A3B8))
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurfaceVariant)
                     ) {
                         Text("إلغاء")
                     }
@@ -340,9 +341,9 @@ fun BookingEditDialog(
                         enabled = (!isLocked || isAdmin),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF))
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
                     ) {
-                        Text("حفظ التعديلات", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                        Text("حفظ التعديلات", fontWeight = FontWeight.Bold)
                     }
                 }
             }

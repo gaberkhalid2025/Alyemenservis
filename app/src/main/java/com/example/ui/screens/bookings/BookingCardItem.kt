@@ -94,12 +94,14 @@ fun BookingCardItem(
         BookingStateMachine.getStatusLabel(booking.status)
     }
 
+    val scheme = MaterialTheme.colorScheme
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("booking_card_${booking.id}"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.7f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -130,13 +132,13 @@ fun BookingCardItem(
 
                 Text(
                     text = booking.bookingNumber.ifBlank { booking.bookingCode.ifBlank { "حجز #${booking.id.take(6)}" } },
-                    color = Color(0xFF00E5FF),
+                    color = scheme.primary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            HorizontalDivider(color = Color(0xFF334155), thickness = 0.8.dp)
+            HorizontalDivider(color = scheme.outlineVariant, thickness = 0.8.dp)
 
             // Provider or Client Info
             Row(
@@ -155,12 +157,12 @@ fun BookingCardItem(
                         fallbackEmoji = "👤"
                     )
                 } else {
-                    Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Person, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
                 val targetName = if (booking.providerName.isNotBlank()) "الفني: ${booking.providerName}" else "العميل: ${booking.customerName.ifBlank { booking.clientName }}"
                 Text(
                     text = targetName,
-                    color = Color.White,
+                    color = scheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -174,10 +176,10 @@ fun BookingCardItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.Build, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Build, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Text(
                         text = serviceInfo,
-                        color = Color(0xFFCBD5E1),
+                        color = scheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
                 }
@@ -191,10 +193,10 @@ fun BookingCardItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.DateRange, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.DateRange, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
                 Text(
                     text = "$dateStr | $timeStr",
-                    color = Color(0xFF38BDF8),
+                    color = scheme.primary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -208,10 +210,10 @@ fun BookingCardItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp))
                     Text(
                         text = "سعر الخدمة: $formattedAmount ريال يمني",
-                        color = Color(0xFF10B981),
+                        color = scheme.tertiary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -220,12 +222,13 @@ fun BookingCardItem(
 
             // 8-Hour Rule Warning / Countdown Banner
             if (!isTerminalState) {
+                val bannerTint = if (canModifyOrCancel) scheme.tertiary else scheme.error
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (canModifyOrCancel) Color(0xFF0F766E).copy(alpha = 0.2f) else Color(0xFF7F1D1D).copy(alpha = 0.2f),
+                    color = bannerTint.copy(alpha = 0.14f),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        if (canModifyOrCancel) Color(0xFF14B8A6).copy(alpha = 0.4f) else Color(0xFFEF4444).copy(alpha = 0.4f)
+                        bannerTint.copy(alpha = 0.42f)
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -237,13 +240,13 @@ fun BookingCardItem(
                         Icon(
                             if (canModifyOrCancel) Icons.Default.Info else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (canModifyOrCancel) Color(0xFF14B8A6) else Color(0xFFEF4444),
+                            tint = bannerTint,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = remainingTimeText,
                             fontSize = 11.sp,
-                            color = if (canModifyOrCancel) Color(0xFF5EEAD4) else Color(0xFFFCA5A5),
+                            color = bannerTint,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -255,7 +258,7 @@ fun BookingCardItem(
             if (pass.isNotBlank() && !isTerminalState && canViewSensitivePin) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF0F172A),
+                    color = scheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -266,11 +269,11 @@ fun BookingCardItem(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                             Text(
                                 text = "رمز أمان الحجز (PIN):",
                                 fontSize = 11.sp,
-                                color = Color(0xFF94A3B8)
+                                color = scheme.onSurfaceVariant
                             )
                             Text(
                                 text = if (isPasswordVisible && verifiedPlainPin.isNotBlank()) {
@@ -280,7 +283,7 @@ fun BookingCardItem(
                                 },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00E5FF)
+                                color = scheme.primary
                             )
                         }
 
@@ -299,7 +302,7 @@ fun BookingCardItem(
                             Icon(
                                 imageVector = if (isPasswordVisible) Icons.Default.Close else Icons.Default.Check,
                                 contentDescription = "تبديل الرؤية",
-                                tint = Color(0xFF94A3B8),
+                                tint = scheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
                         }

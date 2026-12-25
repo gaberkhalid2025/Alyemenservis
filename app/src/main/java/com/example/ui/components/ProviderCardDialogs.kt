@@ -130,11 +130,12 @@ fun ProviderDetailsDialog(
                         .verticalScroll(rememberScrollState())
                 ) {
                     // 1. Cover Photo Hero Banner (Full Screen Width)
+                    val scheme = MaterialTheme.colorScheme
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .background(Color(0xFF1E293B))
+                            .background(scheme.surfaceVariant)
                     ) {
                         if (coverImg.isNotBlank()) {
                             SmartAsyncImage(
@@ -150,14 +151,14 @@ fun ProviderDetailsDialog(
                                     .fillMaxSize()
                                     .background(
                                         Brush.linearGradient(
-                                            listOf(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF334155))
+                                            listOf(scheme.surfaceVariant, scheme.surface, scheme.primaryContainer.copy(alpha = 0.5f))
                                         )
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("🛠️", fontSize = 42.sp)
-                                    Text("دليل اليمن للخدمات المعتمدة", color = Color.LightGray, fontSize = 12.sp)
+                                    Text("دليل اليمن للخدمات المعتمدة", color = scheme.onSurfaceVariant, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -184,7 +185,7 @@ fun ProviderDetailsDialog(
                         ) {
                             if (provider.isVip) {
                                 Surface(
-                                    color = Color(0xFFF59E0B),
+                                    color = scheme.primary,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
@@ -192,12 +193,12 @@ fun ProviderDetailsDialog(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.Black
+                                        color = scheme.onPrimary
                                     )
                                 }
                             } else if (isVerified) {
                                 Surface(
-                                    color = Color(0xFF10B981),
+                                    color = scheme.tertiary,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
@@ -205,7 +206,7 @@ fun ProviderDetailsDialog(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = scheme.onTertiary
                                     )
                                 }
                             } else {
@@ -254,8 +255,8 @@ fun ProviderDetailsDialog(
                                     .offset(y = (-35).dp)
                                     .size(80.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF0F172A))
-                                    .border(3.dp, themeColors.accent, CircleShape)
+                                    .background(scheme.surface)
+                                    .border(3.dp, scheme.primary, CircleShape)
                                     .clickable {
                                         if (avatarImg.isNotBlank()) selectedPreviewImage = avatarImg
                                     },
@@ -284,27 +285,27 @@ fun ProviderDetailsDialog(
                                         text = provider.name,
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = scheme.onBackground,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     if (isVerified) {
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("✔️", fontSize = 13.sp, color = themeColors.accent)
+                                        Text("✔️", fontSize = 13.sp, color = scheme.primary)
                                     }
                                 }
 
                                 Text(
                                     text = detailProfessionText,
                                     fontSize = 12.5.sp,
-                                    color = themeColors.accent,
+                                    color = scheme.primary,
                                     fontWeight = FontWeight.SemiBold
                                 )
 
                                 Text(
                                     text = if (provider.isAvailable) "🟢 متاح للعمل الفوري" else "🔴 مشغول حالياً",
                                     fontSize = 11.sp,
-                                    color = if (provider.isAvailable) Color(0xFF10B981) else Color(0xFFEF5350),
+                                    color = if (provider.isAvailable) scheme.tertiary else scheme.error,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -333,14 +334,17 @@ fun ProviderDetailsDialog(
                                         )
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.primaryContainer,
+                                    contentColor = scheme.onPrimaryContainer
+                                ),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("محادثة فورية 💬", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("محادثة فورية 💬", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
 
                             // Direct Phone Call Button
@@ -351,14 +355,17 @@ fun ProviderDetailsDialog(
                                         "تعذر فتح الهاتف"
                                     )
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.tertiary,
+                                    contentColor = scheme.onTertiary
+                                ),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("اتصال 📞", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("اتصال 📞", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
 
                             // Instant Booking Button
@@ -367,20 +374,23 @@ fun ProviderDetailsDialog(
                                     onDismiss()
                                     onBookClick?.invoke()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.primary,
+                                    contentColor = scheme.onPrimary
+                                ),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp)
                             ) {
-                                Text("حجز موعد 📅", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                                Text("حجز موعد 📅", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
 
                         // 4. Details Information Card
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                            colors = CardDefaults.cardColors(containerColor = scheme.surface),
                             shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                         ) {
                             Column(
@@ -391,7 +401,7 @@ fun ProviderDetailsDialog(
                                     text = "📋 البيانات الرسمية والتخصص",
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = themeColors.accent
+                                    color = scheme.primary
                                 )
 
                                 DetailRowItem(icon = Icons.Default.Person, label = "الاسم الكامل:", value = provider.name)
@@ -409,8 +419,8 @@ fun ProviderDetailsDialog(
                                             viewModel.openInAppMap(provider.latitude, provider.longitude, provider.name, startNavigation = false)
                                         },
                                         colors = ButtonDefaults.filledTonalButtonColors(
-                                            containerColor = Color(0xFF0F766E),
-                                            contentColor = Color.White
+                                            containerColor = scheme.secondaryContainer,
+                                            contentColor = scheme.onSecondaryContainer
                                         ),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -449,11 +459,14 @@ fun ProviderDetailsDialog(
                         // Full Close Button
                         Button(
                             onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF334155)),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = scheme.surfaceVariant,
+                                contentColor = scheme.onSurface
+                            ),
                             modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("رجوع للقائمة 🔙", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("رجوع للقائمة 🔙", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

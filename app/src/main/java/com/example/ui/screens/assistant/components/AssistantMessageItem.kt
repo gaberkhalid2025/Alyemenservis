@@ -150,17 +150,18 @@ fun AssistantMessageItem(
                                 }
                             }
                             if (onUseLocalGuide != null) {
+                                val guideTint = MaterialTheme.colorScheme.tertiary
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFF10B981).copy(alpha = 0.18f))
-                                        .border(0.8.dp, Color(0xFF10B981), RoundedCornerShape(8.dp))
+                                        .background(guideTint.copy(alpha = 0.16f))
+                                        .border(0.8.dp, guideTint, RoundedCornerShape(8.dp))
                                         .clickable { onUseLocalGuide() }
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
-                                    Text("📖 عرض الدليل المحلي", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                    Text("📖 عرض الدليل المحلي", fontSize = 10.sp, color = guideTint, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -193,13 +194,14 @@ fun AssistantMessageItem(
 
                             // 2. Show on Map
                             // عرض الموقع على الخريطة الداخلية دون تغيير إحداثيات GPS الفعلية للمستخدم
+                            val scheme = MaterialTheme.colorScheme
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xFF10B981).copy(alpha = 0.15f))
-                                    .border(0.8.dp, Color(0xFF10B981).copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                    .background(scheme.tertiary.copy(alpha = 0.14f))
+                                    .border(0.8.dp, scheme.tertiary.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                                     .clickable {
                                         val firstEntity = msg.matchedEntities.orEmpty().filterNotNull().firstOrNull()
                                         when (firstEntity) {
@@ -244,7 +246,7 @@ fun AssistantMessageItem(
                                     }
                                     .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
-                                Text("📍 الخريطة", fontSize = 9.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                Text("📍 الخريطة", fontSize = 9.sp, color = scheme.tertiary, fontWeight = FontWeight.Bold)
                             }
 
                             // 3. Direct Chat (توجيه المحادثة للكيان المطابق أو الدعم الفني كملجأ أخير)
@@ -324,7 +326,7 @@ fun AssistantMessageItem(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (reactionState == true) Color(0xFF10B981).copy(alpha = 0.35f) else Color(0xFF334155).copy(alpha = 0.15f))
+                                    .background(if (reactionState == true) scheme.tertiary.copy(alpha = 0.28f) else scheme.surfaceVariant)
                                     .clickable { reactionState = if (reactionState == true) null else true }
                                     .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
@@ -337,7 +339,7 @@ fun AssistantMessageItem(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (reactionState == false) Color(0xFFEF4444).copy(alpha = 0.35f) else Color(0xFF334155).copy(alpha = 0.15f))
+                                    .background(if (reactionState == false) scheme.error.copy(alpha = 0.28f) else scheme.surfaceVariant)
                                     .clickable { reactionState = if (reactionState == false) null else false }
                                     .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {
@@ -466,7 +468,7 @@ fun AssistantMessageItem(
                                     if (entity.phone.isNotBlank()) {
                                         Text(
                                             text = "💬 تواصل الآن مع المعلن",
-                                            color = Color(0xFF38BDF8),
+                                            color = MaterialTheme.colorScheme.primary,
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier

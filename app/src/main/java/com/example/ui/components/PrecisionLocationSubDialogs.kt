@@ -75,9 +75,10 @@ internal fun LocationPickerSearchResultsCard(
     searchResults: List<RealValhallaNavigator.SearchAddressResult>,
     onSelectResult: (RealValhallaNavigator.SearchAddressResult) -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF0F172A).copy(alpha = 0.97f),
+        color = scheme.surface.copy(alpha = 0.97f),
         modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
     ) {
         LazyColumn {
@@ -85,6 +86,7 @@ internal fun LocationPickerSearchResultsCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .clickable { onSelectResult(res) }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -92,11 +94,11 @@ internal fun LocationPickerSearchResultsCard(
                 ) {
                     Text(res.icon, fontSize = 16.sp)
                     Column(Modifier.weight(1f)) {
-                        Text(res.shortName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(res.displayName, color = Color(0xFF94A3B8), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(res.shortName, color = scheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(res.displayName, color = scheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
             }
         }
     }
@@ -122,6 +124,7 @@ fun ManualCoordinateDialog(
     onSetAsMyLocation: ((lat: Double, lng: Double) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     var pasteInput by remember { mutableStateOf("") }
     var latInput by remember {
         mutableStateOf(
@@ -160,16 +163,16 @@ fun ManualCoordinateDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
+        containerColor = scheme.surface,
+        titleContentColor = scheme.onSurface,
+        textContentColor = scheme.onSurface,
         shape = RoundedCornerShape(20.dp),
         title = {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(subtitle, fontSize = 11.5.sp, color = Color(0xFFCBD5E1))
+                Text(subtitle, fontSize = 11.5.sp, color = scheme.onSurfaceVariant)
 
                 OutlinedTextField(
                     value = pasteInput,
@@ -187,13 +190,13 @@ fun ManualCoordinateDialog(
                         }
                     },
                     label = { Text("لصق رابط موقع أو إحداثيات (اختياري)", fontSize = 11.sp) },
-                    placeholder = { Text("مثال: 15.3694, 44.1910 أو رابط خرائط", fontSize = 11.sp, color = Color(0xFF64748B)) },
+                    placeholder = { Text("مثال: 15.3694, 44.1910 أو رابط خرائط", fontSize = 11.sp, color = scheme.onSurfaceVariant.copy(alpha = 0.7f)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("coord_smart_paste_input")
                 )
@@ -202,7 +205,7 @@ fun ManualCoordinateDialog(
                     Text(
                         msg,
                         fontSize = 11.sp,
-                        color = if (msg.startsWith("✓")) Color(0xFF10B981) else Color(0xFFF59E0B)
+                        color = if (msg.startsWith("✓")) scheme.primary else scheme.tertiary
                     )
                 }
 
@@ -215,10 +218,10 @@ fun ManualCoordinateDialog(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF10B981),
-                            unfocusedBorderColor = Color(0xFF334155)
+                            focusedTextColor = scheme.onSurface,
+                            unfocusedTextColor = scheme.onSurface,
+                            focusedBorderColor = scheme.primary,
+                            unfocusedBorderColor = scheme.outlineVariant
                         ),
                         modifier = Modifier.weight(1f).testTag("coord_lat_input")
                     )
@@ -230,10 +233,10 @@ fun ManualCoordinateDialog(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF10B981),
-                            unfocusedBorderColor = Color(0xFF334155)
+                            focusedTextColor = scheme.onSurface,
+                            unfocusedTextColor = scheme.onSurface,
+                            focusedBorderColor = scheme.primary,
+                            unfocusedBorderColor = scheme.outlineVariant
                         ),
                         modifier = Modifier.weight(1f).testTag("coord_lng_input")
                     )
@@ -246,34 +249,34 @@ fun ManualCoordinateDialog(
                             lngInput = String.format(Locale.US, "%.6f", gpsLng)
                             parseStatus = "✓ تم تعبئة إحداثيات GPS الحالية"
                         },
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Icon(Icons.Default.MyLocation, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.MyLocation, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("تعبئة بموقع GPS الحالي", color = Color(0xFF10B981), fontSize = 12.sp)
+                        Text("تعبئة بموقع GPS الحالي", color = scheme.primary, fontSize = 12.sp)
                     }
                 }
 
                 if (isValid && parsedLat != null && parsedLng != null) {
                     Surface(
-                        color = Color(0xFF1E293B),
+                        color = scheme.surfaceVariant,
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f))
+                        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.45f))
                     ) {
                         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 "🎯 ${OfflineYemenGazetteer.formatCoordinates(parsedLat, parsedLng)}",
-                                color = Color(0xFF10B981),
+                                color = scheme.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             if (nearestSummary.isNotBlank()) {
-                                Text("أقرب مرجع: $nearestSummary", color = Color(0xFFCBD5E1), fontSize = 11.sp)
+                                Text("أقرب مرجع: $nearestSummary", color = scheme.onSurfaceVariant, fontSize = 11.sp)
                             }
                         }
                     }
                 } else if (latInput.isNotBlank() || lngInput.isNotBlank()) {
-                    Text("⚠️ الإحداثيات غير مكتملة أو خارج النطاق الصحيح", color = Color(0xFFF59E0B), fontSize = 11.sp)
+                    Text("⚠️ الإحداثيات غير مكتملة أو خارج النطاق الصحيح", color = scheme.tertiary, fontSize = 11.sp)
                 }
 
                 if (onNavigate != null || onSetAsMyLocation != null) {
@@ -286,8 +289,8 @@ fun ManualCoordinateDialog(
                                     val lo = parsedLng ?: return@Button
                                     nav(la, lo, nearestSummary)
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("coord_navigate_btn")
+                                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("coord_navigate_btn")
                             ) {
                                 Text("🧭 ملاحة", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
@@ -300,9 +303,9 @@ fun ManualCoordinateDialog(
                                     val lo = parsedLng ?: return@OutlinedButton
                                     setLoc(la, lo)
                                 },
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("coord_set_my_loc_btn")
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("coord_set_my_loc_btn")
                             ) {
-                                Text("📍 كموقعي", fontSize = 12.sp, color = Color(0xFF00E5FF))
+                                Text("📍 كموقعي", fontSize = 12.sp, color = scheme.secondary)
                             }
                         }
                     }
@@ -317,15 +320,15 @@ fun ManualCoordinateDialog(
                     val lo = parsedLng ?: return@Button
                     onConfirm(la, lo, nearestSummary)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF), contentColor = Color.Black),
-                modifier = Modifier.height(48.dp).testTag("coord_confirm_btn")
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("coord_confirm_btn")
             ) {
                 Text(confirmLabel, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
-                Text("إغلاق", color = Color(0xFF94A3B8))
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("إغلاق", color = scheme.onSurfaceVariant)
             }
         }
     )
@@ -339,17 +342,18 @@ internal fun NearbyLandmarkSelectionDialog(
     onSelectLandmark: (LandmarkCandidate) -> Unit,
     onOpenAddCustomLandmark: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        titleContentColor = Color.White,
+        containerColor = scheme.surface,
+        titleContentColor = scheme.onSurface,
         title = { Text("🏛️ اختر أقرب معلم معروف", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (loadingLandmarks) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF00E5FF))
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary)
                 } else if (nearbyLandmarks.isEmpty()) {
-                    Text("لا توجد معالم مسجلة قريبة من هذه النقطة. يمكنك إضافة معلم جديد باسم الفندق أو الشارع أو الجولة.", color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                    Text("لا توجد معالم مسجلة قريبة من هذه النقطة. يمكنك إضافة معلم جديد باسم الفندق أو الشارع أو الجولة.", color = scheme.onSurfaceVariant, fontSize = 12.sp)
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                         items(nearbyLandmarks, key = { "${it.kind}_${it.name}" }) { lm ->
@@ -363,12 +367,12 @@ internal fun NearbyLandmarkSelectionDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("${lm.kind}: ${lm.name}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text("المسافة: ${LandmarkAddress.roundMeters(lm.distanceM)}", color = Color(0xFF10B981), fontSize = 11.sp)
+                                    Text("${lm.kind}: ${lm.name}", color = scheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text("المسافة: ${LandmarkAddress.roundMeters(lm.distanceM)}", color = scheme.primary, fontSize = 11.sp)
                                 }
-                                Icon(Icons.Default.CheckCircleOutline, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.CheckCircleOutline, contentDescription = null, tint = scheme.secondary, modifier = Modifier.size(18.dp))
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
                         }
                     }
                 }
@@ -376,12 +380,12 @@ internal fun NearbyLandmarkSelectionDialog(
         },
         confirmButton = {
             TextButton(onClick = onOpenAddCustomLandmark, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("➕ إضافة معلم جديد", color = Color(0xFFFBBF24))
+                Text("➕ إضافة معلم جديد", color = scheme.primary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("إغلاق", color = Color(0xFF94A3B8))
+                Text("إغلاق", color = scheme.onSurfaceVariant)
             }
         }
     )
@@ -395,6 +399,7 @@ fun AddCustomLandmarkDialog(
     onAdded: (CustomLandmark) -> Unit
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     val kinds = listOf(
@@ -407,15 +412,15 @@ fun AddCustomLandmarkDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        titleContentColor = Color.White,
+        containerColor = scheme.surface,
+        titleContentColor = scheme.onSurface,
         title = { Text("➕ إضافة معلم أو عنوان بيت/شخص", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "الموقع: ${OfflineYemenGazetteer.formatCoordinates(latitude, longitude)}" +
                         if (plusCode.isNotBlank()) "\nالرمز الرقمي (Plus Code): $plusCode" else "",
-                    color = Color(0xFFCBD5E1),
+                    color = scheme.onSurfaceVariant,
                     fontSize = 11.5.sp
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -435,10 +440,10 @@ fun AddCustomLandmarkDialog(
                     label = { Text("الاسم أو العنوان *") },
                     placeholder = { Text("مثال: بيت أحمد محمد، مدرسة الفلاح، بقالة الأمل") },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -449,7 +454,7 @@ fun AddCustomLandmarkDialog(
                 ) {
                     Text(
                         "مشاركة العنوان في البحث العام للجميع",
-                        color = Color(0xFFE2E8F0),
+                        color = scheme.onSurface,
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f)
                     )
@@ -476,13 +481,13 @@ fun AddCustomLandmarkDialog(
                     }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
             ) {
                 Text("حفظ واعتماد", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("إلغاء", color = Color(0xFF94A3B8)) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("إلغاء", color = scheme.onSurfaceVariant) }
         }
     )
 }

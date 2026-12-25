@@ -45,11 +45,12 @@ fun MapLandmarkFilterSheet(
     onClearAll: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        contentColor = Color.White,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.3f)) },
+        containerColor = scheme.background,
+        contentColor = scheme.onBackground,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.outline.copy(alpha = 0.55f)) },
         modifier = Modifier.testTag("map_landmark_filter_bottom_sheet")
     ) {
         Column(
@@ -71,28 +72,30 @@ fun MapLandmarkFilterSheet(
                         text = "معالم وأسماء الخريطة",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = scheme.onBackground
                     )
                     Text(
                         text = "اختر ما يظهر على الخريطة لتجنب الازدحام",
                         fontSize = 11.5.sp,
-                        color = Color(0xFF94A3B8)
+                        color = scheme.onSurfaceVariant
                     )
                 }
 
                 Surface(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, Color(0xFF334155))
+                    color = scheme.surface,
+                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(
-                        text = "تم ✓",
-                        color = Color(0xFF10B981),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                        Text(
+                            text = "تم ✓",
+                            color = scheme.tertiary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
@@ -100,10 +103,10 @@ fun MapLandmarkFilterSheet(
             Surface(
                 onClick = { onToggleLabelsOnMap(!showLabelsOnMap) },
                 shape = RoundedCornerShape(16.dp),
-                color = if (showLabelsOnMap) Color(0xFF10B981).copy(alpha = 0.16f) else Color(0xFF1E293B).copy(alpha = 0.6f),
+                color = if (showLabelsOnMap) scheme.primary.copy(alpha = 0.18f) else scheme.surface,
                 border = BorderStroke(
                     1.2.dp,
-                    if (showLabelsOnMap) Color(0xFF10B981) else Color(0xFF475569)
+                    if (showLabelsOnMap) scheme.tertiary else scheme.outline.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -117,19 +120,19 @@ fun MapLandmarkFilterSheet(
                     Icon(
                         imageVector = if (showLabelsOnMap) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                         contentDescription = null,
-                        tint = if (showLabelsOnMap) Color(0xFF10B981) else Color(0xFF94A3B8),
+                        tint = if (showLabelsOnMap) scheme.tertiary else scheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (showLabelsOnMap) "أسماء الشوارع والمعالم (ظاهرة ✓)" else "إخفاء أسماء الشوارع والمعالم (خريطة هادئة)",
-                            color = Color.White,
+                            color = scheme.onSurface,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (showLabelsOnMap) "انقر لإخفاء النصوص لتخفيف الازدحام" else "انقر لإظهار أسماء الشوارع والمباني",
-                            color = Color(0xFF94A3B8),
+                            color = scheme.onSurfaceVariant,
                             fontSize = 11.sp
                         )
                     }
@@ -137,16 +140,16 @@ fun MapLandmarkFilterSheet(
                         checked = showLabelsOnMap,
                         onCheckedChange = onToggleLabelsOnMap,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Color(0xFF10B981),
-                            uncheckedThumbColor = Color(0xFF94A3B8),
-                            uncheckedTrackColor = Color(0xFF1E293B)
+                            checkedThumbColor = scheme.onPrimary,
+                            checkedTrackColor = scheme.primary,
+                            uncheckedThumbColor = scheme.onSurfaceVariant,
+                            uncheckedTrackColor = scheme.surfaceVariant
                         )
                     )
                 }
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
 
             // 2. Category selection controls
             Row(
@@ -158,14 +161,14 @@ fun MapLandmarkFilterSheet(
                     text = "تخصيص المعالم المعروضة:",
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF38BDF8)
+                    color = scheme.tertiary
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(
                         onClick = onSelectAll,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text("الكل", color = Color(0xFF10B981), fontSize = 11.sp)
+                        Text("الكل", color = scheme.tertiary, fontSize = 11.sp)
                     }
                     TextButton(
                         onClick = onClearAll,
@@ -187,10 +190,10 @@ fun MapLandmarkFilterSheet(
                     Surface(
                         onClick = { onToggleFilter(filter) },
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) Color(0xFF10B981).copy(alpha = 0.20f) else Color(0xFF1E293B).copy(alpha = 0.65f),
+                        color = if (isSelected) scheme.primary.copy(alpha = 0.22f) else scheme.surface,
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) Color(0xFF10B981) else Color(0xFF334155)
+                            if (isSelected) scheme.tertiary else scheme.outline.copy(alpha = 0.45f)
                         ),
                         modifier = Modifier.testTag("landmark_chip_${filter.name.lowercase()}")
                     ) {
@@ -202,7 +205,7 @@ fun MapLandmarkFilterSheet(
                             Text(filter.icon, fontSize = 14.sp)
                             Text(
                                 text = filter.labelAr,
-                                color = if (isSelected) Color(0xFF10B981) else Color.White,
+                                color = if (isSelected) scheme.tertiary else scheme.onSurface,
                                 fontSize = 11.5.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                             )
@@ -210,7 +213,7 @@ fun MapLandmarkFilterSheet(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = Color(0xFF10B981),
+                                    tint = scheme.tertiary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }

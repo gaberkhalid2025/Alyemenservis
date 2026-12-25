@@ -105,6 +105,7 @@ fun PropertiesSectionView(
         }
     }
 
+    val scheme = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // رأس القسم وزر إضافة عقار
         Row(
@@ -118,26 +119,29 @@ fun PropertiesSectionView(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
-                    color = Color.White
+                    color = scheme.onBackground
                 )
                 Text(
                     text = tr("تصفح الشقق والفلل والأراضي والمحلات المتاحة للإيجار والبيع باليمن", "Browse apartments, villas, land, and shops for rent or sale in Yemen"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
-                    color = Color.Gray,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }
             Button(
                 onClick = onCreatePropertyClick,
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.primary,
+                    contentColor = scheme.onPrimary
+                ),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 32.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr("إضافة عقار", "Add Property"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة عقار", "Add Property"), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -153,31 +157,33 @@ fun PropertiesSectionView(
                 Surface(
                     onClick = { selectedSubCategory = subCat },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
+                    color = if (isSelected) scheme.primary else scheme.surfaceVariant,
+                    border = BorderStroke(1.dp, if (isSelected) scheme.primary else scheme.outlineVariant),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(
-                        text = if (isEn) subCategoryLabelsEn[subCat] ?: subCat else subCat,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSelected) Color.Black else Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(
+                            text = if (isEn) subCategoryLabelsEn[subCat] ?: subCat else subCat,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) scheme.onPrimary else scheme.onSurface
+                        )
+                    }
                 }
             }
         }
 
         if (filteredList.isEmpty()) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                border = BorderStroke(1.dp, themeColors.border),
+                colors = CardDefaults.cardColors(containerColor = scheme.surface),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
                     text = tr("لا توجد عقارات معروضة في هذا القسم حالياً.", "No properties are listed in this category yet."),
                     fontSize = 12.sp,
-                    color = themeColors.textSecondary,
+                    color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(24.dp),
                     textAlign = TextAlign.Center
                 )
@@ -192,8 +198,8 @@ fun PropertiesSectionView(
                     Card(
                         onClick = { onPropertyClick(property) },
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                        border = BorderStroke(1.dp, themeColors.border),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
                         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -216,7 +222,7 @@ fun PropertiesSectionView(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(Brush.linearGradient(listOf(Color(0xFF059669), Color(0xFF10B981)))),
+                                            .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.secondaryContainer))),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text("🏡", fontSize = 48.sp)
@@ -229,7 +235,7 @@ fun PropertiesSectionView(
                                         .fillMaxSize()
                                         .background(
                                             Brush.verticalGradient(
-                                                listOf(Color.Transparent, themeColors.surface.copy(alpha = 0.92f))
+                                                listOf(Color.Transparent, scheme.surface.copy(alpha = 0.92f))
                                             )
                                         )
                                 )
@@ -238,7 +244,7 @@ fun PropertiesSectionView(
                                 val isSale = property.type.equals("sale", ignoreCase = true) || property.type.contains("بيع")
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = if (isSale) Color(0xFF2563EB) else Color(0xFF059669),
+                                    color = if (isSale) scheme.primary else scheme.tertiary,
                                     modifier = Modifier
                                         .align(Alignment.TopStart)
                                         .padding(10.dp)
@@ -247,7 +253,7 @@ fun PropertiesSectionView(
                                         text = if (isSale) tr("للبيع 🏷️", "For Sale 🏷️") else tr("للإيجار 🔑", "For Rent 🔑"),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = if (isSale) scheme.onPrimary else scheme.onTertiary,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                     )
                                 }
@@ -282,7 +288,7 @@ fun PropertiesSectionView(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = CairoFontFamily,
-                                    color = Color.White,
+                                    color = scheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -296,12 +302,12 @@ fun PropertiesSectionView(
                                     if (property.area > 0) {
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),
-                                            color = Color.White.copy(alpha = 0.06f)
+                                            color = scheme.surfaceVariant
                                         ) {
                                             Text(
                                                 text = "📐 ${property.area} ${tr("م²", "m²")}",
                                                 fontSize = 10.sp,
-                                                color = Color(0xFFCBD5E1),
+                                                color = scheme.onSurfaceVariant,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -310,12 +316,12 @@ fun PropertiesSectionView(
                                     if (property.rooms > 0) {
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),
-                                            color = Color.White.copy(alpha = 0.06f)
+                                            color = scheme.surfaceVariant
                                         ) {
                                             Text(
                                                 text = "🚪 ${property.rooms} ${tr("غرف", "rooms")}",
                                                 fontSize = 10.sp,
-                                                color = Color(0xFFCBD5E1),
+                                                color = scheme.onSurfaceVariant,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -324,13 +330,13 @@ fun PropertiesSectionView(
                                     Text(
                                         text = property.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") },
                                         fontSize = 10.5.sp,
-                                        color = Color(0xFF94A3B8),
+                                        color = scheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.07f), thickness = 0.8.dp)
+                                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f), thickness = 0.8.dp)
 
                                 // السعر وأزرار المعاينة والمحادثة
                                 Row(
@@ -339,12 +345,12 @@ fun PropertiesSectionView(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        Text(tr("السعر المطلوب", "Asking Price"), fontSize = 8.5.sp, color = Color(0xFF64748B))
+                                        Text(tr("السعر المطلوب", "Asking Price"), fontSize = 8.5.sp, color = scheme.onSurfaceVariant)
                                         Text(
                                             text = "${String.format(Locale.US, "%,.0f", property.price)} ${property.currency.ifBlank { tr("ر.ي", "YER") }}",
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFF10B981)
+                                            color = scheme.tertiary
                                         )
                                     }
 
@@ -352,13 +358,16 @@ fun PropertiesSectionView(
                                         Button(
                                             onClick = { onPropertyClick(property) },
                                             shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = scheme.primary,
+                                                contentColor = scheme.onPrimary
+                                            ),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                                             modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
                                             Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text(tr("تفاصيل العقار", "Property Details"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                            Text(tr("تفاصيل العقار", "Property Details"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                                         }
 
                                         if (com.example.utils.LandmarkAddress.isValid(property.latitude, property.longitude)) {
@@ -368,9 +377,9 @@ fun PropertiesSectionView(
                                                 },
                                                 modifier = Modifier
                                                     .size(48.dp)
-                                                    .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
+                                                    .background(scheme.secondaryContainer, RoundedCornerShape(12.dp))
                                             ) {
-                                                Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                                             }
                                         }
 
@@ -393,9 +402,9 @@ fun PropertiesSectionView(
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
-                                                .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
+                                                .background(scheme.primaryContainer, RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }

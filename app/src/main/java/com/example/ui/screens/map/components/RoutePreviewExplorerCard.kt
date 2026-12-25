@@ -172,10 +172,11 @@ fun RoutePreviewExplorerCard(
             modifier = modifier
         )
     } else {
+        val scheme = MaterialTheme.colorScheme
         Surface(
             shape = RoundedCornerShape(22.dp),
-            color = MapUi.SurfaceSolid,
-            border = BorderStroke(1.2.dp, Color(0xFF2563EB).copy(alpha = 0.7f)),
+            color = scheme.surface.copy(alpha = 0.96f),
+            border = BorderStroke(1.2.dp, scheme.primary.copy(alpha = 0.7f)),
             shadowElevation = 18.dp,
             modifier = modifier
                 .fillMaxWidth()
@@ -193,7 +194,7 @@ fun RoutePreviewExplorerCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "معاينة • $destName",
-                            color = Color.White,
+                            color = scheme.onSurface,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -201,7 +202,7 @@ fun RoutePreviewExplorerCard(
                         )
                         Text(
                             text = "$distText • $etaText",
-                            color = Color(0xFF38BDF8),
+                            color = scheme.primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -214,10 +215,10 @@ fun RoutePreviewExplorerCard(
                             .size(48.dp)
                             .testTag("preview_collapse_btn")
                     ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تصغير المعاينة", tint = Color(0xFF38BDF8))
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تصغير المعاينة", tint = scheme.primary)
                     }
                     IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8))
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = scheme.onSurfaceVariant)
                     }
                 }
 
@@ -232,11 +233,11 @@ fun RoutePreviewExplorerCard(
                         Surface(
                             onClick = { onSelectTravelMode(mode) },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (isSelected) Color(0xFF2563EB) else Color(0xFF1E293B),
-                            border = BorderStroke(1.dp, if (isSelected) Color(0xFF60A5FA) else Color(0xFF334155)),
+                            color = if (isSelected) scheme.primary else scheme.surfaceVariant,
+                            border = BorderStroke(1.dp, if (isSelected) scheme.primary else scheme.outlineVariant),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(36.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("travel_mode_${mode.name}")
                         ) {
                             Row(
@@ -249,7 +250,7 @@ fun RoutePreviewExplorerCard(
                                     mode.labelAr,
                                     fontSize = 11.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) Color.White else Color(0xFFCBD5E1),
+                                    color = if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant,
                                     maxLines = 1
                                 )
                             }
@@ -276,15 +277,15 @@ fun RoutePreviewExplorerCard(
                             Surface(
                                 onClick = { onSelectAlternative(idx) },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (selected) Color(0xFF1E3A8A) else Color(0xFF0F172A),
-                                border = BorderStroke(1.dp, if (selected) Color(0xFF60A5FA) else Color(0xFF334155)),
-                                modifier = Modifier.height(32.dp)
+                                color = if (selected) scheme.primaryContainer else scheme.surfaceVariant.copy(alpha = 0.6f),
+                                border = BorderStroke(1.dp, if (selected) scheme.primary else scheme.outlineVariant),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
                                     Text(
                                         "$chipLabel ($altDist · ${altMins}د)",
                                         fontSize = 11.sp,
-                                        color = if (selected) Color(0xFF7DD3FC) else Color(0xFF94A3B8),
+                                        color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                         maxLines = 1
                                     )
@@ -297,8 +298,8 @@ fun RoutePreviewExplorerCard(
                 // 3) تتبع وتجربة خط السير (يُصغّر البطاقة تلقائياً عند التشغيل لتظهر الخريطة والمسار بوضوح)
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF0F172A),
-                    border = BorderStroke(1.dp, Color(0xFF1E293B)),
+                    color = scheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -317,7 +318,7 @@ fun RoutePreviewExplorerCard(
                                     Icon(
                                         imageVector = if (isPlayingSimulation) Icons.Default.Pause else Icons.Default.PlayArrow,
                                         contentDescription = "تشغيل المحاكاة",
-                                        tint = Color(0xFF38BDF8),
+                                        tint = scheme.primary,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -325,30 +326,30 @@ fun RoutePreviewExplorerCard(
                                     "تتبع وتجربة المسار",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = scheme.onSurface,
                                     maxLines = 1
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Surface(
                                     onClick = cycleSpeed,
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = Color(0xFF1E293B),
-                                    border = BorderStroke(0.8.dp, Color(0xFF38BDF8)),
-                                    modifier = Modifier.testTag("preview_sim_speed_btn")
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = scheme.surface,
+                                    border = BorderStroke(1.dp, scheme.primary),
+                                    modifier = Modifier.minimumInteractiveComponentSize().testTag("preview_sim_speed_btn")
                                 ) {
                                     Text(
                                         speedLabel,
                                         fontSize = 10.sp,
-                                        color = Color(0xFF38BDF8),
+                                        color = scheme.primary,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                                 Text(
                                     "$currDistText / $distText",
                                     fontSize = 10.5.sp,
-                                    color = Color(0xFF94A3B8),
+                                    color = scheme.onSurfaceVariant,
                                     maxLines = 1
                                 )
                             }
@@ -364,11 +365,11 @@ fun RoutePreviewExplorerCard(
                                 }
                             },
                             colors = SliderDefaults.colors(
-                                thumbColor = Color(0xFF38BDF8),
-                                activeTrackColor = Color(0xFF2563EB),
-                                inactiveTrackColor = Color(0xFF334155)
+                                thumbColor = scheme.primary,
+                                activeTrackColor = scheme.primary,
+                                inactiveTrackColor = scheme.outlineVariant
                             ),
-                            modifier = Modifier.height(22.dp)
+                            modifier = Modifier.heightIn(min = 32.dp)
                         )
                     }
                 }
@@ -377,7 +378,7 @@ fun RoutePreviewExplorerCard(
                     Text(
                         text = msg,
                         fontSize = 11.sp,
-                        color = Color(0xFF34D399),
+                        color = scheme.primary,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -405,10 +406,10 @@ fun RoutePreviewExplorerCard(
                         onClick = { onStartTrip(false) },
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF0F2537),
-                            contentColor = Color(0xFF38BDF8)
+                            containerColor = scheme.surfaceVariant.copy(alpha = 0.6f),
+                            contentColor = scheme.primary
                         ),
-                        border = BorderStroke(1.2.dp, Color(0xFF0EA5E9)),
+                        border = BorderStroke(1.2.dp, scheme.primary),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
@@ -421,7 +422,7 @@ fun RoutePreviewExplorerCard(
 
                     Button(
                         onClick = { onStartTrip(true) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .weight(1f)

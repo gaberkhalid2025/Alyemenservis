@@ -129,11 +129,12 @@ fun InteractiveMapLocationPickerDialog(
         searchBusy = false
     }
 
+    val scheme = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0F19))) {
+        Box(modifier = Modifier.fillMaxSize().background(scheme.background)) {
             MapLibreMapView(
                 userCoords = if (hasGps && LandmarkAddress.isValid(gpsLat, gpsLng)) gpsLat to gpsLng else 0.0 to 0.0,
                 nearbyProviders = emptyList(),
@@ -183,19 +184,19 @@ fun InteractiveMapLocationPickerDialog(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Color(0x3300E5FF))
+                        .background(scheme.primary.copy(alpha = 0.22f))
                 )
                 Icon(
                     imageVector = Icons.Default.LocationOn,
                     contentDescription = "مؤشر الموقع المختار",
-                    tint = Color(0xFFEF4444),
+                    tint = scheme.error,
                     modifier = Modifier.size(38.dp).offset(y = (-14).dp)
                 )
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF00E5FF))
+                        .background(scheme.primary)
                 )
             }
 
@@ -210,8 +211,8 @@ fun InteractiveMapLocationPickerDialog(
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF0F172A).copy(alpha = 0.95f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    color = scheme.surface.copy(alpha = 0.95f),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -220,13 +221,13 @@ fun InteractiveMapLocationPickerDialog(
                                 onClick = onDismiss,
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White)
+                                Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = scheme.onSurface)
                             }
                             Column(Modifier.weight(1f)) {
-                                Text(title, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                Text(title, color = scheme.onSurface, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                                 Text(
                                     "حرّك الخريطة أو اضغط على أي مكان حتى بدون اسم",
-                                    color = Color(0xFF94A3B8),
+                                    color = scheme.onSurfaceVariant,
                                     fontSize = 10.5.sp
                                 )
                             }
@@ -234,11 +235,11 @@ fun InteractiveMapLocationPickerDialog(
                                 onClick = {
                                     mapMode = if (mapMode == MapMode.SATELLITE) MapMode.OSM else MapMode.SATELLITE
                                 },
-                                modifier = Modifier.height(48.dp)
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Text(
                                     if (mapMode == MapMode.SATELLITE) "🗺️ شوارع" else "🛰️ أقمار",
-                                    color = Color(0xFF00E5FF),
+                                    color = scheme.primary,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -250,28 +251,28 @@ fun InteractiveMapLocationPickerDialog(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 singleLine = true,
-                                placeholder = { Text("ابحث عن منطقة، فندق، جولة أو الصق إحداثيات…", fontSize = 11.5.sp, color = Color(0xFF94A3B8)) },
+                                placeholder = { Text("ابحث عن منطقة، فندق، جولة أو الصق إحداثيات…", fontSize = 11.5.sp, color = scheme.onSurfaceVariant) },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White,
-                                    focusedBorderColor = Color(0xFF00E5FF),
-                                    unfocusedBorderColor = Color(0xFF334155)
+                                    focusedTextColor = scheme.onSurface,
+                                    unfocusedTextColor = scheme.onSurface,
+                                    focusedBorderColor = scheme.primary,
+                                    unfocusedBorderColor = scheme.outlineVariant
                                 ),
                                 modifier = Modifier.weight(1f)
                             )
                             FilledTonalButton(
                                 onClick = { showCoordDialog = true },
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = Color(0xFF1E293B),
-                                    contentColor = Color(0xFF00E5FF)
+                                    containerColor = scheme.surfaceVariant,
+                                    contentColor = scheme.primary
                                 ),
                                 contentPadding = PaddingValues(horizontal = 10.dp),
-                                modifier = Modifier.height(48.dp).testTag("picker_open_coords_btn")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("picker_open_coords_btn")
                             ) {
                                 Text("🔢 إحداثيات", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
-                        if (searchBusy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF10B981))
+                        if (searchBusy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary)
                     }
                 }
 
@@ -293,8 +294,8 @@ fun InteractiveMapLocationPickerDialog(
             // اللوحة السفلية لتأكيد الموقع وتفاصيل المعلم
             Surface(
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-                color = Color(0xFF0F172A).copy(alpha = 0.97f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                color = scheme.surface.copy(alpha = 0.97f),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -308,14 +309,14 @@ fun InteractiveMapLocationPickerDialog(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 "🎯 ${OfflineYemenGazetteer.formatCoordinates(activeLat, activeLng)}",
-                                color = Color(0xFF00E5FF),
+                                color = scheme.secondary,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             if (nearestSummary.isNotBlank()) {
                                 Text(
                                     nearestSummary,
-                                    color = Color(0xFF10B981),
+                                    color = scheme.primary,
                                     fontSize = 11.5.sp,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
@@ -332,7 +333,7 @@ fun InteractiveMapLocationPickerDialog(
                                 },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.MyLocation, contentDescription = "العودة لموقعي GPS", tint = Color(0xFF10B981))
+                                Icon(Icons.Default.MyLocation, contentDescription = "العودة لموقعي GPS", tint = scheme.primary)
                             }
                         }
                     }
@@ -347,11 +348,11 @@ fun InteractiveMapLocationPickerDialog(
                                     loadingLandmarks = false
                                 }
                             },
-                            modifier = Modifier.weight(1f).height(48.dp).testTag("picker_nearby_landmark_btn")
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("picker_nearby_landmark_btn")
                         ) {
                             Text(
                                 selectedLandmark?.let { "🏛️ ${it.name}" } ?: "🏛️ معلم قريب (فندق/جولة/شارع)",
-                                color = Color.White,
+                                color = scheme.onSurface,
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -359,9 +360,9 @@ fun InteractiveMapLocationPickerDialog(
                         }
                         OutlinedButton(
                             onClick = { showAddCustomLandmark = true },
-                            modifier = Modifier.height(48.dp).testTag("picker_add_landmark_btn")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("picker_add_landmark_btn")
                         ) {
-                            Text("➕ إضافة معلم", color = Color(0xFFFBBF24), fontSize = 11.sp)
+                            Text("➕ إضافة معلم", color = scheme.tertiary, fontSize = 11.sp)
                         }
                     }
 
@@ -376,10 +377,10 @@ fun InteractiveMapLocationPickerDialog(
                             )
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFF10B981),
-                            unfocusedBorderColor = Color(0xFF334155)
+                            focusedTextColor = scheme.onSurface,
+                            unfocusedTextColor = scheme.onSurface,
+                            focusedBorderColor = scheme.primary,
+                            unfocusedBorderColor = scheme.outlineVariant
                         ),
                         modifier = Modifier.fillMaxWidth().testTag("picker_note_input")
                     )
@@ -410,11 +411,11 @@ fun InteractiveMapLocationPickerDialog(
                                 )
                             )
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("confirm_picked_location_btn")
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("confirm_picked_location_btn")
                     ) {
-                        Text("اعتماد هذا الموقع ✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("اعتماد هذا الموقع ✓", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

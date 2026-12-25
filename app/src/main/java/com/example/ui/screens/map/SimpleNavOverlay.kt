@@ -73,16 +73,18 @@ fun SimpleNavTopCard(
     onToggleCollapse: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     val (num, unit) = splitDistance(distanceMeters)
 
     if (isCollapsed) {
         // نمط مطوي فائق النحافة (~36dp) لتوسيع شاشة الملاحة بالكامل
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xF00F172A),
-            border = BorderStroke(1.2.dp, Color(0xFF00E5FF)),
+            color = scheme.surface.copy(alpha = 0.94f),
+            border = BorderStroke(1.2.dp, scheme.primary),
             modifier = modifier
                 .wrapContentWidth()
+                .heightIn(min = 48.dp)
                 .clickable { onToggleCollapse() }
                 .testTag("simple_nav_top_collapsed_pill")
         ) {
@@ -93,27 +95,27 @@ fun SimpleNavTopCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFF0284C7)),
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(scheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = maneuverVector(maneuver),
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                        tint = scheme.onPrimary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 LtrText(
                     text = "$num $unit",
-                    color = Color.White,
+                    color = scheme.onSurface,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = simplifyNavInstruction(instruction, maneuver),
-                    color = Color(0xFFE2E8F0),
+                    color = scheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -123,7 +125,7 @@ fun SimpleNavTopCard(
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "توسيع",
-                    tint = Color(0xFF00E5FF),
+                    tint = scheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -134,8 +136,8 @@ fun SimpleNavTopCard(
     // نمط مدمج منخفض الارتفاع بنسبة 65% (~56dp)
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xF00F172A),
-        border = BorderStroke(1.2.dp, Color(0xFF00E5FF)),
+        color = scheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.2.dp, scheme.primary),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -145,7 +147,7 @@ fun SimpleNavTopCard(
             if (!statusText.isNullOrBlank()) {
                 Text(
                     text = statusText,
-                    color = Color(0xFFF59E0B),
+                    color = scheme.tertiary,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -160,14 +162,14 @@ fun SimpleNavTopCard(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF0284C7))
-                        .border(1.2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(10.dp)),
+                        .background(scheme.primary)
+                        .border(1.2.dp, scheme.onPrimary.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = maneuverVector(maneuver),
                         contentDescription = instruction,
-                        tint = Color.White,
+                        tint = scheme.onPrimary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -183,13 +185,13 @@ fun SimpleNavTopCard(
                     ) {
                         LtrText(
                             text = num,
-                            color = Color.White,
+                            color = scheme.onSurface,
                             fontSize = 26.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             text = unit,
-                            color = Color(0xFF94A3B8),
+                            color = scheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(bottom = 3.dp)
@@ -197,7 +199,7 @@ fun SimpleNavTopCard(
                     }
                     Text(
                         text = simplifyNavInstruction(instruction, maneuver),
-                        color = Color(0xFFE2E8F0),
+                        color = scheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -215,7 +217,7 @@ fun SimpleNavTopCard(
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
                         contentDescription = "تصغير",
-                        tint = Color(0xFF00E5FF),
+                        tint = scheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -224,7 +226,7 @@ fun SimpleNavTopCard(
                     onClick = onExpandSteps,
                     modifier = Modifier.size(48.dp).testTag("simple_nav_steps_btn")
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "خطوات المسار", tint = Color(0xFFCBD5E1))
+                    Icon(Icons.Default.MoreVert, contentDescription = "خطوات المسار", tint = scheme.onSurfaceVariant)
                 }
             }
         }
@@ -247,14 +249,16 @@ fun SimpleNavBottomBar(
     onToggleCollapse: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     if (isCollapsed) {
         // شريط مطوي مصغر مع تمرير آمن للبيانات ومنع التفاف كلمة «إنهاء»
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xF00F172A),
-            border = BorderStroke(1.2.dp, Color(0xFF334155)),
+            color = scheme.surface.copy(alpha = 0.94f),
+            border = BorderStroke(1.2.dp, scheme.outlineVariant),
             modifier = modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clickable { onToggleCollapse() }
                 .testTag("simple_nav_bottom_collapsed_pill")
         ) {
@@ -266,7 +270,7 @@ fun SimpleNavBottomBar(
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowUp,
                     contentDescription = "توسيع اللوحة السفلية",
-                    tint = Color(0xFF00E5FF),
+                    tint = scheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Row(
@@ -278,15 +282,15 @@ fun SimpleNavBottomBar(
                 ) {
                     LtrText(
                         text = MapDistanceCalculator.formatDuration(durationSeconds),
-                        color = Color(0xFF10B981),
+                        color = scheme.primary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
                     )
-                    Text("•", color = Color(0xFF94A3B8), fontSize = 13.sp, maxLines = 1)
+                    Text("•", color = scheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
                     LtrText(
                         text = MapDistanceCalculator.formatDistance(remainingMeters),
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -294,12 +298,12 @@ fun SimpleNavBottomBar(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF1E293B))
+                            .background(scheme.surfaceVariant)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         LtrText(
                             text = "$speedKmh كم/س",
-                            color = Color(0xFF00E5FF),
+                            color = scheme.secondary,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
@@ -312,7 +316,7 @@ fun SimpleNavBottomBar(
                     color = Color(0xFFDC2626),
                     modifier = Modifier
                         .widthIn(min = 68.dp)
-                        .heightIn(min = 38.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("simple_nav_end_btn")
                 ) {
                     Box(
@@ -337,8 +341,8 @@ fun SimpleNavBottomBar(
     // شريط ملاحة مدمج بصفين متوازنين يمنع التزاحم أو التفاف الحروف أو اقتطاع وحدة القياس (كم)
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xF00F172A),
-        border = BorderStroke(1.2.dp, Color(0xFF334155)),
+        color = scheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.2.dp, scheme.outlineVariant),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -361,15 +365,15 @@ fun SimpleNavBottomBar(
                 ) {
                     LtrText(
                         text = MapDistanceCalculator.formatDuration(durationSeconds),
-                        color = Color(0xFF10B981),
+                        color = scheme.primary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
                     )
-                    Text("•", color = Color(0xFF94A3B8), fontSize = 13.sp, maxLines = 1)
+                    Text("•", color = scheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
                     LtrText(
                         text = MapDistanceCalculator.formatDistance(remainingMeters),
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -379,12 +383,12 @@ fun SimpleNavBottomBar(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF1E293B))
+                        .background(scheme.surfaceVariant)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     LtrText(
                         text = "$speedKmh كم/س",
-                        color = Color(0xFF00E5FF),
+                        color = scheme.secondary,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -400,7 +404,7 @@ fun SimpleNavBottomBar(
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "تصغير اللوحة",
-                        tint = Color(0xFFCBD5E1),
+                        tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -414,46 +418,47 @@ fun SimpleNavBottomBar(
                 FilledIconButton(
                     onClick = onToggleVoice,
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (voiceEnabled) Color(0xFF1E293B) else Color(0xFF7F1D1D)
+                        containerColor = if (voiceEnabled) scheme.surfaceVariant else scheme.errorContainer,
+                        contentColor = if (voiceEnabled) scheme.onSurface else scheme.onErrorContainer
                     ),
                     modifier = Modifier.size(48.dp).testTag("simple_nav_mute_btn")
                 ) {
                     Icon(
                         imageVector = if (voiceEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                         contentDescription = if (voiceEnabled) "كتم الصوت" else "تفعيل الصوت",
-                        tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
                 }
 
                 FilledIconButton(
                     onClick = onMore,
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF1E293B)),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = scheme.surfaceVariant,
+                        contentColor = scheme.onSurface
+                    ),
                     modifier = Modifier.size(48.dp).testTag("simple_nav_more_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = "خيارات",
-                        tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
                 }
 
                 Button(
                     onClick = onEnd,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("simple_nav_end_btn")
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "إنهاء",
-                        color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,

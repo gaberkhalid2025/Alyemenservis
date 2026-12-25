@@ -50,10 +50,11 @@ fun RoadReportDialog(
     var isRefreshing by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
+        val scheme = MaterialTheme.colorScheme
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF0F172A),
-            border = BorderStroke(1.dp, Color(0xFF334155)),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 600.dp)
@@ -69,7 +70,7 @@ fun RoadReportDialog(
                 ) {
                     Text(
                         text = "🚧 بلاغات الطريق التشاركية",
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -91,17 +92,17 @@ fun RoadReportDialog(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = "تحديث البلاغات", tint = Color(0xFF38BDF8))
+                            Icon(Icons.Default.Refresh, contentDescription = "تحديث البلاغات", tint = scheme.primary)
                         }
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color(0xFF94A3B8))
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = scheme.onSurfaceVariant)
                         }
                     }
                 }
 
                 Text(
                     text = "بلاغات قريبة (${reports.size}) — تُحدّث بالكاش الذكي لحماية الباقة والحصة المجانية",
-                    color = Color(0xFF94A3B8),
+                    color = scheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
 
@@ -114,13 +115,13 @@ fun RoadReportDialog(
                     if (reports.isEmpty()) {
                         item {
                             Surface(
-                                color = Color(0xFF1E293B),
+                                color = scheme.surfaceVariant,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = "الطريق حولك سالك حالياً — لا توجد بلاغات نشطة في هذا النطاق.",
-                                    color = Color(0xFF10B981),
+                                    color = scheme.tertiary,
                                     fontSize = 11.5.sp,
                                     modifier = Modifier.padding(10.dp)
                                 )
@@ -132,9 +133,9 @@ fun RoadReportDialog(
                                 HaversinePrecisionNavigator.calculateDistance(targetLat, targetLng, report.latitude, report.longitude).toInt()
                             } else 0
                             Surface(
-                                color = Color(0xFF1E293B),
+                                color = scheme.surfaceVariant,
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color(0xFF334155)),
+                                border = BorderStroke(1.dp, scheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -145,16 +146,16 @@ fun RoadReportDialog(
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = report.title.ifBlank { RoadReportType.fromCode(report.type).labelAr },
-                                            color = Color.White,
+                                            color = scheme.onSurface,
                                             fontSize = 12.5.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                         if (report.description.isNotBlank()) {
-                                            Text(report.description, color = Color(0xFFCBD5E1), fontSize = 11.sp)
+                                            Text(report.description, color = scheme.onSurfaceVariant, fontSize = 11.sp)
                                         }
                                         Text(
                                             text = "يبعد ~${distM}م • تأكيدات: ${report.confirmCount}",
-                                            color = Color(0xFF94A3B8),
+                                            color = scheme.onSurfaceVariant,
                                             fontSize = 10.5.sp
                                         )
                                     }
@@ -169,11 +170,12 @@ fun RoadReportDialog(
                                                     onFeedback(e.message ?: "تعذر التأكيد")
                                                 }
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
-                                        Icon(Icons.Default.ThumbUp, contentDescription = "تأكيد البلاغ", tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.ThumbUp, contentDescription = "تأكيد البلاغ", tint = scheme.primary, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("تأكيد", color = Color(0xFF10B981), fontSize = 11.sp)
+                                        Text("تأكيد", color = scheme.primary, fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -181,11 +183,11 @@ fun RoadReportDialog(
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFF334155))
+                HorizontalDivider(color = scheme.outlineVariant)
 
                 Text(
                     text = "أضف بلاغ طريق في موقعك الحالي:",
-                    color = Color(0xFFFBBF24),
+                    color = scheme.primary,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -207,10 +209,12 @@ fun RoadReportDialog(
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedLabelColor = Color(0xFF38BDF8),
-                        unfocusedLabelColor = Color(0xFF94A3B8)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedLabelColor = scheme.primary,
+                        unfocusedLabelColor = scheme.onSurfaceVariant,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     )
                 )
 
@@ -242,16 +246,18 @@ fun RoadReportDialog(
                         }
                     },
                     enabled = !isSubmitting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary
+                    ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("submit_road_report_btn")
                 ) {
                     Text(
                         text = if (isSubmitting) "جاري الإرسال..." else "نشر البلاغ الآن 🚧",
-                        color = Color.Black,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )

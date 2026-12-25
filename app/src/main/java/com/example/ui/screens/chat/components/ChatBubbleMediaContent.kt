@@ -14,8 +14,10 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ internal fun ChatBubbleAudioPlayer(message: ChatMessage) {
         }
     }
 
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -89,12 +92,12 @@ internal fun ChatBubbleAudioPlayer(message: ChatMessage) {
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(36.dp)
-                    .background(if (isThisAudioActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.2f), CircleShape)
+                    .background(if (isThisAudioActive) scheme.primary else Color.White.copy(alpha = 0.2f), CircleShape)
             ) {
                 Icon(
                     imageVector = if (isThisAudioActive) ChatIcons.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (isThisAudioActive) "إيقاف مؤقت" else "تشغيل التسجيل",
-                    tint = Color.White,
+                    tint = if (isThisAudioActive) scheme.onPrimary else Color.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -104,6 +107,7 @@ internal fun ChatBubbleAudioPlayer(message: ChatMessage) {
 
         Column(modifier = Modifier.weight(1f)) {
             val progress = if (currentPlayingId == message.id) liveProgress else 0f
+            val activeBarColor = if (isThisAudioActive) scheme.primary else scheme.tertiary
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -121,7 +125,7 @@ internal fun ChatBubbleAudioPlayer(message: ChatMessage) {
                         val y = (size.height - barHeight) / 2f
                         val barProgressFraction = index.toFloat() / waveformBars.size.toFloat()
                         val barColor = if (barProgressFraction <= progress) {
-                            if (isThisAudioActive) Color(0xFF10B981) else Color(0xFF38BDF8)
+                            activeBarColor
                         } else {
                             Color.White.copy(alpha = 0.3f)
                         }
@@ -151,14 +155,15 @@ internal fun ChatBubbleAudioPlayer(message: ChatMessage) {
                 Surface(
                     onClick = { AudioPlayerManager.cyclePlaybackSpeed() },
                     shape = RoundedCornerShape(8.dp),
-                    color = Color.White.copy(alpha = 0.16f)
+                    color = Color.White.copy(alpha = 0.16f),
+                    modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Text(
                         text = if (playbackSpeed == 1.0f) "1x" else "${playbackSpeed}x",
-                        color = Color(0xFF38BDF8),
+                        color = scheme.primary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -182,12 +187,13 @@ internal fun ChatBubbleLocationCard(
             ?: message.message.removePrefix("📍").trim().ifBlank { "موقع جغرافي مباشر" }
     }
     val isLiveLocation = message.message.contains("مباشر") || message.mediaUrl.contains("live=1")
+    val scheme = MaterialTheme.colorScheme
     Surface(
-        color = Color.Black.copy(alpha = 0.35f),
+        color = scheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
-            if (isLiveLocation) Color(0xFF34D399).copy(alpha = 0.7f) else Color(0xFF10B981).copy(alpha = 0.4f)
+            if (isLiveLocation) scheme.primary.copy(alpha = 0.7f) else scheme.outlineVariant
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -208,14 +214,14 @@ internal fun ChatBubbleLocationCard(
                     .clip(RoundedCornerShape(8.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF064E3B), Color(0xFF0F172A))
+                            listOf(scheme.primaryContainer, scheme.surface)
                         )
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 if (isLiveLocation) {
                     Surface(
-                        color = Color(0xFF10B981).copy(alpha = 0.25f),
+                        color = scheme.primary.copy(alpha = 0.22f),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
                     ) {
@@ -223,7 +229,7 @@ internal fun ChatBubbleLocationCard(
                             "🟢 موقع حي مباشر",
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF6EE7B7),
+                            color = scheme.primary,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -236,13 +242,13 @@ internal fun ChatBubbleLocationCard(
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = "موقع جغرافي",
-                        tint = Color(0xFF10B981),
+                        tint = scheme.primary,
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = locationLabel,
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -251,13 +257,13 @@ internal fun ChatBubbleLocationCard(
                     if (parsedCoords != null) {
                         Text(
                             text = OfflineYemenGazetteer.formatCoordinates(parsedCoords.first, parsedCoords.second),
-                            color = Color(0xFFA7F3D0),
+                            color = scheme.onSurfaceVariant,
                             fontSize = 10.sp
                         )
                     } else {
                         Text(
                             text = "اضغط لعرض الموقع على خريطة التطبيق",
-                            color = Color(0xFF93C5FD),
+                            color = scheme.primary,
                             fontSize = 10.sp
                         )
                     }
@@ -273,22 +279,24 @@ internal fun ChatBubbleLocationCard(
                     text = "🗺️ عرض على خريطة التطبيق",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF34D399)
+                    color = scheme.primary
                 )
                 if (parsedCoords != null && onOpenLocationInApp != null) {
                     Surface(
-                        color = Color(0xFF10B981).copy(alpha = 0.22f),
+                        color = scheme.primary.copy(alpha = 0.16f),
                         shape = RoundedCornerShape(8.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.6f)),
-                        modifier = Modifier.clickable {
-                            onOpenLocationInApp(parsedCoords.first, parsedCoords.second, locationLabel, true)
-                        }
+                        border = androidx.compose.foundation.BorderStroke(1.dp, scheme.primary.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable {
+                                onOpenLocationInApp(parsedCoords.first, parsedCoords.second, locationLabel, true)
+                            }
                     ) {
                         Text(
                             text = "🧭 ملاحة التوصيل الآن",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF6EE7B7),
+                            color = scheme.primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -296,7 +304,7 @@ internal fun ChatBubbleLocationCard(
                     Text(
                         text = "خريطة التطبيق 🧭",
                         fontSize = 10.sp,
-                        color = Color.LightGray
+                        color = scheme.onSurfaceVariant
                     )
                 }
             }
@@ -308,6 +316,7 @@ internal fun ChatBubbleLocationCard(
 internal fun ChatBubbleVideoCard(message: ChatMessage) {
     if (message.mediaUrl.isNotBlank()) {
         val context = LocalContext.current
+        val scheme = MaterialTheme.colorScheme
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -336,10 +345,10 @@ internal fun ChatBubbleVideoCard(message: ChatMessage) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = "تشغيل الفيديو",
-                    tint = Color.White,
+                    tint = scheme.onPrimary,
                     modifier = Modifier
                         .size(48.dp)
-                        .background(Color(0xFF2563EB).copy(alpha = 0.9f), CircleShape)
+                        .background(scheme.primary, CircleShape)
                         .padding(8.dp)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -358,12 +367,13 @@ internal fun ChatBubbleVideoCard(message: ChatMessage) {
 @Composable
 internal fun ChatBubbleFileCard(message: ChatMessage) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val fileUrl = message.mediaUrl.ifBlank { message.attachment?.url.orEmpty() }
     val fileName = message.message.ifBlank { message.attachment?.fileName?.ifBlank { "ملف مرفق" } ?: "ملف مرفق" }
     Surface(
-        color = Color.Black.copy(alpha = 0.28f),
+        color = scheme.surfaceVariant,
         shape = RoundedCornerShape(10.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF60A5FA).copy(alpha = 0.4f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 4.dp)
@@ -399,7 +409,7 @@ internal fun ChatBubbleFileCard(message: ChatMessage) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = fileName,
-                    color = Color(0xFF93C5FD),
+                    color = scheme.primary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -407,7 +417,7 @@ internal fun ChatBubbleFileCard(message: ChatMessage) {
                 )
                 Text(
                     text = if (fileUrl.isNotBlank()) "اضغط للفتح أو التحميل 📥" else "جاري التحضير...",
-                    color = Color.LightGray,
+                    color = scheme.onSurfaceVariant,
                     fontSize = 10.sp
                 )
             }

@@ -27,27 +27,28 @@ internal fun BookingPinVerifyDialog(
     onVerified: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("🔒 أدخل رمز الأمان (PIN)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White) },
+        title = { Text("🔒 أدخل رمز الأمان (PIN)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "يرجى كتابة رمز الأمان المكون من 4 أرقام لتأكيد الهوية وعرض الرمز الأصلي للحجز:",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8)
+                    color = scheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = enteredPinText,
                     onValueChange = { if (it.length <= 6) onEnteredPinChange(it) },
-                    placeholder = { Text("مثال: 1234", fontSize = 12.sp, color = Color(0xFF64748B)) },
+                    placeholder = { Text("مثال: 1234", fontSize = 12.sp, color = scheme.onSurfaceVariant.copy(alpha = 0.7f)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     )
                 )
             }
@@ -64,17 +65,18 @@ internal fun BookingPinVerifyDialog(
                         Toast.makeText(context, "❌ رمز الأمان (PIN) غير صحيح!", Toast.LENGTH_SHORT).show()
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF))
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("تحقق ✅", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                Text("تحقق ✅", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إلغاء ❌", color = Color(0xFF94A3B8))
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("إلغاء ❌", color = scheme.onSurfaceVariant)
             }
         },
-        containerColor = Color(0xFF1E293B)
+        containerColor = scheme.surface
     )
 }
 
@@ -94,6 +96,7 @@ internal fun BookingCardActionButtons(
     onTrackStatusClick: ((BookingEntity) -> Unit)?,
     onSubmitPaymentClick: ((BookingEntity) -> Unit)?
 ) {
+    val scheme = MaterialTheme.colorScheme
     // Action Buttons based on Role
     if (isAdmin) {
         // Admin Actions: Full Control
@@ -106,9 +109,9 @@ internal fun BookingCardActionButtons(
             OutlinedButton(
                 onClick = { onOpenChatClick(booking) },
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
-                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f)),
-                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
+                border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.55f)),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -119,8 +122,8 @@ internal fun BookingCardActionButtons(
             Button(
                 onClick = { onEditClick(booking) },
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6), contentColor = Color.White),
-                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -132,8 +135,8 @@ internal fun BookingCardActionButtons(
                 Button(
                     onClick = { onCancelClick(booking) },
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444), contentColor = Color.White),
-                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -145,7 +148,7 @@ internal fun BookingCardActionButtons(
                     onClick = { onDeleteClick(booking) },
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -165,9 +168,9 @@ internal fun BookingCardActionButtons(
             OutlinedButton(
                 onClick = { onOpenChatClick(booking) },
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
-                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f)),
-                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
+                border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.55f)),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -180,8 +183,8 @@ internal fun BookingCardActionButtons(
                     Button(
                         onClick = { onStatusChange(booking, "ACCEPTED") },
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
-                        modifier = Modifier.weight(1.2f),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                        modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -192,8 +195,8 @@ internal fun BookingCardActionButtons(
                     Button(
                         onClick = { onStatusChange(booking, "REJECTED") },
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444), contentColor = Color.White),
-                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -205,8 +208,8 @@ internal fun BookingCardActionButtons(
                     Button(
                         onClick = { onStatusChange(booking, "IN_PROGRESS") },
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6), contentColor = Color.White),
-                        modifier = Modifier.weight(1.5f),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                        modifier = Modifier.weight(1.5f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -218,8 +221,8 @@ internal fun BookingCardActionButtons(
                     Button(
                         onClick = { onStatusChange(booking, "COMPLETED") },
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6), contentColor = Color.White),
-                        modifier = Modifier.weight(1.5f),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                        modifier = Modifier.weight(1.5f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -240,9 +243,9 @@ internal fun BookingCardActionButtons(
             OutlinedButton(
                 onClick = { onOpenChatClick(booking) },
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
-                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f)),
-                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
+                border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.55f)),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 contentPadding = PaddingValues(vertical = 6.dp)
             ) {
                 Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -255,8 +258,8 @@ internal fun BookingCardActionButtons(
                     Button(
                         onClick = { onStatusChange(booking, "COMPLETED") },
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
-                        modifier = Modifier.weight(1.2f),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                        modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -269,8 +272,8 @@ internal fun BookingCardActionButtons(
                     onClick = { onEditClick(booking) },
                     enabled = canModifyOrCancel,
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6), contentColor = Color.White),
-                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -282,8 +285,8 @@ internal fun BookingCardActionButtons(
                     onClick = { onCancelClick(booking) },
                     enabled = canModifyOrCancel,
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444), contentColor = Color.White),
-                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -295,8 +298,8 @@ internal fun BookingCardActionButtons(
                 Button(
                     onClick = { onDeleteClick(booking) },
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569), contentColor = Color.White),
-                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -323,10 +326,11 @@ internal fun BookingCardActionButtons(
                 OutlinedButton(
                     onClick = { onTrackStatusClick(booking) },
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF00E5FF)),
-                    border = BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.primary),
+                    border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("track_booking_${booking.id}"),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
@@ -340,9 +344,10 @@ internal fun BookingCardActionButtons(
                 Button(
                     onClick = { onSubmitPaymentClick?.invoke(booking) },
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669), contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("pay_booking_${booking.id}"),
                     contentPadding = PaddingValues(vertical = 6.dp)
                 ) {

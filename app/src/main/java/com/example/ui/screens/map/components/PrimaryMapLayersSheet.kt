@@ -53,11 +53,13 @@ fun PrimaryLayersBottomSheet(
     var showCustomTileDialog by remember { mutableStateOf(false) }
     val hasCustomUrl = MapCustomLayerPrefs.getCustomTileUrl(context).isNotBlank()
 
+    val scheme = MaterialTheme.colorScheme
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        contentColor = Color.White,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.3f)) },
+        containerColor = scheme.background,
+        contentColor = scheme.onBackground,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.outline.copy(alpha = 0.55f)) },
         modifier = Modifier.testTag("primary_layers_bottom_sheet")
     ) {
         Column(
@@ -75,7 +77,7 @@ fun PrimaryLayersBottomSheet(
                 Icon(
                     imageVector = Icons.Default.Layers,
                     contentDescription = null,
-                    tint = Color(0xFFFBBF24),
+                    tint = scheme.tertiary,
                     modifier = Modifier.size(26.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -83,19 +85,19 @@ fun PrimaryLayersBottomSheet(
                         text = "الطبقات الأساسية للخريطة",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = scheme.onBackground
                     )
                     Text(
                         text = "خرائط الأساس ووضع العمل بلا إنترنت",
                         fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        color = scheme.onSurfaceVariant
                     )
                 }
                 Surface(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, Color(0xFF334155)),
+                    color = scheme.surface,
+                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("primary_layers_minimize_btn")
@@ -108,20 +110,20 @@ fun PrimaryLayersBottomSheet(
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
                             contentDescription = "تصغير وإغلاق",
-                            tint = Color(0xFFCBD5E1),
+                            tint = scheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "تصغير",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFCBD5E1)
+                            color = scheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
-            SectionTitle("وضع التشغيل بلا إنترنت", Color(0xFF10B981))
+            SectionTitle("وضع التشغيل بلا إنترنت", scheme.tertiary)
 
             SheetSwitchCard(
                 icon = Icons.Default.OfflinePin,
@@ -136,7 +138,7 @@ fun PrimaryLayersBottomSheet(
                     onToggleMapLayer(if (checked) MapLayer.VALHALLA_OFFLINE else MapLayer.STANDARD)
                     onDismiss()
                 },
-                accentColor = Color(0xFF10B981),
+                accentColor = scheme.primary,
                 testTag = "sheet_valhalla_offline_switch"
             ) {
                 if (!isValhallaDownloaded) {
@@ -146,18 +148,18 @@ fun PrimaryLayersBottomSheet(
                             onDismiss()
                             onOpenValhallaDownload()
                         },
-                        border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, scheme.tertiary.copy(alpha = 0.65f)),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("sheet_download_valhalla_btn")
                     ) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "حزمة التوجيه بلا إنترنت (${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت)",
-                            color = Color(0xFFFBBF24),
+                            color = scheme.tertiary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -175,14 +177,14 @@ fun PrimaryLayersBottomSheet(
                         onToggle3DTerrain(checked)
                         onDismiss()
                     },
-                    accentColor = Color(0xFF38BDF8),
+                    accentColor = scheme.tertiary,
                     testTag = "sheet_3d_terrain_switch"
                 )
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
 
-            SectionTitle("🗺️ خرائط الأساس والأقمار عالية الدقة", Color(0xFFFBBF24))
+            SectionTitle("🗺️ خرائط الأساس والأقمار عالية الدقة", scheme.tertiary)
 
             val baseModes = buildList {
                 if (includeTacticalMode) {
@@ -205,8 +207,8 @@ fun PrimaryLayersBottomSheet(
                         onDismiss()
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (selected) Color(0xFF10B981).copy(alpha = 0.18f) else Color(0xFF1E293B).copy(alpha = 0.55f),
-                    border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) Color(0xFF10B981) else Color(0xFF334155)),
+                    color = if (selected) scheme.primary.copy(alpha = 0.20f) else scheme.surface,
+                    border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) scheme.tertiary else scheme.outline.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp)
@@ -220,14 +222,14 @@ fun PrimaryLayersBottomSheet(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 title,
-                                color = if (selected) Color(0xFF10B981) else Color.White,
+                                color = if (selected) scheme.tertiary else scheme.onSurface,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(desc, color = Color(0xFF94A3B8), fontSize = 11.sp)
+                            Text(desc, color = scheme.onSurfaceVariant, fontSize = 11.sp)
                         }
                         if (selected) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "مفعّل", tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.CheckCircle, contentDescription = "مفعّل", tint = scheme.tertiary, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -235,18 +237,18 @@ fun PrimaryLayersBottomSheet(
 
             OutlinedButton(
                 onClick = { showCustomTileDialog = true },
-                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.65f)),
+                border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .testTag("open_custom_tile_server_btn")
             ) {
-                Icon(Icons.Default.Tune, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Tune, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "🖥️ إعداد خادم خرائط خاص (Protomaps / TileServer)",
-                    color = Color(0xFF7DD3FC),
+                    color = scheme.tertiary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -289,7 +291,8 @@ internal fun UnifiedMapBaseTabContent(
     labelOf: (String, String) -> String,
     onDismiss: () -> Unit
 ) {
-    SectionTitle("خريطة الأساس", Color(0xFF10B981))
+    val scheme = MaterialTheme.colorScheme
+    SectionTitle("خريطة الأساس", scheme.tertiary)
     var showCustomServerDialog by remember { mutableStateOf(false) }
 
     val allBaseModes = listOf(
@@ -325,16 +328,16 @@ internal fun UnifiedMapBaseTabContent(
                     )
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = Color(0xFF1E293B),
-                    labelColor = Color(0xFFCBD5E1),
-                    selectedContainerColor = Color(0xFF10B981).copy(alpha = 0.22f),
-                    selectedLabelColor = Color(0xFF10B981)
+                    containerColor = scheme.surface,
+                    labelColor = scheme.onSurfaceVariant,
+                    selectedContainerColor = scheme.primary.copy(alpha = 0.24f),
+                    selectedLabelColor = scheme.tertiary
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
-                    borderColor = Color(0xFF334155),
-                    selectedBorderColor = Color(0xFF10B981)
+                    borderColor = scheme.outline.copy(alpha = 0.45f),
+                    selectedBorderColor = scheme.tertiary
                 )
             )
         }
@@ -342,7 +345,7 @@ internal fun UnifiedMapBaseTabContent(
 
     OutlinedButton(
         onClick = { showCustomServerDialog = true },
-        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.6f)),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -350,11 +353,11 @@ internal fun UnifiedMapBaseTabContent(
             .heightIn(min = 48.dp)
             .testTag("open_custom_tile_server_btn")
     ) {
-        Icon(Icons.Default.Tune, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Tune, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
             text = "🖥️ إعداد خادم خرائط خاص (Protomaps / TileServer)",
-            color = Color(0xFF7DD3FC),
+            color = scheme.tertiary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
@@ -367,7 +370,7 @@ internal fun UnifiedMapBaseTabContent(
         )
     }
 
-    HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+    HorizontalDivider(color = scheme.outline.copy(alpha = 0.2f))
 
     if (isVisible("VALHALLA_OFFLINE")) {
         LayerRow(
@@ -384,15 +387,15 @@ internal fun UnifiedMapBaseTabContent(
         if (!isValhallaDownloaded) {
             OutlinedButton(
                 onClick = { onDismiss(); onOpenValhallaDownload() },
-                border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.6f)),
+                border = BorderStroke(1.dp, scheme.tertiary.copy(alpha = 0.6f)),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 44.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 48.dp)
             ) {
-                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "حزمة التوجيه بلا إنترنت (${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت)",
-                    color = Color(0xFFFBBF24),
+                    color = scheme.tertiary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -420,7 +423,7 @@ internal fun UnifiedMapBaseTabContent(
         )
     }
 
-    HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+    HorizontalDivider(color = scheme.outline.copy(alpha = 0.2f))
 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -455,14 +458,14 @@ internal fun UnifiedMapBaseTabContent(
     Text(
         text = "حجم الكاش المحفوظ: ${String.format(java.util.Locale.US, "%.1f", cacheSizeMb)} ميجابايت" +
             if (hasMbtiles) " • MBTiles مفعّل ✓" else "",
-        color = Color(0xFF94A3B8),
+        color = scheme.onSurfaceVariant,
         fontSize = 11.5.sp,
         modifier = Modifier.padding(vertical = 4.dp)
     )
     OutlinedButton(
         onClick = { mbtilesPicker.launch(arrayOf("application/octet-stream", "*/*")) },
         enabled = !isImportingMbtiles,
-        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.6f)),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -470,16 +473,16 @@ internal fun UnifiedMapBaseTabContent(
             .testTag("import_mbtiles_btn")
     ) {
         if (isImportingMbtiles) {
-            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color(0xFF38BDF8))
+            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = scheme.tertiary)
             Spacer(Modifier.width(8.dp))
-            Text("جارٍ استيراد الخريطة المحلية...", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("جارٍ استيراد الخريطة المحلية...", color = scheme.tertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         } else {
-            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("📦 استيراد خريطة محلية (MBTiles)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("📦 استيراد خريطة محلية (MBTiles)", color = scheme.tertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
     importMsg?.let { msg ->
-        Text(msg, color = if (msg.startsWith("✅")) Color(0xFF10B981) else Color(0xFFEF4444), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(msg, color = if (msg.startsWith("✅")) scheme.tertiary else Color(0xFFEF4444), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }

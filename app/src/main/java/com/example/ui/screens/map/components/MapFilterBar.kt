@@ -89,8 +89,8 @@ fun MapFilterBar(
         // [نظام خرائط وملاحة عالمي - ملكنا] كبسولة البحث الزجاجية بنظام الأزرق الملكي
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = com.example.ui.theme.MapUi.Surface,
-            border = BorderStroke(1.1.dp, com.example.ui.theme.MapUi.BorderGlow),
+            color = themeColors.surface.copy(alpha = 0.96f),
+            border = BorderStroke(1.1.dp, themeColors.border.copy(alpha = 0.72f)),
             shadowElevation = 14.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -113,7 +113,7 @@ fun MapFilterBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "رجوع",
-                        tint = Color.White,
+                        tint = themeColors.textPrimary,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -122,7 +122,7 @@ fun MapFilterBar(
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = "بحث",
-                    tint = com.example.ui.theme.MapUi.RoyalTop,
+                    tint = themeColors.accent,
                     modifier = Modifier
                         .size(19.dp)
                         .clickable {
@@ -143,7 +143,7 @@ fun MapFilterBar(
                         Text(
                             text = "ابحث عن شارع، متجر، أو معلم...",
                             fontSize = 13.sp,
-                            color = Color(0xFF94A3B8),
+                            color = themeColors.textSecondary,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
@@ -152,11 +152,11 @@ fun MapFilterBar(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         textStyle = androidx.compose.ui.text.TextStyle(
-                            color = Color.White,
+                            color = themeColors.textPrimary,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(com.example.ui.theme.MapUi.RoyalTop),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(themeColors.accent),
                         singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             imeAction = androidx.compose.ui.text.input.ImeAction.Search
@@ -183,7 +183,7 @@ fun MapFilterBar(
                         Icon(
                             imageVector = Icons.Default.Clear,
                             contentDescription = "مسح",
-                            tint = Color(0xFF94A3B8),
+                            tint = themeColors.textSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -199,7 +199,7 @@ fun MapFilterBar(
                     Icon(
                         imageVector = Icons.Default.Mic,
                         contentDescription = "مساعد صوتي",
-                        tint = Color(0xFF10B981),
+                        tint = themeColors.accent,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -215,7 +215,7 @@ fun MapFilterBar(
                         Icon(
                             imageVector = Icons.Default.Tune,
                             contentDescription = "تصفية الفئات والمحافظات والخرائط الأوفلاين",
-                            tint = if (isFilterActive) Color(0xFF10B981) else Color.White,
+                            tint = if (isFilterActive) themeColors.accent else themeColors.textPrimary,
                             modifier = Modifier.size(21.dp)
                         )
                         if (isFilterActive || !isTilesDownloaded) {
@@ -223,7 +223,7 @@ fun MapFilterBar(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .background(
-                                        if (isFilterActive) Color(0xFF10B981) else Color(0xFFFBBF24),
+                                        if (isFilterActive) themeColors.primary else themeColors.accent,
                                         CircleShape
                                     )
                                     .align(Alignment.TopEnd)
@@ -239,9 +239,9 @@ fun MapFilterBar(
     if (showFilterDialog) {
         AlertDialog(
             onDismissRequest = { showFilterDialog = false },
-            containerColor = Color(0xFF0B0F19),
-            titleContentColor = Color.White,
-            textContentColor = Color.White,
+            containerColor = themeColors.background,
+            titleContentColor = themeColors.textPrimary,
+            textContentColor = themeColors.textPrimary,
             shape = RoundedCornerShape(20.dp),
             title = {
                 Row(
@@ -253,7 +253,7 @@ fun MapFilterBar(
                         "تصفية الخريطة والخدمات",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = themeColors.textPrimary
                     )
                     IconButton(
                         onClick = { showFilterDialog = false },
@@ -262,7 +262,7 @@ fun MapFilterBar(
                         Icon(
                             Icons.Default.Close,
                             contentDescription = "إغلاق",
-                            tint = Color(0xFF94A3B8),
+                            tint = themeColors.textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -278,7 +278,7 @@ fun MapFilterBar(
                     // 1. Categories
                     Text(
                         "اختر الفئة:",
-                        color = Color(0xFF10B981),
+                        color = themeColors.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -295,15 +295,15 @@ fun MapFilterBar(
                                     showFilterDialog = false
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) Color(0xFF10B981).copy(alpha = 0.25f) else Color(0xFF1E293B).copy(alpha = 0.8f),
+                                color = if (isSelected) themeColors.primary.copy(alpha = 0.25f) else themeColors.surface,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isSelected) Color(0xFF10B981) else Color(0xFF334155)
+                                    if (isSelected) themeColors.accent else themeColors.border.copy(alpha = 0.45f)
                                 )
                             ) {
                                 Text(
                                     text = catLabel,
-                                    color = if (isSelected) Color(0xFF10B981) else Color.White,
+                                    color = if (isSelected) themeColors.accent else themeColors.textPrimary,
                                     fontSize = 11.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -312,12 +312,12 @@ fun MapFilterBar(
                         }
                     }
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    HorizontalDivider(color = themeColors.border.copy(alpha = 0.25f))
 
                     // 2. Governorates
                     Text(
                         "المحافظة أو المدينة:",
-                        color = Color(0xFF10B981),
+                        color = themeColors.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -334,15 +334,15 @@ fun MapFilterBar(
                                     showFilterDialog = false
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) Color(0xFF10B981).copy(alpha = 0.25f) else Color(0xFF1E293B).copy(alpha = 0.8f),
+                                color = if (isSelected) themeColors.primary.copy(alpha = 0.25f) else themeColors.surface,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isSelected) Color(0xFF10B981) else Color(0xFF334155)
+                                    if (isSelected) themeColors.accent else themeColors.border.copy(alpha = 0.45f)
                                 )
                             ) {
                                 Text(
                                     text = gov,
-                                    color = if (isSelected) Color(0xFF10B981) else Color.White,
+                                    color = if (isSelected) themeColors.accent else themeColors.textPrimary,
                                     fontSize = 11.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -351,7 +351,7 @@ fun MapFilterBar(
                         }
                     }
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    HorizontalDivider(color = themeColors.border.copy(alpha = 0.25f))
 
                     // 3. خرائط أوفلاين والتشخيص (تم نقلها هنا لتوسيع حقل البحث العلوي)
                     Surface(
@@ -360,8 +360,8 @@ fun MapFilterBar(
                             if (!isTilesDownloaded) onDownloadMapsClick() else onDiagnosticsClick()
                         },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isTilesDownloaded) Color(0xFF10B981).copy(alpha = 0.14f) else Color(0xFFF59E0B).copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFF59E0B)),
+                        color = themeColors.secondary.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, if (isTilesDownloaded) themeColors.accent else themeColors.primary),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
@@ -375,19 +375,19 @@ fun MapFilterBar(
                             Icon(
                                 imageVector = if (isTilesDownloaded) Icons.Default.CloudDone else Icons.Default.CloudDownload,
                                 contentDescription = null,
-                                tint = if (isTilesDownloaded) Color(0xFF10B981) else Color(0xFFFBBF24),
+                                tint = themeColors.accent,
                                 modifier = Modifier.size(20.dp)
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     text = if (isTilesDownloaded) "خرائط الملاحة أوفلاين مفعّلة ✓" else "تحميل خرائط الملاحة أوفلاين",
-                                    color = Color.White,
+                                    color = themeColors.textPrimary,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = if (isTilesDownloaded) "اضغط لفحص حالة البلاطات والتشخيص" else "احفظ خرائط اليمن للعمل بدون إنترنت",
-                                    color = Color(0xFF94A3B8),
+                                    color = themeColors.textSecondary,
                                     fontSize = 10.5.sp
                                 )
                             }

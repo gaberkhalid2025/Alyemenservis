@@ -27,10 +27,11 @@ internal fun NavigationTapPointCard(
     onDismiss: () -> Unit,
     hintText: String? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MapUi.SurfaceSolid.copy(alpha = 0.96f),
-        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f)),
+        color = scheme.surface.copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.45f)),
         shadowElevation = 8.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -47,13 +48,13 @@ internal fun NavigationTapPointCard(
                 Icon(
                     imageVector = Icons.Default.Place,
                     contentDescription = null,
-                    tint = Color(0xFF38BDF8),
+                    tint = scheme.primary,
                     modifier = Modifier.size(18.dp)
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = info.name,
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -69,7 +70,7 @@ internal fun NavigationTapPointCard(
                     if (meta.isNotBlank()) {
                         Text(
                             text = meta,
-                            color = Color(0xFF94A3B8),
+                            color = scheme.onSurfaceVariant,
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -80,7 +81,7 @@ internal fun NavigationTapPointCard(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "إغلاق",
-                        tint = Color(0xFF94A3B8),
+                        tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -88,7 +89,7 @@ internal fun NavigationTapPointCard(
             info.nextGuidance?.takeIf { it.isNotBlank() }?.let { guide ->
                 Text(
                     text = "التوجيه التالي: $guide",
-                    color = Color(0xFF10B981),
+                    color = scheme.primary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -98,7 +99,7 @@ internal fun NavigationTapPointCard(
             hintText?.takeIf { it.isNotBlank() }?.let { hint ->
                 Text(
                     text = hint,
-                    color = Color(0xFF64748B),
+                    color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -117,10 +118,11 @@ internal fun NavigationSimulationBanner(
     onCycleSpeed: () -> Unit,
     onStop: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xEE0F172A),
-        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.65f)),
+        color = scheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.65f)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("nav_simulation_banner")
@@ -133,12 +135,12 @@ internal fun NavigationSimulationBanner(
             Icon(
                 imageVector = Icons.Default.Navigation,
                 contentDescription = null,
-                tint = Color(0xFF10B981),
+                tint = scheme.primary,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = "محاكاة المسار ($progressPercent%)",
-                color = Color.White,
+                color = scheme.onSurface,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
@@ -149,22 +151,22 @@ internal fun NavigationSimulationBanner(
                 onClick = onTogglePause,
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                border = BorderStroke(1.dp, Color(0xFF334155)),
-                modifier = Modifier.height(34.dp)
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(if (isPaused) "استئناف" else "إيقاف مؤقت", fontSize = 10.5.sp, color = Color.White)
+                Text(if (isPaused) "استئناف" else "إيقاف مؤقت", fontSize = 10.5.sp, color = scheme.onSurface)
             }
             OutlinedButton(
                 onClick = onCycleSpeed,
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                border = BorderStroke(1.dp, Color(0xFF334155)),
-                modifier = Modifier.height(34.dp)
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("${speedMultiplier}x", fontSize = 10.5.sp, color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
+                Text("${speedMultiplier}x", fontSize = 10.5.sp, color = scheme.secondary, fontWeight = FontWeight.Bold)
             }
             IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "إنهاء المحاكاة", tint = Color(0xFFEF4444), modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Close, contentDescription = "إنهاء المحاكاة", tint = scheme.error, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -184,6 +186,7 @@ internal fun NavigationPreTripBar(
 ) {
     if (!hasRoute) return
 
+    val scheme = MaterialTheme.colorScheme
     var showAltMenu by remember { mutableStateOf(false) }
     var showToolsMenu by remember { mutableStateOf(false) }
     val selectedAlt = alternatives.getOrNull(selectedAltIndex)
@@ -200,45 +203,45 @@ internal fun NavigationPreTripBar(
                 Surface(
                     onClick = { showAltMenu = true },
                     shape = RoundedCornerShape(20.dp),
-                    color = MapUi.SurfaceSolid.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
-                    modifier = Modifier.height(38.dp).testTag("nav_alt_routes_dropdown_btn")
+                    color = scheme.surface.copy(alpha = 0.94f),
+                    border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.55f)),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("nav_alt_routes_dropdown_btn")
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Default.AltRoute, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(15.dp))
+                        Icon(Icons.Default.AltRoute, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(15.dp))
                         Text(
                             text = "${selectedAlt.label} (${alternatives.size})",
-                            color = Color.White,
+                            color = scheme.onSurface,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(15.dp))
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
                     }
                 }
                 DropdownMenu(
                     expanded = showAltMenu,
                     onDismissRequest = { showAltMenu = false },
-                    containerColor = MapUi.SurfaceSolid,
-                    modifier = Modifier.border(1.dp, MapUi.Border, RoundedCornerShape(12.dp))
+                    containerColor = scheme.surface,
+                    modifier = Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
                 ) {
                     alternatives.forEachIndexed { idx, alt ->
                         DropdownMenuItem(
                             text = {
                                 Text(
                                     text = "${alt.label} • ${alt.route.formattedDistance} (${alt.route.formattedDuration})",
-                                    color = if (idx == selectedAltIndex) Color(0xFF38BDF8) else Color.White,
+                                    color = if (idx == selectedAltIndex) scheme.primary else scheme.onSurface,
                                     fontSize = 12.sp,
                                     fontWeight = if (idx == selectedAltIndex) FontWeight.Bold else FontWeight.Normal
                                 )
                             },
                             leadingIcon = {
                                 if (idx == selectedAltIndex) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                                 }
                             },
                             onClick = {
@@ -255,39 +258,39 @@ internal fun NavigationPreTripBar(
             Surface(
                 onClick = { showToolsMenu = true },
                 shape = RoundedCornerShape(20.dp),
-                color = MapUi.SurfaceSolid.copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, Color(0xFF334155)),
-                modifier = Modifier.height(38.dp).testTag("nav_pretrip_tools_dropdown_btn")
+                color = scheme.surface.copy(alpha = 0.94f),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("nav_pretrip_tools_dropdown_btn")
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Default.Tune, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(15.dp))
-                    Text("أدوات المسار", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(15.dp))
+                    Icon(Icons.Default.Tune, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(15.dp))
+                    Text("أدوات المسار", color = scheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
                 }
             }
             DropdownMenu(
                 expanded = showToolsMenu,
                 onDismissRequest = { showToolsMenu = false },
-                containerColor = MapUi.SurfaceSolid,
-                modifier = Modifier.border(1.dp, MapUi.Border, RoundedCornerShape(12.dp))
+                containerColor = scheme.surface,
+                modifier = Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
             ) {
                 DropdownMenuItem(
-                    text = { Text("عرض المسار بالكامل", color = Color.White, fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Default.FitScreen, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(17.dp)) },
+                    text = { Text("عرض المسار بالكامل", color = scheme.onSurface, fontSize = 12.sp) },
+                    leadingIcon = { Icon(Icons.Default.FitScreen, contentDescription = null, tint = scheme.secondary, modifier = Modifier.size(17.dp)) },
                     onClick = { showToolsMenu = false; onOverviewClick() }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (isSimulating) "إيقاف تجربة المسار" else "تجربة وتتبع المسار", color = Color.White, fontSize = 12.sp) },
-                    leadingIcon = { Icon(if (isSimulating) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(17.dp)) },
+                    text = { Text(if (isSimulating) "إيقاف تجربة المسار" else "تجربة وتتبع المسار", color = scheme.onSurface, fontSize = 12.sp) },
+                    leadingIcon = { Icon(if (isSimulating) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(17.dp)) },
                     onClick = { showToolsMenu = false; onToggleSimulation() }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (isSavingOffline) "جاري الحفظ أوفلاين..." else "حفظ المسار أوفلاين", color = Color.White, fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(17.dp)) },
+                    text = { Text(if (isSavingOffline) "جاري الحفظ أوفلاين..." else "حفظ المسار أوفلاين", color = scheme.onSurface, fontSize = 12.sp) },
+                    leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(17.dp)) },
                     enabled = !isSavingOffline,
                     onClick = { showToolsMenu = false; onSaveOffline() }
                 )

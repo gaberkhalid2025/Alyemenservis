@@ -48,11 +48,12 @@ fun ProfileHeaderCard(
     onEditClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF1E293B),
-        border = BorderStroke(1.dp, Color(0xFF334155))
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f))
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -75,7 +76,7 @@ fun ProfileHeaderCard(
                         text = title,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -97,7 +98,7 @@ fun ProfileHeaderCard(
                 Text(
                     text = subtitle,
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -107,7 +108,7 @@ fun ProfileHeaderCard(
                     onClick = onEditClick,
                     modifier = Modifier.testTag("profile_edit_btn")
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = Color(0xFF00E5FF))
+                    Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = scheme.tertiary)
                 }
             }
         }
@@ -124,11 +125,12 @@ fun StatsMetricCard(
     subValue: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF1E293B),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
+        color = scheme.surface,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -139,7 +141,7 @@ fun StatsMetricCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, fontSize = 11.sp, color = Color(0xFF94A3B8), fontWeight = FontWeight.Medium)
+                Text(title, fontSize = 11.sp, color = scheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                 Surface(
                     shape = CircleShape,
                     color = accentColor.copy(alpha = 0.15f),
@@ -150,7 +152,7 @@ fun StatsMetricCard(
                     }
                 }
             }
-            Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface)
             if (subValue != null) {
                 Text(subValue, fontSize = 10.sp, color = accentColor, fontWeight = FontWeight.SemiBold)
             }
@@ -165,6 +167,7 @@ fun ActionButtonBar(
     primaryIndex: Int = 0,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -178,8 +181,8 @@ fun ActionButtonBar(
                     .heightIn(min = 48.dp)
                     .testTag("action_btn_$index"),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isPrimary) Color(0xFF00E5FF) else Color(0xFF334155),
-                    contentColor = if (isPrimary) Color(0xFF0F172A) else Color.White
+                    containerColor = if (isPrimary) scheme.primary else scheme.surfaceVariant,
+                    contentColor = if (isPrimary) scheme.onPrimary else scheme.onSurface
                 ),
                 shape = RoundedCornerShape(10.dp)
             ) {
@@ -194,10 +197,11 @@ fun ActionButtonBar(
 fun DataTableRow(
     label: String,
     value: String,
-    valueColor: Color = Color.White,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
     icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -207,9 +211,9 @@ fun DataTableRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
+                Icon(icon, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
             }
-            Text(label, fontSize = 12.sp, color = Color(0xFF94A3B8))
+            Text(label, fontSize = 12.sp, color = scheme.onSurfaceVariant)
         }
         Text(value, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = valueColor)
     }
@@ -221,9 +225,10 @@ fun FilterChipGroup(
     items: List<Pair<String, String>>,
     selectedKey: String,
     onSelected: (String) -> Unit,
-    accentColor: Color = Color(0xFF00E5FF),
+    accentColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -234,8 +239,8 @@ fun FilterChipGroup(
             val isSelected = key == selectedKey
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = if (isSelected) accentColor.copy(alpha = 0.2f) else Color(0xFF1E293B),
-                border = BorderStroke(1.dp, if (isSelected) accentColor else Color(0xFF334155)),
+                color = if (isSelected) accentColor.copy(alpha = 0.2f) else scheme.surface,
+                border = BorderStroke(1.dp, if (isSelected) accentColor else scheme.outline.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(8.dp))
@@ -243,7 +248,7 @@ fun FilterChipGroup(
             ) {
                 Text(
                     text = label,
-                    color = if (isSelected) accentColor else Color(0xFFCBD5E1),
+                    color = if (isSelected) accentColor else scheme.onSurfaceVariant,
                     fontSize = 11.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -263,6 +268,7 @@ fun EmptyStateView(
     onActionClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -272,18 +278,18 @@ fun EmptyStateView(
     ) {
         Text(emoji, fontSize = 48.sp)
         Spacer(modifier = Modifier.height(12.dp))
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(6.dp))
-        Text(subtitle, fontSize = 12.sp, color = Color(0xFF94A3B8), textAlign = TextAlign.Center)
+        Text(subtitle, fontSize = 12.sp, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (actionLabel != null && onActionClick != null) {
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onActionClick,
                 modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF)),
+                colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text(actionLabel, color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(actionLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -295,13 +301,14 @@ fun LoadingSkeleton(
     modifier: Modifier = Modifier,
     height: Int = 80
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF1E293B).copy(alpha = 0.6f),
-        border = BorderStroke(1.dp, Color(0xFF334155).copy(alpha = 0.5f))
+        color = scheme.surface.copy(alpha = 0.75f),
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.4f))
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -309,7 +316,7 @@ fun LoadingSkeleton(
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                color = Color(0xFF00E5FF),
+                color = scheme.primary,
                 strokeWidth = 2.dp
             )
         }
@@ -329,10 +336,11 @@ fun ConfirmationDialog(
     onDismiss: () -> Unit
 ) {
     if (!isOpen) return
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
-        text = { Text(message, color = Color(0xFFCBD5E1), fontSize = 13.sp) },
+        title = { Text(title, color = scheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+        text = { Text(message, color = scheme.onSurfaceVariant, fontSize = 13.sp) },
         confirmButton = {
             Button(
                 onClick = {
@@ -341,10 +349,11 @@ fun ConfirmationDialog(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDestructive) Color(0xFFEF4444) else Color(0xFF00E5FF)
+                    containerColor = if (isDestructive) Color(0xFFEF4444) else scheme.primary,
+                    contentColor = if (isDestructive) Color.White else scheme.onPrimary
                 )
             ) {
-                Text(confirmLabel, color = if (isDestructive) Color.White else Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                Text(confirmLabel, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -352,10 +361,10 @@ fun ConfirmationDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(cancelLabel, color = Color(0xFF94A3B8))
+                Text(cancelLabel, color = scheme.onSurfaceVariant)
             }
         },
-        containerColor = Color(0xFF1E293B),
+        containerColor = scheme.surface,
         shape = RoundedCornerShape(16.dp)
     )
 }
@@ -370,24 +379,25 @@ fun InputFormField(
     leadingIcon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, fontSize = 11.sp, color = Color(0xFF94A3B8), fontWeight = FontWeight.Medium)
+        Text(label, fontSize = 11.sp, color = scheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            placeholder = { Text(placeholder, fontSize = 12.sp, color = Color(0xFF64748B)) },
+            placeholder = { Text(placeholder, fontSize = 12.sp, color = scheme.onSurfaceVariant.copy(alpha = 0.7f)) },
             leadingIcon = if (leadingIcon != null) {
-                { Icon(leadingIcon, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(18.dp)) }
+                { Icon(leadingIcon, contentDescription = null, tint = scheme.tertiary, modifier = Modifier.size(18.dp)) }
             } else null,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFF0F172A),
-                unfocusedContainerColor = Color(0xFF0F172A),
-                focusedBorderColor = Color(0xFF00E5FF),
-                unfocusedBorderColor = Color(0xFF334155),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                focusedContainerColor = scheme.background,
+                unfocusedContainerColor = scheme.background,
+                focusedBorderColor = scheme.primary,
+                unfocusedBorderColor = scheme.outline.copy(alpha = 0.5f),
+                focusedTextColor = scheme.onSurface,
+                unfocusedTextColor = scheme.onSurface
             ),
             singleLine = true
         )
@@ -401,15 +411,16 @@ fun RatingDisplay(
     reviewCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(Icons.Default.Star, contentDescription = "تقييم", tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
-        Text(String.format(java.util.Locale.US, "%.1f", rating), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(String.format(java.util.Locale.US, "%.1f", rating), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
         if (reviewCount > 0) {
-            Text("($reviewCount)", fontSize = 10.sp, color = Color(0xFF94A3B8))
+            Text("($reviewCount)", fontSize = 10.sp, color = scheme.onSurfaceVariant)
         }
     }
 }
@@ -421,12 +432,13 @@ fun NotificationBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     IconButton(
         onClick = onClick,
         modifier = modifier.testTag("notification_badge_btn")
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            Icon(Icons.Default.Notifications, contentDescription = "الإشعارات", tint = Color.White)
+            Icon(Icons.Default.Notifications, contentDescription = "الإشعارات", tint = scheme.onSurface)
             if (count > 0) {
                 Surface(
                     shape = CircleShape,
@@ -453,13 +465,14 @@ fun TabNavigator(
     tabs: List<Pair<String, String>>,
     selectedTab: String,
     onTabSelected: (String) -> Unit,
-    accentColor: Color = Color(0xFF00E5FF),
+    accentColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0F172A), RoundedCornerShape(12.dp))
+            .background(scheme.background, RoundedCornerShape(12.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -479,7 +492,7 @@ fun TabNavigator(
                     text = title,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isSelected) Color(0xFF0F172A) else Color.White
+                    color = if (isSelected) scheme.onPrimary else scheme.onSurface
                 )
             }
         }

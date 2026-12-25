@@ -98,7 +98,7 @@ internal fun Step2LocationAndDetails(
             text = "2️⃣ حدد المحافظة والمنطقة:",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = themeColors.textPrimary
         )
 
         // Quick City Pills
@@ -110,21 +110,22 @@ internal fun Step2LocationAndDetails(
                 val isSelected = selectedCity == city
                 Box(
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) Color(0xFF10B981) else Color(0xFF1E293B))
+                        .background(if (isSelected) themeColors.primary else themeColors.secondary)
                         .border(
                             1.dp,
-                            if (isSelected) Color(0xFF10B981) else Color.White.copy(alpha = 0.1f),
+                            if (isSelected) themeColors.accent else themeColors.border.copy(alpha = 0.4f),
                             RoundedCornerShape(10.dp)
                         )
                         .clickable { onCitySelect(city) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Text(
                         text = "📍 $city",
                         fontSize = 11.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = Color.White
+                        color = if (isSelected) themeColors.scheme.onPrimary else themeColors.textPrimary
                     )
                 }
             }
@@ -140,12 +141,12 @@ internal fun Step2LocationAndDetails(
             maxLines = 2,
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFF10B981),
-                unfocusedBorderColor = Color.DarkGray,
-                focusedContainerColor = Color(0xFF1E293B),
-                unfocusedContainerColor = Color(0xFF1E293B)
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
+                focusedBorderColor = themeColors.accent,
+                unfocusedBorderColor = themeColors.border.copy(alpha = 0.45f),
+                focusedContainerColor = themeColors.surface,
+                unfocusedContainerColor = themeColors.surface
             )
         )
 
@@ -153,31 +154,34 @@ internal fun Step2LocationAndDetails(
             OutlinedButton(
                 onClick = { showMapPicker = true },
                 contentPadding = PaddingValues(horizontal = 8.dp),
+                border = BorderStroke(1.dp, themeColors.primary.copy(alpha = 0.7f)),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
-                Text("📍 من الخريطة", fontSize = 11.sp, color = Color(0xFF10B981), maxLines = 1)
+                Text("📍 من الخريطة", fontSize = 11.sp, color = themeColors.accent, maxLines = 1)
             }
             OutlinedButton(
                 onClick = { showCoordDialog = true },
                 contentPadding = PaddingValues(horizontal = 8.dp),
+                border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.6f)),
                 modifier = Modifier.weight(1f).height(48.dp)
             ) {
-                Text("🔢 إحداثيات", fontSize = 11.sp, color = Color(0xFF00E5FF), maxLines = 1)
+                Text("🔢 إحداثيات", fontSize = 11.sp, color = themeColors.textPrimary, maxLines = 1)
             }
             OutlinedButton(
                 onClick = { showLandmarkWizard = true },
                 contentPadding = PaddingValues(horizontal = 8.dp),
+                border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.65f)),
                 modifier = Modifier.height(48.dp)
             ) {
-                Text("🏠 بالمعلم", fontSize = 11.sp, color = Color(0xFFFBBF24), maxLines = 1)
+                Text("🏠 بالمعلم", fontSize = 11.sp, color = themeColors.accent, maxLines = 1)
             }
         }
 
         if (hasPickedCoords || hasGps) {
             Surface(
-                color = Color(0xFF064E3B).copy(alpha = 0.7f),
+                color = themeColors.secondary.copy(alpha = 0.85f),
                 shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.6f)),
+                border = BorderStroke(1.dp, themeColors.primary.copy(alpha = 0.75f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -186,7 +190,7 @@ internal fun Step2LocationAndDetails(
                     } else {
                         "📡 سيتم إرفاق إحداثيات GPS الحالية تلقائياً (${OfflineYemenGazetteer.formatCoordinates(gpsLat, gpsLng)})"
                     },
-                    color = Color(0xFFA7F3D0),
+                    color = themeColors.textPrimary,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -208,13 +212,13 @@ internal fun Step2LocationAndDetails(
             }
         }
 
-        HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+        HorizontalDivider(color = themeColors.border.copy(alpha = 0.25f))
 
         Text(
             text = "📝 تفاصيل ما تحتاجه بدقة:",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = themeColors.textPrimary
         )
 
         // Service Title
@@ -227,12 +231,12 @@ internal fun Step2LocationAndDetails(
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFFEF4444),
-                unfocusedBorderColor = Color.DarkGray,
-                focusedContainerColor = Color(0xFF1E293B),
-                unfocusedContainerColor = Color(0xFF1E293B)
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
+                focusedBorderColor = themeColors.primary,
+                unfocusedBorderColor = themeColors.border.copy(alpha = 0.45f),
+                focusedContainerColor = themeColors.surface,
+                unfocusedContainerColor = themeColors.surface
             )
         )
 
@@ -247,20 +251,20 @@ internal fun Step2LocationAndDetails(
                 .height(100.dp),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedBorderColor = Color(0xFFEF4444),
-                unfocusedBorderColor = Color.DarkGray,
-                focusedContainerColor = Color(0xFF1E293B),
-                unfocusedContainerColor = Color(0xFF1E293B)
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
+                focusedBorderColor = themeColors.primary,
+                unfocusedBorderColor = themeColors.border.copy(alpha = 0.45f),
+                focusedContainerColor = themeColors.surface,
+                unfocusedContainerColor = themeColors.surface
             )
         )
 
         // Optional Photo Attachment
         Surface(
-            color = Color(0xFF1E293B),
+            color = themeColors.surface,
             shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+            border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -269,15 +273,16 @@ internal fun Step2LocationAndDetails(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("📷 إرفاق صورة توضيحية (اختياري)", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Medium)
+                    Text("📷 إرفاق صورة توضيحية (اختياري)", fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Medium)
                     OutlinedButton(
                         onClick = {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
+                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.65f)),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.height(36.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(if (attachedImageUri != null) "تغيير الصورة" else "اختيار صورة", fontSize = 11.sp, color = themeColors.accent)
                     }
@@ -337,9 +342,10 @@ internal fun Step2LocationAndDetails(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSel) Color(0xFF10B981) else Color(0xFF1E293B))
-                            .border(1.dp, if (isSel) Color(0xFF10B981) else Color.DarkGray, RoundedCornerShape(8.dp))
+                            .background(if (isSel) themeColors.primary else themeColors.secondary)
+                            .border(1.dp, if (isSel) themeColors.accent else themeColors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                             .clickable { onDeliveryMethodChange(method) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
@@ -348,7 +354,7 @@ internal fun Step2LocationAndDetails(
                             text = method,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = if (isSel) themeColors.scheme.onPrimary else themeColors.textPrimary
                         )
                     }
                 }
@@ -372,17 +378,19 @@ internal fun Step2LocationAndDetails(
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isSel) Color(0xFFEF4444) else Color(0xFF1E293B))
+                        .background(if (isSel) Color(0xFFEF4444) else themeColors.secondary)
+                        .border(1.dp, if (isSel) Color(0xFFEF4444) else themeColors.border.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                         .clickable { onUrgencyChange(opt) }
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = opt,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = if (isSel) Color.White else themeColors.textPrimary,
                         textAlign = TextAlign.Center
                     )
                 }

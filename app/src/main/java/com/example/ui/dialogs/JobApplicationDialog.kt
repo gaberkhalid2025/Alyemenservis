@@ -58,6 +58,7 @@ fun JobApplicationDialog(
     var successMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    val scheme = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -68,7 +69,7 @@ fun JobApplicationDialog(
                 .wrapContentHeight()
                 .padding(16.dp),
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF0F172A),
+            color = scheme.surface,
             tonalElevation = 8.dp
         ) {
             Column(
@@ -91,31 +92,31 @@ fun JobApplicationDialog(
                         Icon(
                             imageVector = Icons.Default.Work,
                             contentDescription = null,
-                            tint = Color(0xFF00E5FF),
+                            tint = scheme.primary,
                             modifier = Modifier.size(24.dp)
                         )
                         Text(
                             text = "استمارة الانضمام للوظائف",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = scheme.onSurface
                         )
                     }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "إغلاق",
-                            tint = Color.Gray
+                            tint = scheme.onSurfaceVariant
                         )
                     }
                 }
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
 
                 if (!isJobsEnabled) {
                     // Disabled by Admin via Firestore
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surfaceVariant),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
@@ -128,26 +129,26 @@ fun JobApplicationDialog(
                                 "⚠️ التقديم مغلق حالياً",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFF59E0B)
+                                color = scheme.tertiary
                             )
                             Text(
                                 "تم إيقاف استقبال استمارات الوظائف مؤقتاً من قبل إدارة التطبيق. يمكنك المحاولة لاحقاً.",
                                 fontSize = 12.sp,
-                                color = Color.LightGray
+                                color = scheme.onSurfaceVariant
                             )
                         }
                     }
                     Button(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF334155)),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("إغلاق", color = Color.White)
+                        Text("إغلاق")
                     }
                 } else if (successMessage != null) {
                     // Success View
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF065F46)),
+                        colors = CardDefaults.cardColors(containerColor = scheme.primaryContainer),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
@@ -160,51 +161,53 @@ fun JobApplicationDialog(
                                 "✅ تم تقديم الطلب بنجاح!",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = scheme.onPrimaryContainer
                             )
                             Text(
                                 successMessage ?: "",
                                 fontSize = 12.sp,
-                                color = Color.LightGray
+                                color = scheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
                         }
                     }
                     Button(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("تم", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("تم", fontWeight = FontWeight.Bold)
                     }
                 } else {
                     // Form Content
                     Text(
                         text = "يرجى تعبئة بياناتك بدقة للتقديم على الفرصة الوظيفية ($jobTitle)",
                         fontSize = 11.5.sp,
-                        color = Color.LightGray
+                        color = scheme.onSurfaceVariant
                     )
 
                     errorMessage?.let { err ->
                         Text(
                             text = "⚠️ $err",
                             fontSize = 11.sp,
-                            color = Color(0xFFEF4444),
+                            color = scheme.error,
                             fontWeight = FontWeight.Bold
                         )
                     }
+
+                    val fieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant,
+                        focusedLabelColor = scheme.primary,
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface
+                    )
 
                     OutlinedTextField(
                         value = applicantName,
                         onValueChange = { applicantName = it },
                         label = { Text("الاسم الكامل", fontSize = 12.sp) },
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF00E5FF),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color(0xFF00E5FF),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
-                        ),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -214,13 +217,7 @@ fun JobApplicationDialog(
                         label = { Text("رقم الهاتف / الواتساب", fontSize = 12.sp) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF00E5FF),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color(0xFF00E5FF),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
-                        ),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -229,13 +226,7 @@ fun JobApplicationDialog(
                         onValueChange = { applicantQualification = it },
                         label = { Text("المؤهل العلمي / التخصص", fontSize = 12.sp) },
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF00E5FF),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color(0xFF00E5FF),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
-                        ),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -244,13 +235,7 @@ fun JobApplicationDialog(
                         onValueChange = { applicantExperience = it },
                         label = { Text("سنوات الخبرة / المهارات الرئيسية", fontSize = 12.sp) },
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF00E5FF),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color(0xFF00E5FF),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
-                        ),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -259,13 +244,7 @@ fun JobApplicationDialog(
                         onValueChange = { notes = it },
                         label = { Text("ملاحظات إضافية / رابط السيرة الذاتية", fontSize = 12.sp) },
                         maxLines = 3,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF00E5FF),
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color(0xFF00E5FF),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
-                        ),
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -308,20 +287,19 @@ fun JobApplicationDialog(
                             }
                         },
                         enabled = !isSubmitting,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF)),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         if (isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = Color.Black,
+                                color = scheme.onPrimary,
                                 strokeWidth = 2.dp
                             )
                         } else {
                             Text(
                                 "إرسال طلب الانضمام 📩",
-                                color = Color(0xFF0F172A),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )

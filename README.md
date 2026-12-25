@@ -35,7 +35,7 @@
 ---
 
 ## 🛠️ البنية التقنية (Tech Stack)
-- **اللغة والواجهة**: Kotlin 100% + Jetpack Compose + Material Design 3 (**738** ملف Kotlin في `app/src/main` / **185,516** سطر)
+- **اللغة والواجهة**: Kotlin 100% + Jetpack Compose + Material Design 3 (**738** ملف Kotlin في `app/src/main` / **185,640** سطر)
 - **إدارة الحالة والبيانات**: Coroutines, StateFlow, Room Database, SharedPreferences, Firebase Firestore (`firestore.rules` — 1372 سطر)
 - **الخادم والوسائط**:
   - **Appwrite Cloud Function** (`appwrite-function/src/main.js` — `alyemen-backend`, `node 22`)
@@ -60,8 +60,8 @@ node --test appwrite-function/test/main.test.js
 # 3. اختبارات قواعد حماية Firestore على المحاكي الفعلي (26/26)
 npm run test:rules
 
-# 4. اختبارات Android و Compose/Robolectric (71 ملف *Test.kt / 452 @Test — استهداف حرج 13/13 ناجح)
-./gradlew :app:testDebugUnitTest --continue --no-daemon
+# 4. اختبارات Android و Compose/Robolectric الكاملة (77 ملف نتائج / 452 ناجح، 0 فشل، 0 أخطاء، 0 متخطى)
+./gradlew :app:testDebugUnitTest --no-daemon
 ```
 
 ---

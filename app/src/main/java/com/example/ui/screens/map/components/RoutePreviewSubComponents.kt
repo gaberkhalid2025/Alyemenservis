@@ -43,10 +43,11 @@ internal fun RoutePreviewCompactCard(
     onStartTrip: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MapUi.SurfaceSolid,
-        border = BorderStroke(1.2.dp, Color(0xFF0EA5E9).copy(alpha = 0.75f)),
+        color = scheme.surface.copy(alpha = 0.96f),
+        border = BorderStroke(1.2.dp, scheme.primary.copy(alpha = 0.7f)),
         shadowElevation = 14.dp,
         modifier = modifier
             .fillMaxWidth()
@@ -70,14 +71,14 @@ internal fun RoutePreviewCompactCard(
                     Icon(
                         imageVector = if (isPlayingSimulation) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlayingSimulation) "إيقاف المعاينة" else "تشغيل المعاينة",
-                        tint = Color(0xFF38BDF8),
+                        tint = scheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isPlayingSimulation) "تتبع المسار • $currDistText / $distText" else "$distText • $etaText",
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -85,7 +86,7 @@ internal fun RoutePreviewCompactCard(
                     )
                     Text(
                         text = destName,
-                        color = Color(0xFF94A3B8),
+                        color = scheme.onSurfaceVariant,
                         fontSize = 10.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -94,14 +95,14 @@ internal fun RoutePreviewCompactCard(
                 Surface(
                     onClick = onCycleSpeed,
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                    color = scheme.surfaceVariant,
+                    border = BorderStroke(1.dp, scheme.primary),
                     modifier = Modifier
-                        .heightIn(min = 32.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("preview_sim_speed_btn")
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)) {
-                        Text(speedLabel, color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(speedLabel, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
                 IconButton(
@@ -110,10 +111,10 @@ internal fun RoutePreviewCompactCard(
                         .size(48.dp)
                         .testTag("preview_collapse_btn")
                 ) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "توسيع الخيارات", tint = Color(0xFFCBD5E1), modifier = Modifier.size(22.dp))
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "توسيع الخيارات", tint = scheme.onSurface, modifier = Modifier.size(22.dp))
                 }
                 IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق المعاينة", tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -127,11 +128,11 @@ internal fun RoutePreviewCompactCard(
                     }
                 },
                 colors = SliderDefaults.colors(
-                    thumbColor = Color(0xFF38BDF8),
-                    activeTrackColor = Color(0xFF2563EB),
-                    inactiveTrackColor = Color(0xFF334155)
+                    thumbColor = scheme.primary,
+                    activeTrackColor = scheme.primary,
+                    inactiveTrackColor = scheme.surfaceVariant
                 ),
-                modifier = Modifier.height(22.dp)
+                modifier = Modifier.heightIn(min = 32.dp)
             )
 
             Row(
@@ -142,14 +143,14 @@ internal fun RoutePreviewCompactCard(
                     onClick = { onStartTrip(false) },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color(0xFF0F2537),
-                        contentColor = Color(0xFF38BDF8)
+                        containerColor = scheme.surfaceVariant.copy(alpha = 0.6f),
+                        contentColor = scheme.primary
                     ),
-                    border = BorderStroke(1.dp, Color(0xFF0EA5E9)),
+                    border = BorderStroke(1.dp, scheme.primary),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("route_preview_start_2d_btn")
                 ) {
                     Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -158,12 +159,12 @@ internal fun RoutePreviewCompactCard(
                 }
                 Button(
                     onClick = { onStartTrip(true) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("route_preview_start_btn")
                 ) {
                     Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -186,6 +187,7 @@ internal fun RoutePreviewToolbarRow(
     onOpenShareSheet: () -> Unit
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     var showLandmarksMenu by remember { mutableStateOf(false) }
     var isSavingOffline by remember { mutableStateOf(false) }
@@ -200,14 +202,14 @@ internal fun RoutePreviewToolbarRow(
                 OutlinedButton(
                     onClick = { showLandmarksMenu = true },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE2E8F0)),
-                    border = BorderStroke(1.dp, Color(0xFF334155)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
-                        .height(40.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("preview_landmarks_dropdown_btn")
                 ) {
-                    Icon(Icons.Default.Place, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Place, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(3.dp))
                     Text("معالم (${landmarks.size})", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -215,15 +217,15 @@ internal fun RoutePreviewToolbarRow(
                 DropdownMenu(
                     expanded = showLandmarksMenu,
                     onDismissRequest = { showLandmarksMenu = false },
-                    containerColor = MapUi.SurfaceSolid,
-                    modifier = Modifier.border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                    containerColor = scheme.surface,
+                    modifier = Modifier.border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
                 ) {
                     landmarks.forEach { lm ->
                         DropdownMenuItem(
                             text = {
                                 Text(
                                     "${lm.icon} ${lm.name}",
-                                    color = Color.White,
+                                    color = scheme.onSurface,
                                     fontSize = 12.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -270,16 +272,16 @@ internal fun RoutePreviewToolbarRow(
                 }
             },
             shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
-            border = BorderStroke(1.dp, Color(0xFF0284C7)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
+            border = BorderStroke(1.dp, scheme.secondary),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(40.dp)
+                .heightIn(min = 48.dp)
                 .testTag("save_offline_btn")
         ) {
             if (isSavingOffline) {
-                CircularProgressIndicator(modifier = Modifier.size(14.dp), color = Color(0xFF38BDF8), strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(14.dp), color = scheme.secondary, strokeWidth = 2.dp)
             } else {
                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
@@ -290,12 +292,12 @@ internal fun RoutePreviewToolbarRow(
         OutlinedButton(
             onClick = onOpenShareSheet,
             shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF34D399)),
-            border = BorderStroke(1.dp, Color(0xFF059669)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.primary),
+            border = BorderStroke(1.dp, scheme.primary),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(40.dp)
+                .heightIn(min = 48.dp)
                 .testTag("share_route_btn")
         ) {
             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -312,6 +314,7 @@ internal fun RouteShareSheetDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val route = phase.activeRoute
     val shareText = remember(route, phase.travelMode, destName) {
         RouteShareHelper.buildRouteShareText(route, phase.travelMode, destName)
@@ -322,20 +325,20 @@ internal fun RouteShareSheetDialog(
         title = { Text("مشاركة خط السير مع الأصدقاء", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("اختر التطبيق لمشاركة تفاصيل الوجهة والمسار والخريطة:", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                Text("اختر التطبيق لمشاركة تفاصيل الوجهة والمسار والخريطة:", fontSize = 12.sp, color = scheme.onSurfaceVariant)
                 Surface(
                     onClick = {
                         onDismiss()
                         RouteShareHelper.shareToWhatsApp(context, shareText)
                     },
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                    color = scheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
                         Text("💬", fontSize = 18.sp)
                         Spacer(Modifier.width(10.dp))
-                        Text("واتساب (WhatsApp)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White)
+                        Text("واتساب (WhatsApp)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = scheme.onSurface)
                     }
                 }
                 Surface(
@@ -344,13 +347,13 @@ internal fun RouteShareSheetDialog(
                         RouteShareHelper.shareToTelegram(context, shareText)
                     },
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                    color = scheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
                         Text("✈️", fontSize = 18.sp)
                         Spacer(Modifier.width(10.dp))
-                        Text("تليجرام (Telegram)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White)
+                        Text("تليجرام (Telegram)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = scheme.onSurface)
                     }
                 }
                 Surface(
@@ -359,25 +362,25 @@ internal fun RouteShareSheetDialog(
                         RouteShareHelper.shareGeneral(context, shareText, "مشاركة خط السير")
                     },
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                    color = scheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
                         Text("📤", fontSize = 18.sp)
                         Spacer(Modifier.width(10.dp))
-                        Text("مشاركة عبر تطبيقات أخرى...", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White)
+                        Text("مشاركة عبر تطبيقات أخرى...", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = scheme.onSurface)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = Color(0xFF94A3B8))
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("إلغاء", color = scheme.onSurfaceVariant)
             }
         },
-        containerColor = Color(0xFF0F172A),
-        textContentColor = Color.White,
-        titleContentColor = Color.White,
+        containerColor = scheme.surface,
+        textContentColor = scheme.onSurface,
+        titleContentColor = scheme.onSurface,
         shape = RoundedCornerShape(20.dp)
     )
 }

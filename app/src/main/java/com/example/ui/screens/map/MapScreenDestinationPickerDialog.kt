@@ -87,10 +87,11 @@ internal fun MapDestinationPickerDialog(
 
     val visibleList = if (pickerQuery.trim().length >= 2) pickerResults else defaultSuggestions
 
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        titleContentColor = Color.White,
+        containerColor = scheme.surface,
+        titleContentColor = scheme.onSurface,
         title = { Text("🧭 اختر وجهتك للملاحة", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -98,12 +99,12 @@ internal fun MapDestinationPickerDialog(
                     value = pickerQuery,
                     onValueChange = { pickerQuery = it },
                     singleLine = true,
-                    placeholder = { Text("ابحث عن شارع، جولة، فندق، معلم أو الصق إحداثيات…", fontSize = 12.sp, color = Color(0xFF94A3B8)) },
+                    placeholder = { Text("ابحث عن شارع، جولة، فندق، معلم أو الصق إحداثيات…", fontSize = 12.sp, color = scheme.onSurfaceVariant) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -113,27 +114,27 @@ internal fun MapDestinationPickerDialog(
                             onDismiss()
                             onEnablePinPickMode()
                         },
-                        modifier = Modifier.weight(1f).height(48.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("📍 دبوس الخريطة", fontSize = 11.sp, color = Color(0xFF10B981), maxLines = 1)
+                        Text("📍 دبوس الخريطة", fontSize = 11.sp, color = scheme.primary, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = {
                             onDismiss()
                             onOpenCoordinateDialog()
                         },
-                        modifier = Modifier.weight(1f).height(48.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("🔢 إحداثيات يدوياً", fontSize = 11.sp, color = Color(0xFF00E5FF), maxLines = 1)
+                        Text("🔢 إحداثيات يدوياً", fontSize = 11.sp, color = scheme.tertiary, maxLines = 1)
                     }
                 }
                 if (pickerBusy) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF10B981))
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = scheme.primary)
                 }
                 if (filteredSavedRoutes.isEmpty() && visibleList.isEmpty() && pickerQuery.trim().length >= 2 && !pickerBusy) {
                     Text(
                         text = "لم يتم العثور على «${pickerQuery.trim()}» — حدد المكان بدبوس الخريطة أو بالإحداثيات أعلاه",
-                        color = Color(0xFFF59E0B),
+                        color = scheme.tertiary,
                         fontSize = 12.sp
                     )
                 } else {
@@ -142,7 +143,7 @@ internal fun MapDestinationPickerDialog(
                             item(key = "saved_offline_header") {
                                 Text(
                                     text = "💾 المسارات المحفوظة للعمل أوفلاين",
-                                    color = Color(0xFF10B981),
+                                    color = scheme.tertiary,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(vertical = 4.dp)
@@ -152,6 +153,7 @@ internal fun MapDestinationPickerDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                         .clickable {
                                             onDismiss()
                                             state.startSavedOfflineRoute(saved)
@@ -164,7 +166,7 @@ internal fun MapDestinationPickerDialog(
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             text = saved.title,
-                                            color = Color.White,
+                                            color = scheme.onSurface,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
@@ -172,7 +174,7 @@ internal fun MapDestinationPickerDialog(
                                         )
                                         Text(
                                             text = "${saved.routeResult.formattedDistance} • ${saved.routeResult.formattedDuration}",
-                                            color = Color(0xFF00E5FF),
+                                            color = scheme.primary,
                                             fontSize = 11.sp,
                                             maxLines = 1
                                         )
@@ -184,16 +186,17 @@ internal fun MapDestinationPickerDialog(
                                         },
                                         modifier = Modifier.size(48.dp).testTag("delete_saved_route_${saved.id}")
                                     ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "حذف المسار المحفوظ", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Delete, contentDescription = "حذف المسار المحفوظ", tint = scheme.error, modifier = Modifier.size(18.dp))
                                     }
                                 }
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.6f))
                             }
                         }
                         items(visibleList) { item ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable {
                                         val wp = NavWaypoint(
                                             name = item.shortName,
@@ -209,11 +212,11 @@ internal fun MapDestinationPickerDialog(
                             ) {
                                 Text(item.icon, fontSize = 16.sp)
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.shortName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(item.displayName, color = Color(0xFF94A3B8), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(item.shortName, color = scheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(item.displayName, color = scheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+                            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
                         }
                     }
                 }
@@ -221,8 +224,8 @@ internal fun MapDestinationPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = Color(0xFF94A3B8))
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("إغلاق", color = scheme.onSurfaceVariant)
             }
         }
     )

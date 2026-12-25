@@ -122,10 +122,11 @@ fun MapBottomSheet(
     }
     val etaText = if (hasValidCoords && hasUser) MapDistanceCalculator.computeEta(distanceMeters) else "—"
 
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        color = Color(0xFF0B0F19).copy(alpha = 0.94f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+        color = scheme.surface.copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, scheme.outlineVariant),
         shadowElevation = 16.dp,
         modifier = modifier
             .fillMaxWidth()
@@ -142,7 +143,7 @@ fun MapBottomSheet(
                 modifier = Modifier
                     .size(36.dp, 4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(scheme.onSurfaceVariant.copy(alpha = 0.35f))
                     .align(Alignment.CenterHorizontally)
             )
 
@@ -154,7 +155,7 @@ fun MapBottomSheet(
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF1E293B),
+                    color = scheme.surfaceVariant,
                     border = BorderStroke(1.5.dp, badgeColor.copy(alpha = 0.6f)),
                     modifier = Modifier.size(50.dp)
                 ) {
@@ -197,7 +198,7 @@ fun MapBottomSheet(
                         }
                         Text(
                             text = if (isAvailable) "متاح 🟢" else "غير متاح 🔴",
-                            color = if (isAvailable) Color(0xFF10B981) else Color(0xFFEF4444),
+                            color = if (isAvailable) scheme.primary else scheme.error,
                             fontSize = 10.sp
                         )
                     }
@@ -206,7 +207,7 @@ fun MapBottomSheet(
                         text = title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = scheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -214,7 +215,7 @@ fun MapBottomSheet(
                     Text(
                         text = subtitle,
                         fontSize = 11.5.sp,
-                        color = Color(0xFF94A3B8),
+                        color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -228,7 +229,7 @@ fun MapBottomSheet(
                     Icon(
                         Icons.Default.AddLocationAlt,
                         contentDescription = "إضافة محطة",
-                        tint = Color(0xFF38BDF8),
+                        tint = scheme.secondary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -241,7 +242,7 @@ fun MapBottomSheet(
                     Icon(
                         Icons.Default.Close,
                         contentDescription = "إغلاق",
-                        tint = Color(0xFF94A3B8),
+                        tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -251,7 +252,7 @@ fun MapBottomSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111827), RoundedCornerShape(10.dp))
+                    .background(scheme.surfaceVariant, RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -260,17 +261,17 @@ fun MapBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.Place, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Place, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                     Text(
                         text = "المسافة المباشرة: $distanceText",
-                        color = Color.White,
+                        color = scheme.onSurface,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Text(
                     text = etaText,
-                    color = Color(0xFF10B981),
+                    color = scheme.primary,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -279,7 +280,7 @@ fun MapBottomSheet(
             if (!hasValidCoords) {
                 Text(
                     text = "⚠️ لا يمكن الملاحة: موقع هذا المكان غير مسجّل بإحداثيات دقيقة",
-                    color = Color(0xFFF59E0B),
+                    color = scheme.tertiary,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
@@ -290,8 +291,8 @@ fun MapBottomSheet(
                 onClick = { onAddStop?.invoke(entity) },
                 enabled = hasValidCoords,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.2.dp, if (hasValidCoords) Color(0xFF38BDF8) else Color.Gray),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF0F172A), contentColor = Color(0xFF38BDF8)),
+                border = BorderStroke(1.2.dp, if (hasValidCoords) scheme.secondary else scheme.outline),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.surfaceVariant.copy(alpha = 0.55f), contentColor = scheme.secondary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -302,22 +303,22 @@ fun MapBottomSheet(
                 Text("➕ إضافة هذه الوجهة كمحطة توقف للمسار", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Action Buttons: [بدء الملاحة] Emerald Green + [اتصال] + [حجز]
+            // Action Buttons: [بدء الملاحة] + [اتصال] + [حجز]
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 1. [بدء الملاحة] Emerald Green (#10B981)
+                // 1. [بدء الملاحة]
                 Button(
                     onClick = { onStartNavigation?.invoke(entity) },
                     enabled = hasValidCoords,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF10B981),
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0xFF334155),
-                        disabledContentColor = Color.Gray
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary,
+                        disabledContainerColor = scheme.surfaceVariant,
+                        disabledContentColor = scheme.onSurfaceVariant
                     ),
                     modifier = Modifier
                         .weight(1.3f)
@@ -340,8 +341,8 @@ fun MapBottomSheet(
                             if (!ok) android.widget.Toast.makeText(context, "تعذر فتح تطبيق الاتصال", android.widget.Toast.LENGTH_SHORT).show()
                         },
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFF38BDF8)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF38BDF8)),
+                        border = BorderStroke(1.dp, scheme.secondary),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
                         modifier = Modifier
                             .weight(0.9f)
                             .heightIn(min = 48.dp)
@@ -373,10 +374,10 @@ fun MapBottomSheet(
                     onClick = { onRequestBooking(entity) },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1E293B),
-                        contentColor = Color.White
+                        containerColor = scheme.surfaceVariant,
+                        contentColor = scheme.onSurface
                     ),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
                     modifier = Modifier
                         .weight(0.9f)
                         .heightIn(min = 48.dp)

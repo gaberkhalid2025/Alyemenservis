@@ -70,21 +70,22 @@ fun GroupTrackingDialog(
         }
     }
 
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
+        containerColor = scheme.surface,
         shape = RoundedCornerShape(20.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Group, contentDescription = null, tint = Color(0xFF00E5FF))
-                Text("تتبع المجموعة (${members.size}/${GroupStore.MAX_MEMBERS})", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.Group, contentDescription = null, tint = scheme.primary)
+                Text("تتبع المجموعة (${members.size}/${GroupStore.MAX_MEMBERS})", color = scheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Text(
                     "تحديث يدوي لتوفير الباقة والبطارية — أضف رمز المشاركة المكون من 24 حرفاً.",
-                    color = Color(0xFF94A3B8),
+                    color = scheme.onSurfaceVariant,
                     fontSize = 11.5.sp
                 )
                 OutlinedTextField(
@@ -93,10 +94,10 @@ fun GroupTrackingDialog(
                     singleLine = true,
                     label = { Text("الاسم (مثلاً: أحمد)", fontSize = 12.sp) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("group_member_name_input")
                 )
@@ -106,10 +107,10 @@ fun GroupTrackingDialog(
                     singleLine = true,
                     label = { Text("رمز التتبع أو رابط alyemen://track/...", fontSize = 12.sp) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF00E5FF),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                        focusedBorderColor = scheme.primary,
+                        unfocusedBorderColor = scheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("group_member_token_input")
                 )
@@ -128,8 +129,11 @@ fun GroupTrackingDialog(
                             }
                         },
                         enabled = members.size < GroupStore.MAX_MEMBERS,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("group_add_member_btn")
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary
+                        ),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("group_add_member_btn")
                     ) {
                         Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
@@ -138,29 +142,29 @@ fun GroupTrackingDialog(
                     OutlinedButton(
                         onClick = { refreshAll() },
                         enabled = !refreshing && cooldown == 0 && members.isNotEmpty(),
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("group_refresh_btn")
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("group_refresh_btn")
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Refresh, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
                             if (refreshing) "جاري..." else if (cooldown > 0) "تحديث ($cooldown)" else "تحديث الآن",
-                            color = Color(0xFF00E5FF),
+                            color = scheme.primary,
                             fontSize = 12.sp
                         )
                     }
                 }
-                statusMessage?.let { Text(it, color = Color(0xFFF59E0B), fontSize = 11.5.sp) }
+                statusMessage?.let { Text(it, color = scheme.tertiary, fontSize = 11.5.sp) }
 
                 if (members.isEmpty()) {
-                    Text("لا يوجد أعضاء مضافون بعد.", color = Color(0xFF64748B), fontSize = 12.sp)
+                    Text("لا يوجد أعضاء مضافون بعد.", color = scheme.onSurfaceVariant, fontSize = 12.sp)
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 210.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(members, key = { it.token }) { m ->
                             Surface(
                                 onClick = { if (!m.expired && m.lastLat != null && m.lastLng != null) onFocusMember(m) },
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF1E293B),
-                                border = BorderStroke(1.dp, if (m.expired) Color(0xFFEF4444).copy(alpha = 0.5f) else Color(0xFF334155)),
+                                color = scheme.surfaceVariant,
+                                border = BorderStroke(1.dp, if (m.expired) scheme.error.copy(alpha = 0.5f) else scheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -169,7 +173,7 @@ fun GroupTrackingDialog(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(m.label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(m.label, color = scheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         val sub = when {
                                             m.expired -> "انتهت المشاركة"
                                             m.lastLat != null && m.lastLng != null && m.updatedAt > 0L -> {
@@ -180,7 +184,7 @@ fun GroupTrackingDialog(
                                         }
                                         Text(
                                             sub,
-                                            color = if (m.expired) Color(0xFFFCA5A5) else Color(0xFF94A3B8),
+                                            color = if (m.expired) scheme.error else scheme.onSurfaceVariant,
                                             fontSize = 11.sp
                                         )
                                     }
@@ -192,7 +196,7 @@ fun GroupTrackingDialog(
                                         },
                                         modifier = Modifier.size(48.dp)
                                     ) {
-                                        Icon(Icons.Default.Close, contentDescription = "حذف العضو", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Close, contentDescription = "حذف العضو", tint = scheme.error, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -202,8 +206,8 @@ fun GroupTrackingDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("إغلاق", color = scheme.primary, fontWeight = FontWeight.Bold)
             }
         }
     )

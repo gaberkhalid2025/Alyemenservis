@@ -99,11 +99,12 @@ fun UnifiedLayersSheet(
     fun orderOf(id: String, fallback: Int): Int = fallback
     fun labelOf(id: String, fallback: String): String = fallback
 
+    val scheme = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        contentColor = Color.White,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.3f)) },
+        containerColor = scheme.surface,
+        contentColor = scheme.onSurface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = scheme.onSurface.copy(alpha = 0.3f)) },
         modifier = Modifier.testTag("unified_layers_bottom_sheet")
     ) {
         Column(
@@ -120,7 +121,7 @@ fun UnifiedLayersSheet(
                 Icon(
                     imageVector = Icons.Default.Layers,
                     contentDescription = null,
-                    tint = Color(0xFF10B981),
+                    tint = scheme.primary,
                     modifier = Modifier.size(26.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -128,57 +129,57 @@ fun UnifiedLayersSheet(
                         text = "طبقات الخريطة والتحليل",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = scheme.onSurface
                     )
                     Text(
                         text = "خرائط الأساس، الوضع الأوفلاين، والطقس وأدوات الطريق",
                         fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        color = scheme.onSurfaceVariant
                     )
                 }
                 Surface(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, Color(0xFF334155)),
-                    modifier = Modifier.heightIn(min = 40.dp)
+                    color = scheme.surfaceVariant,
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تصغير", tint = Color(0xFFCBD5E1), modifier = Modifier.size(18.dp))
-                        Text("إغلاق", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFCBD5E1))
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "تصغير", tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                        Text("إغلاق", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
                     }
                 }
             }
 
             SecondaryTabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = Color(0xFF1E293B),
-                contentColor = Color(0xFF10B981)
+                containerColor = scheme.surfaceVariant,
+                contentColor = scheme.primary
             ) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     text = { Text("الخريطة 🗺️", fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal, fontSize = 12.5.sp) },
-                    selectedContentColor = Color(0xFF10B981),
-                    unselectedContentColor = Color(0xFF94A3B8)
+                    selectedContentColor = scheme.primary,
+                    unselectedContentColor = scheme.onSurfaceVariant
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     text = { Text("أقمار حية 🛰️", fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal, fontSize = 12.5.sp) },
-                    selectedContentColor = Color(0xFF00E5FF),
-                    unselectedContentColor = Color(0xFF94A3B8)
+                    selectedContentColor = scheme.secondary,
+                    unselectedContentColor = scheme.onSurfaceVariant
                 )
                 Tab(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     text = { Text("تحليل وطقس 📊", fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Normal, fontSize = 12.5.sp) },
-                    selectedContentColor = Color(0xFF10B981),
-                    unselectedContentColor = Color(0xFF94A3B8)
+                    selectedContentColor = scheme.primary,
+                    unselectedContentColor = scheme.onSurfaceVariant
                 )
             }
 
@@ -297,6 +298,7 @@ internal fun LayerRow(
     onChange: (Boolean) -> Unit,
     testTag: String = ""
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -308,7 +310,7 @@ internal fun LayerRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = if (enabled) Color.White else Color(0xFF64748B),
+                color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.55f),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -316,7 +318,7 @@ internal fun LayerRow(
             )
             Text(
                 text = subtitle,
-                color = Color(0xFF94A3B8),
+                color = scheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
                 maxLines = 2,
@@ -329,15 +331,15 @@ internal fun LayerRow(
             onCheckedChange = if (enabled) onChange else null,
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Color(0xFF10B981),
-                uncheckedThumbColor = Color(0xFF94A3B8),
-                uncheckedTrackColor = Color(0xFF1E293B),
-                uncheckedBorderColor = Color(0xFF475569)
+                checkedThumbColor = scheme.onPrimary,
+                checkedTrackColor = scheme.primary,
+                uncheckedThumbColor = scheme.onSurfaceVariant,
+                uncheckedTrackColor = scheme.surfaceVariant,
+                uncheckedBorderColor = scheme.outline
             )
         )
     }
-    HorizontalDivider(color = Color.White.copy(alpha = 0.06f))
+    HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
 }
 
 @Composable
@@ -352,11 +354,12 @@ internal fun SheetSwitchCard(
     enabled: Boolean = true,
     extraContent: @Composable ColumnScope.() -> Unit = {}
 ) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = { if (enabled) onCheckedChange(!checked) },
         shape = RoundedCornerShape(14.dp),
-        color = if (checked) accentColor.copy(alpha = 0.14f) else Color(0xFF1E293B).copy(alpha = 0.5f),
-        border = if (checked) BorderStroke(1.2.dp, accentColor.copy(alpha = 0.65f)) else BorderStroke(1.dp, Color(0xFF334155)),
+        color = if (checked) accentColor.copy(alpha = 0.14f) else scheme.surfaceVariant.copy(alpha = 0.6f),
+        border = if (checked) BorderStroke(1.2.dp, accentColor.copy(alpha = 0.65f)) else BorderStroke(1.dp, scheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
@@ -370,28 +373,28 @@ internal fun SheetSwitchCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (!enabled) Color(0xFF64748B) else if (checked) accentColor else Color(0xFFCBD5E1),
+                    tint = if (!enabled) scheme.onSurfaceVariant.copy(alpha = 0.55f) else if (checked) accentColor else scheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
                         title,
-                        color = if (!enabled) Color(0xFF64748B) else if (checked) accentColor else Color.White,
+                        color = if (!enabled) scheme.onSurfaceVariant.copy(alpha = 0.55f) else if (checked) accentColor else scheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(subtitle, color = Color(0xFF94A3B8), fontSize = 11.sp)
+                    Text(subtitle, color = scheme.onSurfaceVariant, fontSize = 11.sp)
                 }
                 Switch(
                     checked = checked,
                     onCheckedChange = if (enabled) onCheckedChange else null,
                     enabled = enabled,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Color(0xFF10B981),
-                        uncheckedThumbColor = Color(0xFF94A3B8),
-                        uncheckedTrackColor = Color(0xFF1E293B),
-                        uncheckedBorderColor = Color(0xFF475569)
+                        checkedThumbColor = scheme.onPrimary,
+                        checkedTrackColor = scheme.primary,
+                        uncheckedThumbColor = scheme.onSurfaceVariant,
+                        uncheckedTrackColor = scheme.surfaceVariant,
+                        uncheckedBorderColor = scheme.outline
                     )
                 )
             }
