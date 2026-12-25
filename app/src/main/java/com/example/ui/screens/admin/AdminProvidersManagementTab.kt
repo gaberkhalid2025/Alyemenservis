@@ -40,7 +40,7 @@ internal fun LazyListScope.adminProvidersManagementTab(
             onValueChange = { state.activeProvidersSearchQuery = it },
             label = { Text("البحث في دليل الفنيين المعتمدين...") },
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White),
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary),
             trailingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = themeColors.accent) }
         )
     }
@@ -63,7 +63,7 @@ internal fun LazyListScope.adminProvidersManagementTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(p.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(p.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                         val catName = if (p.categoryId == "other" && p.customCategoryName.isNotEmpty()) p.customCategoryName else (categories.find { it.id == p.categoryId }?.name ?: "خدمات عامة")
                         Text("المهنة: $catName | المنطقة: ${p.area}", fontSize = 11.sp, color = themeColors.textSecondary)
                     }

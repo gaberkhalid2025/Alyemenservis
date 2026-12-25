@@ -249,8 +249,7 @@ object AudioPlayerManager {
                                 file.delete()
                             }
                         }
-                    } catch (_: Exception) {
-                    }
+                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AudioPlayerManager", ignoredErr) }
                 }
             }
         }

@@ -224,7 +224,7 @@ fun RestaurantCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(82.dp)
-                    .background(Color(0xFF0F172A))
+                    .background(themeColors.surface)
             ) {
                 if (coverImg.isNotBlank()) {
                     SmartAsyncImage(
@@ -339,7 +339,7 @@ fun RestaurantCard(
                     // Floating 3D Logo
                     Surface(
                         shape = CircleShape,
-                        color = Color(0xFF0F172A),
+                        color = themeColors.surface,
                         shadowElevation = 6.dp,
                         border = BorderStroke(2.dp, if (isVip) Color(0xFFFFD700) else Color(0xFFF59E0B)),
                         modifier = Modifier

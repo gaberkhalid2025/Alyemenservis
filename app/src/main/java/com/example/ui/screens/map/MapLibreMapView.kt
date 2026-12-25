@@ -434,7 +434,7 @@ fun MapLibreMapView(
                         @JavascriptInterface
                         fun onProviderFallback(newMode: String) {
                             mainHandler.post {
-                                android.util.Log.d("MapLibreMapView", "Tile provider auto-fallback to: $newMode")
+                                com.example.utils.SafeLog.debug("MapLibreMapView", "Tile provider auto-fallback to: $newMode")
                             }
                         }
 

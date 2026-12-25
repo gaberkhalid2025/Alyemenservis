@@ -228,7 +228,7 @@ fun StoreDetailsDialog(
                             modifier = Modifier
                                 .size(72.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF0F172A))
+                                .background(themeColors.surface)
                                 .border(3.dp, themeColors.accent, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {

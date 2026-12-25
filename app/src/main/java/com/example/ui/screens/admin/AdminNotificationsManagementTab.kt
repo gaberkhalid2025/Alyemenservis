@@ -50,7 +50,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                     onValueChange = { state.notifTitleInput = it },
                     label = { Text("عنوان الإشعار (مثال: خصم هائل اليوم!)") },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -58,7 +58,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                     onValueChange = { state.notifMsgInput = it },
                     label = { Text("مضمون الرسالة بالتفصيل") },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Text("نطاق ومجموعة المستهدفين بالبث الفوري:", fontSize = 11.sp, color = themeColors.textSecondary)
@@ -103,7 +103,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                             Text(lbl)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     if (state.notifTargetType == "PROVIDER" && activatedProviders.isNotEmpty()) {
@@ -115,7 +115,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                             items(activatedProviders, key = { it.id }) { prov ->
                                 AssistChip(
                                     onClick = { state.notifTargetValue = prov.phone },
-                                    label = { Text(prov.name, fontSize = 10.sp, color = Color.White) },
+                                    label = { Text(prov.name, fontSize = 10.sp, color = themeColors.textSecondary) },
                                     colors = AssistChipDefaults.assistChipColors(containerColor = themeColors.primary.copy(alpha = 0.2f))
                                 )
                             }
@@ -131,7 +131,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                             items(supervisorsList, key = { it.id }) { sup ->
                                 AssistChip(
                                     onClick = { state.notifTargetValue = sup.name },
-                                    label = { Text(sup.name, fontSize = 10.sp, color = Color.White) },
+                                    label = { Text(sup.name, fontSize = 10.sp, color = themeColors.textSecondary) },
                                     colors = AssistChipDefaults.assistChipColors(containerColor = themeColors.primary.copy(alpha = 0.2f))
                                 )
                             }
@@ -150,7 +150,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                         label = { Text("تأخير الإرسال (ساعات)") },
                         placeholder = { Text("فوري = فارغ") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -159,7 +159,7 @@ internal fun LazyListScope.adminNotificationsManagementTab(
                         label = { Text("مدة الصلاحية (ساعات)") },
                         placeholder = { Text("دائم = فارغ") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
 

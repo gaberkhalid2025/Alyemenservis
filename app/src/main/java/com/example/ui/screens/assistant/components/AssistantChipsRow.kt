@@ -42,7 +42,7 @@ fun AssistantChipsRow(
             item {
                 AssistChip(
                     onClick = onRequestQuickService,
-                    label = { Text("⚡ اطلب خدمتك الآن", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color.White) },
+                    label = { Text("⚡ اطلب خدمتك الآن", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = themeColors.textSecondary) },
                     colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFFEF4444)),
                     border = null,
                     shape = RoundedCornerShape(8.dp)

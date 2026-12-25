@@ -101,7 +101,7 @@ fun ChatBubbleItem(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                color = Color(0xFF1E293B).copy(alpha = 0.9f),
+                color = (themeColors?.surface ?: androidx.compose.material3.MaterialTheme.colorScheme.surface).copy(alpha = 0.9f),
                 shape = RoundedCornerShape(20.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.25f)),
                 shadowElevation = 2.dp

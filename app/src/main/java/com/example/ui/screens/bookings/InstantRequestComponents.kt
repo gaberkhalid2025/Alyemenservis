@@ -154,7 +154,7 @@ fun InstantRequestCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         border = BorderStroke(1.dp, Color.DarkGray)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -399,7 +399,7 @@ fun CreateInstantRequestDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(tr("إلغاء", "Cancel"), color = Color.Gray) }
         },
-        containerColor = Color(0xFF1E293B)
+        containerColor = themeColors.surface
     )
 
     if (showMapPicker) {

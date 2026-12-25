@@ -30,7 +30,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.appName = it },
         label = { Text("اسم التطبيق الرئيسي") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -38,7 +38,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.welcomeMessage = it },
         label = { Text("رسالة الترحيب في الهيدر") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -47,7 +47,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         label = { Text("رسالة ترحيب شاشة البداية (Splash)") },
         modifier = Modifier.fillMaxWidth(),
         maxLines = 3,
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -55,7 +55,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.footerMessage = it },
         label = { Text("نص الفوتر الأوسط") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -63,7 +63,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.footerBgColorHex = it },
         label = { Text("لون خلفية الفوتر (كود Hex مثل #115E59)") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -71,7 +71,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.appVersion = it },
         label = { Text("رقم إصدار التطبيق بالفوتر (مثل v2.2026)") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     Card(
@@ -176,7 +176,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
                 onValueChange = { state.footerItemsOrder = it },
                 label = { Text("ترتيب عناصر الفوتر (مفصولة بفاصلة: INFO,BOOKINGS,TEXT,LANG,ADMIN)") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 val layouts = listOf(
@@ -194,7 +194,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
                             .padding(vertical = 8.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(label, fontSize = 8.sp, color = if (state.footerItemsOrder == order) Color.Black else Color.White, textAlign = TextAlign.Center)
+                        Text(label, fontSize = 8.sp, color = if (state.footerItemsOrder == order) themeColors.scheme.onTertiary else themeColors.textPrimary, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -206,7 +206,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.supportPhone = it },
         label = { Text("رقم هاتف الدعم الفني للبرنامج") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -214,7 +214,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.supportEmail = it },
         label = { Text("البريد الإلكتروني للدعم والمظالم") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -222,7 +222,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.supportWhatsapp = it },
         label = { Text("رابط أو رقم واتساب الدعم الفني") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -230,7 +230,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.appDownloadUrl = it },
         label = { Text("رابط التطبيق الرسمي على المتجر / المشاركة") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -238,7 +238,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.websiteUrl = it },
         label = { Text("رابط الموقع الإلكتروني الرسمي") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -246,7 +246,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.telegramUrl = it },
         label = { Text("رابط حساب/قناة التليجرام") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     OutlinedTextField(
@@ -254,7 +254,7 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
         onValueChange = { state.facebookUrl = it },
         label = { Text("رابط صفحة الفيسبوك الرسمية") },
         modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
     )
 
     Text("🎨 سمة التطبيق الافتراضية:", fontSize = 12.sp, color = themeColors.textSecondary)
@@ -282,18 +282,18 @@ internal fun ColumnScope.OwnerBackdoorCoreAndFooterSection(
                     .clickable { state.activeThemeId = th }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text(label, fontSize = 9.sp, color = if (state.activeThemeId == th) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                Text(label, fontSize = 9.sp, color = if (state.activeThemeId == th) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
             }
         }
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("وضع الصيانة المؤقت", color = Color.White, fontSize = 13.sp)
+        Text("وضع الصيانة المؤقت", color = themeColors.textPrimary, fontSize = 13.sp)
         Switch(checked = state.isMaintenanceActive, onCheckedChange = { state.isMaintenanceActive = it })
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("إخفاء زر المساعد الذكي العائم", color = Color.White, fontSize = 13.sp)
+        Text("إخفاء زر المساعد الذكي العائم", color = themeColors.textPrimary, fontSize = 13.sp)
         Switch(checked = state.assistantHidden, onCheckedChange = { state.assistantHidden = it })
     }
 

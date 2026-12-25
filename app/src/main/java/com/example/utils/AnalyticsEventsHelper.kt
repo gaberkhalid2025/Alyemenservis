@@ -17,7 +17,7 @@ object AnalyticsConsent {
         try {
             FirebaseAnalytics.getInstance(ctx).setAnalyticsCollectionEnabled(enabled)
             com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(enabled)
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("AnalyticsEventsHelper", ignoredErr) }
     }
 }
 

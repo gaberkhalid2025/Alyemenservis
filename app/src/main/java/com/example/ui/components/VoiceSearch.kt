@@ -202,7 +202,7 @@ fun VoiceSearchDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("إلغاء", color = scheme.onSurfaceVariant)
+                Text("إلغاء", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
     )

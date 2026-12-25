@@ -32,7 +32,7 @@ fun RenderDetailedSystemSection(
         val failed = details.count { it.status == "FAILED" }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))) {
+                Card(colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface)) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -40,7 +40,7 @@ fun RenderDetailedSystemSection(
                             .fillMaxWidth()
                             .padding(12.dp)
                     ) {
-                        Text(title, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(title, fontWeight = FontWeight.Bold, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         Text(
                             text = "ناجح: $passed | فشل: $failed",
                             color = if (failed == 0) Color(0xFF10B981) else Color(0xFFEF4444),
@@ -52,7 +52,7 @@ fun RenderDetailedSystemSection(
             }
             itemsIndexed(details) { idx, detail ->
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
                     border = BorderStroke(
                         1.dp,
                         if (detail.status == "SUCCESS") Color(0xFF1E3A2F) else Color(0xFF7F1D1D)
@@ -67,7 +67,7 @@ fun RenderDetailedSystemSection(
                             Text(
                                 text = "${idx + 1}. ${detail.testName}",
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -88,7 +88,7 @@ fun RenderDetailedSystemSection(
                         Text(
                             text = detail.message,
                             fontSize = 11.sp,
-                            color = Color.LightGray
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (detail.error != null) {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -173,15 +173,15 @@ fun RenderSettingsDiagnosticSection(
                 Text(
                     text = "⚙️ أولاً: فحوصات الاتصال الحي والمزامنة اللحظية (${report.passed}/${report.totalChecks} ناجح):",
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.sp
                 )
             }
             itemsIndexed(report.details) { idx, d ->
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))) {
+                Card(colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(12.dp).fillMaxWidth()) {
                         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text("${idx + 1}. ${d.testName}", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Text("${idx + 1}. ${d.testName}", fontWeight = FontWeight.Bold, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, modifier = Modifier.weight(1f))
                             Text(
                                 text = if (d.status == "SUCCESS") "✅ ناجح" else "❌ فشل",
                                 color = if (d.status == "SUCCESS") Color(0xFF10B981) else Color(0xFFEF4444),
@@ -190,7 +190,7 @@ fun RenderSettingsDiagnosticSection(
                             )
                         }
                         Text("📄 ${d.fileName} : Line ${d.lineNumber} • ${d.functionName}", fontSize = 10.sp, color = Color(0xFF38BDF8))
-                        Text(d.message, fontSize = 11.sp, color = Color.LightGray)
+                        Text(d.message, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         if (d.error != null) {
                             Spacer(modifier = Modifier.height(6.dp))
                             RenderErrorDiagnosticCard(d.error, onCopyError)
@@ -203,13 +203,13 @@ fun RenderSettingsDiagnosticSection(
                 Text(
                     text = "📋 ثانياً: جدول فحص وتشخيص حقول AdminSettingsEntity (${report.fieldDiagnostics.size} حقلاً):",
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.sp
                 )
             }
             itemsIndexed(report.fieldDiagnostics) { idx, f ->
                 val isWorking = f.status == "WORKING"
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))) {
+                Card(colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(10.dp).fillMaxWidth()) {
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,7 +219,7 @@ fun RenderSettingsDiagnosticSection(
                             Text(
                                 text = "${idx + 1}. ${f.fieldName} (${f.arabicLabel})",
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -235,7 +235,7 @@ fun RenderSettingsDiagnosticSection(
                             fontSize = 10.sp,
                             color = Color(0xFF93C5FD)
                         )
-                        Text("📍 الكود: ${f.whereUsedInCode}", fontSize = 10.sp, color = Color.LightGray)
+                        Text("📍 الكود: ${f.whereUsedInCode}", fontSize = 10.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("💡 ${f.causeOrNotes}", fontSize = 10.sp, color = Color(0xFFA7F3D0))
                     }
                 }
@@ -265,14 +265,14 @@ fun RenderMasterDiagnosticSummary(
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, Color(0xFF3B82F6))
             ) {
                 Column(modifier = Modifier.padding(14.dp).fillMaxWidth()) {
                     Text(
                         text = "📊 الملخص التنفيذي لأداة الفحص الشامل والمفصل (13 نظاماً)",
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))

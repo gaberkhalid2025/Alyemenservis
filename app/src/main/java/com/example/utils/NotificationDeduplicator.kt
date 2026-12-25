@@ -43,7 +43,7 @@ class NotificationDeduplicator(private val context: Context) {
         val sentSet = getSentNotifications().toSet()
         val isDup = sentSet.contains(uniqueId)
         if (isDup) {
-            Log.d(TAG, "Duplicate notification detected: $uniqueId")
+            com.example.utils.SafeLog.debug(TAG, "Duplicate notification detected: $uniqueId")
         }
         return isDup
     }
@@ -114,7 +114,7 @@ class NotificationDeduplicator(private val context: Context) {
 
             saveNotificationTimestamps(timestamps)
             saveSentNotifications(finalSentList)
-            Log.d(TAG, "Cleaned ${toRemove.size} old notifications older than $daysToKeep days")
+            com.example.utils.SafeLog.debug(TAG, "Cleaned ${toRemove.size} old notifications older than $daysToKeep days")
         } catch (e: Exception) {
             Log.e(TAG, "Error cleaning old notifications", e)
         }

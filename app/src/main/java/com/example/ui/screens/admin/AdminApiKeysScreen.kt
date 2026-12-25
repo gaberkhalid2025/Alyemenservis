@@ -118,7 +118,7 @@ fun AdminApiKeysScreenContent(
                         customKeys.add(Triple(n, k, e))
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminApiKeysScreen", ignoredErr) }
         }
     }
 
@@ -157,7 +157,7 @@ fun AdminApiKeysScreenContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -172,7 +172,7 @@ fun AdminApiKeysScreenContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
             }
         }
@@ -208,7 +208,7 @@ fun AdminApiKeysScreenContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
             }
         }
@@ -227,7 +227,7 @@ fun AdminApiKeysScreenContent(
                 }
 
                 Surface(
-                    color = Color(0xFF0F172A),
+                    color = themeColors.surface,
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -287,7 +287,7 @@ fun AdminApiKeysScreenContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -302,7 +302,7 @@ fun AdminApiKeysScreenContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -317,7 +317,7 @@ fun AdminApiKeysScreenContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
             }
         }
@@ -335,7 +335,7 @@ fun AdminApiKeysScreenContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("➕ المفاتيح السحابية المخصصة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("➕ المفاتيح السحابية المخصصة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Button(
                         onClick = { showAddCustomKeyDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
@@ -351,7 +351,7 @@ fun AdminApiKeysScreenContent(
                 } else {
                     customKeys.forEachIndexed { index, (name, key, endpoint) ->
                         Surface(
-                            color = Color(0xFF1E293B),
+                            color = themeColors.surface,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -361,8 +361,8 @@ fun AdminApiKeysScreenContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(name, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
-                                    Text("Endpoint: $endpoint", fontSize = 10.sp, color = Color.LightGray)
+                                    Text(name, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = themeColors.textPrimary)
+                                    Text("Endpoint: $endpoint", fontSize = 10.sp, color = themeColors.textSecondary)
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     IconButton(
@@ -484,7 +484,7 @@ fun AdminApiKeysScreenContent(
             },
             dismissButton = {
                 TextButton(onClick = { showAddCustomKeyDialog = false }) {
-                    Text("إلغاء", color = Color.White)
+                    Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
                 }
             }
         )

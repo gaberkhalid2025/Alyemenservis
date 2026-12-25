@@ -107,7 +107,7 @@ fun UnifiedReviewsSection(
             },
             dismissButton = {
                 TextButton(onClick = { showReplyDialog = false }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

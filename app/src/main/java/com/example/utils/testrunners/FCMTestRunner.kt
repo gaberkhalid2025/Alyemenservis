@@ -239,7 +239,7 @@ class FCMTestRunner(private val context: Context) {
     private fun saveReportToFile(report: FCMFullReport) {
         try {
             File(context.filesDir, "fcm_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("FCMTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: FCMFullReport): String {

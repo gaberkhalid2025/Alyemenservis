@@ -80,7 +80,7 @@ fun MainViewModel.changeAdminCredentials(newPass: String, newOwnerPass: String =
         )
     }
     if (hashedOwnerPass.isNotBlank() || hashedAdminPass.isNotBlank()) {
-        android.util.Log.d("MainViewModel", "Admin credentials updated locally in PBKDF2 SecureAdminStorage")
+        com.example.utils.SafeLog.debug("MainViewModel", "Admin credentials updated locally in PBKDF2 SecureAdminStorage")
     }
     val updated = current.copy(ownerPassword = "")
     _settings.value = updated

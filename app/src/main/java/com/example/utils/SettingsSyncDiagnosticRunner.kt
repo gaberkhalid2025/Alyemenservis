@@ -28,8 +28,7 @@ class SettingsSyncDiagnosticRunner(context: Context) {
     suspend fun cleanAllTestData(onProgress: (String) -> Unit = {}) {
         try {
             db.collection("settings").document(sandboxDocId).delete().await()
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsSyncDiagnosticRunner", ignoredErr) }
     }
 
     suspend fun runSettingsDiagnostics(

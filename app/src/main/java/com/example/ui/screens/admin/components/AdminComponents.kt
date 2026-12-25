@@ -344,7 +344,7 @@ fun AdminFilterChips(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (isSelected) themeColors.accent else Color(0xFF1E293B))
+                    .background(if (isSelected) themeColors.accent else themeColors.surface)
                     .border(
                         1.dp,
                         if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f),
@@ -356,7 +356,7 @@ fun AdminFilterChips(
                 Text(
                     text = category,
                     fontSize = 11.sp,
-                    color = if (isSelected) Color.Black else Color.White,
+                    color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                 )
             }

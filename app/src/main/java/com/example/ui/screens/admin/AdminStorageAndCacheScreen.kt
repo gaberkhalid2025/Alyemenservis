@@ -166,7 +166,7 @@ fun AdminStorageAndCacheScreenContent(
         // قائمة الأقسام مع صلاحية الحذف
         sectionsList.forEach { (colId, label, count) ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
                 modifier = Modifier.fillMaxWidth()
@@ -177,8 +177,8 @@ fun AdminStorageAndCacheScreenContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text("السجلات الحالية: $count عنصر مسجل", fontSize = 10.5.sp, color = Color.LightGray)
+                        Text(label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                        Text("السجلات الحالية: $count عنصر مسجل", fontSize = 10.5.sp, color = themeColors.textSecondary)
                     }
 
                     Button(
@@ -212,7 +212,7 @@ fun AdminStorageAndCacheScreenContent(
     sectionToWipe?.let { (colId, title) ->
         AlertDialog(
             onDismissRequest = { if (!isDeleting) sectionToWipe = null },
-            containerColor = Color(0xFF0F172A),
+            containerColor = themeColors.surface,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red)
@@ -258,8 +258,8 @@ fun AdminStorageAndCacheScreenContent(
                             isError = isPasswordError,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
+                                focusedTextColor = themeColors.textPrimary,
+                                unfocusedTextColor = themeColors.textPrimary,
                                 focusedBorderColor = Color.Red,
                                 unfocusedBorderColor = Color.LightGray
                             )
@@ -274,7 +274,7 @@ fun AdminStorageAndCacheScreenContent(
                             )
                             Text(
                                 "أؤكد رغبتي النهائية في حذف هذا القسم نهائياً",
-                                color = Color.LightGray,
+                                color = themeColors.textSecondary,
                                 fontSize = 11.sp
                             )
                         }
@@ -337,7 +337,7 @@ fun AdminStorageAndCacheScreenContent(
             dismissButton = {
                 if (!isDeleting) {
                     TextButton(onClick = { sectionToWipe = null }) {
-                        Text("إلغاء", color = Color.White)
+                        Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
                     }
                 }
             }

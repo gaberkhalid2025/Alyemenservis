@@ -200,7 +200,7 @@ fun ProvidersSectionView(
             if (displayProviders.size > providersLimit) {
                 Button(
                     onClick = onLoadMore,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth().height(42.dp)
                 ) {

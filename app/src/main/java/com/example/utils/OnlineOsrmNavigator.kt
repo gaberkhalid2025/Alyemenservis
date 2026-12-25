@@ -152,7 +152,7 @@ object OnlineOsrmNavigator {
             } finally {
                 try {
                     connection?.disconnect()
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("OnlineOsrmNavigator", ignoredErr) }
             }
         }
 

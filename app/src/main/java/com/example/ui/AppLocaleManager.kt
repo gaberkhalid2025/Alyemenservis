@@ -45,7 +45,7 @@ object LocaleManager {
                     if (v.isNotEmpty()) map[k] = v
                 }
                 if (map.isNotEmpty()) _dynamicTranslations.value = map
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AppLocaleManager", ignoredErr) }
         }
 
         fetchFirestoreTranslationsWithTtl(context, sp)

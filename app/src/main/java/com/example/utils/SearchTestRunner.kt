@@ -56,8 +56,8 @@ class SearchTestRunner(private val context: Context) {
             delay(400)
             val normPlumber = ArabicNormalizer.normalize("سبّاك")
             val res1 = items.filter {
-                ArabicNormalizer.normalize(it["profession"]!!).contains(normPlumber) ||
-                    ArabicNormalizer.normalize(it["name"]!!).contains(normPlumber)
+                ArabicNormalizer.normalize(it["profession"].orEmpty()).contains(normPlumber) ||
+                    ArabicNormalizer.normalize(it["name"].orEmpty()).contains(normPlumber)
             }
             if (res1.isNotEmpty() && res1.first()["name"] == "محمد السباك") {
                 step1.status = "SUCCESS"
@@ -72,7 +72,7 @@ class SearchTestRunner(private val context: Context) {
             onProgress("📍 خطوة 2: اختبار البحث بنطاق المدينة 'صنعاء' وتطبيع الهمزات...")
             delay(400)
             val normCity = ArabicNormalizer.normalize("صنعاء")
-            val res2 = items.filter { ArabicNormalizer.normalize(it["city"]!!).contains(normCity) }
+            val res2 = items.filter { ArabicNormalizer.normalize(it["city"].orEmpty()).contains(normCity) }
             if (res2.size == 2) {
                 step2.status = "SUCCESS"
                 step2.verified = true
@@ -87,7 +87,7 @@ class SearchTestRunner(private val context: Context) {
             delay(400)
             val keywords = ArabicNormalizer.buildKeywords("مطعم الشيباني")
             val res3 = items.filter {
-                ArabicNormalizer.normalize(it["name"]!!).contains(ArabicNormalizer.normalize("مطعم")) ||
+                ArabicNormalizer.normalize(it["name"].orEmpty()).contains(ArabicNormalizer.normalize("مطعم")) ||
                     it["type"] == "RESTAURANT"
             }
             if (res3.isNotEmpty() && res3.first()["name"] == "مطعم الشيباني" && keywords.contains("مطعم")) {
@@ -116,7 +116,7 @@ class SearchTestRunner(private val context: Context) {
             // Step 5: Non-existent keywords
             onProgress("❌ خطوة 5: التحقق من معالجة كلمات البحث غير المتوفرة بشكل آمن...")
             delay(400)
-            val res5 = items.filter { ArabicNormalizer.normalize(it["name"]!!).contains("كائن_فضائي_غير_موجود") }
+            val res5 = items.filter { ArabicNormalizer.normalize(it["name"].orEmpty()).contains("كائن_فضائي_غير_موجود") }
             if (res5.isEmpty()) {
                 step5.status = "SUCCESS"
                 step5.verified = true
@@ -174,6 +174,6 @@ class SearchTestRunner(private val context: Context) {
                 ))
             }
             file.writeText(sb.toString())
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SearchTestRunner", ignoredErr) }
     }
 }

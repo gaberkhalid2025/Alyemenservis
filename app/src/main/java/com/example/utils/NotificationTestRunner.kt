@@ -234,7 +234,7 @@ class NotificationTestRunner(private val context: Context) {
                 chunk.forEach { batch.delete(it) }
                 batch.commit().await()
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("NotificationTestRunner", ignoredErr) }
     }
 
     private fun saveReportToFile(report: NotificationFullReport) {
@@ -253,6 +253,6 @@ class NotificationTestRunner(private val context: Context) {
                 ))
             }
             file.writeText(sb.toString())
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("NotificationTestRunner", ignoredErr) }
     }
 }

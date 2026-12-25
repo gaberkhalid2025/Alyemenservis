@@ -414,7 +414,7 @@ class ChatLocalDataSource(
                     current[i] = msg.copy(status = MessageStatus.READ)
                     try {
                         chatDao.updateMessageStatus(msg.id, MessageStatus.READ.name)
-                    } catch (_: Exception) {}
+                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatLocalDataSource", ignoredErr) }
                     modified = true
                 }
             }

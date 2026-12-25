@@ -57,7 +57,7 @@ fun AdminAnalyticsPanel(
     ) {
         // Header Row
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
             shape = RoundedCornerShape(14.dp),
             border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.3f)),
             modifier = Modifier.fillMaxWidth()
@@ -80,7 +80,7 @@ fun AdminAnalyticsPanel(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
-                        Text("📊 لوحة الإحصائيات ومؤشرات الأداء", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+                        Text("📊 لوحة الإحصائيات ومؤشرات الأداء", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         Text("متابعة حية للنمو، القطاعات، والعمليات في كافة المحافظات", fontSize = 10.5.sp, color = Color.Gray)
                     }
                 }
@@ -143,8 +143,8 @@ fun AdminAnalyticsPanel(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Color(0xFFF59E0B),
                         selectedLabelColor = Color.Black,
-                        containerColor = Color(0xFF1E293B),
-                        labelColor = Color.White
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+                        labelColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
                     )
                 )
             }
@@ -202,8 +202,8 @@ fun AdminAnalyticsPanel(
         // مخطط التوزيع حسب المحافظات اليمنية
         Card(
             shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+            colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -216,7 +216,7 @@ fun AdminAnalyticsPanel(
                         "📍 التوزيع الجغرافي (المحافظات)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
-                        color = Color.White
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
                     )
                     Text("النشاط الأعلى", fontSize = 11.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.SemiBold)
                 }
@@ -240,7 +240,7 @@ fun AdminAnalyticsPanel(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(city, fontSize = 12.sp, color = Color.LightGray, fontWeight = FontWeight.Medium)
+                            Text(city, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                             Text("$pct% ($count)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF59E0B))
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -261,8 +261,8 @@ fun AdminAnalyticsPanel(
         // مخطط توزيع القطاعات والخدمات
         Card(
             shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+            colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -270,7 +270,7 @@ fun AdminAnalyticsPanel(
                     "🔧 التوزيع حسب القطاعات والخدمات",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp,
-                    color = Color.White
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -291,7 +291,7 @@ fun AdminAnalyticsPanel(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(cat, fontSize = 12.sp, color = Color.LightGray, fontWeight = FontWeight.Medium)
+                            Text(cat, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                             Text("$pct% ($count)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = color)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -323,8 +323,8 @@ private fun StatMetricCard(
 ) {
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -359,7 +359,7 @@ private fun StatMetricCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(2.dp))
             Text(title, fontSize = 10.5.sp, color = Color.Gray)
         }

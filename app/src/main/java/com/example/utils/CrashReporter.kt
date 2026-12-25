@@ -43,7 +43,7 @@ object CrashReporter {
                 val trace = redactSensitive(android.util.Log.getStackTraceString(throwable))
                 val body = if (trace.length > 6000) trace.take(2500) + "\n...\n" + trace.takeLast(3500) else trace
                 File(app.filesDir, FILE).writeText("${Date()}\nthread=${thread.name}\n$body")
-            } catch (_: Throwable) {}
+            } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("CrashReporter", ignoredErr) }
             previous?.uncaughtException(thread, throwable)
         }
     }

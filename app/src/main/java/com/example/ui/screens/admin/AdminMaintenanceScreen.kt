@@ -222,7 +222,7 @@ fun AdminMaintenanceScreenContent(
                     label = { Text("رسالة الصيانة والطوارئ للعملاء") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -231,20 +231,20 @@ fun AdminMaintenanceScreenContent(
                     label = { Text("هاتف طوارئ الدعم الفني أثناء الصيانة") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
-                Text("المدة التقديرية لإنجاز الصيانة:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text("المدة التقديرية لإنجاز الصيانة:", fontSize = 11.5.sp, color = themeColors.textSecondary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(durations) { dur ->
                         val isSelected = dur == selectedDuration
                         Surface(
-                            color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
+                            color = if (isSelected) themeColors.accent else themeColors.surface,
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f)),
                             modifier = Modifier.clickable { selectedDuration = dur }
                         ) {
-                            Text(dur, color = if (isSelected) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                            Text(dur, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                         }
                     }
                 }
@@ -253,7 +253,7 @@ fun AdminMaintenanceScreenContent(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("تجميد الحجوزات والطلبات الجديدة مؤقتاً", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("تجميد الحجوزات والطلبات الجديدة مؤقتاً", fontSize = 12.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
                         Text("منع العملاء من إرسال طلبات جديدة أثناء حالة الطوارئ", fontSize = 10.sp, color = Color.Gray)
                     }
                     Switch(checked = emergencyFreezeOrders, onCheckedChange = { emergencyFreezeOrders = it })

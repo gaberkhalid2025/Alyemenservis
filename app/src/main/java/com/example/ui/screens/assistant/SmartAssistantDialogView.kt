@@ -98,9 +98,9 @@ fun SmartAssistantDialogView(
         }
         try {
             cm?.registerDefaultNetworkCallback(callback)
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SmartAssistantDialogView", ignoredErr) }
         onDispose {
-            try { cm?.unregisterNetworkCallback(callback) } catch (_: Exception) {}
+            try { cm?.unregisterNetworkCallback(callback) } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SmartAssistantDialogView", ignoredErr) }
         }
     }
     val coroutineScope = rememberCoroutineScope()
@@ -123,7 +123,7 @@ fun SmartAssistantDialogView(
                     try {
                         VoiceManager.init(context)
                         VoiceManager.speak(it)
-                    } catch (_: Exception) {}
+                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SmartAssistantDialogView", ignoredErr) }
                 },
                 onError = { /* handled silently with seamless local fallback */ },
                 context = context

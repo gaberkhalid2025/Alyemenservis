@@ -124,7 +124,7 @@ internal fun StoreAddRatingDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = themeColors.textSecondary)
+                Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
             }
         }
     )

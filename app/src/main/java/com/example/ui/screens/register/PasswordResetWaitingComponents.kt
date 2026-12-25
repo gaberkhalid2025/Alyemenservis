@@ -118,7 +118,7 @@ internal fun PasswordResetNewPasswordBox(
                                 } else {
                                     clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
                                 }
-                            } catch (_: Exception) {}
+                            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PasswordResetWaitingComponents", ignoredErr) }
                         }
                     }
                 ) {

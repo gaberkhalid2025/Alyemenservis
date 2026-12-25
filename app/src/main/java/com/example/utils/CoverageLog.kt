@@ -33,7 +33,7 @@ object CoverageLog {
                 trimOldest(root, MAX_CELLS)
             }
             sp.edit().putString(KEY, root.toString()).apply()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("CoverageLog", ignoredErr) }
     }
 
     @Synchronized
@@ -75,7 +75,7 @@ object CoverageLog {
     fun clear(context: Context) {
         try {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("CoverageLog", ignoredErr) }
     }
 
     private fun trimOldest(root: JSONObject, limit: Int) {

@@ -161,7 +161,7 @@ object ChatValidationUtils {
 
             if (!scaledBitmap.isRecycled) scaledBitmap.recycle()
             
-            android.util.Log.d("ChatValidation", "Final compressed size: ${result.size / 1024} KB at quality=$quality")
+            com.example.utils.SafeLog.debug("ChatValidation", "Final compressed size: ${result.size / 1024} KB at quality=$quality")
             result
         } catch (e: Exception) {
             android.util.Log.e("ChatValidation", "Compression error", e)

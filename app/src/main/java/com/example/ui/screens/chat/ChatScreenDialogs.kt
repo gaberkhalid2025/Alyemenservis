@@ -39,7 +39,7 @@ internal fun ChatMessageOptionsDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFF0F172A), RoundedCornerShape(12.dp))
+                        .background(themeColors.surface, RoundedCornerShape(12.dp))
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceAround,
                     verticalAlignment = Alignment.CenterVertically
@@ -67,7 +67,7 @@ internal fun ChatMessageOptionsDialog(
 
                 if (isMe && targetMsg.mediaType == MediaType.TEXT) {
                     TextButton(onClick = onEdit) {
-                        Text("✏️ تعديل الرسالة", color = themeColors.accent, fontSize = 13.sp)
+                        Text("✏️ تعديل الرسالة", color = themeColors.accent, fontSize = 13.sp, maxLines = 1, softWrap = false)
                     }
                 }
                 TextButton(onClick = onReply) {
@@ -79,7 +79,7 @@ internal fun ChatMessageOptionsDialog(
                     }
                 }
                 TextButton(onClick = onDeleteForMe) {
-                    Text("🗑️ حذف لدي فقط", color = themeColors.textSecondary, fontSize = 13.sp)
+                    Text("🗑️ حذف لدي فقط", color = themeColors.textSecondary, fontSize = 13.sp, maxLines = 1, softWrap = false)
                 }
             }
         },
@@ -103,12 +103,12 @@ internal fun ChatDeleteChannelDialog(
                 onClick = onConfirmDelete,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
             ) {
-                Text("تأكيد الحذف", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("تأكيد الحذف", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = themeColors.textSecondary)
+                Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
             }
         },
         containerColor = themeColors.surface

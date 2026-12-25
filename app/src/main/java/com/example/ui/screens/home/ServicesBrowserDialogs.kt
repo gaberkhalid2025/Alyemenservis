@@ -60,7 +60,7 @@ fun FilterPanelDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.5.dp, themeColors.accent),
             modifier = Modifier.fillMaxWidth().padding(8.dp)
@@ -90,8 +90,8 @@ fun FilterPanelDialog(
                     label = { Text("الحي / الشارع السكني", fontSize = 11.sp) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
                         focusedBorderColor = themeColors.accent,
                         unfocusedBorderColor = Color.Gray
                     ),
@@ -104,7 +104,7 @@ fun FilterPanelDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("⭐ الفنيون المميزون فقط (VIP)", fontSize = 11.sp, color = Color.White)
+                    Text("⭐ الفنيون المميزون فقط (VIP)", fontSize = 11.sp, color = themeColors.textPrimary)
                     Switch(
                         checked = isVipOnly,
                         onCheckedChange = onToggleVip,
@@ -117,7 +117,7 @@ fun FilterPanelDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("🟢 المتاحون للعمل الآن فقط", fontSize = 11.sp, color = Color.White)
+                    Text("🟢 المتاحون للعمل الآن فقط", fontSize = 11.sp, color = themeColors.textPrimary)
                     Switch(
                         checked = isAvailableOnly,
                         onCheckedChange = onToggleAvailable,
@@ -161,7 +161,7 @@ fun StoreQuickDetailsDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.5.dp, themeColors.accent),
             modifier = Modifier.fillMaxWidth().padding(8.dp)
@@ -199,11 +199,11 @@ fun StoreQuickDetailsDialog(
 
                 Text("نوع المنشأة: $typeTitle", fontSize = 11.5.sp, color = themeColors.accent, fontWeight = FontWeight.SemiBold)
                 if (store.ownerName.isNotEmpty()) {
-                    Text("المالك / المدير: ${store.ownerName}", fontSize = 11.5.sp, color = Color.White)
+                    Text("المالك / المدير: ${store.ownerName}", fontSize = 11.5.sp, color = themeColors.textPrimary)
                 }
-                Text("الموقع: ${store.cityId} - ${store.localNeighborhood}", fontSize = 11.sp, color = Color.LightGray)
+                Text("الموقع: ${store.cityId} - ${store.localNeighborhood}", fontSize = 11.sp, color = themeColors.textSecondary)
                 if (store.workingHours.isNotEmpty()) {
-                    Text("أوقات العمل: ${store.workingHours}", fontSize = 10.5.sp, color = Color.LightGray)
+                    Text("أوقات العمل: ${store.workingHours}", fontSize = 10.5.sp, color = themeColors.textSecondary)
                 }
                 if (store.description.isNotEmpty()) {
                     Text(store.description, fontSize = 10.5.sp, color = Color.Gray)
@@ -247,7 +247,7 @@ fun PropertyQuickDetailsDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.5.dp, themeColors.accent),
             modifier = Modifier.fillMaxWidth().padding(8.dp)
@@ -285,8 +285,8 @@ fun PropertyQuickDetailsDialog(
 
                 Text("السعر: ${com.example.utils.formatCurrencyWithUnit(property.price, property.currency)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                 val contractLabel = if (property.type.equals("sale", ignoreCase = true) || property.type.contains("بيع")) "بيع / تمليك" else "إيجار"
-                Text("النوع: ${property.propertyType} ($contractLabel)", fontSize = 11.sp, color = Color.White)
-                Text("الموقع: ${property.cityId} - ${property.localNeighborhood}", fontSize = 11.sp, color = Color.LightGray)
+                Text("النوع: ${property.propertyType} ($contractLabel)", fontSize = 11.sp, color = themeColors.textPrimary)
+                Text("الموقع: ${property.cityId} - ${property.localNeighborhood}", fontSize = 11.sp, color = themeColors.textSecondary)
 
                 if (property.phone.isNotBlank()) {
                     Button(
@@ -318,7 +318,7 @@ fun JobQuickDetailsDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.5.dp, themeColors.accent),
             modifier = Modifier.fillMaxWidth().padding(8.dp)
@@ -341,9 +341,9 @@ fun JobQuickDetailsDialog(
                     }
                 }
 
-                Text("جهة العمل: ${job.companyName}", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                Text("جهة العمل: ${job.companyName}", fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
                 Text("الراتب المتوقع: ${job.salary}", fontSize = 11.sp, color = themeColors.accent)
-                Text("الموقع والنوع: ${job.cityId} - ${job.jobType}", fontSize = 11.sp, color = Color.LightGray)
+                Text("الموقع والنوع: ${job.cityId} - ${job.jobType}", fontSize = 11.sp, color = themeColors.textSecondary)
                 if (job.description.isNotEmpty()) {
                     Text("تفاصيل الوظيفة:\n${job.description}", fontSize = 10.5.sp, color = Color.Gray)
                 }

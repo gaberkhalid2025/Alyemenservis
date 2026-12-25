@@ -109,7 +109,7 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                             }
                         }
                         TextButton(onClick = { state.clearWaypoints() }) {
-                            Text("مسح الكل", color = scheme.error, fontSize = 11.sp)
+                            Text("مسح الكل", color = scheme.error, fontSize = 11.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }

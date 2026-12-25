@@ -81,7 +81,7 @@ fun PropertyDetailsDialog(
                         .background(themeColors.primary.copy(alpha = 0.15f))
                 ) {
                     if (!hasImages) {
-                        Text("🏠 ${property.title}", modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("🏠 ${property.title}", modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp), color = themeColors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     } else {
                         Text("📸 معرض صور العقار التفصيلية", modifier = Modifier.align(Alignment.Center), color = Color.Gray, fontSize = 12.sp)
                     }
@@ -158,7 +158,7 @@ fun PropertyDetailsDialog(
                         )
                     }
 
-                    Text(property.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(property.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -179,7 +179,7 @@ fun PropertyDetailsDialog(
                     HorizontalDivider(color = themeColors.accent.copy(alpha = 0.15f))
 
                     Text("📝 تفاصيل و مواصفات العقار:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                    Text(property.description, fontSize = 11.sp, color = Color.White)
+                    Text(property.description, fontSize = 11.sp, color = themeColors.textPrimary)
 
                     // Show image gallery if available
                     if (property.images.isNotEmpty()) {
@@ -215,7 +215,7 @@ fun PropertyDetailsDialog(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text("عرض وثائق وتفاصيل المخططات الهندسية والملكية (PDF)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                                    Text("مستند رسمي معتمد وموثق ومفحوص من الإدارة", fontSize = 9.sp, color = Color.LightGray)
+                                    Text("مستند رسمي معتمد وموثق ومفحوص من الإدارة", fontSize = 9.sp, color = themeColors.textSecondary)
                                 }
                             }
                         }
@@ -231,7 +231,7 @@ fun PropertyDetailsDialog(
                         ) {
                             Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("نوع العقار", fontSize = 8.sp, color = themeColors.textSecondary)
-                                Text(property.propertyType, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(property.propertyType, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             }
                         }
                         Card(
@@ -240,7 +240,7 @@ fun PropertyDetailsDialog(
                         ) {
                             Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("📍 الحي والمربع السكني", fontSize = 8.sp, color = themeColors.textSecondary)
-                                Text(property.localNeighborhood, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(property.localNeighborhood, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             }
                         }
                     }
@@ -294,7 +294,7 @@ fun PropertyDetailsDialog(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(rev.userName, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(rev.userName, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                                     Row {
                                         repeat(rev.rating.toInt()) { Text("★", fontSize = 8.sp, color = themeColors.accent) }
                                     }
@@ -310,7 +310,7 @@ fun PropertyDetailsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("➕ أضف استفسارك أو تقييمك للعقار:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("➕ أضف استفسارك أو تقييمك للعقار:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             OutlinedTextField(
                                 value = userCommentInput,
                                 onValueChange = { userCommentInput = it },
@@ -318,8 +318,8 @@ fun PropertyDetailsDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
+                                    focusedTextColor = themeColors.textPrimary,
+                                    unfocusedTextColor = themeColors.textPrimary
                                 )
                             )
                             Button(

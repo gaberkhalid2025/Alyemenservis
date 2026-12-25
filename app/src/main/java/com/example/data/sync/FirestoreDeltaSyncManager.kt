@@ -129,7 +129,7 @@ object FirestoreDeltaSyncManager {
                     cachedMetaVersions = fallback
                     return fallback
                 }
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("FirestoreDeltaSyncManager", ignoredErr) }
             cachedMetaVersions
         }
     }

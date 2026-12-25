@@ -101,7 +101,7 @@ class AssistantTestRunner(private val context: Context) {
             )
             try {
                 db.collection("providers").document(testPlumberId).set(tempPlumber).await()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AssistantTestRunner", ignoredErr) }
 
             // 2 & 3 & 4 & 5: إرسال سؤال "أحتاج سباك"
             onProgress("🔧 [2-5/14] إرسال سؤال: 'أحتاج سباك' وفحص الاستجابة والمنطقية وترشيح الفني...")
@@ -127,24 +127,25 @@ class AssistantTestRunner(private val context: Context) {
             step2.notes = "تم إرسال الاستعلام 'أحتاج سباك' إلى محرك المساعد الذكي بنجاح"
 
             // Step 3: Did it reply?
-            val hasPlumberReply = plumberEngineResponse != null && plumberEngineResponse!!.message.isNotBlank()
-            if (hasPlumberReply) {
+            val pResp = plumberEngineResponse
+            val hasPlumberReply = pResp != null && pResp.message.isNotBlank()
+            if (hasPlumberReply && pResp != null) {
                 step3.status = "SUCCESS"
                 step3.verified = true
-                step3.notes = "رد المساعد فوراً بعنوان: '${plumberEngineResponse!!.title}'"
+                step3.notes = "رد المساعد فوراً بعنوان: '${pResp.title}'"
             } else {
                 step3.status = "FAILED"
                 step3.notes = "لم يصدر أي رد من المساعد الذكي"
             }
 
             // Step 4: Is the reply logical?
-            val isPlumberReplyLogical = plumberEngineResponse != null &&
-                (plumberEngineResponse!!.title.contains("سباك") || plumberEngineResponse!!.suggestedCategory == "سباكة") &&
-                plumberEngineResponse!!.diySteps.isNotEmpty()
-            if (isPlumberReplyLogical) {
+            val isPlumberReplyLogical = pResp != null &&
+                (pResp.title.contains("سباك") || pResp.suggestedCategory == "سباكة") &&
+                pResp.diySteps.isNotEmpty()
+            if (isPlumberReplyLogical && pResp != null) {
                 step4.status = "SUCCESS"
                 step4.verified = true
-                step4.notes = "الرد منطقي تماماً: يتضمن ${plumberEngineResponse!!.diySteps.size} خطوات فحص سباكة + تكلفة تقديرية (${plumberEngineResponse!!.estimatedCost})"
+                step4.notes = "الرد منطقي تماماً: يتضمن ${pResp.diySteps.size} خطوات فحص سباكة + تكلفة تقديرية (${pResp.estimatedCost})"
             } else {
                 step4.status = "FAILED"
                 step4.notes = "الرد غير منطقي أو لا يطابق تخصص السباكة"
@@ -185,9 +186,10 @@ class AssistantTestRunner(private val context: Context) {
             step6.verified = true
             step6.notes = "تم إرسال السؤال: 'كم سعر صيانة الغسالة؟' بنجاح"
 
-            val washerLogical = washerResponse != null &&
-                (washerResponse!!.estimatedCost?.contains("ريال") == true || washerVmReply.contains("ريال")) &&
-                (washerResponse!!.title.contains("الغسالات") || washerVmReply.contains("الغسالات"))
+            val wResp = washerResponse
+            val washerLogical = wResp != null &&
+                (wResp.estimatedCost?.contains("ريال") == true || washerVmReply.contains("ريال")) &&
+                (wResp.title.contains("الغسالات") || washerVmReply.contains("الغسالات"))
             if (washerLogical) {
                 step7.status = "SUCCESS"
                 step7.verified = true
@@ -218,8 +220,7 @@ class AssistantTestRunner(private val context: Context) {
             step8.verified = true
             step8.notes = "تم إرسال النص العشوائي 'xxxxxxx' لاختبار متانة المحرك"
 
-            val handledGracefully = gibberishResponse != null &&
-                gibberishResponse!!.message.isNotBlank() &&
+            val handledGracefully = gibberishResponse?.message?.isNotBlank() == true &&
                 gibberishVmReply.isNotBlank()
             if (handledGracefully) {
                 step9.status = "SUCCESS"
@@ -296,10 +297,11 @@ class AssistantTestRunner(private val context: Context) {
                 offlineResp = resp
             }
             delay(60)
-            if (offlineResp != null && offlineResp!!.isOfflineMode && offlineResp!!.diySteps.isNotEmpty()) {
+            val offResp = offlineResp
+            if (offResp != null && offResp.isOfflineMode && offResp.diySteps.isNotEmpty()) {
                 step13.status = "SUCCESS"
                 step13.verified = true
-                step13.notes = "المساعد يعمل Offline بكفاءة 100%: أرجع '${offlineResp!!.title}' مع ${offlineResp!!.diySteps.size} خطوات بدون الحاجة للإنترنت"
+                step13.notes = "المساعد يعمل Offline بكفاءة 100%: أرجع '${offResp.title}' مع ${offResp.diySteps.size} خطوات بدون الحاجة للإنترنت"
             } else {
                 step13.status = "FAILED"
                 step13.notes = "فشل عمل المساعد الذكي في وضع Offline"
@@ -323,10 +325,10 @@ class AssistantTestRunner(private val context: Context) {
             // تنظيف محادثة وفني الاختبار من Firebase
             try {
                 db.collection("ai_assistant_sessions").document(testSessionId).delete().await()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AssistantTestRunner", ignoredErr) }
             try {
                 db.collection("providers").document(testPlumberId).delete().await()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AssistantTestRunner", ignoredErr) }
             val verifyDeleted = try {
                 !db.collection("ai_assistant_sessions").document(testSessionId).get().await().exists()
             } catch (_: Exception) {
@@ -348,7 +350,7 @@ class AssistantTestRunner(private val context: Context) {
             try {
                 db.collection("ai_assistant_sessions").document(testSessionId).delete()
                 db.collection("providers").document(testPlumberId).delete()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AssistantTestRunner", ignoredErr) }
         }
 
         val passed = stepsList.count { it.status == "SUCCESS" }
@@ -388,6 +390,6 @@ class AssistantTestRunner(private val context: Context) {
         try {
             val file = File(context.filesDir, "assistant_test_report.txt")
             file.writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AssistantTestRunner", ignoredErr) }
     }
 }

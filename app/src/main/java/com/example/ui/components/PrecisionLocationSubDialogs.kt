@@ -328,7 +328,7 @@ fun ManualCoordinateDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("إغلاق", color = scheme.onSurfaceVariant)
+                Text("إغلاق", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
     )
@@ -380,12 +380,12 @@ internal fun NearbyLandmarkSelectionDialog(
         },
         confirmButton = {
             TextButton(onClick = onOpenAddCustomLandmark, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("➕ إضافة معلم جديد", color = scheme.primary)
+                Text("➕ إضافة معلم جديد", color = scheme.primary, maxLines = 1, softWrap = false)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("إغلاق", color = scheme.onSurfaceVariant)
+                Text("إغلاق", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
     )

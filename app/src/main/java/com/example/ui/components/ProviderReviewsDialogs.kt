@@ -38,12 +38,12 @@ internal fun AddReviewForm(
     var isSending by remember { mutableStateOf(false) }
 
     Surface(
-        color = Color(0xFF0F172A),
+        color = themeColors.surface,
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("تقييمك لمقدم الخدمة:", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
+            Text("تقييمك لمقدم الخدمة:", fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
 
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 (1..5).forEach { star ->
@@ -62,8 +62,8 @@ internal fun AddReviewForm(
                 placeholder = { Text("اكتب تجربتك أو رأيك هنا...", fontSize = 11.sp, color = Color.Gray) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    focusedTextColor = themeColors.textPrimary,
+                    unfocusedTextColor = themeColors.textPrimary,
                     focusedBorderColor = themeColors.accent,
                     unfocusedBorderColor = Color.DarkGray
                 ),
@@ -132,7 +132,7 @@ fun ProviderReviewsListDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.padding(12.dp).fillMaxWidth()
         ) {
@@ -152,7 +152,7 @@ fun ProviderReviewsListDialog(
 
                 if (providerRatings.isEmpty()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     ) {
                         Column(
@@ -167,7 +167,7 @@ fun ProviderReviewsListDialog(
                 } else {
                     providerRatings.forEach { rev ->
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
@@ -220,8 +220,8 @@ fun ProviderReviewsListDialog(
                     placeholder = { Text("اكتب رأيك وتجربتك بالتفصيل هنا...", fontSize = 11.sp, color = Color.Gray) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
                         focusedBorderColor = themeColors.accent,
                         unfocusedBorderColor = Color.Gray
                     ),
@@ -289,7 +289,7 @@ fun GenericEntityReviewsDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.padding(16.dp).fillMaxWidth()
         ) {
@@ -306,7 +306,7 @@ fun GenericEntityReviewsDialog(
                 Text("التقييم العام: $genericRating", fontSize = 10.5.sp, color = Color.LightGray)
 
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                 ) {
                     Column(

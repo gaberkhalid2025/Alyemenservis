@@ -74,12 +74,12 @@ internal fun NavigationDialogsHost(
                     onDismissExitConfirm()
                     onConfirmFinishNavigation()
                 }) {
-                    Text("إنهاء", color = scheme.error, fontWeight = FontWeight.Bold)
+                    Text("إنهاء", color = scheme.error, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismissExitConfirm) {
-                    Text("متابعة", color = scheme.primary)
+                    Text("متابعة", color = scheme.primary, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -102,7 +102,7 @@ internal fun NavigationDialogsHost(
             },
             dismissButton = {
                 TextButton(onClick = onDismissPendingStop) {
-                    Text("إلغاء", color = scheme.onSurfaceVariant)
+                    Text("إلغاء", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -304,7 +304,7 @@ internal fun NavigationDialogsHost(
             },
             confirmButton = {
                 TextButton(onClick = onDismissVoiceSetupDialog) {
-                    Text("إغلاق", color = scheme.primary)
+                    Text("إغلاق", color = scheme.primary, maxLines = 1, softWrap = false)
                 }
             }
         )

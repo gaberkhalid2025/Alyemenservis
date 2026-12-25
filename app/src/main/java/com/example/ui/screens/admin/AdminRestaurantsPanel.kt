@@ -443,7 +443,7 @@ fun AdminRestaurantsPanel(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             },
             containerColor = themeColors.surface

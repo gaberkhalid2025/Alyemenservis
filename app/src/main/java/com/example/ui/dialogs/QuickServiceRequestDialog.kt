@@ -164,7 +164,7 @@ fun QuickServiceRequestScreen(
     }
 
     Surface(
-        color = Color(0xFF0F172A),
+        color = themeColors.surface,
         modifier = Modifier.fillMaxSize()
     ) {
         Column(
@@ -174,7 +174,7 @@ fun QuickServiceRequestScreen(
         ) {
             // Header Bar
             Surface(
-                color = Color(0xFF1E293B),
+                color = themeColors.surface,
                 shadowElevation = 4.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -212,7 +212,7 @@ fun QuickServiceRequestScreen(
                                     }
                                 }",
                                 fontSize = 11.sp,
-                                color = Color.LightGray
+                                color = themeColors.textSecondary
                             )
                         }
                     }
@@ -311,7 +311,7 @@ fun QuickServiceRequestScreen(
 
             // Bottom Navigation Actions Dock
             Surface(
-                color = Color(0xFF1E293B),
+                color = themeColors.surface,
                 shadowElevation = 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()

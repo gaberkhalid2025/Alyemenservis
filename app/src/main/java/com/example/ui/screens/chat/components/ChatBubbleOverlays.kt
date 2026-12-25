@@ -197,8 +197,8 @@ internal fun ChatBubbleReactionsOverlay(
             modifier = Modifier
                 .offset(y = (-6).dp)
                 .padding(horizontal = 6.dp)
-                .background(Color(0xFF1E293B), RoundedCornerShape(12.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                .border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically

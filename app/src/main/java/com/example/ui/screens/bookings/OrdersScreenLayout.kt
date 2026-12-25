@@ -133,7 +133,7 @@ fun OrdersScreenLayout(
                     Text(
                         text = tr("تتبع الطلبات الفورية العاجلة ومشتريات المتاجر والمطاعم", "Track urgent service requests and store/restaurant orders"),
                         fontSize = 10.sp,
-                        color = Color.LightGray
+                        color = themeColors.textSecondary
                     )
                 }
             }
@@ -216,8 +216,8 @@ fun OrdersScreenLayout(
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
                             focusedBorderColor = themeColors.accent,
                             unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
                             focusedContainerColor = Color(0xFF1E293B),
@@ -233,8 +233,8 @@ fun OrdersScreenLayout(
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
                             focusedBorderColor = themeColors.accent,
                             unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
                             focusedContainerColor = Color(0xFF1E293B),
@@ -271,7 +271,7 @@ fun OrdersScreenLayout(
                         Text(
                             text = tr("يمكنك إطلاق طلب فوري للحصول على عروض أسعار ومزايدات مباشرة من الفنيين والمزودين خلال دقائق", "Submit an instant request to receive quotes directly from technicians within minutes"),
                             fontSize = 11.sp,
-                            color = Color.LightGray,
+                            color = themeColors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                         Button(

@@ -77,7 +77,7 @@ fun LazyListScope.adminCustomTabsPanel(
                     onValueChange = { newTabTitle = it },
                     label = { Text("عنوان التبويب (مثال: 📜 الآراء والشهادات، 💬 التقييمات، 💼 الأعمال)") },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -85,7 +85,7 @@ fun LazyListScope.adminCustomTabsPanel(
                     onValueChange = { newTabIcon = it },
                     label = { Text("رمز / أيقونة التبويب (إيموجي)") },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Text("النطاق المستهدف للتبويب:", fontSize = 11.sp, color = Color.White)
@@ -113,7 +113,7 @@ fun LazyListScope.adminCustomTabsPanel(
                     onValueChange = { newTabContent = it },
                     label = { Text("وصف أو نص التبويب الافتراضي (اختياري)") },
                     modifier = Modifier.fillMaxWidth().height(80.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Button(
@@ -174,7 +174,7 @@ fun LazyListScope.adminCustomTabsPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${tab.icon} ${tab.title}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("${tab.icon} ${tab.title}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Text("المستهدف: ${when(tab.targetType) { "PROVIDERS" -> "الفنيين 👷"; "STORES" -> "المحلات 🏪"; "PROPERTIES" -> "العقارات 🏠"; else -> "الكل 🌐" }}", fontSize = 10.sp, color = themeColors.textSecondary)
                     if (tab.contentHtmlOrText.isNotEmpty()) {
                         Text(tab.contentHtmlOrText, fontSize = 9.sp, color = Color.Gray)

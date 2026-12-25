@@ -79,8 +79,8 @@ internal fun LazyListScope.adminPaymentsWalletsListSection(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("${w.ownerName} (${w.ownerType})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                        Text("📱 رقم التواصل: ${w.ownerPhone}", fontSize = 10.sp, color = Color.LightGray)
+                                        Text("${w.ownerName} (${w.ownerType})", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                        Text("📱 رقم التواصل: ${w.ownerPhone}", fontSize = 10.sp, color = themeColors.textSecondary)
                                         Text("💰 الرصيد الحالي: ${w.balance} ريال يمني 🇾🇪", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                                     }
                                     Button(
@@ -228,7 +228,7 @@ internal fun LazyListScope.adminPaymentsWalletsListSection(
                             }
 
                             Text("رقم المحفظة / الحساب: ${wallet.walletNumber}", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("اسم صاحب الحساب: ${wallet.accountNameAr.ifBlank { wallet.accountName }}", fontSize = 11.sp, color = Color.LightGray)
+                            Text("اسم صاحب الحساب: ${wallet.accountNameAr.ifBlank { wallet.accountName }}", fontSize = 11.sp, color = themeColors.textSecondary)
                             Text(
                                 "النوع: ${when (wallet.walletType) { "DEPOSIT" -> "📥 إيداع فقط"; "WITHDRAWAL" -> "📤 سحب فقط"; else -> "🔄 إيداع وسحب" }} | الرؤية للمستخدم: ${if (wallet.isVisibleToUsers) "👁️ ظاهرة" else "🙈 مخفية"}",
                                 fontSize = 10.sp,

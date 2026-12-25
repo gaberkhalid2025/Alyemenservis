@@ -121,9 +121,9 @@ internal fun CoverageClearConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        title = { Text("مسح بيانات التغطية؟", color = Color.White, fontWeight = FontWeight.Bold) },
-        text = { Text("سيتم حذف سجل مناطق ضعف الشبكة المحفوظ محلياً على جهازك.", color = Color(0xFFCBD5E1)) },
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        title = { Text("مسح بيانات التغطية؟", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) },
+        text = { Text("سيتم حذف سجل مناطق ضعف الشبكة المحفوظ محلياً على جهازك.", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("مسح", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
@@ -131,7 +131,7 @@ internal fun CoverageClearConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = Color(0xFF94A3B8))
+                Text("إلغاء", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

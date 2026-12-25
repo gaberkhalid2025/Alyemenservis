@@ -91,7 +91,7 @@ internal fun CalendarDaysGridCard(
     val context = LocalContext.current
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
@@ -206,7 +206,7 @@ internal fun BookingConfirmedPinDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onContinue,
-        containerColor = Color(0xFF0F172A),
+        containerColor = themeColors.surface,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981))
@@ -221,7 +221,7 @@ internal fun BookingConfirmedPinDialog(
                     fontSize = 13.sp
                 )
                 Surface(
-                    color = Color(0xFF1E293B),
+                    color = themeColors.surface,
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
@@ -254,7 +254,7 @@ internal fun BookingConfirmedPinDialog(
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                         clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("booking_pin", rawPin))
                         Toast.makeText(context, "تم نسخ رمز PIN: $rawPin", Toast.LENGTH_SHORT).show()
-                    } catch (_: Exception) {}
+                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingCalendarComponents", ignoredErr) }
                 },
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {

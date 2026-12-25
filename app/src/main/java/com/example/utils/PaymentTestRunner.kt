@@ -279,7 +279,7 @@ class PaymentTestRunner(private val context: Context) {
                 chunk.forEach { batch.delete(it) }
                 batch.commit().await()
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentTestRunner", ignoredErr) }
     }
 
     private fun saveReportToFile(report: PaymentFullReport) {
@@ -298,6 +298,6 @@ class PaymentTestRunner(private val context: Context) {
                 ))
             }
             file.writeText(sb.toString())
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentTestRunner", ignoredErr) }
     }
 }

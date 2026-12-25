@@ -639,8 +639,7 @@ object OfflineTileInterceptor {
                         if (f.delete()) total -= len
                     }
                 }
-            } catch (_: Throwable) {
-            } finally {
+            } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("OfflineTileInterceptor", ignoredErr) } finally {
                 pruneRunning.set(false)
             }
         }.apply { isDaemon = true; start() }

@@ -398,7 +398,7 @@ class ChatViewModel @Inject constructor(
         markAsReadJob = viewModelScope.launch {
             try {
                 repository.markChannelAsRead(channelId, currentUserId)
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatViewModel", ignoredErr) }
         }
     }
 

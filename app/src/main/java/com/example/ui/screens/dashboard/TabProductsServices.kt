@@ -198,7 +198,7 @@ fun TabProductsServices(
             },
             dismissButton = {
                 TextButton(onClick = { itemToDelete = null }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             },
             containerColor = themeColors.surface
@@ -370,7 +370,7 @@ fun TabProductsServices(
                     showAddDialog = false
                     editingItem = null
                 }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             },
             containerColor = themeColors.surface

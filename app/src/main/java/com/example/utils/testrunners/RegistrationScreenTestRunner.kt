@@ -123,7 +123,7 @@ class RegistrationScreenTestRunner(private val context: Context) {
     private fun saveReportToFile(report: RegistrationScreenFullReport) {
         try {
             File(context.filesDir, "registration_screen_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("RegistrationScreenTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: RegistrationScreenFullReport): String {

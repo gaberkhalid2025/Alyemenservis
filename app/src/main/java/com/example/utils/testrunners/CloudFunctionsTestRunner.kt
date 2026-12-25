@@ -183,7 +183,7 @@ class CloudFunctionsTestRunner(private val context: Context) {
     private fun saveReportToFile(report: CloudFunctionsFullReport) {
         try {
             File(context.filesDir, "cloud_functions_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("CloudFunctionsTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: CloudFunctionsFullReport): String {

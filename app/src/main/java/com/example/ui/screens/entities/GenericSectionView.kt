@@ -133,7 +133,7 @@ fun <T : Any> GenericSectionView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("⭐ التقييم الأدنى:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.LightGray)
+            Text("⭐ التقييم الأدنى:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textSecondary)
             listOf(0.0f, 3.0f, 4.0f, 4.5f).forEach { stars ->
                 FilterChip(
                     selected = selectedMinRating == stars,
@@ -217,7 +217,7 @@ fun <T : Any> GenericSectionView(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("📭", fontSize = 48.sp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(emptyMessage, color = Color.LightGray, fontSize = 14.sp)
+                    Text(emptyMessage, color = themeColors.textSecondary, fontSize = 14.sp)
                 }
             }
         } else {
@@ -352,7 +352,7 @@ fun RetryableErrorContent(
             Text(
                 text = errorMessage,
                 fontSize = 13.sp,
-                color = Color.LightGray,
+                color = themeColors.textSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp)
             )

@@ -191,7 +191,7 @@ fun StatusJoinRequestsContent(
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { rejectingRequest = null }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

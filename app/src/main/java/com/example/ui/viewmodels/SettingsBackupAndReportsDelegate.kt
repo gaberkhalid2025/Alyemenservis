@@ -565,8 +565,7 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                     }
                     return "${Environment.DIRECTORY_DOWNLOADS}/YemenServicesBackups/$safeName"
                 }
-            } catch (_: Exception) {
-            }
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsBackupAndReportsDelegate", ignoredErr) }
         }
         return try {
             val baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir

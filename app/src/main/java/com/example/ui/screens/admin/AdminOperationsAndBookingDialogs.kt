@@ -41,7 +41,7 @@ internal fun AdminOperationsAndBookingDialogs(
     state.showDeleteBookingConfirmId?.let { bId ->
         AlertDialog(
             onDismissRequest = { state.showDeleteBookingConfirmId = null },
-            containerColor = Color(0xFF1E293B),
+            containerColor = themeColors.surface,
             title = { Text("⚠️ هل تقصد حذف الحجز نهائياً؟", color = Color.White) },
             text = { Text("حذف هذا الحجز سيزيله من جدول حجوزات الدعم والمتابعة مباشرة.", color = themeColors.textSecondary) },
             confirmButton = {
@@ -57,7 +57,7 @@ internal fun AdminOperationsAndBookingDialogs(
             },
             dismissButton = {
                 Button(onClick = { state.showDeleteBookingConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("تراجع")
+                    Text("تراجع", maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -67,7 +67,7 @@ internal fun AdminOperationsAndBookingDialogs(
     state.showRejectionReasonDialogId?.let { bId ->
         AlertDialog(
             onDismissRequest = { state.showRejectionReasonDialogId = null },
-            containerColor = Color(0xFF1E293B),
+            containerColor = themeColors.surface,
             title = { Text("❌ رفض طلب الحجز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -77,7 +77,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { state.bookingRejectionReasonInput = it },
                         label = { Text("سبب الرفض (مثال: جدول الأعمال ممتلئ، الموقع خارج التغطية)", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -101,7 +101,7 @@ internal fun AdminOperationsAndBookingDialogs(
                     onClick = { state.showRejectionReasonDialogId = null },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
                 ) {
-                    Text("إلغاء", color = Color.White, fontSize = 11.sp)
+                    Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -111,7 +111,7 @@ internal fun AdminOperationsAndBookingDialogs(
     state.showDeleteNotifConfirmId?.let { nId ->
         AlertDialog(
             onDismissRequest = { state.showDeleteNotifConfirmId = null },
-            containerColor = Color(0xFF1E293B),
+            containerColor = themeColors.surface,
             title = { Text("⚠️ تأكيد حذف الإشعار الموجه", color = Color.White) },
             text = { Text("هذا الإشعار سيوضع كمنشور تالف وسيتم محوه من قاعدة بيانات الهواتف المحلية والمخزن.", color = themeColors.textSecondary) },
             confirmButton = {
@@ -127,7 +127,7 @@ internal fun AdminOperationsAndBookingDialogs(
             },
             dismissButton = {
                 Button(onClick = { state.showDeleteNotifConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("تراجع")
+                    Text("تراجع", maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -137,7 +137,7 @@ internal fun AdminOperationsAndBookingDialogs(
     state.showActiveChatChannelObj?.let { ch ->
         Dialog(onDismissRequest = { state.showActiveChatChannelObj = null }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 modifier = Modifier.padding(12.dp).fillMaxWidth(),
                 border = BorderStroke(1.dp, themeColors.accent)
             ) {
@@ -176,7 +176,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { state.adminChatReplyInput = it },
                         label = { Text("اكتب رد المشرف الصريح والكامل هنا...") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -219,7 +219,7 @@ internal fun AdminOperationsAndBookingDialogs(
     state.showDeleteChatConfirmId?.let { chId ->
         AlertDialog(
             onDismissRequest = { state.showDeleteChatConfirmId = null },
-            containerColor = Color(0xFF1E293B),
+            containerColor = themeColors.surface,
             title = { Text("⚠️ هل أنت متأكد من مسح ملفات السجل صراحة؟", color = Color.White) },
             text = { Text("سيتم اقتطاع وحذف قنوات الشات من قاعدة الداتا فوراً دون أي إمكانية استرجاع.", color = themeColors.textSecondary) },
             confirmButton = {
@@ -235,7 +235,7 @@ internal fun AdminOperationsAndBookingDialogs(
             },
             dismissButton = {
                 Button(onClick = { state.showDeleteChatConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -247,8 +247,8 @@ internal fun AdminOperationsAndBookingDialogs(
         var editCustPhone by rememberSaveable(booking.id) { mutableStateOf(booking.customerPhone) }
         var editCustArea by rememberSaveable(booking.id) { mutableStateOf(booking.customerArea) }
         var editCustService by rememberSaveable(booking.id) { mutableStateOf(booking.serviceType) }
-        var editCustDate by rememberSaveable(booking.id) { mutableStateOf(booking.dateString) }
-        var editCustTime by rememberSaveable(booking.id) { mutableStateOf(booking.timeString) }
+        var editCustDate by rememberSaveable(booking.id) { mutableStateOf(booking.date.ifBlank { booking.dateString }) }
+        var editCustTime by rememberSaveable(booking.id) { mutableStateOf(booking.time.ifBlank { booking.timeString }) }
         var editCustStatus by rememberSaveable(booking.id) { mutableStateOf(booking.status) }
         var editCustPassword by rememberSaveable(booking.id) {
             mutableStateOf(if (booking.pinCode.isNotBlank()) "••••" else "")
@@ -256,7 +256,7 @@ internal fun AdminOperationsAndBookingDialogs(
 
         Dialog(onDismissRequest = { state.editingBookingObj = null }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 border = BorderStroke(1.dp, themeColors.accent),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
@@ -271,7 +271,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { editCustName = it },
                         label = { Text("الاسم") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -279,7 +279,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { editCustPhone = it },
                         label = { Text("الهاتف") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -287,7 +287,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { editCustArea = it },
                         label = { Text("مكان الإقامة والحي") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -295,7 +295,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { editCustService = it },
                         label = { Text("نوع الخدمة المطلوبة") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -303,7 +303,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { editCustDate = it },
                         label = { Text("التاريخ") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -311,7 +311,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         onValueChange = { editCustTime = it },
                         label = { Text("الوقت أو الساعة") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -320,7 +320,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         label = { Text("🔑 رمز المرور السري (تغيير/إعادة تعيين)") },
                         placeholder = { Text("اتركه فارغاً للإبقاء على الرمز الحالي", color = Color.Gray, fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Text("حدد حالة الحجز:", color = themeColors.textSecondary, fontSize = 11.sp)

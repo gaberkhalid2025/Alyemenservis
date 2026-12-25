@@ -112,7 +112,7 @@ fun AdminSecureLoginScreen(
             ) {
                 Text(
                     "🛡️ أدمن",
-                    color = if (accountType == "ADMIN") Color.Black else Color.White,
+                    color = if (accountType == "ADMIN") themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -128,7 +128,7 @@ fun AdminSecureLoginScreen(
             ) {
                 Text(
                     "👑 مالك",
-                    color = if (accountType == "OWNER") Color.Black else Color.White,
+                    color = if (accountType == "OWNER") themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -144,7 +144,7 @@ fun AdminSecureLoginScreen(
             ) {
                 Text(
                     "👮 مشرف",
-                    color = if (accountType == "SUPERVISOR") Color.Black else Color.White,
+                    color = if (accountType == "SUPERVISOR") themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -177,8 +177,8 @@ fun AdminSecureLoginScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color(0xFFF59E0B),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
                 focusedLabelColor = Color(0xFFF59E0B)
             )
         )
@@ -215,8 +215,8 @@ fun AdminSecureLoginScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color(0xFFF59E0B),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
                 focusedLabelColor = Color(0xFFF59E0B)
             )
         )
@@ -394,7 +394,7 @@ fun AdminSecureLoginScreen(
         ) {
             Text(
                 "العودة إلى التطبيق 🏠",
-                color = Color.LightGray,
+                color = themeColors.textSecondary,
                 fontSize = 12.sp
             )
         }

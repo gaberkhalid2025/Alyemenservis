@@ -108,7 +108,7 @@ internal fun AboutSupportContactCard(
                     ) {
                         Icon(Icons.Default.Email, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(tr("📧 مراسلة عبر البريد: $supportEmail", "📧 Email Support: $supportEmail"), color = Color.LightGray, fontSize = 11.sp)
+                        Text(tr("📧 مراسلة عبر البريد: $supportEmail", "📧 Email Support: $supportEmail"), color = themeColors.textSecondary, fontSize = 11.sp)
                     }
                 }
             }
@@ -293,7 +293,7 @@ internal fun AboutSecurityAndLegalCards(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(tr("حالة المزامنة والاتصال:", "Connection & Sync Status:"), fontSize = 11.5.sp, color = Color.LightGray)
+                Text(tr("حالة المزامنة والاتصال:", "Connection & Sync Status:"), fontSize = 11.5.sp, color = themeColors.textSecondary)
                 Text(
                     text = if (isConnected) tr("متصل ومحدث آنياً 🟢", "Connected & Synced 🟢") else tr("وضع العمل المحلي (أوفلاين) 🟡", "Offline Local Mode 🟡"),
                     fontSize = 11.5.sp,

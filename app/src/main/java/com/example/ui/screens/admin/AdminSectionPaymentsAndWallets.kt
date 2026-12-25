@@ -82,7 +82,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         onValueChange = { state.advancePaymentPercentInput = it },
                         label = { Text("نسبة الدفع المقدم (مثال: 0.30 لـ 30%)", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,14 +91,14 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                             onValueChange = { state.minAdvanceAmountInput = it },
                             label = { Text("الحد الأدنى للمقدم (ريال)", fontSize = 11.sp) },
                             modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.maxAdvanceAmountInput,
                             onValueChange = { state.maxAdvanceAmountInput = it },
                             label = { Text("الحد الأقصى للمقدم (ريال)", fontSize = 11.sp) },
                             modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }
@@ -117,7 +117,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         onValueChange = { state.paymentCommissionRateInput = it },
                         label = { Text("نسبة عمولة المنصة (مثال: 0.10 لـ 10%)", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
 
@@ -138,7 +138,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     onValueChange = { state.linkedCategoriesForInstantBookingInput = it },
                     label = { Text("معرفات الأقسام المربوطة بالحجز الفوري (مفصولة بفارزة)", fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -146,7 +146,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     onValueChange = { state.linkedProvidersForDepositInput = it },
                     label = { Text("معرفات/أرقام الفنيين والمحلات المشترط عليهم دفع عربون فقط", fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -154,7 +154,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     onValueChange = { state.exemptUsersFromDepositInput = it },
                     label = { Text("أرقام هواتف المستخدمين المعفيين من العربون (الحجز المباشر بدون عربون)", fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 4.dp))
@@ -186,7 +186,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         onValueChange = { state.voiceCallsAllowedCategoriesInput = it },
                         label = { Text("الأقسام المصرح لها بالمكالمات (فارغ = للجميع)", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -195,10 +195,10 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         label = { Text("أرقام هواتف الفنيين والمحلات المصرح لهم بالمكالمات", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
                             focusedLabelColor = themeColors.accent,
-                            unfocusedLabelColor = Color.LightGray
+                            unfocusedLabelColor = themeColors.textSecondary
                         )
                     )
 
@@ -221,7 +221,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         label = { Text("بحث بالاسم أو الهاتف في القائمة...", fontSize = 10.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     val filteredCallProviders = remember(providersList, callPermSearch) {
@@ -320,7 +320,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         onValueChange = { state.voiceCallsAllowedUsersInput = it },
                         label = { Text("أرقام هواتف المستخدمين المصرح لهم بالمكالمات الصوتية", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -349,7 +349,7 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                         onValueChange = { state.customAppNameInput = it },
                         label = { Text("تخصيص اسم التطبيق (اتركه فارغاً للاسم الافتراضي)", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
 

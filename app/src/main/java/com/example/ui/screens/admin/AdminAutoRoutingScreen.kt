@@ -168,7 +168,7 @@ fun AdminAutoRoutingScreenContent(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Checkbox(checked = isStoresRoutingEnabled, onCheckedChange = { isStoresRoutingEnabled = it })
-                        Text("🏪 قطاع المحلات والمتاجر", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("🏪 قطاع المحلات والمتاجر", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     }
                     AdminStatusBadge(text = if (isStoresRoutingEnabled) "نشط" else "متوقف", containerColor = if (isStoresRoutingEnabled) Color(0xFF10B981) else Color.Gray)
                 }
@@ -197,7 +197,7 @@ fun AdminAutoRoutingScreenContent(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Checkbox(checked = isMallsRoutingEnabled, onCheckedChange = { isMallsRoutingEnabled = it })
-                        Text("🏢 قطاع المراكز التجارية والأسواق", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("🏢 قطاع المراكز التجارية والأسواق", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     }
                     AdminStatusBadge(text = if (isMallsRoutingEnabled) "نشط" else "متوقف", containerColor = if (isMallsRoutingEnabled) Color(0xFF10B981) else Color.Gray)
                 }
@@ -218,7 +218,7 @@ fun AdminAutoRoutingScreenContent(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Checkbox(checked = isRestaurantsRoutingEnabled, onCheckedChange = { isRestaurantsRoutingEnabled = it })
-                        Text("🍔 قطاع المطاعم والكافيهات", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("🍔 قطاع المطاعم والكافيهات", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     }
                     AdminStatusBadge(text = if (isRestaurantsRoutingEnabled) "نشط" else "متوقف", containerColor = if (isRestaurantsRoutingEnabled) Color(0xFF10B981) else Color.Gray)
                 }
@@ -247,7 +247,7 @@ fun AdminAutoRoutingScreenContent(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Checkbox(checked = isMedicalRoutingEnabled, onCheckedChange = { isMedicalRoutingEnabled = it })
-                        Text("🏥 قطاع المراكز الطبية والعيادات", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("🏥 قطاع المراكز الطبية والعيادات", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     }
                     AdminStatusBadge(text = if (isMedicalRoutingEnabled) "نشط" else "متوقف", containerColor = if (isMedicalRoutingEnabled) Color(0xFF10B981) else Color.Gray)
                 }
@@ -268,7 +268,7 @@ fun AdminAutoRoutingScreenContent(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Checkbox(checked = isDeliveryRoutingEnabled, onCheckedChange = { isDeliveryRoutingEnabled = it })
-                        Text("🛵 خدمات التوصيل والمندوبين", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("🛵 خدمات التوصيل والمندوبين", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     }
                     AdminStatusBadge(text = if (isDeliveryRoutingEnabled) "نشط" else "متوقف", containerColor = if (isDeliveryRoutingEnabled) Color(0xFF10B981) else Color.Gray)
                 }

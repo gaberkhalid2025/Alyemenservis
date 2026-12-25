@@ -130,7 +130,7 @@ object RoutePdfBuilder {
         } catch (_: Throwable) {
             null
         } finally {
-            try { doc.close() } catch (_: Throwable) {}
+            try { doc.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RoutePdfBuilder", ignoredErr) }
         }
     }
 

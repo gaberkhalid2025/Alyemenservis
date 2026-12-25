@@ -60,7 +60,7 @@ fun FavoriteProviderCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(provider.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.5.sp)
-                Text(provider.profession.ifEmpty { provider.area }, color = Color.LightGray, fontSize = 11.sp)
+                Text(provider.profession.ifEmpty { provider.area }, color = themeColors.textSecondary, fontSize = 11.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
@@ -124,7 +124,7 @@ fun FavoriteStoreCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(store.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.5.sp)
-                Text(store.description, color = Color.LightGray, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(store.description, color = themeColors.textSecondary, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))

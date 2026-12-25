@@ -259,7 +259,7 @@ class ArabicNavigationVoiceEngine(
         try {
             tts?.stop()
             tts?.shutdown()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ArabicNavigationVoiceEngine", ignoredErr) }
 
         val listener = TextToSpeech.OnInitListener { status ->
             if (disposed) return@OnInitListener
@@ -364,7 +364,7 @@ class ArabicNavigationVoiceEngine(
         try {
             tts?.stop()
             tts?.shutdown()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ArabicNavigationVoiceEngine", ignoredErr) }
         tts = null
     }
 
@@ -452,10 +452,9 @@ object NavAudioCuePlayer {
                 val totalMs = tones.sumOf { it.second }.toLong()
                 delay(totalMs + 80L)
             }
-        } catch (_: Throwable) {
-        } finally {
-            try { track?.stop() } catch (_: Throwable) {}
-            try { track?.release() } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ArabicNavigationVoiceEngine", ignoredErr) } finally {
+            try { track?.stop() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ArabicNavigationVoiceEngine", ignoredErr) }
+            try { track?.release() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ArabicNavigationVoiceEngine", ignoredErr) }
         }
     }
 }

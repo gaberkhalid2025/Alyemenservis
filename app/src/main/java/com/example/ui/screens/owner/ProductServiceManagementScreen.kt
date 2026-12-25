@@ -361,7 +361,7 @@ fun AddEditProductDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء")
+                Text("إلغاء", maxLines = 1, softWrap = false)
             }
         }
     )

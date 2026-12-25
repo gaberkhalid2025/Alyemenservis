@@ -92,7 +92,7 @@ class WalletManager(private val context: Context? = null) {
             val json = adapter.toJson(list)
             val encrypted = SecurityCryptoUtils.encrypt(json)
             sharedPrefs?.edit()?.putString("cached_txs_json", encrypted)?.apply()
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("WalletManager", ignoredErr) }
     }
 
     /**
@@ -439,8 +439,7 @@ class WalletManager(private val context: Context? = null) {
                     }
                     return@withContext balLong
                 }
-            } catch (_: Exception) {
-            }
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("WalletManager", ignoredErr) }
             getBalanceLong(walletId, currency)
         }
 
@@ -508,8 +507,7 @@ class WalletManager(private val context: Context? = null) {
                 if (remote.isNotEmpty()) {
                     return@withContext remote
                 }
-            } catch (_: Exception) {
-            }
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("WalletManager", ignoredErr) }
             getTransactions(walletId, limit)
         }
 

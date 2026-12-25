@@ -43,7 +43,7 @@ fun SubmitOfferDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(tr("الطلب: ${request.serviceTitle}", "Request: ${request.serviceTitle}"), color = Color.LightGray, fontSize = 12.sp)
+                Text(tr("الطلب: ${request.serviceTitle}", "Request: ${request.serviceTitle}"), color = themeColors.textSecondary, fontSize = 12.sp)
                 OutlinedTextField(
                     value = price,
                     onValueChange = { input -> if (input.all { it.isDigit() || it == '.' }) price = input },
@@ -121,6 +121,6 @@ fun SubmitOfferDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(tr("إلغاء", "Cancel"), color = Color.Gray) }
         },
-        containerColor = Color(0xFF1E293B)
+        containerColor = themeColors.surface
     )
 }

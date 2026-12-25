@@ -57,7 +57,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
     // 4. Owner & Admin Management Panel (If Authorized)
     if (isOwnerOrAdmin) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             border = BorderStroke(1.dp, themeColors.accent),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)

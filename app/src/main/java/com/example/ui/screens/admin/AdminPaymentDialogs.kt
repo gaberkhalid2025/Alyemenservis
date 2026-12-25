@@ -76,7 +76,7 @@ internal fun AdminPaymentOverrideDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء")
+                Text("إلغاء", maxLines = 1, softWrap = false)
             }
         }
     )
@@ -160,7 +160,7 @@ internal fun AdminEditGatewayDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء")
+                Text("إلغاء", maxLines = 1, softWrap = false)
             }
         }
     )

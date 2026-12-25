@@ -47,7 +47,7 @@ fun LoyaltyManager(
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -218,7 +218,7 @@ fun LoyaltyManager(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

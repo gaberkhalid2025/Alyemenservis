@@ -56,7 +56,7 @@ fun AboutLayoutEditor(
     var customTextTemp by remember(settingsState.aboutCustomInfo) { mutableStateOf(settingsState.aboutCustomInfo) }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.5.dp, Color(0xFFFFD700)),
         modifier = modifier.fillMaxWidth()
@@ -331,12 +331,12 @@ fun AboutLayoutEditor(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFF0F172A), RoundedCornerShape(8.dp))
+                            .background(themeColors.surface, RoundedCornerShape(8.dp))
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(keyLabels[k] ?: k, color = Color.White, fontSize = 11.sp)
+                        Text(keyLabels[k] ?: k, color = themeColors.textPrimary, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (index > 0) {
                                 Box(

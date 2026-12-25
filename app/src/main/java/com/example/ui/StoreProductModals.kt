@@ -67,7 +67,7 @@ fun BulkPriceAdjusterDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("📈 رفع وتعديل الأسعار:", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("📈 رفع وتعديل الأسعار:", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                 
                 // Scope selector: Single item vs All items
                 Row(
@@ -135,7 +135,7 @@ fun BulkPriceAdjusterDialog(
                             DropdownMenu(
                                 expanded = expandedPicker,
                                 onDismissRequest = { expandedPicker = false },
-                                modifier = Modifier.background(Color(0xFF1E293B)).fillMaxWidth(0.85f)
+                                modifier = Modifier.background(themeColors.surface).fillMaxWidth(0.85f)
                             ) {
                                 products.forEach { p ->
                                     DropdownMenuItem(
@@ -144,7 +144,7 @@ fun BulkPriceAdjusterDialog(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                Text(p.name, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                                Text(p.name, color = themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                                 Text("${p.price} ${p.currency}", color = themeColors.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                             }
                                         },
@@ -185,8 +185,8 @@ fun BulkPriceAdjusterDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
+                                    focusedTextColor = themeColors.textPrimary,
+                                    unfocusedTextColor = themeColors.textPrimary
                                 )
                             )
                         } else {
@@ -215,8 +215,8 @@ fun BulkPriceAdjusterDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
+                                    focusedTextColor = themeColors.textPrimary,
+                                    unfocusedTextColor = themeColors.textPrimary
                                 )
                             )
                         }
@@ -250,8 +250,8 @@ fun BulkPriceAdjusterDialog(
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary
                         )
                     )
                 }
@@ -262,7 +262,7 @@ fun BulkPriceAdjusterDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("إلغاء", color = Color.Gray)
+                        Text("إلغاء", color = Color.Gray, maxLines = 1, softWrap = false)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -358,7 +358,7 @@ fun QuickAddProductDialog(
                     label = { Text("اسم المنتج / السلعة", color = themeColors.textSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -366,7 +366,7 @@ fun QuickAddProductDialog(
                     onValueChange = { desc = it },
                     label = { Text("وصف السلعة / التفاصيل", color = themeColors.textSecondary) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,7 +376,7 @@ fun QuickAddProductDialog(
                         label = { Text("السعر (YER)", color = themeColors.textSecondary) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -384,7 +384,7 @@ fun QuickAddProductDialog(
                         onValueChange = { category = it },
                         label = { Text("التبويب / القسم", color = themeColors.textSecondary) },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
 

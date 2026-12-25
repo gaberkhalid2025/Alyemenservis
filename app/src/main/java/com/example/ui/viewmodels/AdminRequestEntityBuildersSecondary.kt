@@ -30,10 +30,10 @@ internal fun approveJobPosterRequest(vm: AdminViewModel, ctx: ApprovalContext) {
         try {
             vm.db.collection("jobs").document(jobId).set(newJob).await()
             if (request.id != jobId) {
-                try { vm.db.collection("jobs").document(request.id).delete().await() } catch (_: Exception) {}
+                try { vm.db.collection("jobs").document(request.id).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuildersSecondary", ignoredErr) }
             }
             if (cleanPhone.isNotEmpty() && cleanPhone != jobId) {
-                try { vm.db.collection("jobs").document(cleanPhone).delete().await() } catch (_: Exception) {}
+                try { vm.db.collection("jobs").document(cleanPhone).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuildersSecondary", ignoredErr) }
             }
 
             vm._jobs.value = vm._jobs.value.filter {

@@ -100,7 +100,7 @@ fun GuestRegistrationDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -172,7 +172,7 @@ fun GuestRegistrationDialog(
                     Text(
                         text = "يرجى إدخال رقم هاتفك وكلمة المرور لاسترجاع حسابك:",
                         fontSize = 11.sp,
-                        color = Color.LightGray,
+                        color = themeColors.textSecondary,
                         lineHeight = 16.sp
                     )
 

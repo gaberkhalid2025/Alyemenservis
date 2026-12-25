@@ -185,7 +185,7 @@ class AdminPanelTestRunner(private val context: Context) {
     private fun saveReportToFile(report: AdminPanelFullReport) {
         try {
             File(context.filesDir, "admin_panel_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminPanelTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: AdminPanelFullReport): String {

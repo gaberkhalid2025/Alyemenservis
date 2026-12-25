@@ -97,7 +97,7 @@ internal class ChatPresenceDelegate(
             // 2. Sync to Firestore presence document
             try {
                 presenceCollection.document(userId).set(presence, SetOptions.merge())
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatPresenceDelegate", ignoredErr) }
 
             AppResult.Success(Unit)
         } catch (e: Exception) {
@@ -169,7 +169,7 @@ internal class ChatPresenceDelegate(
                     rtdbRef.removeEventListener(rtdbListener)
                 }
                 firestoreListener?.remove()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatPresenceDelegate", ignoredErr) }
         }
     }.flowOn(Dispatchers.IO)
 
@@ -217,7 +217,7 @@ internal class ChatPresenceDelegate(
                     rtdbRef.removeEventListener(rtdbListener)
                 }
                 firestoreListener?.remove()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatPresenceDelegate", ignoredErr) }
         }
     }.flowOn(Dispatchers.IO)
 }

@@ -71,8 +71,7 @@ class ProfileDiagnosticRunner(context: Context) {
             }
             batch.commit().await()
             onProgress("✅ تم تنظيف وثائق اختبار الملفات الشخصية بنجاح.")
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ProfileDiagnosticRunner", ignoredErr) }
     }
 
     suspend fun runProfileDiagnostics(

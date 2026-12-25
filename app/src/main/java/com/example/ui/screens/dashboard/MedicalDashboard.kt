@@ -80,7 +80,7 @@ fun MedicalDashboard(
         val matchedBooking = medicalBookings.find {
             it.clientId == clientIdOrPhone ||
                 it.customerPhone == clientIdOrPhone ||
-                it.clientPhone == clientIdOrPhone
+                it.customerPhone.ifBlank { it.clientPhone } == clientIdOrPhone
         }
         val targetName = matchedBooking?.customerName?.ifBlank { matchedBooking.clientName }
             ?.ifBlank { "المريض" } ?: "المريض"
@@ -470,7 +470,7 @@ fun MedicalDashboard(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDoctorDialog = false }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             }
         )

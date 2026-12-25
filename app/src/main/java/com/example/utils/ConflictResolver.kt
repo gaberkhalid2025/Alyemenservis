@@ -120,7 +120,7 @@ class ConflictResolver(@Suppress("UNUSED_PARAMETER") context: Context? = null) {
             (current + auditEntry).takeLast(MAX_AUDIT_LOGS)
         }
 
-        Log.d(TAG, "Conflict resolved for ${conflict.entityId} using $resolution")
+        com.example.utils.SafeLog.debug(TAG, "Conflict resolved for ${conflict.entityId} using $resolution")
         onResolved?.invoke(resultData)
         return resultData
     }

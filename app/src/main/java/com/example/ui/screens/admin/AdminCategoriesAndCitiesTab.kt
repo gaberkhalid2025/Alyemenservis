@@ -192,7 +192,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(cat.icon, fontSize = 20.sp)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(cat.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(cat.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                                     if (cat.isPinned) {
                                         Icon(
                                             imageVector = Icons.Default.Star,
@@ -340,7 +340,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                             onValueChange = { state.newCityArName = it },
                             label = { Text("الاسم باللغة العربية (مثال: صنعاء، عدن...)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
 
                         OutlinedTextField(
@@ -348,7 +348,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                             onValueChange = { state.newCityEnName = it },
                             label = { Text("الاسم باللغة الإنجليزية (مثال: Sana'a, Aden...)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
 
                         OutlinedTextField(
@@ -356,7 +356,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                             onValueChange = { state.newCityIcon = it },
                             label = { Text("أيقونة/إيموجي رمزية (مثال: 🏰, 🏖️, 📍)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
 
                         Button(
@@ -404,7 +404,7 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                         ) {
                             Text(city.icon.ifEmpty { "📍" }, fontSize = 20.sp)
                             Column {
-                                Text(city.nameAr, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(city.nameAr, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                                 Text(city.nameEn, fontSize = 11.sp, color = themeColors.textSecondary)
                             }
                         }

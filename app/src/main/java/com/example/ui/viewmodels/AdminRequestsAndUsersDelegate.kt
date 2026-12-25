@@ -163,13 +163,11 @@ internal class AdminRequestsAndUsersDelegate(
         vm.viewModelScope.launch {
             try {
                 vm.db.collection("join_requests").document(request.id).update(rejectUpdates).await()
-            } catch (_: Exception) {
-            }
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestsAndUsersDelegate", ignoredErr) }
             if (cleanPhone.isNotEmpty() && cleanPhone != request.id) {
                 try {
                     vm.db.collection("join_requests").document(cleanPhone).update(rejectUpdates).await()
-                } catch (_: Exception) {
-                }
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestsAndUsersDelegate", ignoredErr) }
             }
             val pendingRejectUpdates = mapOf(
                 "status" to "REJECTED",
@@ -180,15 +178,13 @@ internal class AdminRequestsAndUsersDelegate(
                 vm.db.collection("pending_providers").document(request.id)
                     .set(pendingRejectUpdates, com.google.firebase.firestore.SetOptions.merge())
                     .await()
-            } catch (_: Exception) {
-            }
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestsAndUsersDelegate", ignoredErr) }
             if (cleanPhone.isNotEmpty() && cleanPhone != request.id) {
                 try {
                     vm.db.collection("pending_providers").document(cleanPhone)
                         .set(pendingRejectUpdates, com.google.firebase.firestore.SetOptions.merge())
                         .await()
-                } catch (_: Exception) {
-                }
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestsAndUsersDelegate", ignoredErr) }
             }
             vm.mainViewModel.addNotification(
                 title = "❌ تنويه حول طلب انضمامك",

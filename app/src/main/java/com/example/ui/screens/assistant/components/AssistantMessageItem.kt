@@ -313,7 +313,7 @@ fun AssistantMessageItem(
                                     .clickable {
                                         try {
                                             clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(msg.text))
-                                        } catch (_: Exception) {}
+                                        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AssistantMessageItem", ignoredErr) }
                                     }
                                     .padding(horizontal = 8.dp, vertical = 6.dp)
                             ) {

@@ -63,7 +63,7 @@ fun ReviewOffersDialog(
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.9f)
                 .padding(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(2.dp, themeColors.accent)
         ) {
@@ -75,8 +75,8 @@ fun ReviewOffersDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("عروض الأسعار (${offers.size})", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("قارن واختر الأنسب لك", color = Color.LightGray, fontSize = 12.sp)
+                        Text("عروض الأسعار (${offers.size})", color = themeColors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("قارن واختر الأنسب لك", color = themeColors.textSecondary, fontSize = 12.sp)
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
@@ -113,7 +113,7 @@ fun ReviewOffersDialog(
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(sortedOffers, key = { it.id }) { offer ->
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                             modifier = Modifier.fillMaxWidth(),
                             border = BorderStroke(1.dp, Color.DarkGray)
                         ) {
@@ -154,7 +154,7 @@ fun ReviewOffersDialog(
                                         text = offer.notes,
                                         color = Color.White,
                                         fontSize = 12.sp,
-                                        modifier = Modifier.fillMaxWidth().background(Color(0xFF0F172A), RoundedCornerShape(8.dp)).padding(8.dp)
+                                        modifier = Modifier.fillMaxWidth().background(themeColors.surface, RoundedCornerShape(8.dp)).padding(8.dp)
                                     )
                                 }
                                 
@@ -206,7 +206,7 @@ fun ReviewOffersDialog(
             title = { Text("تقديم شكوى ضد مقدم العرض", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text("يرجى كتابة تفاصيل الشكوى ليتم مراجعتها من قبل الإدارة:", color = Color.LightGray, fontSize = 12.sp)
+                    Text("يرجى كتابة تفاصيل الشكوى ليتم مراجعتها من قبل الإدارة:", color = themeColors.textSecondary, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = complaintText,

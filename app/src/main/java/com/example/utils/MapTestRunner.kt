@@ -252,6 +252,6 @@ class MapTestRunner(private val context: Context) {
                 )
             }
             file.writeText(sb.toString())
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("MapTestRunner", ignoredErr) }
     }
 }

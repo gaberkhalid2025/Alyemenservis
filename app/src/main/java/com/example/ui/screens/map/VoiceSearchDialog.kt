@@ -24,21 +24,21 @@ fun VoiceSearchDialog(
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
-        containerColor = Color(0xFF0F172A),
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 if (state.status == VoiceStatus.LISTENING) "🎙️ تحدث الآن…" else "البحث الصوتي",
-                color = Color.White,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (state.status == VoiceStatus.LISTENING) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF00E5FF))
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
                     Text(
                         state.partial.ifBlank { "أستمع إليك… (مثال: شارع الزبيري، جولة حدة)" },
-                        color = Color(0xFFCBD5E1),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 15.sp
                     )
                 }
@@ -59,7 +59,7 @@ fun VoiceSearchDialog(
                             onClick = onOpenSettings,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("⚙️ إعدادات الإدخال الصوتي", color = Color.White)
+                            Text("⚙️ إعدادات الإدخال الصوتي", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

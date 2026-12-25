@@ -184,7 +184,7 @@ fun MallDashboard(
         val matched = mallOrders.find {
             it.clientId == clientIdOrPhone ||
                 it.customerPhone == clientIdOrPhone ||
-                it.clientPhone == clientIdOrPhone
+                it.customerPhone.ifBlank { it.clientPhone } == clientIdOrPhone
         }
         val targetName = matched?.customerName?.ifBlank { matched.clientName }
             ?.ifBlank { "العميل" } ?: "العميل"

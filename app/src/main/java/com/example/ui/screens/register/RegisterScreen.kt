@@ -173,16 +173,16 @@ fun RegisterScreen(
                     actions = {
                         if (currentStatus !is JoinStatus.NoRequest) {
                             TextButton(onClick = { forceShowForm = false }) {
-                                Text("حالة طلبي ⏳", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("حالة طلبي ⏳", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                             }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0F172A))
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = themeColors.surface)
                 )
             }
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = Color(0xFF0F172A),
+        containerColor = themeColors.surface,
         modifier = modifier.fillMaxSize()
     ) { paddingValues ->
         Box(

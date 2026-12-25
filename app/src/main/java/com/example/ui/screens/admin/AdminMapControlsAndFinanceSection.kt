@@ -55,7 +55,7 @@ internal fun LazyListScope.adminMapControlsSection(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
+                                .background(if (isSel) themeColors.accent else themeColors.surface)
                                 .clickable {
                                     if (com.example.utils.PermissionGuard.hasPermission(state.adminRole, "MAP_SELECT_ENGINE", state.supervisorPermissions)) {
                                         viewModel.saveCustomSettingsState(settingsState.copy(mapProvider = provKey))
@@ -71,7 +71,7 @@ internal fun LazyListScope.adminMapControlsSection(
                                 text = provLabel,
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp,
-                                color = if (isSel) Color.Black else Color.White,
+                                color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2

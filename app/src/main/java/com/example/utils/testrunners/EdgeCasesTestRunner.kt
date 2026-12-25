@@ -199,7 +199,7 @@ class EdgeCasesTestRunner(private val context: Context) {
     private fun saveReportToFile(report: EdgeCasesFullReport) {
         try {
             File(context.filesDir, "edge_cases_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("EdgeCasesTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: EdgeCasesFullReport): String {

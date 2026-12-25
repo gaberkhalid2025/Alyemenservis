@@ -111,8 +111,7 @@ class AdminPermissionsViewModel : ViewModel() {
                         }
                     }
                 }
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminPermissionsViewModel", ignoredErr) }
     }
 
     private fun isProtectedOwnerSelected(): Boolean {

@@ -307,7 +307,7 @@ class InstantRequestTestRunner(private val context: Context) {
                 chunk.forEach { batch.delete(it) }
                 batch.commit().await()
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestTestRunner", ignoredErr) }
     }
 
     private fun saveReportToFile(report: InstantRequestFullReport) {
@@ -326,6 +326,6 @@ class InstantRequestTestRunner(private val context: Context) {
                 ))
             }
             file.writeText(sb.toString())
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestTestRunner", ignoredErr) }
     }
 }

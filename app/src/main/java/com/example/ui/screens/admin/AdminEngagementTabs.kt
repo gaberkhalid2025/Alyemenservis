@@ -53,8 +53,8 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(provider.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                    Text("${provider.profession} | 📍 ${provider.area}", fontSize = 11.sp, color = Color.LightGray)
+                                    Text(provider.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                    Text("${provider.profession} | 📍 ${provider.area}", fontSize = 11.sp, color = themeColors.textSecondary)
                                     Text("التقييم الحالي: ⭐ ${provider.rating} (${provider.numReviews} تقييم)", fontSize = 10.sp, color = themeColors.accent)
                                 }
 
@@ -68,7 +68,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                         label = { Text("التقييم", fontSize = 9.sp) },
                                         singleLine = true,
                                         modifier = Modifier.width(60.dp),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                                     )
 
                                     OutlinedTextField(
@@ -77,7 +77,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                         label = { Text("العدد", fontSize = 9.sp) },
                                         singleLine = true,
                                         modifier = Modifier.width(60.dp),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                                     )
 
                                     Button(
@@ -135,8 +135,8 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        Text("📱 المكالمة لـ: ${call.providerName}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                        Text("👤 المتصل: ${call.callerName}", fontSize = 11.sp, color = Color.LightGray)
+                                        Text("📱 المكالمة لـ: ${call.providerName}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                        Text("👤 المتصل: ${call.callerName}", fontSize = 11.sp, color = themeColors.textSecondary)
                                         Text("⏰ التاريخ: $dateStr", fontSize = 10.sp, color = themeColors.textSecondary)
                                     }
 
@@ -183,7 +183,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                             onValueChange = { state.couponCodeInput = it },
                             label = { Text("رمز الكوبون (مثال: YEMEN2026)") },
                             singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
 
                         Row(
@@ -196,7 +196,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                 onValueChange = { state.couponPointsInput = it },
                                 label = { Text("قيمة النقاط") },
                                 singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                             )
 
                             OutlinedTextField(
@@ -205,7 +205,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                 onValueChange = { state.couponExpiryDaysInput = it },
                                 label = { Text("صلاحية الكوبون (أيام)") },
                                 singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                             )
                         }
 
@@ -219,7 +219,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                 onValueChange = { state.couponDiscountInput = it },
                                 label = { Text("نسبة الخصم %") },
                                 singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                             )
 
                             OutlinedTextField(
@@ -228,7 +228,7 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                 onValueChange = { state.couponMaxUsageInput = it },
                                 label = { Text("مرات الاستخدام القصوى") },
                                 singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                             )
                         }
 
@@ -285,8 +285,8 @@ internal fun LazyListScope.adminEngagementSubTabs(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        Text("🎫 الكود: ${coupon.code}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                        Text("🎁 النقاط: ${coupon.pointsValue} نقطة | خصم: ${coupon.discountPercentage}% | الاستخدام: ${coupon.usedCount}/${coupon.maxUsageCount}", fontSize = 11.sp, color = Color.LightGray)
+                                        Text("🎫 الكود: ${coupon.code}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                        Text("🎁 النقاط: ${coupon.pointsValue} نقطة | خصم: ${coupon.discountPercentage}% | الاستخدام: ${coupon.usedCount}/${coupon.maxUsageCount}", fontSize = 11.sp, color = themeColors.textSecondary)
                                         Text("الصلاحية لغاية: $expiryStr | الحالة: ${coupon.status}", fontSize = 10.sp, color = themeColors.textSecondary)
                                     }
 

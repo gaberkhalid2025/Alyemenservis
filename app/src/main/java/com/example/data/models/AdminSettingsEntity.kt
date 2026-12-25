@@ -364,7 +364,7 @@ data class DynamicSection(
                         )
                     }
                     return list.sortedBy { it.order }
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSettingsEntity", ignoredErr) }
             }
             // 2. Fallback to legacy delimiter parsing (;; and ||)
             return try {
@@ -469,7 +469,7 @@ data class SpecialOfferEntity(
                         )
                     }
                     return list
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSettingsEntity", ignoredErr) }
             }
             // 2. Fallback to legacy delimiter parsing (;;; and |||)
             return try {

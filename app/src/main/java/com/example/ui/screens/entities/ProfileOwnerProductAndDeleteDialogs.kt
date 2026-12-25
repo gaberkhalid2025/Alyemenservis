@@ -254,7 +254,7 @@ internal fun ProfileAddProductDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("إلغاء", color = themeColors.textPrimary)
+                        Text("إلغاء", color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -298,7 +298,7 @@ internal fun ProfileDeleteEntityConfirmDialog(
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("تراجع")
+                Text("تراجع", maxLines = 1, softWrap = false)
             }
         }
     )

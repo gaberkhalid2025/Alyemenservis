@@ -58,7 +58,7 @@ fun AdminSectionEntityCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF1E293B)))
+                    Box(modifier = Modifier.fillMaxSize().background(themeColors.surface))
                 }
 
                 Surface(

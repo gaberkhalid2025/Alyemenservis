@@ -201,7 +201,7 @@ class BookingScreenTestRunner(private val context: Context) {
     private fun saveReportToFile(report: BookingScreenFullReport) {
         try {
             File(context.filesDir, "booking_screen_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingScreenTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: BookingScreenFullReport): String {

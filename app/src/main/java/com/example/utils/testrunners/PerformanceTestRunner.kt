@@ -188,7 +188,7 @@ class PerformanceTestRunner(private val context: Context) {
     private fun saveReportToFile(report: PerformanceFullReport) {
         try {
             File(context.filesDir, "performance_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PerformanceTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: PerformanceFullReport): String {

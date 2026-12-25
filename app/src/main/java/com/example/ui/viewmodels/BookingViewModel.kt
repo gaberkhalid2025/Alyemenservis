@@ -115,7 +115,7 @@ open class BookingViewModel @Inject constructor(
                 .addOnSuccessListener {
                     com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "booking_fields")
                 }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingViewModel", ignoredErr) }
     }
 
     fun updateDistributionMode(mode: BookingDistributionMode) {
@@ -129,7 +129,7 @@ open class BookingViewModel @Inject constructor(
                 .addOnSuccessListener {
                     com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "distribution_mode")
                 }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingViewModel", ignoredErr) }
     }
 
     fun addBooking(
@@ -236,7 +236,7 @@ open class BookingViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 db.collection("bookings").document(bookingId).update("relatedChatChannelId", channelId)
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingViewModel", ignoredErr) }
         }
     }
 }

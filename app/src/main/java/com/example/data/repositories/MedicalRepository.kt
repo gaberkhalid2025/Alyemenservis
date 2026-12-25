@@ -35,7 +35,7 @@ class MedicalRepository @Inject constructor(
     private fun saveCachedDoctors(ownerId: String, doctors: List<DoctorItem>) {
         try {
             cacheManager.saveDoctorsCache(ownerId, listAdapter.toJson(doctors))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("MedicalRepository", ignoredErr) }
     }
 
     fun getDoctors(ownerId: String): Flow<List<DoctorItem>> = callbackFlow {

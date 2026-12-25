@@ -51,7 +51,7 @@ fun PropertyListItemCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(110.dp)
-                    .background(Color.DarkGray)
+                    .background(themeColors.surface)
             ) {
                 if (firstImage.isNotBlank()) {
                     com.example.ui.components.SmartAsyncImage(
@@ -110,7 +110,7 @@ fun PropertyListItemCard(
 
             Column(modifier = Modifier.padding(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(prop.title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(prop.title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Spacer(modifier = Modifier.width(6.dp))
                     if (prop.isVip) {
                         Box(

@@ -147,7 +147,7 @@ internal fun InstantRequestViewModel.acceptOfferHelper(
                                     mediaType = MediaType.TEXT
                                 )
                             }
-                        } catch (_: Exception) {}
+                        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestOffersAndBookingHelper", ignoredErr) }
                     }
                     _uiState.value = InstantUiState.Success("تم قبول العرض بنجاح!")
                     onResult(true, "تم قبول العرض بنجاح")

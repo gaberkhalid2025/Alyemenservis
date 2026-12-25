@@ -175,7 +175,7 @@ fun AdminAssistantPanel(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFF10B981),
                                 selectedLabelColor = Color.Black,
-                                containerColor = Color(0xFF0F172A),
+                                containerColor = themeColors.surface,
                                 labelColor = Color.LightGray
                             )
                         )
@@ -194,8 +194,8 @@ fun AdminAssistantPanel(
                                     }
                                 }
                             },
-                            label = { Text(prompt, fontSize = 10.sp, color = Color.White) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = Color(0xFF1E293B)),
+                            label = { Text(prompt, fontSize = 10.sp, color = themeColors.textSecondary) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = themeColors.surface),
                             border = BorderStroke(0.5.dp, Color.Gray)
                         )
                     }
@@ -207,7 +207,7 @@ fun AdminAssistantPanel(
         testResult?.let { result ->
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 border = BorderStroke(1.dp, Color(0xFF10B981)),
                 modifier = Modifier.fillMaxWidth()
             ) {

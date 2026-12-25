@@ -248,7 +248,7 @@ fun TabOffersCoupons(
             },
             dismissButton = {
                 TextButton(onClick = { itemToDelete = null }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             },
             containerColor = themeColors.surface
@@ -346,7 +346,7 @@ fun TabOffersCoupons(
                     showAddDialog = false
                     editingOffer = null
                 }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

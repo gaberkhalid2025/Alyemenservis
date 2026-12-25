@@ -101,7 +101,7 @@ internal fun MapOfflineDownloadDialog(
         dismissButton = {
             if (!isDownloading) {
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("لاحقاً", color = scheme.onSurfaceVariant)
+                    Text("لاحقاً", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -223,7 +223,7 @@ internal fun MapSosEmergencyDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("إغلاق", color = scheme.onSurfaceVariant)
+                Text("إغلاق", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
     )

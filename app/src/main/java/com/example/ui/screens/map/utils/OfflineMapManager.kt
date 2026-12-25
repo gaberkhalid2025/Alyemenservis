@@ -136,7 +136,7 @@ object OfflineMapManager {
     suspend fun purgeCacheIfNeeded(context: Context) = withContext(Dispatchers.IO) {
         try {
             if (!isOnline(context)) {
-                Log.d(TAG, "Skipping cache purge while offline to preserve cached tiles.")
+                com.example.utils.SafeLog.debug(TAG, "Skipping cache purge while offline to preserve cached tiles.")
                 return@withContext
             }
 

@@ -196,7 +196,7 @@ class NavigationTestRunner(private val context: Context) {
     private fun saveReportToFile(report: NavigationFullReport) {
         try {
             File(context.filesDir, "navigation_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("NavigationTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: NavigationFullReport): String {

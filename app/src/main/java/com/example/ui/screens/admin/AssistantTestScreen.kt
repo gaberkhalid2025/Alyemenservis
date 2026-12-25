@@ -96,7 +96,7 @@ fun AssistantTestScreen(
             contentWindowInsets = androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
             topBar = {
                 Surface(
-                    color = Color(0xFF111827),
+                    color = themeColors.surface,
                     shadowElevation = 6.dp
                 ) {
                     Row(
@@ -163,7 +163,7 @@ fun AssistantTestScreen(
             ) {
                 // Control Banner
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, Color(0xFF334155)),
                     modifier = Modifier.fillMaxWidth()
@@ -403,7 +403,7 @@ private fun SummaryMetricBox(
     modifier: Modifier = Modifier
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, color.copy(alpha = 0.4f)),
         shape = RoundedCornerShape(10.dp),
         modifier = modifier

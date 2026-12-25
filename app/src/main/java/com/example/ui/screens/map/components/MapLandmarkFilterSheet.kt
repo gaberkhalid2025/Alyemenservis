@@ -168,7 +168,7 @@ fun MapLandmarkFilterSheet(
                         onClick = onSelectAll,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text("الكل", color = scheme.tertiary, fontSize = 11.sp)
+                        Text("الكل", color = scheme.tertiary, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     }
                     TextButton(
                         onClick = onClearAll,

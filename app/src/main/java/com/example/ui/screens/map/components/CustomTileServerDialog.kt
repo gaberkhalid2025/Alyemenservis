@@ -28,9 +28,9 @@ fun CustomTileServerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        titleContentColor = Color.White,
-        textContentColor = Color(0xFFE2E8F0),
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        titleContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+        textContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         shape = RoundedCornerShape(20.dp),
         title = {
             Text("إعداد خادم خرائط خاص", fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -39,25 +39,25 @@ fun CustomTileServerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "للاستضافة الذاتية لخرائطك، أدخل رابط XYZ لخادم TileServer GL أو Protomaps الخاص بك.",
-                    color = Color(0xFFCBD5E1),
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
                 OutlinedTextField(
                     value = customUrl,
                     onValueChange = { customUrl = it; errorMsg = null },
-                    label = { Text("رابط خادم Protomaps / TileServer GL", color = Color(0xFF94A3B8), fontSize = 12.sp) },
-                    placeholder = { Text("https://example.com/tiles/{z}/{x}/{y}.png", color = Color(0xFF64748B), fontSize = 11.sp) },
+                    label = { Text("رابط خادم Protomaps / TileServer GL", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) },
+                    placeholder = { Text("https://example.com/tiles/{z}/{x}/{y}.png", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), fontSize = 11.sp) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color(0xFF10B981),
-                        unfocusedBorderColor = Color(0xFF334155)
+                        focusedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = androidx.compose.material3.MaterialTheme.colorScheme.outline
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("custom_tile_url_input")
                 )
                 errorMsg?.let { err ->
-                    Text(err, color = Color(0xFFFCA5A5), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(err, color = Color(0xFFEF4444), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         },

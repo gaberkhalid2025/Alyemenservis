@@ -40,11 +40,11 @@ internal fun DetailRowItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(15.dp))
+            Icon(icon, contentDescription = null, tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(label, fontSize = 11.5.sp, color = Color.LightGray)
+            Text(label, fontSize = 11.5.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(value, fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+        Text(value, fontSize = 11.5.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
     }
 }
 
@@ -63,7 +63,7 @@ internal fun ProviderPortfolioAndReviewsSections(
     // 5. Portfolio & Work Photos Gallery
     if (workPhotos.isNotEmpty()) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(14.dp),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
@@ -93,7 +93,7 @@ internal fun ProviderPortfolioAndReviewsSections(
                             modifier = Modifier
                                 .size(110.dp, 85.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF0F172A))
+                                .background(themeColors.surface)
                                 .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
                                 .clickable { onSelectPreviewImage(photo) }
                         ) {
@@ -111,7 +111,7 @@ internal fun ProviderPortfolioAndReviewsSections(
 
     // 6. Reviews Section & Experience Ratings
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
         modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp)
@@ -153,13 +153,13 @@ internal fun ProviderPortfolioAndReviewsSections(
                     Text(
                         text = "لا توجد تقييمات مكتوبة حتى الآن، شارك أول تجربة!",
                         fontSize = 11.5.sp,
-                        color = Color.LightGray
+                        color = themeColors.textSecondary
                     )
                 }
             } else {
                 providerRatings.take(4).forEach { rev ->
                     Surface(
-                        color = Color(0xFF0F172A),
+                        color = themeColors.surface,
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     ) {

@@ -134,7 +134,7 @@ fun AdminQuickServicePanel(
                 onValueChange = { quickServiceTitle = it },
                 label = { Text("العنوان الرئيسي لاستمارة الطلب السريع") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
             )
 
             OutlinedTextField(
@@ -142,7 +142,7 @@ fun AdminQuickServicePanel(
                 onValueChange = { quickServiceDescription = it },
                 label = { Text("الوصف التوجيهي للعميل") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
             )
 
             HorizontalDivider(color = Color.DarkGray)
@@ -200,7 +200,7 @@ fun AdminQuickServicePanel(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = defaultResponseWindowMinutes,
@@ -209,7 +209,7 @@ fun AdminQuickServicePanel(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
             }
 

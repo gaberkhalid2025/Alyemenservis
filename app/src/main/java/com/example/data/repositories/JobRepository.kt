@@ -35,7 +35,7 @@ class JobRepository @Inject constructor(
     private fun saveCachedJobs(ownerId: String, jobs: List<JobPostItem>) {
         try {
             cacheManager.saveJobsCache(ownerId, listAdapter.toJson(jobs))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("JobRepository", ignoredErr) }
     }
 
     fun getJobs(ownerId: String, ownerPhone: String = ""): Flow<List<JobPostItem>> = callbackFlow {

@@ -78,7 +78,7 @@ internal fun LazyListScope.adminBannersTab(
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(label, fontSize = 10.sp, color = if (isSelected) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                            Text(label, fontSize = 10.sp, color = if (isSelected) themeColors.scheme.onPrimary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -88,7 +88,7 @@ internal fun LazyListScope.adminBannersTab(
                     onValueChange = { bannerTitle = it },
                     label = { Text("عنوان أو نص الإعلان") },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 if (bannerType != "TEXT") {
@@ -97,7 +97,7 @@ internal fun LazyListScope.adminBannersTab(
                         onValueChange = { bannerUrl = it },
                         label = { Text(if (bannerType == "IMAGE") "رابط صورة الإعلان (URL أو مسار)" else "رابط فيديو الإعلان (URL أو مسار)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     val galleryLauncherForBannerSelection = rememberLauncherForActivityResult(
@@ -199,7 +199,7 @@ internal fun LazyListScope.adminBannersTab(
                                     text = item.second,
                                     fontSize = 10.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) Color.Black else Color.White
+                                    color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary
                                 )
                             }
                         }
@@ -234,7 +234,7 @@ internal fun LazyListScope.adminBannersTab(
                         label = { Text("رمز أو معرف القسم المستهدف (أو اكتب رمزاً مخصصاً)") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
 

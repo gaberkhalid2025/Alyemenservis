@@ -51,7 +51,7 @@ internal fun StoreHeroBanner(
         modifier = Modifier
             .fillMaxWidth()
             .height(210.dp)
-            .background(Color(0xFF0F172A))
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surface)
     ) {
         val bannerUrl = store.coverImage.ifBlank { store.logoImage }
         if (bannerUrl.isNotBlank()) {

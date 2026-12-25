@@ -69,7 +69,7 @@ fun ChatMediaGalleryDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0F172A))
+                .background(themeColors.surface)
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {

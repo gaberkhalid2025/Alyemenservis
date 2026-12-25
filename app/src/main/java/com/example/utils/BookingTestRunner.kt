@@ -312,7 +312,7 @@ class BookingTestRunner(private val context: Context) {
                 chunk.forEach { batch.delete(it) }
                 batch.commit().await()
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingTestRunner", ignoredErr) }
     }
 
     private fun saveReportToFile(report: BookingFullReport) {
@@ -341,6 +341,6 @@ class BookingTestRunner(private val context: Context) {
             sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n")
 
             file.writeText(sb.toString())
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingTestRunner", ignoredErr) }
     }
 }

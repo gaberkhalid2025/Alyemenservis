@@ -130,7 +130,7 @@ fun RegistrationTestScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(themeColors.surface)
     ) {
         Column(
             modifier = Modifier
@@ -206,7 +206,7 @@ fun RegistrationTestScreen(
                                 text = system.label,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSelected) Color.Black else Color.White
+                                color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary
                             )
                         }
                     }
@@ -215,7 +215,7 @@ fun RegistrationTestScreen(
 
             // Live Progress Box
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, if (isRunning) themeColors.accent else Color(0xFF334155)),
                 modifier = Modifier

@@ -265,7 +265,7 @@ class FCMService : FirebaseMessagingService() {
                 val syncFingerprint = "${userId}|${cleanPhone}|${resolvedRole}|${token}"
                 val lastSynced = runCatching { secureStorageSync.getSecureStringPublic("last_synced_fcm_key") }.getOrNull()
                 if (lastSynced == syncFingerprint) {
-                    android.util.Log.d("FCMService", "Skipping redundant FCM token Firestore sync (already synced).")
+                    com.example.utils.SafeLog.debug("FCMService", "Skipping redundant FCM token Firestore sync (already synced).")
                     return@launch
                 }
 
@@ -289,7 +289,7 @@ class FCMService : FirebaseMessagingService() {
                     }
                     .addOnSuccessListener {
                         runCatching { secureStorageSync.saveSecureString("last_synced_fcm_key", syncFingerprint) }
-                        android.util.Log.d("FCMService", "Main FCM token synced successfully.")
+                        com.example.utils.SafeLog.debug("FCMService", "Main FCM token synced successfully.")
                     }
 
                 // ب: التحديث في مجموعة الأجهزة الفرعية باستخدام SHA-256 لمنع حذف التوكنات للأجهزة المتعددة (M-12: Support Multi-Device)
@@ -306,7 +306,7 @@ class FCMService : FirebaseMessagingService() {
                             android.util.Log.w("FCMService", "Failed to sync fcm_tokens device document: ${e.message}")
                         }
                         .addOnSuccessListener {
-                            android.util.Log.d("FCMService", "FCM token device document synced successfully ($tokenHash).")
+                            com.example.utils.SafeLog.debug("FCMService", "FCM token device document synced successfully ($tokenHash).")
                         }
                 } catch (hashEx: Exception) {
                     android.util.Log.w("FCMService", "SHA-256 token hashing skipped: ${hashEx.message}")
@@ -320,7 +320,7 @@ class FCMService : FirebaseMessagingService() {
                         android.util.Log.w("FCMService", "Skipped registered_users token update: ${e.message}")
                     }
                     .addOnSuccessListener {
-                        android.util.Log.d("FCMService", "registered_users token updated successfully ($targetUserDocId).")
+                        com.example.utils.SafeLog.debug("FCMService", "registered_users token updated successfully ($targetUserDocId).")
                     }
 
                 // H6: الإبقاء على رمز FCM في fcm_tokens/{uid} المحمية فقط وعدم كتابته في المجموعات العامة (providers/stores/properties)

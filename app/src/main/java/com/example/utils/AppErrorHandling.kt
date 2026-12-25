@@ -175,8 +175,8 @@ object CrashlyticsDiagnosticLogger {
     fun logEvent(tag: String, message: String, userRole: String = "USER") {
         try {
             val deviceInfo = "Device: ${Build.MANUFACTURER} ${Build.MODEL}, API: ${Build.VERSION.SDK_INT}"
-            android.util.Log.d("AppDiagnostics", "[$tag] Role: $userRole | $message | $deviceInfo")
-        } catch (e: Throwable) {}
+            com.example.utils.SafeLog.debug("AppDiagnostics", "[$tag] Role: $userRole | $message | $deviceInfo")
+        } catch (e: Throwable) { com.example.utils.SafeLog.warnHandled("AppErrorHandling", e) }
     }
 
     fun logException(error: AppError, contextInfo: String = "") {
@@ -185,7 +185,7 @@ object CrashlyticsDiagnosticLogger {
                 "AppDiagnostics",
                 "❌ EXCEPTION LOGGED [$contextInfo]: ${error.messageArabic} (Cause: ${error.cause?.message})"
             )
-        } catch (e: Throwable) {}
+        } catch (e: Throwable) { com.example.utils.SafeLog.warnHandled("AppErrorHandling", e) }
         try {
             val crashlyticsClass = Class.forName("com.google.firebase.crashlytics.FirebaseCrashlytics")
             val getInstanceMethod = crashlyticsClass.getMethod("getInstance")

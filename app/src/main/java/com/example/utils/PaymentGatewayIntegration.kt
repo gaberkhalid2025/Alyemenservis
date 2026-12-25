@@ -194,7 +194,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 "updatedAt" to System.currentTimeMillis()
             )
             firestore.collection("payment_gateways").document(config.id).set(publicCloudMetadata)
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", ignoredErr) }
     }
 
     /**
@@ -208,7 +208,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
 
         try {
             firestore.collection("payment_gateways").document(id).delete()
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", ignoredErr) }
     }
 
     /**
@@ -251,7 +251,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
             val json = adapter.toJson(list)
             val encrypted = SecurityCryptoUtils.encrypt(json)
             sharedPrefs.edit().putString("gateways_list_v1", encrypted).apply()
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", ignoredErr) }
     }
 
     /**

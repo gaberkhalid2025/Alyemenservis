@@ -41,23 +41,19 @@ internal suspend fun finalizeApprovalCleanupOp(
     )
     try {
         vm.db.collection("join_requests").document(requestId).update(joinReqUpdates).await()
-    } catch (_: Exception) {
-    }
+    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
     if (cleanPhone.isNotEmpty() && cleanPhone != requestId) {
         try {
             vm.db.collection("join_requests").document(cleanPhone).update(joinReqUpdates).await()
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
     }
     try {
         vm.db.collection("pending_providers").document(requestId).delete().await()
-    } catch (_: Exception) {
-    }
+    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
     if (cleanPhone.isNotEmpty() && cleanPhone != requestId) {
         try {
             vm.db.collection("pending_providers").document(cleanPhone).delete().await()
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
     }
     vm._pendingProviders.value = vm._pendingProviders.value.filter { it.id != requestId }
 }
@@ -146,10 +142,10 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
                 }
             }
             if (request.id != storeId) {
-                try { vm.db.collection("stores").document(request.id).delete().await() } catch (_: Exception) {}
+                try { vm.db.collection("stores").document(request.id).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
             }
             if (cleanPhone.isNotEmpty() && cleanPhone != storeId) {
-                try { vm.db.collection("stores").document(cleanPhone).delete().await() } catch (_: Exception) {}
+                try { vm.db.collection("stores").document(cleanPhone).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
             }
 
             val updatedStores = vm._stores.value.filter {
@@ -272,10 +268,10 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 true
             } ?: throw IllegalStateException("انتهت مهلة حفظ بيانات العقار على الخادم")
             if (request.id != propId) {
-                try { vm.db.collection("properties").document(request.id).delete().await() } catch (_: Exception) {}
+                try { vm.db.collection("properties").document(request.id).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
             }
             if (cleanPhone.isNotEmpty() && cleanPhone != propId) {
-                try { vm.db.collection("properties").document(cleanPhone).delete().await() } catch (_: Exception) {}
+                try { vm.db.collection("properties").document(cleanPhone).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
             }
 
             val updatedProps = vm._properties.value.filter {

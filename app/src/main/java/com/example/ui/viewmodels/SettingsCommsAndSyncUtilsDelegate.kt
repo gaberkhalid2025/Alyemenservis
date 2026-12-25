@@ -27,7 +27,7 @@ internal class SettingsCommsAndSyncUtilsDelegate(private val vm: SettingsViewMod
         try {
             vm.db.collection("settings").document("chat_participants")
                 ?.set(mapOf("blocked" to vm._blockedChatParticipants.value.map { it.name }))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsCommsAndSyncUtilsDelegate", ignoredErr) }
     }
 
     fun isChatBlockedFor(participantType: SettingsViewModel.ChatParticipantType): Boolean {

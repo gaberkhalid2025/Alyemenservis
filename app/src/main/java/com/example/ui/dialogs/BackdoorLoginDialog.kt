@@ -60,7 +60,7 @@ fun BackdoorLoginDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(20.dp),
             border = BorderStroke(1.5.dp, themeColors.accent.copy(alpha = 0.6f)),
             modifier = Modifier
@@ -95,7 +95,7 @@ fun BackdoorLoginDialog(
                 Text(
                     text = "منطقة صلاحيات المالك والإدارة العليا لمنصة دليل خدمات اليمن",
                     fontSize = 11.sp,
-                    color = Color.LightGray,
+                    color = themeColors.textSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
 
@@ -114,12 +114,12 @@ fun BackdoorLoginDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
                         focusedBorderColor = themeColors.accent,
                         unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
                         focusedLabelColor = themeColors.accent,
-                        unfocusedLabelColor = Color.LightGray
+                        unfocusedLabelColor = themeColors.textSecondary
                     )
                 )
 
@@ -144,12 +144,12 @@ fun BackdoorLoginDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
                         focusedBorderColor = themeColors.accent,
                         unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
                         focusedLabelColor = themeColors.accent,
-                        unfocusedLabelColor = Color.LightGray
+                        unfocusedLabelColor = themeColors.textSecondary
                     )
                 )
 

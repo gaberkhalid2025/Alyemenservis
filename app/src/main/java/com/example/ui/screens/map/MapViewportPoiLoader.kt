@@ -203,7 +203,7 @@ internal fun rememberViewportOsmPoisJson(
                             osmPoisJson = toJsonArray(finalCapped)
                         }
                     }
-                } catch (_: Throwable) {}
+                } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("MapViewportPoiLoader", ignoredErr) }
             }
         }
     }

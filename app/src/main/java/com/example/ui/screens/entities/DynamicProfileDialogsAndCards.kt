@@ -50,7 +50,7 @@ internal fun OwnerDashboardBannerCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, themeColors.accent)
     ) {
@@ -189,7 +189,7 @@ internal fun ProfileRatingDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = themeColors.textSecondary)
+                Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
             }
         }
     )

@@ -104,7 +104,7 @@ object CatalogBundleSyncEngine {
                 if (isBundleFresh) {
                     parseBundleDocument(cache.moshi, bundleDoc, clazz)
                 } else {
-                    Log.d(
+                    com.example.utils.SafeLog.debug(
                         TAG,
                         "Skipping stale/unversioned bundle ($bundleId): bundle(v=$bundleVersion, full=$bundleFullVersion) vs remote(v=${remoteMeta.version}, full=${remoteMeta.fullVersion})"
                     )

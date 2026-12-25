@@ -117,8 +117,8 @@ fun AdminUserManager(
                     unfocusedBorderColor = Color.White.copy(alpha = 0.12f),
                     focusedContainerColor = Color(0xFF1E293B),
                     unfocusedContainerColor = Color(0xFF1E293B),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    focusedTextColor = themeColors.textPrimary,
+                    unfocusedTextColor = themeColors.textPrimary
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -244,10 +244,10 @@ fun AdminUserManager(
                             Icon(Icons.Default.Share, contentDescription = "تصدير", tint = themeColors.accent)
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0F172A))
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = themeColors.surface)
                 )
             },
-            containerColor = Color(0xFF0F172A)
+            containerColor = themeColors.surface
         ) { paddingValues ->
             content(paddingValues)
         }

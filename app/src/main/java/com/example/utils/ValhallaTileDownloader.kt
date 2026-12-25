@@ -238,7 +238,7 @@ object ValhallaTileDownloader {
                 File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
                 lastError = t
             } finally {
-                try { connection?.disconnect() } catch (_: Exception) {}
+                try { connection?.disconnect() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ValhallaTileDownloader", ignoredErr) }
             }
         }
         Result.failure(lastError)
@@ -374,7 +374,7 @@ object ValhallaTileDownloader {
         // [إصلاح 20] تحرير محرك Valhalla النشط قبل تبديل المجلدات
         try {
             RealValhallaNavigator.releaseEngine()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ValhallaTileDownloader", ignoredErr) }
 
         // تبديل ذري: لا نحذف القديم إلا بعد التأكد من نقل الجديد
         val dir = valhallaDir(context)
@@ -425,14 +425,14 @@ object ValhallaTileDownloader {
     suspend fun repairConfig(context: Context): Boolean = withContext(Dispatchers.IO) {
         try {
             RealValhallaNavigator.releaseEngine()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ValhallaTileDownloader", ignoredErr) }
         createValhallaConfig(context) && isValhallaConfigValid(context)
     }
 
     suspend fun clearCorruptedTiles(context: Context) = withContext(Dispatchers.IO) {
         try {
             RealValhallaNavigator.releaseEngine()
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("ValhallaTileDownloader", ignoredErr) }
         valhallaDir(context).deleteRecursively()
         File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
         File(context.filesDir, OLD_DIR_NAME).deleteRecursively()

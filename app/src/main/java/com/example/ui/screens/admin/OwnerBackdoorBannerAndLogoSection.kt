@@ -61,7 +61,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(typeLabel, fontSize = 10.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                    Text(typeLabel, fontSize = 10.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -85,7 +85,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(locLabel, fontSize = 11.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                    Text(locLabel, fontSize = 11.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -117,7 +117,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                     onValueChange = { state.bannerContent = it },
                     label = { Text("أو رابط الإنترنت") },
                     modifier = Modifier.weight(2f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
             }
         } else {
@@ -126,7 +126,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                 onValueChange = { state.bannerContent = it },
                 label = { Text("محتوى الإعلان النصي") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
             )
         }
 
@@ -137,7 +137,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
             onValueChange = { state.bannerDurationSeconds = it },
             label = { Text("مدة ظهور البنر بالثواني (0 للبقاء المستمر)") },
             modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -159,7 +159,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                         .padding(vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(styleLabel, fontSize = 10.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                    Text(styleLabel, fontSize = 10.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -182,7 +182,7 @@ internal fun ColumnScope.OwnerBackdoorBannerAndLogoSection(
                     }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text(lg, fontSize = 9.sp, color = if (state.selectedSimulatedLogo == lg) Color.Black else Color.White)
+                Text(lg, fontSize = 9.sp, color = if (state.selectedSimulatedLogo == lg) themeColors.scheme.onTertiary else themeColors.textPrimary)
             }
         }
     }

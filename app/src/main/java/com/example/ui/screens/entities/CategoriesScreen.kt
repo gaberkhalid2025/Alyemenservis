@@ -147,7 +147,7 @@ fun CategoriesScreen(
                             onClick = { retryCount++ },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                         ) {
-                            Text("إعادة المحاولة 🔄", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("إعادة المحاولة 🔄", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }

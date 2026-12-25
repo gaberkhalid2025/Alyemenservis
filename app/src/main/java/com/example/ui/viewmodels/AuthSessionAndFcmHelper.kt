@@ -359,6 +359,5 @@ internal fun AuthViewModel.setUserSessionDetailsHelper(
     try {
         FirebaseCrashlytics.getInstance().setUserId(_currentUserId.value)
         FirebaseCrashlytics.getInstance().log("Session updated for user ${_currentUserId.value}")
-    } catch (_: Exception) {
-    }
+    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AuthSessionAndFcmHelper", ignoredErr) }
 }

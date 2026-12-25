@@ -22,7 +22,7 @@ class ChatAttachmentManager(private val context: Context) {
     ): Result<String> {
         val isImage = type == "image"
         val isVideo = type == "video"
-        android.util.Log.d("ChatAttachmentManager", "uploadAttachment: channelId=$channelId, type=$type, isImage=$isImage, isVideo=$isVideo")
+        com.example.utils.SafeLog.debug("ChatAttachmentManager", "uploadAttachment: channelId=$channelId, type=$type, isImage=$isImage, isVideo=$isVideo")
 
         // 1. التحقق من نوع الملف والصلاحيات والحصص اليومية
         val validation = ChatValidationUtils.validateFile(uri, context, isImage = isImage, isVideo = isVideo)

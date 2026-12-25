@@ -201,7 +201,7 @@ fun AdminCustomBannerView(settingsState: AdminSettingsEntity, themeColors: Visua
                                 .fillMaxWidth()
                                 .height(140.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF0F172A)),
+                                .background(themeColors.surface),
                             contentAlignment = Alignment.Center
                         ) {
                             val loadedVideoImg = imageBitmap

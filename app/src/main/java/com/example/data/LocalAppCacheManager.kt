@@ -107,8 +107,7 @@ class LocalAppCacheManager @Inject constructor(
                 .putLong("${META_PREFIX}${key}_fv", fullVersion)
                 .putLong("${META_PREFIX}${key}_ts", syncedAt)
                 .apply()
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("LocalAppCacheManager", ignoredErr) }
     }
 
     fun <T> readTypedCache(key: String, clazz: Class<T>): List<T> {
@@ -140,8 +139,7 @@ class LocalAppCacheManager @Inject constructor(
                 .putLong("${META_PREFIX}${key}_fv", fullVersion)
                 .putLong("${META_PREFIX}${key}_ts", syncedAt)
                 .apply()
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("LocalAppCacheManager", ignoredErr) }
     }
 
     fun <T> readSingletonCache(key: String, clazz: Class<T>): T? {

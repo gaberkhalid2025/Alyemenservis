@@ -167,7 +167,7 @@ class OfflineQueueManager @Inject constructor(
             _pendingRequests.update { (it.filterNot { existing -> existing.id == request.id } + request).sortedBy { r -> r.priority } }
             saveQueueToStorage()
         }
-        Log.d(TAG, "Request added to offline queue: ${request.id} (Type: ${request.type})")
+        com.example.utils.SafeLog.debug(TAG, "Request added to offline queue: ${request.id} (Type: ${request.type})")
 
         val urgent = request.type == "SOS"
         if (isOnline()) {

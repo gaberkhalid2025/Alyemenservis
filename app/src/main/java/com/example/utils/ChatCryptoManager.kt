@@ -230,7 +230,7 @@ object ChatCryptoManager {
         } catch (e: Exception) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)
-            } catch (ignored: Throwable) {}
+            } catch (ignored: Throwable) { com.example.utils.SafeLog.warnHandled("ChatCryptoManager", ignored) }
             throw SecurityException("فشل تشفير البيانات الحساسة بأمان: ${e.message}", e)
         }
     }
@@ -314,7 +314,7 @@ object ChatCryptoManager {
         } catch (e: Exception) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)
-            } catch (ignored: Throwable) {}
+            } catch (ignored: Throwable) { com.example.utils.SafeLog.warnHandled("ChatCryptoManager", ignored) }
             throw SecurityException("فشل فك تشفير الرسالة المشفرة (enc::): ${e.message}", e)
         }
     }

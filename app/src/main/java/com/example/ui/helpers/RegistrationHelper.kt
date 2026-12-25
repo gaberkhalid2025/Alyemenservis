@@ -386,7 +386,7 @@ class RegistrationHelper(
                 try {
                     db.collection("pending_providers").document(matched.id).delete()
                     db.collection("join_requests").document(matched.id).delete()
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("RegistrationHelper", ignoredErr) }
             }
             try {
                 db.collection("pending_providers").document(cleanPhone).delete()
@@ -400,7 +400,7 @@ class RegistrationHelper(
                     db.collection("pending_providers").document(phone).delete()
                     db.collection("join_requests").document(phone).delete()
                 }
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("RegistrationHelper", ignoredErr) }
         }
         preferenceHelper.clearJoinRequestPhone(context)
         onPhoneCleared()

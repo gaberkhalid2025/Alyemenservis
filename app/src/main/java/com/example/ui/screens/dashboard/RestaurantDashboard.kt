@@ -76,7 +76,7 @@ fun RestaurantDashboard(
         val matchedBooking = restaurantOrders.find {
             it.clientId == clientIdOrPhone ||
                 it.customerPhone == clientIdOrPhone ||
-                it.clientPhone == clientIdOrPhone
+                it.customerPhone.ifBlank { it.clientPhone } == clientIdOrPhone
         }
         val targetName = matchedBooking?.customerName?.ifBlank { matchedBooking.clientName }
             ?.ifBlank { "العميل" } ?: "العميل"

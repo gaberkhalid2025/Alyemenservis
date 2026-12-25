@@ -141,7 +141,7 @@ fun MapScreenContent(
                         onClick = onBackClick,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
                     ) {
-                        Text("رجوع", fontWeight = FontWeight.Bold)
+                        Text("رجوع", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -403,8 +403,7 @@ fun MapScreenContent(
     LaunchedEffect(Unit) {
         try {
             OfflineMapManager.purgeCacheIfNeeded(context)
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("MapScreenContent", ignoredErr) }
         val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (hasFine || hasCoarse) {

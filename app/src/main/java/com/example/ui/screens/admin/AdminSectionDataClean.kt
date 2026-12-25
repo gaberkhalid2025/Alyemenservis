@@ -48,7 +48,7 @@ internal fun LazyListScope.adminDataCleanSection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("📁 تحديد الكل لإجراء العملية الشاملة", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("📁 تحديد الكل لإجراء العملية الشاملة", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Switch(
                         checked = state.wipeProvidersChecked && state.wipeBookingsChecked && state.wipeChatsChecked &&
                             state.wipeNotifsChecked && state.wipeReportsChecked && state.wipePendingChecked &&

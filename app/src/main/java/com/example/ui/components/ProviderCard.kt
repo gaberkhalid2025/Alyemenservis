@@ -93,7 +93,7 @@ fun ProviderCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(95.dp)
-                    .background(Color(0xFF1E293B))
+                    .background(themeColors.surface)
             ) {
                 if (coverImg.isNotBlank()) {
                     SmartAsyncImage(
@@ -194,7 +194,7 @@ fun ProviderCard(
                             .offset(y = (-20).dp)
                             .size(52.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF0F172A))
+                            .background(themeColors.surface)
                             .border(2.dp, themeColors.accent, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -261,7 +261,7 @@ fun ProviderCard(
                         Text(
                             text = locText,
                             fontSize = 9.5.sp,
-                            color = Color.LightGray,
+                            color = themeColors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

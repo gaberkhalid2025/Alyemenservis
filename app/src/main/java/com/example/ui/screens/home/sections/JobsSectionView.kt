@@ -160,7 +160,7 @@ fun JobsSectionView(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(job.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            Text("🏢 ${job.companyName} - 📍 ${localizeCityName(job.cityId, isEn)}", fontSize = 10.5.sp, color = Color.LightGray)
+                            Text("🏢 ${job.companyName} - 📍 ${localizeCityName(job.cityId, isEn)}", fontSize = 10.5.sp, color = themeColors.textSecondary)
                             if (job.salary.isNotEmpty()) {
                                 Text("${tr("💰 الراتب:", "💰 Salary:")} ${job.salary}", fontSize = 10.sp, color = themeColors.accent)
                             }

@@ -168,7 +168,7 @@ object MapJsonBuilder {
             jsonArray.put(obj)
         }
 
-        android.util.Log.d("MapJsonBuilder", "Built ${jsonArray.length()} markers for MapLibre Map (Providers: ${nearbyProviders.size}, Stores: ${nearbyStores.size}, Properties: ${nearbyProperties.size})")
+        com.example.utils.SafeLog.debug("MapJsonBuilder", "Built ${jsonArray.length()} markers for MapLibre Map (Providers: ${nearbyProviders.size}, Stores: ${nearbyStores.size}, Properties: ${nearbyProperties.size})")
         return jsonArray.toString()
     }
 }

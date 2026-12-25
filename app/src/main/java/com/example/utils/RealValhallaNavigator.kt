@@ -46,7 +46,7 @@ object RealValhallaNavigator {
     private fun engineFor(configPath: String): com.valhalla.valhalla.Valhalla {
         val existing = cachedEngine
         if (existing != null && cachedConfigPath == configPath) return existing
-        try { existing?.close() } catch (_: Throwable) {}
+        try { existing?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
         return com.valhalla.valhalla.Valhalla(configPath).also {
             cachedEngine = it
             cachedConfigPath = configPath
@@ -55,7 +55,7 @@ object RealValhallaNavigator {
 
     /** يجب استدعاؤها قبل استبدال ملفات الخرائط (من المنزِّل) وعند أي خطأ أصلي. */
     suspend fun releaseEngine() = nativeMutex.withLock {
-        try { cachedEngine?.close() } catch (_: Throwable) {}
+        try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
         cachedEngine = null
         cachedConfigPath = null
     }
@@ -243,7 +243,7 @@ object RealValhallaNavigator {
                 !tilesFile.exists() ||
                 !ValhallaTileDownloader.isValhallaConfigValid(context)
             if (needsRebuild) {
-                try { cachedEngine?.close() } catch (_: Throwable) {}
+                try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
                 cachedEngine = null
                 cachedConfigPath = null
                 ValhallaTileDownloader.createValhallaConfig(context)
@@ -259,7 +259,7 @@ object RealValhallaNavigator {
                 when {
                     msg.contains("No such node", ignoreCase = true) ||
                         msg.contains("Exceeded max radius", ignoreCase = true) -> {
-                        try { cachedEngine?.close() } catch (_: Throwable) {}
+                        try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
                         cachedEngine = null
                         cachedConfigPath = null
                         ValhallaTileDownloader.createValhallaConfig(context)
@@ -270,7 +270,7 @@ object RealValhallaNavigator {
                         engineFor(configFile.absolutePath).routeRaw(wideRequest)
                     }
                     else -> {
-                        try { cachedEngine?.close() } catch (_: Throwable) {}
+                        try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
                         cachedEngine = null
                         cachedConfigPath = null
                         throw t
@@ -306,7 +306,7 @@ object RealValhallaNavigator {
                 !tilesFile.exists() ||
                 !ValhallaTileDownloader.isValhallaConfigValid(context)
             if (needsRebuild) {
-                try { cachedEngine?.close() } catch (_: Throwable) {}
+                try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
                 cachedEngine = null
                 cachedConfigPath = null
                 ValhallaTileDownloader.createValhallaConfig(context)
@@ -327,7 +327,7 @@ object RealValhallaNavigator {
                     msg.contains("No such node", ignoreCase = true) ||
                         msg.contains("Exceeded max radius", ignoreCase = true) -> {
                         // إصلاح فوري لملف الإعدادات وإعادة تهيئة المحرك مرة واحدة
-                        try { cachedEngine?.close() } catch (_: Throwable) {}
+                        try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
                         cachedEngine = null
                         cachedConfigPath = null
                         ValhallaTileDownloader.createValhallaConfig(context)
@@ -339,7 +339,7 @@ object RealValhallaNavigator {
                         engineFor(configFile.absolutePath).routeRaw(wideRequest)
                     }
                     else -> {
-                        try { cachedEngine?.close() } catch (_: Throwable) {}
+                        try { cachedEngine?.close() } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("RealValhallaNavigator", ignoredErr) }
                         cachedEngine = null
                         cachedConfigPath = null
                         throw t

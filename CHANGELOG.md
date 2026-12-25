@@ -1,5 +1,29 @@
 # CHANGELOG - سجل التغييرات الهندسية
 
+## [الإصلاحات الشاملة للأمان والاستقرار والثيمات وإعادة الفحص على 100 مرحلة] - 2026-12-25
+
+### 1. الحماية وسلاسل CI والاتساق البرمجي (صفر تسريبات أو أعطال `!!` في ملفات العمل):
+- **إزالة المفاتيح الاحتياطية من GitHub Actions (`build.yml`, `build_apk.yml`, `verify_before_apk.yml`)**: إلزام القراءة من سر المستودع `secrets.FIREBASE_API_KEY` أو وجود `app/google-services.json` المحلي مع فشل مبكر واضح عند غيابهما (تراجع `HARDCODED_SECRET` في الإنتاج وCI من **`3`** إلى **`0`**).
+- **استبدال جميع `!!` غير الآمنة في الملفات غير المحمية (`16` موضعاً)**: معالجة آمنة لقيم `null` في `AssistantTestRunner.kt` و`ImageUploadClient.kt` و`SearchTestRunner.kt` (المتبقي **`1`** فقط داخل `JoinStatusUseCase.kt` المحمي بعقود المشروع).
+- **أداة `SafeLog.kt` ومعالجة كتل `catch` الفارغة وسجلات التشخيص**:
+  - توجيه **`170`** كتلة `catch` فارغة عبر **`86`** ملفاً غير محمي إلى `SafeLog.warnHandled` (تراجع `EMPTY_CATCH` من **`151`** إلى **`14`** داخل الملفات المحمية فقط، مع الإبقاء التام على جميع `try/catch` التأسيسية).
+  - تغليف **`25`** استدعاء `Log.d` في الملفات غير المحمية عبر `SafeLog.debug` المقيد بـ `BuildConfig.DEBUG` (تراجع `DEBUG_LOG` من **`47`** إلى **`23`** في الملفات المحمية فقط).
+
+### 2. الثيمات الـ 29 والتباين ومنع التفاف الأزرار وتوحيد الحقول:
+- **إغلاق تسرب `BW_THEME_TOGGLE` (`36 → 4`)**: تحديث **`20`** شاشة في لوحة الإدارة والمالك (`AdminBannersTab`, `AdminPanelAuthAndHeader`, `AdminManualAddTab`, `AdminMaintenanceScreen`, `OwnerBackdoor*`, إلخ) لاستخدام `themeColors.scheme.onTertiary` و`themeColors.textPrimary`.
+- **تقليص الخلفيات الداكنة الثابتة (`235 → 16`) والنصوص الفاتحة الثابتة (`1,163 → 883`)**: تحويل مئات البطاقات والحوارات وحقول الإدخال (`OutlinedTextField`، `ConfirmationDialog`، `GnssPanelDialog`، `VoiceSearchDialog`، `CustomTileServerDialog`، `ServicesBrowserDialogs`، `StoreListItemCard`، `PropertyDetailsDialog`، `AdminAnalyticsPanel`، `RegistrationTestRenderers`، `ChatAudioRecorderBar`، `ChatBubbleOverlays`) إلى رموز `themeColors` و`MaterialTheme.colorScheme` مع إبقاء النصوص البيضاء فوق الأزرار والشارات الملونة فقط.
+- **منع التفاف نصوص الأزرار (`104 → 6`)**: إضافة `maxLines = 1, softWrap = false` على **`88`** زر في **`60`** ملفاً (المتبقي في الملفات المحمية فقط).
+- **تفضيل الحقول القياسية في الاستدعاءات الآمنة**: تحديث `AdminBookingsManagementTab` و`AdminOperationsAndBookingDialogs` واللوحات الست (`Mall`/`Medical`/`Property`/`Restaurant`/`Store`/`Technician`) لتفضيل `customerPhone` و`date`/`time` مع الإبقاء الكامل على الحقول القديمة في نماذج البيانات للتوافقية العكسية.
+
+### 3. التحقق المؤتمت وتقرير الفحص المحدّث على 100 مرحلة:
+- **`node scripts/verify_contracts.mjs`**: **`9/9`** ناجح (`0` فشل).
+- **`node --test appwrite-function/test/main.test.js`**: **`8/8`** ناجح (`0` فشل).
+- **`./gradlew :app:compileDebugKotlin --no-daemon`**: **`BUILD SUCCESSFUL`**.
+- **`./gradlew :app:testDebugUnitTest --no-daemon`**: **`452/452`** ناجح عبر **`77`** ملف `TEST-*.xml` (`0` فشل، `0` أخطاء، `0` متخطى).
+- **`PROJECT_100_STAGE_AUDIT.md`**: إعادة فحص **`867`** ملفاً (**`209,170`** سطر) عبر **`100` مرحلة** — الحرج **`7 → 2`** (حواران مقصودان غير قابلين للإغلاق)، المتوسط **`658 → 286`**، البسيط **`1,349 → 947`**.
+
+---
+
 ## [إصلاح الملاحة والاتجاهات، الثيم الزيتوني الذهبي الافتراضي (29 ثيماً)، وإتمام التقسيم الآمن (مراحل 1–7)] - 2026-12-25
 
 ### 1. إصلاح الملاحة، الأسهم المعاكسة، وتوجيه البوصلة والخرائط:

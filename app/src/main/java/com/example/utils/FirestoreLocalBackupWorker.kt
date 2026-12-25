@@ -39,7 +39,7 @@ class FirestoreLocalBackupWorker(
                 return Result.success()
             }
 
-            Log.d(TAG, "Starting daily local encrypted backup of Firestore cache...")
+            com.example.utils.SafeLog.debug(TAG, "Starting daily local encrypted backup of Firestore cache...")
             val db = FirebaseFirestore.getInstance()
 
             val collectionsToBackup = listOf("providers", "stores", "properties", "bookings", "registered_users", "settings")
@@ -101,7 +101,7 @@ class FirestoreLocalBackupWorker(
                 }
             }
 
-            Log.d(TAG, "Daily encrypted backup created successfully: ${backupFile.absolutePath}, size=${backupFile.length()} bytes")
+            com.example.utils.SafeLog.debug(TAG, "Daily encrypted backup created successfully: ${backupFile.absolutePath}, size=${backupFile.length()} bytes")
             Result.success()
         } catch (e: Exception) {
             Log.e(TAG, "Error performing Firestore local backup", e)
@@ -127,7 +127,7 @@ class FirestoreLocalBackupWorker(
                 androidx.work.ExistingPeriodicWorkPolicy.KEEP,
                 backupRequest
             )
-            Log.d(TAG, "Scheduled daily 24-hour encrypted local backup worker.")
+            com.example.utils.SafeLog.debug(TAG, "Scheduled daily 24-hour encrypted local backup worker.")
         }
     }
 }

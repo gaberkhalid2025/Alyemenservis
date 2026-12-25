@@ -139,7 +139,7 @@ internal fun RegisterTypeSelectionList(
                 RegistrationType.values().forEach { regType ->
                     Card(
                         onClick = { onSelectType(regType) },
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -172,7 +172,7 @@ internal fun RegisterTypeSelectionList(
                                 Text(
                                     text = regType.description,
                                     fontSize = 10.5.sp,
-                                    color = Color.LightGray,
+                                    color = themeColors.textSecondary,
                                     lineHeight = 15.sp
                                 )
                             }
@@ -199,7 +199,7 @@ internal fun RegisterTypeSelectionList(
         item {
             Card(
                 onClick = onOpenRestore,
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.4f)),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()

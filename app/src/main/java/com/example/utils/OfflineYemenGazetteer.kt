@@ -358,7 +358,7 @@ object OfflineYemenGazetteer {
                 file.writeText(arr.toString())
                 memCacheFilePath = file.absolutePath
                 memCachedList = trimmed
-            } catch (_: Throwable) {}
+            } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("OfflineYemenGazetteer", ignoredErr) }
         }
     }
 

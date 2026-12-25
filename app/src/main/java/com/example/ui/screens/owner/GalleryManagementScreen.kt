@@ -286,7 +286,7 @@ fun GalleryManagementScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showAddImageDialog = false }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

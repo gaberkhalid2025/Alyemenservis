@@ -127,7 +127,7 @@ fun AdminPermissionsMatrixListSection(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isAllSelectedInCat) themeColors.accent else Color(0xFF0F172A))
+                                        .background(if (isAllSelectedInCat) themeColors.accent else themeColors.surface)
                                         .border(0.5.dp, if (isAllSelectedInCat) Color.White else Color.Gray, RoundedCornerShape(6.dp))
                                         .clickable {
                                             permsViewModel.toggleCategoryPermissions(category, !isAllSelectedInCat)
@@ -136,7 +136,7 @@ fun AdminPermissionsMatrixListSection(
                                 ) {
                                     Text(
                                         text = if (isAllSelectedInCat) "إلغاء القسم" else "تحديد القسم (${categoryPerms.size})",
-                                        color = if (isAllSelectedInCat) Color.Black else Color.White,
+                                        color = if (isAllSelectedInCat) themeColors.scheme.onTertiary else themeColors.textPrimary,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )

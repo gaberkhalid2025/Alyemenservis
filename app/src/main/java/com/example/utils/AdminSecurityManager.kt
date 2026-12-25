@@ -279,7 +279,7 @@ object AdminSecurityManager {
                     return "ADMIN"
                 }
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
 
         // 3. التحقق من الخزنة المشفرة المحلية (SecureAdminStorage) للوصول الطارئ أو بدون إنترنت
         if (context != null) {
@@ -292,7 +292,7 @@ object AdminSecurityManager {
                     ensureFirebaseStaffSession(trimmedUser, trimmedPass)
                     return "ADMIN"
                 }
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
         }
 
         // 4. التحقق من قائمة المشرفين المحملة في الذاكرة
@@ -312,7 +312,7 @@ object AdminSecurityManager {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
 
         // 5. التحقق الاحتياطي عبر Cloud Function "verifyAdminLogin" إن توفرت خطة Blaze (بمهلة قصيرة متوافقة مع Spark)
         try {
@@ -338,7 +338,7 @@ object AdminSecurityManager {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
 
         return fallbackAuthRole
     }
@@ -410,7 +410,7 @@ object AdminSecurityManager {
                 val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 try {
                     user?.getIdToken(true)?.await()
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
                 result.data as? Map<*, *>
             }
         } catch (e: Exception) {

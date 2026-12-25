@@ -37,7 +37,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
     if (state.showWipeConfirmDialog) {
         AlertDialog(
             onDismissRequest = { state.showWipeConfirmDialog = false },
-            containerColor = Color(0xFF0F172A),
+            containerColor = themeColors.surface,
             title = { Text("🚨 تأكيد الهوية الأمنية للمصفي", color = Color.Red, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -53,7 +53,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -112,7 +112,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
 
         Dialog(onDismissRequest = { state.editingSupervisorObj = null }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 border = BorderStroke(1.dp, themeColors.accent),
                 modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(8.dp)
             ) {
@@ -127,7 +127,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         onValueChange = { editSupName = it },
                         label = { Text("اسم المشرف الثلاثي") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -138,7 +138,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Text("اختر الأدوار والصلاحيات الأمنية للمشرف (يمكنك اختيار صلاحية واحدة أو أكثر):", color = themeColors.textSecondary, fontSize = 11.sp)
@@ -154,7 +154,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
+                                    .background(if (isSel) themeColors.accent else themeColors.surface)
                                     .clickable {
                                         val currentSelected = editSupRole.split(",").filter { it.isNotEmpty() }.toMutableList()
                                         if (currentSelected.contains(rl)) {
@@ -177,7 +177,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                                         "OPERATIONS" -> "ميداني 🚗"
                                         else -> "دعم 📞"
                                     },
-                                    color = if (isSel) Color.Black else Color.White,
+                                    color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -262,7 +262,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
 
         AlertDialog(
             onDismissRequest = { state.selectedRecoveryNotif = null },
-            containerColor = Color(0xFF0F172A),
+            containerColor = themeColors.surface,
             title = { Text("🔓 إدارة استعادة كلمة المرور للحساب", color = themeColors.accent, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -273,7 +273,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         onValueChange = { phoneExtract = it },
                         label = { Text("رقم الهاتف المستهدف") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -281,7 +281,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         onValueChange = { newPasswordInput = it },
                         label = { Text("كلمة المرور الجديدة (أو الحالية)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Text("اختر الإجراء الإداري للرد والاشعار:", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
@@ -341,7 +341,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                     onClick = { state.selectedRecoveryNotif = null },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
                 ) {
-                    Text("إلغاء", color = Color.White, fontSize = 11.sp)
+                    Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         )

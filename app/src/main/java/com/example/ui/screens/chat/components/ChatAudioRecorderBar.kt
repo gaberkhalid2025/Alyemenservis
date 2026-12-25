@@ -120,8 +120,8 @@ internal class ChatAudioRecorderState(
         val capturedWaveform = liveAmplitudes.toList()
         try {
             mediaRecorder?.let { recorder ->
-                try { recorder.stop() } catch (_: Exception) {}
-                try { recorder.release() } catch (_: Exception) {}
+                try { recorder.stop() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatAudioRecorderBar", ignoredErr) }
+                try { recorder.release() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatAudioRecorderBar", ignoredErr) }
             }
         } finally {
             mediaRecorder = null
@@ -194,8 +194,8 @@ internal class ChatAudioRecorderState(
         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
         try {
             mediaRecorder?.let { recorder ->
-                try { recorder.stop() } catch (_: Exception) {}
-                try { recorder.release() } catch (_: Exception) {}
+                try { recorder.stop() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatAudioRecorderBar", ignoredErr) }
+                try { recorder.release() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatAudioRecorderBar", ignoredErr) }
             }
         } finally {
             mediaRecorder = null
@@ -212,8 +212,8 @@ internal class ChatAudioRecorderState(
     fun releaseOnDispose() {
         try {
             mediaRecorder?.let { recorder ->
-                try { recorder.stop() } catch (_: Exception) {}
-                try { recorder.release() } catch (_: Exception) {}
+                try { recorder.stop() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatAudioRecorderBar", ignoredErr) }
+                try { recorder.release() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatAudioRecorderBar", ignoredErr) }
             }
         } finally {
             mediaRecorder = null
@@ -313,7 +313,7 @@ internal fun ChatRecordingBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 6.dp)
-                .background(Color(0xFF0F172A), RoundedCornerShape(16.dp))
+                .background(androidx.compose.material3.MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0xFFE53935).copy(alpha = 0.5f), RoundedCornerShape(16.dp))
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
@@ -349,7 +349,7 @@ internal fun ChatRecordingBar(
                 val timerStr = String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
                 Text(
                     text = timerStr,
-                    color = Color.White,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -397,12 +397,12 @@ internal fun ChatRecordingBar(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(34.dp)
-                            .background(if (state.isLockedRecording) Color(0xFF2563EB) else Color.White.copy(alpha = 0.1f), CircleShape)
+                            .background(if (state.isLockedRecording) Color(0xFF2563EB) else androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape)
                     ) {
                         Icon(
                             imageVector = if (state.isLockedRecording) Icons.Default.Lock else Icons.Default.LockOpen,
                             contentDescription = "قفل التسجيل",
-                            tint = Color.White,
+                            tint = if (state.isLockedRecording) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -416,7 +416,7 @@ internal fun ChatRecordingBar(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(34.dp)
-                            .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape)
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = "إلغاء التسجيل", tint = Color(0xFFFF8A80), modifier = Modifier.size(18.dp))
                     }

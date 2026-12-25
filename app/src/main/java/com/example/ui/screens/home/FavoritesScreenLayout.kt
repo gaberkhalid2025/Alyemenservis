@@ -143,7 +143,7 @@ fun FavoritesScreenLayout(
                         Text(
                             text = tr("إدارة المفضلة وتلقي إشعارات التخفيضات داخل التطبيق فورياً", "Manage saved items and get deal alerts"),
                             fontSize = 11.sp,
-                            color = Color.LightGray
+                            color = themeColors.textSecondary
                         )
                     }
                 }
@@ -262,7 +262,7 @@ fun FavoritesScreenLayout(
                         "Browse stores, restaurants, and services and tap the heart ❤️ button on any page for quick access here."
                     ),
                     fontSize = 12.sp,
-                    color = Color.LightGray,
+                    color = themeColors.textSecondary,
                     textAlign = TextAlign.Center,
                     lineHeight = 18.sp,
                     modifier = Modifier.padding(horizontal = 8.dp)

@@ -156,7 +156,7 @@ fun TabGalleryAlbums(
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -181,7 +181,7 @@ fun TabGalleryAlbums(
             },
             dismissButton = {
                 TextButton(onClick = { itemToDelete = null }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
+                    Text("إلغاء", color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             },
             containerColor = themeColors.surface

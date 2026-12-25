@@ -362,7 +362,7 @@ fun InteractiveMapLocationPickerDialog(
                             onClick = { showAddCustomLandmark = true },
                             modifier = Modifier.heightIn(min = 48.dp).testTag("picker_add_landmark_btn")
                         ) {
-                            Text("➕ إضافة معلم", color = scheme.tertiary, fontSize = 11.sp)
+                            Text("➕ إضافة معلم", color = scheme.tertiary, fontSize = 11.sp, maxLines = 1, softWrap = false)
                         }
                     }
 

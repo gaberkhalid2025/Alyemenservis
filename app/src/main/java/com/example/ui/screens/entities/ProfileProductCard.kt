@@ -54,7 +54,7 @@ fun ProfileProductCard(
                 modifier = Modifier
                     .size(68.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1E293B)),
+                    .background(themeColors.surface),
                 contentAlignment = Alignment.Center
             ) {
                 if (product.imageUrl.isNotEmpty()) {
@@ -100,7 +100,7 @@ fun ProfileProductCard(
                 )
                 Text(
                     text = product.description.ifBlank { "سلعة معتمدة ومطابقة للمواصفات" },
-                    color = Color.LightGray,
+                    color = themeColors.textSecondary,
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

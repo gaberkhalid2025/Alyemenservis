@@ -219,7 +219,7 @@ internal fun LazyListScope.adminBookingsManagementTab(
                     label = { Text("شروط الحجز المعروضة للعميل (شروط وأحكام)") },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3,
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Text("✏️ تخصيص وتعديل حقول استمارة طلب الحجز (اسم الحقل):", fontSize = 11.sp, color = Color.Yellow, fontWeight = FontWeight.Bold)
@@ -230,14 +230,14 @@ internal fun LazyListScope.adminBookingsManagementTab(
                         onValueChange = { viewModel.saveCustomSettingsState(settingsState.copy(bookingLabelName = it)) },
                         label = { Text("حقل اسم العميل") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                     OutlinedTextField(
                         value = settingsState.bookingLabelPhone,
                         onValueChange = { viewModel.saveCustomSettingsState(settingsState.copy(bookingLabelPhone = it)) },
                         label = { Text("حقل رقم الهاتف") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
 
@@ -247,14 +247,14 @@ internal fun LazyListScope.adminBookingsManagementTab(
                         onValueChange = { viewModel.saveCustomSettingsState(settingsState.copy(bookingLabelArea = it)) },
                         label = { Text("حقل العنوان والحي") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                     OutlinedTextField(
                         value = settingsState.bookingLabelService,
                         onValueChange = { viewModel.saveCustomSettingsState(settingsState.copy(bookingLabelService = it)) },
                         label = { Text("حقل نوع الخدمة") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             }
@@ -370,11 +370,11 @@ internal fun LazyListScope.adminBookingsManagementTab(
                     Text("هاتف العميل: ${b.customerPhone}", fontSize = 11.sp, color = themeColors.textSecondary)
                     Text("منطقة السكن والحي: ${b.customerArea}", fontSize = 11.sp, color = themeColors.textSecondary)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("📅 تاريخ الحجز: ${b.dateString}", fontSize = 11.sp, color = Color.White)
-                        Text("🕒 وقت الحجز: ${b.timeString}", fontSize = 11.sp, color = Color.White)
+                        Text("📅 تاريخ الحجز: ${b.date.ifBlank { b.dateString }}", fontSize = 11.sp, color = themeColors.textPrimary)
+                        Text("🕒 وقت الحجز: ${b.time.ifBlank { b.timeString }}", fontSize = 11.sp, color = themeColors.textPrimary)
                     }
                     if (b.serviceType.isNotEmpty()) {
-                        Text("نوع الخدمة المطلوبة: ${b.serviceType}", fontSize = 11.sp, color = Color.Yellow)
+                        Text("نوع الخدمة المطلوبة: ${b.serviceType}", fontSize = 11.sp, color = themeColors.accent)
                     }
                     Text("اسم الفني المستهدف: ${b.providerName}", fontSize = 11.sp, color = themeColors.accent)
                     Spacer(modifier = Modifier.height(8.dp))

@@ -126,7 +126,7 @@ fun BookingDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, themeColors.accent),
             modifier = Modifier.padding(12.dp).fillMaxWidth()
@@ -137,7 +137,7 @@ fun BookingDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("📅 استمارة حجز فني: ${provider.name}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("📅 استمارة حجز فني: ${provider.name}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                 if (bookingFormSubmittedOnce && bookingFormMissingFields.isNotEmpty()) {
                     Card(
@@ -171,7 +171,7 @@ fun BookingDialog(
                         Text(
                             text = settingsState.bookingTerms,
                             fontSize = 10.sp,
-                            color = Color.LightGray,
+                            color = themeColors.textSecondary,
                             lineHeight = 14.sp
                         )
                     }
@@ -185,7 +185,7 @@ fun BookingDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && customerNameInput.trim().isEmpty(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -197,7 +197,7 @@ fun BookingDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && customerPhoneInput.trim().isEmpty(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -208,7 +208,7 @@ fun BookingDialog(
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && customerAreaInput.trim().isEmpty(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -266,7 +266,7 @@ fun BookingDialog(
                         label = { Text("تاريخ الحجز *", color = themeColors.textSecondary, fontSize = 11.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f).clickable { datePickerDialog.show() },
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White),
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary),
                         trailingIcon = {
                             IconButton(onClick = { datePickerDialog.show() }) {
                                 Text("📅", fontSize = 13.sp)
@@ -281,7 +281,7 @@ fun BookingDialog(
                         label = { Text("وقت الحجز *", color = themeColors.textSecondary, fontSize = 11.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f).clickable { timePickerDialog.show() },
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White),
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary),
                         trailingIcon = {
                             IconButton(onClick = { timePickerDialog.show() }) {
                                 Text("⏰", fontSize = 13.sp)
@@ -297,7 +297,7 @@ fun BookingDialog(
                     placeholder = { Text("شرح المشكلة أو ملاحظات إن وجدت...", color = Color.Gray, fontSize = 10.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 var bookingPinVisible by remember { mutableStateOf(false) }
@@ -320,7 +320,7 @@ fun BookingDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && bookingPinCodeInput.trim().isEmpty(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Row(
@@ -375,7 +375,7 @@ fun BookingDialog(
     if (showBookingConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showBookingConfirmDialog = false },
-            containerColor = Color(0xFF1E293B),
+            containerColor = themeColors.surface,
             title = { Text("📋 هل كافة مدخلات الحجز صحيحة ودقيقة؟", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -393,7 +393,7 @@ fun BookingDialog(
                         Text("• التخصص والمهنة: ${provider.profession.ifEmpty { "خدمة فنية" }}", color = Color.Yellow, fontSize = 11.sp)
                         Text("• تاريخ الحجز: ${com.example.utils.BookingUtils.formatBookingDate(bookingDateInput)}", color = Color.White, fontSize = 11.sp)
                         Text("• وقت الحجز: $bookingTimeInput", color = Color.White, fontSize = 11.sp)
-                        Text("• تفاصيل المشكلة / ملاحظات: ${customerServiceInput.ifBlank { "لا يوجد" }}", color = Color.LightGray, fontSize = 11.sp)
+                        Text("• تفاصيل المشكلة / ملاحظات: ${customerServiceInput.ifBlank { "لا يوجد" }}", color = themeColors.textSecondary, fontSize = 11.sp)
                     }
                     Text("• الفني المسؤول: ${provider.name}", color = Color.White, fontSize = 11.sp)
                 }
@@ -430,7 +430,7 @@ fun BookingDialog(
                     onClick = { showBookingConfirmDialog = false },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) {
-                    Text("تعديل الاستمارة", color = Color.White, fontSize = 11.sp)
+                    Text("تعديل الاستمارة", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         )

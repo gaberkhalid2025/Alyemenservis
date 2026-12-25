@@ -128,7 +128,7 @@ fun ArVpsCameraOverlay(
                         Text(cameraError ?: "خطأ في الكاميرا", color = Color.White, fontSize = 14.sp)
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = { cameraError = null }) {
-                            Text("إعادة المحاولة")
+                            Text("إعادة المحاولة", maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -142,7 +142,7 @@ fun ArVpsCameraOverlay(
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                            Text("منح الإذن")
+                            Text("منح الإذن", maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(onClick = {
                             try {
@@ -151,7 +151,7 @@ fun ArVpsCameraOverlay(
                                     android.net.Uri.fromParts("package", context.packageName, null)
                                 )
                                 context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ArVpsCameraOverlay", ignoredErr) }
                         }) {
                             Text("فتح الإعدادات", color = Color.White)
                         }

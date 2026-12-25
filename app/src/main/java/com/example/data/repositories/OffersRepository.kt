@@ -132,7 +132,7 @@ class OffersRepository @Inject constructor(
                 val legacyDoc = firestore.collection("offers").document(docId)
                 legacyDoc.set(finalOffer).await()
                 runCatching { legacyDoc.set(syncMeta, com.google.firebase.firestore.SetOptions.merge()).await() }
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("OffersRepository", ignoredErr) }
             lastOffersFetchMs = 0L
             val updatedOffers = if (isUpdate) {
                 readLocalCache().map { if (it.id == docId) finalOffer else it }
@@ -153,7 +153,7 @@ class OffersRepository @Inject constructor(
             firestore.collection("special_offers").document(offerId).delete().await()
             try {
                 firestore.collection("offers").document(offerId).delete().await()
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("OffersRepository", ignoredErr) }
             lastOffersFetchMs = 0L
             val currentOffers = readLocalCache().filter { it.id != offerId }
             cacheManager.saveOffersCache(SpecialOfferEntity.serializeList(currentOffers))

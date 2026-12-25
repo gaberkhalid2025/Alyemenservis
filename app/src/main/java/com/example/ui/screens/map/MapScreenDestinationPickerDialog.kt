@@ -225,7 +225,7 @@ internal fun MapDestinationPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("إغلاق", color = scheme.onSurfaceVariant)
+                Text("إغلاق", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
     )

@@ -233,7 +233,7 @@ fun UrgentRequestDetailsScreen(
                     onClick = { showCancelDialog = false },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("تراجع")
+                    Text("تراجع", maxLines = 1, softWrap = false)
                 }
             }
         )

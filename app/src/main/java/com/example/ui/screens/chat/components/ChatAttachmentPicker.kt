@@ -192,7 +192,7 @@ internal fun ChatImagePreviewDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = textSecondary)
+                Text("إلغاء", color = textSecondary, maxLines = 1, softWrap = false)
             }
         },
         containerColor = surfaceColor
@@ -283,7 +283,7 @@ internal fun ChatVideoPreviewDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = textSecondary)
+                Text("إلغاء", color = textSecondary, maxLines = 1, softWrap = false)
             }
         },
         containerColor = surfaceColor

@@ -36,7 +36,7 @@ object ReportExporter {
         try {
             val oneDayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
             exportDir.listFiles()?.filter { it.isFile && it.lastModified() < oneDayAgo }?.forEach { it.delete() }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ReportExporter", ignoredErr) }
     }
 
     fun exportUrgentRequestsToCsv(context: Context, requests: List<InstantRequestEntity>): Result<File> {

@@ -66,7 +66,7 @@ internal fun LazyListScope.adminChatManagementTab(
 
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.5f))
         ) {
@@ -94,7 +94,7 @@ internal fun LazyListScope.adminChatManagementTab(
                         val titleStr = ch.targetName.ifBlank { ch.userName.ifBlank { "طلب دعم: ${ch.id.removePrefix("support_")}" } }
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Row(
@@ -170,7 +170,7 @@ internal fun LazyListScope.adminChatManagementTab(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("${st.second} (${st.third})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) Color.Black else Color.White)
+                    Text("${st.second} (${st.third})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary)
                 }
             }
         }

@@ -208,7 +208,7 @@ fun PasswordResetWaitingScreen(
                                 "مرحباً $accountName، تمت الموافقة على إعادة تعيين كلمة المرور لحسابك. يرجى إدخال كلمة المرور الجديدة للدخول:"
                             },
                             fontSize = 12.sp,
-                            color = Color.LightGray,
+                            color = themeColors.textSecondary,
                             textAlign = TextAlign.Center
                         )
 
@@ -237,8 +237,8 @@ fun PasswordResetWaitingScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
+                                focusedTextColor = themeColors.textPrimary,
+                                unfocusedTextColor = themeColors.textPrimary,
                                 focusedBorderColor = themeColors.accent,
                                 unfocusedBorderColor = Color.Gray
                             )

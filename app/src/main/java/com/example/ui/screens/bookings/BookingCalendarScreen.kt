@@ -155,7 +155,7 @@ fun BookingCalendarScreen(
             )
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = Color(0xFF0F172A)
+        containerColor = themeColors.surface
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
@@ -226,7 +226,7 @@ fun BookingCalendarScreen(
                 item {
                     Card(
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(

@@ -489,7 +489,7 @@ fun JobPosterDashboard(
                     showPostJobDialog = false
                     editingJobId = null
                 }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

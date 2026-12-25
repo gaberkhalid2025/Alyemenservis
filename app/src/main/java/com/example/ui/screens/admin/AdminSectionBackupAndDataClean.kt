@@ -272,7 +272,7 @@ internal fun LazyListScope.adminBackupAndCleanSection(
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 5,
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, fontFamily = FontFamily.Monospace),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
 
                         Button(

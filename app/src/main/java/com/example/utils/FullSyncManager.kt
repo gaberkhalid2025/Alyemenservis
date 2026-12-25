@@ -178,7 +178,7 @@ class FullSyncManager @Inject constructor(
                 val now = System.currentTimeMillis()
                 prefs.edit().putLong(KEY_LAST_SYNC_TS, now).apply()
                 _lastSyncTimestamp.value = now
-                Log.d(TAG, "All settings synchronized successfully to Firestore.")
+                com.example.utils.SafeLog.debug(TAG, "All settings synchronized successfully to Firestore.")
             }
             success
         } catch (e: Exception) {

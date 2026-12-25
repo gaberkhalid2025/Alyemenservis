@@ -148,8 +148,8 @@ fun EnhancedReviewInput(
             modifier = Modifier.fillMaxWidth().height(90.dp),
             maxLines = 3,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
                 focusedBorderColor = themeColors.accent,
                 unfocusedBorderColor = Color.Gray
             )
@@ -163,7 +163,7 @@ fun EnhancedReviewInput(
             Text(
                 text = "📷 أضف صوراً (اختياري)",
                 fontSize = 11.sp,
-                color = Color.LightGray
+                color = themeColors.textSecondary
             )
             
             Button(

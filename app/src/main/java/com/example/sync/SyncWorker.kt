@@ -31,7 +31,7 @@ class SyncWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         if (!com.example.NetworkUtils.isNetworkAvailable(applicationContext)) {
-            Log.d(TAG, "No validated network connection available, deferring background sync")
+            com.example.utils.SafeLog.debug(TAG, "No validated network connection available, deferring background sync")
             return@withContext if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
                 Result.retry()
             } else {

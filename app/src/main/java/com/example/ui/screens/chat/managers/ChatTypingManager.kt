@@ -56,7 +56,7 @@ class ChatTypingManager(
         scope.launch {
             try {
                 repository.setTyping(channelId, senderId, isTyping)
-            } catch (_: Exception) {}
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatTypingManager", ignoredErr) }
         }
     }
 

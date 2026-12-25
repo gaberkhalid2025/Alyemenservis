@@ -61,7 +61,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                     label = { Text("اسم المشرف الكامل") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -70,7 +70,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                     label = { Text("كلمة مرور الدخول") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Text("اختر الأدوار والصلاحيات الأمنية للمشرف المضاف (يمكنك اختيار صلاحية واحدة أو أكثر):", color = themeColors.textSecondary, fontSize = 10.sp)
@@ -83,7 +83,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
+                                .background(if (isSel) themeColors.accent else themeColors.surface)
                                 .clickable {
                                     val currentSelected = state.supervisorInputRole.split(",").filter { it.isNotEmpty() }.toMutableList()
                                     if (currentSelected.contains(roleKey)) {
@@ -99,7 +99,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(roleName, fontSize = 9.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                            Text(roleName, fontSize = 9.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -157,7 +157,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(sup.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(sup.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             val displayRoles = sup.role.split(",").map { r ->
                                 when (r.trim()) {
                                     "ADMIN" -> "مدير رئيسي 👑"
@@ -259,14 +259,14 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
 
                     Button(
                         onClick = { showAll538Matrix = !showAll538Matrix },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (showAll538Matrix) Color.DarkGray else themeColors.accent),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (showAll538Matrix) themeColors.surface else themeColors.accent),
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = if (showAll538Matrix) "إخفاء المصفوفة ▲" else "عرض الكل ($totalPermissionsCount) ▼",
-                            color = if (showAll538Matrix) Color.White else Color.Black,
+                            color = if (showAll538Matrix) themeColors.textPrimary else themeColors.scheme.onTertiary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -289,8 +289,8 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary
                         )
                     )
 
@@ -311,7 +311,7 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
 
                     filteredCategories.forEach { (cat, catItems) ->
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {

@@ -51,7 +51,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         vm._cardSettings.value = settings
         try {
             vm.db.collection("settings").document("card_settings").set(settings)
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsThemeAndColorSyncDelegate", ignoredErr) }
     }
 
     fun loadCardSettings() {
@@ -97,7 +97,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
             val ctx = com.example.MyApplication.instance
             ctx?.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
                 ?.edit()?.putString("active_theme_id", cleanTheme)?.apply()
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsThemeAndColorSyncDelegate", ignoredErr) }
 
         // 3. مزامنة الثيم سحابياً مباشرة بدون قراءة إضافية مكررة (توفير حصة Spark)
         if (com.example.utils.AdminSecurityManager.hasSupervisorPermission(currentAdminRole())) {
@@ -205,7 +205,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
         )
         vm._settings.value = updated
         if (adminPassword.isNotBlank()) {
-            android.util.Log.d("SettingsViewModel", "Admin credentials remain managed by local secure PBKDF2 vault on Spark")
+            com.example.utils.SafeLog.debug("SettingsViewModel", "Admin credentials remain managed by local secure PBKDF2 vault on Spark")
         }
         vm.db.collection("settings").document("main_settings").set(updated, SetOptions.merge())
             .addOnSuccessListener {
@@ -591,7 +591,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
             if (currentAdminRole().equals(cleanRole, ignoreCase = true)) {
                 vm.getAdminViewModel?.invoke()?._supervisorPermissions?.value = effectivePerms
             }
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsThemeAndColorSyncDelegate", ignoredErr) }
         val payload = mapOf(
             "roles" to mapOf(
                 cleanRole to mapOf(

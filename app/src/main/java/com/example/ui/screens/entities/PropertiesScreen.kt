@@ -249,7 +249,7 @@ fun PropertyCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(86.dp)
-                    .background(Color(0xFF0F172A))
+                    .background(themeColors.surface)
             ) {
                 if (imageSource.isNotBlank()) {
                     SmartAsyncImage(

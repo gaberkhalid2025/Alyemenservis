@@ -49,8 +49,7 @@ internal fun createSecondaryAuthUserHelper(vm: AdminViewModel, authEmail: String
             .addOnCompleteListener {
                 runCatching { secondaryAuth.signOut() }
             }
-    } catch (_: Exception) {
-    }
+    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminStoresOpsHelper", ignoredErr) }
 }
 
 internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {

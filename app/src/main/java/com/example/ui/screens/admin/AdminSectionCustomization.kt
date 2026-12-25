@@ -57,63 +57,63 @@ fun LazyListScope.adminSectionCustomization(
                             onValueChange = { state.editPrimaryHex = it },
                             label = { Text("اللون الرئيسي للبرنامج (Primary Color)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editSecondaryHex,
                             onValueChange = { state.editSecondaryHex = it },
                             label = { Text("اللون الثانوي للبرنامج (Secondary Color)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editCardBgHex,
                             onValueChange = { state.editCardBgHex = it },
                             label = { Text("لون خلفية كروت الفنيين (Card Background Hex)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editProviderNameHex,
                             onValueChange = { state.editProviderNameHex = it },
                             label = { Text("لون اسم مقدم الخدمة (Provider Name Color)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editLocationHex,
                             onValueChange = { state.editLocationHex = it },
                             label = { Text("لون خط المكان والموقع الجغرافي للشارع") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editRatingHex,
                             onValueChange = { state.editRatingHex = it },
                             label = { Text("لون نجمة وأرقام التقاييم والنسب الفنية") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editVipBadgeHex,
                             onValueChange = { state.editVipBadgeHex = it },
                             label = { Text("لون شارة VIP الذهبية المحيطة") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editVerifiedHex,
                             onValueChange = { state.editVerifiedHex = it },
                             label = { Text("لون الشارة الزرقاء الموثقة للدعم") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                         OutlinedTextField(
                             value = state.editRecommendedHex,
                             onValueChange = { state.editRecommendedHex = it },
                             label = { Text("لون نجمة وشريحة التوصية (Recommended Badge)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }
@@ -134,11 +134,11 @@ fun LazyListScope.adminSectionCustomization(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f))
+                                        .background(if (isSel) themeColors.accent else themeColors.surface)
                                         .clickable { state.editFontSelected = font }
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
-                                    Text(font.uppercase(), fontSize = 10.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                                    Text(font.uppercase(), fontSize = 10.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

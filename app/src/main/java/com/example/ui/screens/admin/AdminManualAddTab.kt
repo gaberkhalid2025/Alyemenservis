@@ -82,7 +82,7 @@ internal fun LazyListScope.adminManualAddTab(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(st.second, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) Color.Black else Color.White)
+                    Text(st.second, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary)
                 }
             }
         }
@@ -102,21 +102,21 @@ internal fun LazyListScope.adminManualAddTab(
                         onValueChange = { state.manualName = it },
                         label = { Text("الاسم الكامل للحرفي/المهندِس") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                     OutlinedTextField(
                         value = state.manualPhone,
                         onValueChange = { state.manualPhone = it },
                         label = { Text("رقم الهاتف (مثال: 777644)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                     OutlinedTextField(
                         value = state.manualStreet,
                         onValueChange = { state.manualStreet = it },
                         label = { Text("الشارع أو الحي التفصيلي") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Text("اختر قسم الصيانة المستهدف:", fontSize = 11.sp, color = themeColors.textSecondary)
@@ -131,7 +131,7 @@ internal fun LazyListScope.adminManualAddTab(
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                                     .border(1.dp, if (isSel) Color.White else Color.Gray.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                             ) {
-                                Text(cat.name, fontSize = 10.sp, color = if (isSel) Color.Black else Color.White)
+                                Text(cat.name, fontSize = 10.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary)
                             }
                         }
                     }
@@ -148,7 +148,7 @@ internal fun LazyListScope.adminManualAddTab(
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                                     .border(1.dp, if (isSel) Color.White else Color.Gray.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                             ) {
-                                Text(city.nameAr, fontSize = 10.sp, color = if (isSel) Color.Black else Color.White)
+                                Text(city.nameAr, fontSize = 10.sp, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary)
                             }
                         }
                     }
@@ -182,7 +182,7 @@ internal fun LazyListScope.adminManualAddTab(
                         onValueChange = { state.manualPhotoUrl = it },
                         label = { Text("رابط صورة الفني الشخصية أو كود Base64") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Button(

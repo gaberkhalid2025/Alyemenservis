@@ -68,7 +68,7 @@ class BookingNotificationManager(
         val now = System.currentTimeMillis()
         val lastTime = recentNotificationTimestamps[key] ?: 0L
         if (now - lastTime < DEDUPLICATION_WINDOW_MS) {
-            Log.d(TAG, "Notification skipped due to deduplication: $key")
+            com.example.utils.SafeLog.debug(TAG, "Notification skipped due to deduplication: $key")
             return false
         }
         recentNotificationTimestamps[key] = now

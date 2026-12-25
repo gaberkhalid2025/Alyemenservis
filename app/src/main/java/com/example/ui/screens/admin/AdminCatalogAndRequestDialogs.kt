@@ -35,13 +35,13 @@ internal fun AdminCatalogAndRequestDialogs(
             title = { Text("📝 توضيح سبب رفض الطلب", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("يرجى كتابة سبب رفض طلب انضمام الفني ${req.name}:", fontSize = 11.sp, color = Color.LightGray)
+                    Text("يرجى كتابة سبب رفض طلب انضمام الفني ${req.name}:", fontSize = 11.sp, color = themeColors.textSecondary)
                     OutlinedTextField(
                         value = state.providerRejectionReasonText,
                         onValueChange = { state.providerRejectionReasonText = it },
                         placeholder = { Text("مثال: المستندات المرفقة غير واضحة") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -59,10 +59,10 @@ internal fun AdminCatalogAndRequestDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { state.rejectingProviderRequest = null }) {
-                    Text("إلغاء", color = Color.LightGray)
+                    Text("إلغاء", color = Color.LightGray, maxLines = 1, softWrap = false)
                 }
             },
-            containerColor = Color(0xFF1E293B)
+            containerColor = themeColors.surface
         )
     }
 
@@ -71,7 +71,7 @@ internal fun AdminCatalogAndRequestDialogs(
         val catName = categories.find { it.id == catId }?.name ?: ""
         AlertDialog(
             onDismissRequest = { state.showDeleteCategoryConfirmId = null },
-            containerColor = Color(0xFF1E293B),
+            containerColor = themeColors.surface,
             title = { Text("⚠️ هل ترغب في حذف القسم؟", color = Color.White, fontWeight = FontWeight.Bold) },
             text = { Text("أنت على وشك حذف قسم الصيانة ($catName) نهائياً. سيتم إزالتها من شريط الانتقالات ومقدمي الخدمات.", color = themeColors.textSecondary) },
             confirmButton = {
@@ -87,7 +87,7 @@ internal fun AdminCatalogAndRequestDialogs(
             },
             dismissButton = {
                 Button(onClick = { state.showDeleteCategoryConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("إلغاء الإجراء")
+                    Text("إلغاء الإجراء", maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -100,7 +100,7 @@ internal fun AdminCatalogAndRequestDialogs(
 
         Dialog(onDismissRequest = { state.showEditCategoryObj = null }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 modifier = Modifier.padding(16.dp).fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -111,7 +111,7 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { state.editCatName = it },
                         label = { Text("اسم القسم") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -119,30 +119,30 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { state.editCatIcon = it },
                         label = { Text("أيقونة إيموجي مميزة (مثال: 🚰, ⚡)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Text("نوع وهيكلية القسم:", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { editIsMain = true; editParentId = "" },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (editIsMain) themeColors.accent else Color.DarkGray),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (editIsMain) themeColors.accent else themeColors.surface),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("قسم رئيسي 🟢", fontSize = 10.sp, color = if (editIsMain) Color.Black else Color.White)
+                            Text("قسم رئيسي 🟢", fontSize = 10.sp, color = if (editIsMain) themeColors.scheme.onTertiary else themeColors.textPrimary)
                         }
                         Button(
                             onClick = { editIsMain = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (!editIsMain) themeColors.accent else Color.DarkGray),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (!editIsMain) themeColors.accent else themeColors.surface),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("قسم فرعي 🟡", fontSize = 10.sp, color = if (!editIsMain) Color.Black else Color.White)
+                            Text("قسم فرعي 🟡", fontSize = 10.sp, color = if (!editIsMain) themeColors.scheme.onTertiary else themeColors.textPrimary)
                         }
                     }
 
                     if (!editIsMain) {
                         val mainCategories = categories.filter { (it.isMainCategory || it.parentId.isEmpty()) && it.id != cat.id }
-                        Text("حدد القسم الرئيسي التابع له:", fontSize = 10.sp, color = Color.White)
+                        Text("حدد القسم الرئيسي التابع له:", fontSize = 10.sp, color = themeColors.textPrimary)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -206,7 +206,7 @@ internal fun AdminCatalogAndRequestDialogs(
 
         Dialog(onDismissRequest = { state.showEditCityObj = null }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 modifier = Modifier.padding(16.dp).fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -217,7 +217,7 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { editArName = it },
                         label = { Text("الاسم باللغة العربية") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -225,7 +225,7 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { editEnName = it },
                         label = { Text("الاسم باللغة الإنجليزية") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -233,7 +233,7 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { editIcon = it },
                         label = { Text("أيقونة/إيموجي رمزية (مثال: 🏰, 🏖️, 📍)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -241,7 +241,7 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { editPhotoUrl = it },
                         label = { Text("رابط صورة رمزية للمحافظة (URL)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -249,7 +249,7 @@ internal fun AdminCatalogAndRequestDialogs(
                         onValueChange = { editOrder = it },
                         label = { Text("رقم الترتيب (الترتيب في القائمة)") },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -290,7 +290,7 @@ internal fun AdminCatalogAndRequestDialogs(
     state.showMergeCategoryObj?.let { sourceCat ->
         Dialog(onDismissRequest = { state.showMergeCategoryObj = null }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 modifier = Modifier.padding(16.dp).fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -336,11 +336,11 @@ internal fun AdminCatalogAndRequestDialogs(
                             DropdownMenu(
                                 expanded = expanded,
                                 onDismissRequest = { expanded = false },
-                                modifier = Modifier.background(Color(0xFF1E293B))
+                                modifier = Modifier.background(themeColors.surface)
                             ) {
                                 otherCategories.forEach { targetCat ->
                                     DropdownMenuItem(
-                                        text = { Text("${targetCat.icon} ${targetCat.name}", color = Color.White) },
+                                        text = { Text("${targetCat.icon} ${targetCat.name}", color = themeColors.textPrimary) },
                                         onClick = {
                                             state.selectedTargetCategoryIdForMerge = targetCat.id
                                             expanded = false

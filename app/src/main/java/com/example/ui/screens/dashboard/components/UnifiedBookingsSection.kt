@@ -242,7 +242,7 @@ fun UnifiedBookingsSection(
             },
             dismissButton = {
                 TextButton(onClick = { showRejectDialog = false }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

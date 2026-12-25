@@ -186,7 +186,7 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                                         value = termDraft,
                                         onValueChange = { termDraft = it },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
@@ -215,7 +215,7 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                                             onClick = { isEditingThisTerm = false },
                                             modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
-                                            Text("إلغاء", fontSize = 11.sp, color = Color.White)
+                                            Text("إلغاء", fontSize = 11.sp, color = Color.White, maxLines = 1, softWrap = false)
                                         }
                                     }
                                 } else {
@@ -276,7 +276,7 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                         enabled = canEditTerms,
                         label = { Text("إضافة شرط جديد لهذا القسم...") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                     Button(
                         onClick = {
@@ -357,7 +357,7 @@ fun LazyListScope.adminRegistrationFormsManagerPanel(
                     enabled = canAddField,
                     label = { Text("عنوان الحقل الجديد الإضافي (مثال: رقم الرخصة المهنية، ساعات العمل)") },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Text("نوع الحقل:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)

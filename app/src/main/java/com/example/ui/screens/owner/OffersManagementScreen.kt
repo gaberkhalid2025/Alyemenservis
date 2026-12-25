@@ -185,7 +185,7 @@ fun OfferItemCard(
                 Text(
                     text = "النقاط المكتسبة: ${offer.pointsValue} نقطة",
                     fontSize = 10.sp,
-                    color = Color.LightGray,
+                    color = themeColors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -276,7 +276,7 @@ fun AddEditOfferDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء")
+                Text("إلغاء", maxLines = 1, softWrap = false)
             }
         }
     )

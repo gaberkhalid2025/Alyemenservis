@@ -150,7 +150,7 @@ internal fun Step1CategorySection(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Color(0xFFEF4444),
                         selectedLabelColor = Color.White,
-                        containerColor = Color(0xFF1E293B),
+                        containerColor = themeColors.surface,
                         labelColor = Color.LightGray
                     ),
                     border = FilterChipDefaults.filterChipBorder(

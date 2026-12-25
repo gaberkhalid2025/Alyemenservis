@@ -95,7 +95,7 @@ fun ConfirmationDialog(
         ) {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.5.dp, primaryColor.copy(alpha = 0.6f)),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -129,7 +129,7 @@ fun ConfirmationDialog(
                         text = title,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("confirmation_dialog_title")
                     )
@@ -138,7 +138,7 @@ fun ConfirmationDialog(
                     Text(
                         text = message,
                         fontSize = 13.sp,
-                        color = Color(0xFFCBD5E1),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         lineHeight = 19.sp,
                         modifier = Modifier.testTag("confirmation_dialog_message")
@@ -156,9 +156,9 @@ fun ConfirmationDialog(
                             onClick = onDismiss,
                             enabled = !isLoading,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color(0xFF475569)),
+                            border = BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color(0xFF94A3B8)
+                                contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             modifier = Modifier
                                 .weight(1f)

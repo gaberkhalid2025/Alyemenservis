@@ -29,7 +29,7 @@ private fun persistLastValidLocation(ctx: android.content.Context, lat: Double, 
             .putFloat("acc", acc)
             .putLong("ts", System.currentTimeMillis())
             .apply()
-    } catch (_: Throwable) {}
+    } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("MainViewModelLocationDelegates", ignoredErr) }
 }
 
 private fun restoreCachedLocation(ctx: android.content.Context): Triple<Double, Double, Float>? {
@@ -113,7 +113,7 @@ internal fun MainViewModel.updateUserLocationHelper(lat: Double, lng: Double) {
             persistLastValidLocation(ctx, lat, lng, _userLocationAccuracyM.value.takeIf { it < 10_000f } ?: 35f)
             try {
                 CoverageLog.sample(ctx, lat, lng, com.example.NetworkUtils.hasInternetTransport(ctx))
-            } catch (_: Throwable) {}
+            } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("MainViewModelLocationDelegates", ignoredErr) }
         }
     }
 }
@@ -164,7 +164,7 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
                     updateUserLocation(best.latitude, best.longitude)
                     markFixHelper()
                 }
-            } catch (_: SecurityException) {}
+            } catch (ignoredErr: SecurityException) { com.example.utils.SafeLog.warnHandled("MainViewModelLocationDelegates", ignoredErr) }
         }
 
         fusedClient.lastLocation.addOnSuccessListener { loc ->
@@ -229,7 +229,7 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
                         Looper.getMainLooper()
                     )
                     _isGpsTrackingActive.value = true
-                } catch (_: SecurityException) {}
+                } catch (ignoredErr: SecurityException) { com.example.utils.SafeLog.warnHandled("MainViewModelLocationDelegates", ignoredErr) }
             }
         }
         startFreshnessWatchdogHelper()
@@ -245,14 +245,14 @@ internal fun MainViewModel.stopLocationUpdatesHelper() {
     if (ctx != null && cb != null) {
         try {
             LocationServices.getFusedLocationProviderClient(ctx).removeLocationUpdates(cb)
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("MainViewModelLocationDelegates", ignoredErr) }
     }
     val gl = gpsLocationListener
     if (ctx != null && gl != null) {
         try {
             val locMgr = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
             locMgr?.removeUpdates(gl)
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("MainViewModelLocationDelegates", ignoredErr) }
         gpsLocationListener = null
     }
     _isGpsTrackingActive.value = false

@@ -272,7 +272,7 @@ fun StatCard(
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, color.copy(alpha = 0.4f)),
         modifier = modifier
     ) {
@@ -285,7 +285,7 @@ fun StatCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, fontSize = 10.sp, color = Color.LightGray)
+                Text(title, fontSize = 10.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(icon, fontSize = 16.sp)
             }
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = color)

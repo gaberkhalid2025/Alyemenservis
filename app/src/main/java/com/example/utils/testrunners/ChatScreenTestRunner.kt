@@ -231,7 +231,7 @@ class ChatScreenTestRunner(private val context: Context) {
     private fun saveReportToFile(report: ChatScreenFullReport) {
         try {
             File(context.filesDir, "chat_screen_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ChatScreenTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: ChatScreenFullReport): String {

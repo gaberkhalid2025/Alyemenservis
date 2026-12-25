@@ -157,8 +157,8 @@ fun RegistrationField(
             isError = !errorMessage.isNullOrBlank(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
+                focusedTextColor = themeColors.textPrimary,
+                unfocusedTextColor = themeColors.textPrimary,
                 focusedBorderColor = themeColors.accent,
                 unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
                 focusedLabelColor = themeColors.accent,
@@ -181,7 +181,7 @@ fun RegistrationField(
                     SuggestionChip(
                         onClick = { onValueChange(suggestion) },
                         label = { Text(suggestion, fontSize = 10.sp, color = themeColors.accent) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Color(0xFF1E293B))
+                        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = themeColors.surface)
                     )
                 }
             }

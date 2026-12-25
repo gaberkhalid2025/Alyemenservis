@@ -266,8 +266,8 @@ fun StoresTabContent(
                     leadingIcon = { Icon(Icons.Default.Search, null, tint = themeColors.textSecondary) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary
                     )
                 )
 

@@ -31,7 +31,7 @@ internal fun GeneratedPasswordSuccessDialog(
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E293B),
+        containerColor = themeColors.surface,
         title = {
             Text(
                 "🔑 كلمة المرور الجديدة للحساب",
@@ -50,11 +50,11 @@ internal fun GeneratedPasswordSuccessDialog(
                 )
                 Text(
                     "تم حفظ كلمة المرور كبصمة مشفرة (Hash) في قاعدة البيانات بأمان. تظهر كلمة المرور الأصلية هذه المرة فقط ولن يمكن استرجاعها لاحقاً:",
-                    color = Color.LightGray,
+                    color = themeColors.textSecondary,
                     fontSize = 12.sp
                 )
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -91,7 +91,7 @@ internal fun GeneratedPasswordSuccessDialog(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6))
             ) {
-                Text("تم وحفظ", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("تم وحفظ", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
     )
@@ -239,8 +239,8 @@ fun PasswordResetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E293B),
-        title = { Text("🔑 تعيين كلمة مرور جديدة", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        title = { Text("🔑 تعيين كلمة مرور جديدة", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("إعادة تعيين كلمة المرور للحساب: $name ($phone)", color = Color.Gray, fontSize = 12.sp)
@@ -248,7 +248,7 @@ fun PasswordResetDialog(
                     value = newPasswordInput,
                     onValueChange = onPasswordChange,
                     placeholder = { Text("اكتب كلمة المرور الجديدة...", color = Color.DarkGray) },
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White),
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, unfocusedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

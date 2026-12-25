@@ -113,8 +113,8 @@ internal fun LazyListScope.adminPaymentsTransactionsSection(
                                 }
                             }
 
-                            Text("👤 العميل (معرف): ${payment.userId}", fontSize = 11.sp, color = Color.LightGray)
-                            Text("🛠️ فني الخدمة (معرف): ${payment.providerId}", fontSize = 11.sp, color = Color.LightGray)
+                            Text("👤 العميل (معرف): ${payment.userId}", fontSize = 11.sp, color = themeColors.textSecondary)
+                            Text("🛠️ فني الخدمة (معرف): ${payment.providerId}", fontSize = 11.sp, color = themeColors.textSecondary)
                             if (payment.bookingId.isNotEmpty()) {
                                 Text("📅 رقم طلب الحجز: ${payment.bookingId}", fontSize = 11.sp, color = themeColors.accent)
                             }
@@ -284,7 +284,7 @@ private fun AdminPaymentProofThumbnail(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(onClick = { showFullImage = false }) {
-                        Text("إغلاق", color = accentColor, fontWeight = FontWeight.Bold)
+                        Text("إغلاق", color = accentColor, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }

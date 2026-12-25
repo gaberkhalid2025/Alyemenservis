@@ -271,7 +271,7 @@ class FirestoreRulesTestRunner(private val context: Context) {
     private fun saveReportToFile(report: FirestoreRulesFullReport) {
         try {
             File(context.filesDir, "firestore_rules_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("FirestoreRulesTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: FirestoreRulesFullReport): String {

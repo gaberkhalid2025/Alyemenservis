@@ -798,8 +798,7 @@ internal class AdminProvidersAndCatalogDelegate(
             vm.db.collection("providers").document(providerId)
                 .update(mapOf("portfolioImages" to images, "updatedAt" to System.currentTimeMillis()))
             FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
     }
 
     fun addPortfolioImage(providerId: String, imageBase64: String) {
@@ -822,8 +821,7 @@ internal class AdminProvidersAndCatalogDelegate(
                         FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
                     }
                 }
-            } catch (_: Exception) {
-            }
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
         }
     }
 
@@ -842,8 +840,7 @@ internal class AdminProvidersAndCatalogDelegate(
                     }
                 }
             }
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
     }
 
     fun clearPortfolio(providerId: String) {
@@ -852,7 +849,6 @@ internal class AdminProvidersAndCatalogDelegate(
             vm.db.collection("providers").document(providerId)
                 .update(mapOf("portfolioImages" to emptyList<String>(), "updatedAt" to System.currentTimeMillis()))
             FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
     }
 }

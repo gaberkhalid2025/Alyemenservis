@@ -30,22 +30,22 @@ fun GnssPanelDialog(accuracyM: Float?, onOpenLandmarkAddress: () -> Unit, onDism
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0F172A),
-        title = { Text("حالة إشارة GPS", color = Color.White, fontWeight = FontWeight.Bold) },
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        title = { Text("حالة إشارة GPS", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!started) Text("امنح إذن الموقع الدقيق لعرض حالة الأقمار.", color = Color(0xFFF59E0B), fontSize = 13.sp)
                 else if (!monitor.isGpsProviderEnabled) Text("خدمة GPS مطفأة في الجهاز. فعّلها من الإعدادات.", color = Color(0xFFF59E0B), fontSize = 13.sp)
                 Text(label, color = color, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                Text("الأقمار: ${snap.used} مستعملة من ${snap.visible} مرئية", color = Color.White, fontSize = 14.sp)
+                Text("الأقمار: ${snap.used} مستعملة من ${snap.visible} مرئية", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
                 LinearProgressIndicator(
                     progress = { (snap.avgCn0 / 45f).coerceIn(0f, 1f) },
-                    color = color, trackColor = Color(0xFF334155), modifier = Modifier.fillMaxWidth().height(8.dp)
+                    color = color, trackColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().height(8.dp)
                 )
-                Text("قوة الإشارة (متوسط): ${"%.0f".format(snap.avgCn0)} dB-Hz", color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                Text("قوة الإشارة (متوسط): ${"%.0f".format(snap.avgCn0)} dB-Hz", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(
                     accuracyM?.takeIf { it < Float.MAX_VALUE }?.let { "دقة الموقع الحالية: ±${it.toInt()} م" } ?: "دقة الموقع: غير متاحة بعد",
-                    color = Color(0xFFCBD5E1), fontSize = 12.sp
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
                 Text(
                     when (snap.quality) {
@@ -53,7 +53,7 @@ fun GnssPanelDialog(accuracyM: Float?, onOpenLandmarkAddress: () -> Unit, onDism
                         GnssQuality.FAIR -> "قد تتأخر المنعطفات قليلاً. ابتعد عن المباني العالية."
                         GnssQuality.POOR, GnssQuality.NONE -> "انتقل لمكان مفتوح أو استعمل «عنواني بالمعلم» لتحديد موقعك بدقة."
                     },
-                    color = Color(0xFF94A3B8), fontSize = 12.sp
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
             }
         },

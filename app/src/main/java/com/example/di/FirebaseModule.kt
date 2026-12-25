@@ -24,7 +24,7 @@ object FirebaseModule {
             if (FirebaseApp.getApps(context).isEmpty()) {
                 FirebaseApp.initializeApp(context)
             }
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("FirebaseModule", ignoredErr) }
         return FirebaseFirestore.getInstance()
     }
 
@@ -35,7 +35,7 @@ object FirebaseModule {
             if (FirebaseApp.getApps(context).isEmpty()) {
                 FirebaseApp.initializeApp(context)
             }
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("FirebaseModule", ignoredErr) }
         return FirebaseAuth.getInstance()
     }
 

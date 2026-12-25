@@ -72,7 +72,7 @@ object SecurityCryptoUtils {
                 secureRandom.nextBytes(generated)
                 try {
                     prefs?.edit()?.putString(LOCAL_KEY_PREF, base64Encode(generated))?.apply()
-                } catch (_: Throwable) {}
+                } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("SecurityCryptoUtils", ignoredErr) }
             }
             val spec = SecretKeySpec(finalBytes, "AES")
             cachedLocalRandomKey = spec
@@ -108,7 +108,7 @@ object SecurityCryptoUtils {
         } catch (e: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)
-            } catch (_: Throwable) {}
+            } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("SecurityCryptoUtils", ignoredErr) }
             try {
                 generateAndStoreKey()
             } catch (regenEx: Throwable) {
@@ -243,7 +243,7 @@ object SecurityCryptoUtils {
         } catch (e: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)
-            } catch (ignored: Throwable) {}
+            } catch (ignored: Throwable) { com.example.utils.SafeLog.warnHandled("SecurityCryptoUtils", ignored) }
             val fallbackKey = getOrCreateLocalFallbackKey()
             val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
             val iv = ByteArray(GCM_IV_LENGTH)
@@ -273,7 +273,7 @@ object SecurityCryptoUtils {
         } catch (ex: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(ex)
-            } catch (_: Throwable) {}
+            } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("SecurityCryptoUtils", ignoredErr) }
             throw IllegalStateException("Encryption failed critically", ex)
         }
     }
@@ -390,7 +390,7 @@ object SecurityCryptoUtils {
         } catch (e: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)
-            } catch (ignored: Throwable) {}
+            } catch (ignored: Throwable) { com.example.utils.SafeLog.warnHandled("SecurityCryptoUtils", ignored) }
             ""
         }
     }

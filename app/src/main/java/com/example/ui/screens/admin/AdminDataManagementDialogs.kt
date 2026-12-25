@@ -174,7 +174,7 @@ internal fun AdminDataManagementEditDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = Color.White)
+                Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
             }
         }
     )
@@ -337,7 +337,7 @@ internal fun AdminDataManagementAddDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = Color.White)
+                Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
             }
         }
     )

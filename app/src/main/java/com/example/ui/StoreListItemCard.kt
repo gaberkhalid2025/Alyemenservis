@@ -113,14 +113,14 @@ fun StoreListItemCard(
                             .fillMaxSize()
                             .background(
                                 Brush.linearGradient(
-                                    listOf(themeColors.primary.copy(alpha = 0.6f), Color(0xFF1E293B))
+                                    listOf(themeColors.primary.copy(alpha = 0.6f), themeColors.secondary)
                                 )
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = store.name,
-                            color = Color.White.copy(alpha = 0.4f),
+                            color = themeColors.scheme.onSecondary.copy(alpha = 0.55f),
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -215,7 +215,7 @@ fun StoreListItemCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(store.name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(store.name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                         Spacer(modifier = Modifier.width(4.dp))
                         if (store.isVip) {
                             Box(
@@ -377,7 +377,7 @@ fun StoreListItemCard(
     if (showAdminQuickEditDialog) {
         Dialog(onDismissRequest = { showAdminQuickEditDialog = false }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, themeColors.accent),
                 modifier = Modifier.padding(12.dp).fillMaxWidth()
@@ -391,49 +391,50 @@ fun StoreListItemCard(
                     OutlinedTextField(
                         value = editStoreName,
                         onValueChange = { editStoreName = it },
-                        label = { Text("اسم المتجر / المركز", color = Color.LightGray) },
+                        label = { Text("اسم المتجر / المركز", color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
                         value = editStoreLogo,
                         onValueChange = { editStoreLogo = it },
-                        label = { Text("رابط الشعار / الصورة الشخصية (URL / Base64)", color = Color.LightGray) },
+                        label = { Text("رابط الشعار / الصورة الشخصية (URL / Base64)", color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
                         value = editStoreCover,
                         onValueChange = { editStoreCover = it },
-                        label = { Text("رابط صورة الغلاف العلوي (URL / Base64)", color = Color.LightGray) },
+                        label = { Text("رابط صورة الغلاف العلوي (URL / Base64)", color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
                         value = editStorePhone,
                         onValueChange = { editStorePhone = it },
-                        label = { Text("رقم الهاتف / الجوال", color = Color.LightGray) },
+                        label = { Text("رقم الهاتف / الجوال", color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
                         value = editStoreHours,
                         onValueChange = { editStoreHours = it },
-                        label = { Text("ساعات العمل والدوام", color = Color.LightGray) },
+                        label = { Text("ساعات العمل والدوام", color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                         Button(
                             onClick = { showAdminQuickEditDialog = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
+                            border = BorderStroke(1.dp, themeColors.border)
                         ) {
-                            Text("إلغاء", color = Color.White)
+                            Text("إلغاء", color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(

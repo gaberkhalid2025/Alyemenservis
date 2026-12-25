@@ -42,7 +42,7 @@ class BookingBootReceiver : BroadcastReceiver() {
                             Log.w("BookingBootReceiver", "Failed rescheduling booking ${booking.id}: ${e.message}")
                         }
                     }
-                    Log.d("BookingBootReceiver", "Rescheduled ${bookings.size} active booking reminders after $action")
+                    com.example.utils.SafeLog.debug("BookingBootReceiver", "Rescheduled ${bookings.size} active booking reminders after $action")
                 }
             } catch (e: Exception) {
                 Log.e("BookingBootReceiver", "Error restoring booking reminders", e)

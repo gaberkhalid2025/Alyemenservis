@@ -209,7 +209,7 @@ object CustomLandmarkStore {
                 .collection("community_places")
                 .document(item.id)
                 .set(doc)
-        } catch (_: Throwable) {}
+        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("CustomLandmarkStore", ignoredErr) }
     }
 
     suspend fun searchOnlineCommunityPlaces(context: Context, query: String): List<RealValhallaNavigator.SearchAddressResult> {

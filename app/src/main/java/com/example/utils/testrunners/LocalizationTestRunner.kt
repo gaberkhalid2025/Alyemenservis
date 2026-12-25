@@ -185,7 +185,7 @@ class LocalizationTestRunner(private val context: Context) {
     private fun saveReportToFile(report: LocalizationFullReport) {
         try {
             File(context.filesDir, "localization_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("LocalizationTestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: LocalizationFullReport): String {

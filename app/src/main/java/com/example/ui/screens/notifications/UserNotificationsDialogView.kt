@@ -366,9 +366,9 @@ fun UserNotificationsContent(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val formattedPrice = if (booking.totalAmount > 0) "${java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(booking.totalAmount)} ${tr("ريال يمني", "YER")}" else tr("غير محدد", "Not specified")
-                    Text("${tr("الخدمة:", "Service:")} ${booking.serviceType.ifBlank { booking.category }}", color = Color.LightGray, fontSize = 13.sp)
-                    Text("${tr("العميل:", "Customer:")} ${booking.customerName.ifBlank { booking.clientName }} (${booking.clientPhone.ifBlank { booking.customerPhone }})", color = Color.LightGray, fontSize = 13.sp)
-                    Text("${tr("الفني / المزود:", "Provider:")} ${booking.providerName}", color = Color.LightGray, fontSize = 13.sp)
+                    Text("${tr("الخدمة:", "Service:")} ${booking.serviceType.ifBlank { booking.category }}", color = themeColors.textSecondary, fontSize = 13.sp)
+                    Text("${tr("العميل:", "Customer:")} ${booking.customerName.ifBlank { booking.clientName }} (${booking.clientPhone.ifBlank { booking.customerPhone }})", color = themeColors.textSecondary, fontSize = 13.sp)
+                    Text("${tr("الفني / المزود:", "Provider:")} ${booking.providerName}", color = themeColors.textSecondary, fontSize = 13.sp)
                     Text("${tr("الموعد:", "Schedule:")} ${booking.date.ifBlank { booking.dateString }} | ${booking.time.ifBlank { booking.timeString }}", color = Color(0xFF38BDF8), fontSize = 13.sp)
                     Text("${tr("سعر الخدمة:", "Price:")} $formattedPrice", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                     Text("${tr("حالة الحجز:", "Status:")} ${booking.status}", color = Color(0xFFF59E0B), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -390,7 +390,7 @@ fun UserNotificationsContent(
                     Text(tr("إغلاق", "Close"), color = Color.White)
                 }
             },
-            containerColor = Color(0xFF1E293B)
+            containerColor = themeColors.surface
         )
     }
 
@@ -399,11 +399,11 @@ fun UserNotificationsContent(
         AlertDialog(
             onDismissRequest = { selectedGenericNotifForDetails = null },
             title = {
-                Text(notif.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(notif.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(notif.message, color = Color.LightGray, fontSize = 13.5.sp, lineHeight = 20.sp)
+                    Text(notif.message, color = themeColors.textSecondary, fontSize = 13.5.sp, lineHeight = 20.sp)
                     Spacer(Modifier.height(4.dp))
                     Text("🕒 ${com.example.utils.NotificationDateFormatter.format(notif.timestamp)}", color = Color(0xFF64748B), fontSize = 11.sp)
                 }
@@ -416,7 +416,7 @@ fun UserNotificationsContent(
                     Text(tr("حسناً", "OK"), color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Color(0xFF1E293B)
+            containerColor = themeColors.surface
         )
     }
 }
@@ -435,7 +435,7 @@ fun UserNotificationsBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF0F172A).copy(alpha = 0.95f),
+        containerColor = themeColors.surface.copy(alpha = 0.95f),
         dragHandle = {
             BottomSheetDefaults.DragHandle(color = themeColors.accent.copy(alpha = 0.6f))
         },

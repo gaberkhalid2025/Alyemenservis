@@ -42,7 +42,7 @@ fun NotificationFilterTabs(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF0F172A), RoundedCornerShape(12.dp))
+                .background(themeColors.surface, RoundedCornerShape(12.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -96,7 +96,7 @@ fun NotificationFilterTabs(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = themeColors.accent.copy(alpha = 0.25f),
                         selectedLabelColor = themeColors.accent,
-                        containerColor = Color(0xFF1E293B),
+                        containerColor = themeColors.surface,
                         labelColor = Color(0xFFCBD5E1)
                     ),
                     border = FilterChipDefaults.filterChipBorder(

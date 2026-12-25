@@ -87,7 +87,7 @@ fun RegistrationTermsCheckbox(
             Text(
                 text = "أوافق وأتعهد بالالتزام بـ",
                 fontSize = 11.sp,
-                color = Color.LightGray
+                color = themeColors.textSecondary
             )
             Text(
                 text = "شروط الاستخدام وسياسة الخصوصية",
@@ -128,7 +128,7 @@ fun RegistrationTermsCheckbox(
                     )
                     Text(
                         text = "يلتزم مزود الخدمة أو العميل بتقديم بيانات دقيقة وصحيحة وتجنب أي أسماء أو أرقام وهمية تحت طائلة الحظر الفوري.",
-                        color = Color.LightGray,
+                        color = themeColors.textSecondary,
                         fontSize = 10.5.sp
                     )
 
@@ -140,7 +140,7 @@ fun RegistrationTermsCheckbox(
                     )
                     Text(
                         text = "يتم الاتفاق المالي بين الطرفين بكل وضوح وشفافية ودون مغالاة، وفق التسعيرة المحلية العادلة داخل الجمهورية اليمنية.",
-                        color = Color.LightGray,
+                        color = themeColors.textSecondary,
                         fontSize = 10.5.sp
                     )
 
@@ -152,7 +152,7 @@ fun RegistrationTermsCheckbox(
                     )
                     Text(
                         text = "نحن نحافظ على سرية بياناتك الشخصية ولا نشاركها مع أي أطراف غير مصرح بها، وتستخدم فقط لربطك بالخدمات المطلوبة.",
-                        color = Color.LightGray,
+                        color = themeColors.textSecondary,
                         fontSize = 10.5.sp
                     )
                 }
@@ -171,10 +171,10 @@ fun RegistrationTermsCheckbox(
             },
             dismissButton = {
                 TextButton(onClick = { showTermsDialog = false }) {
-                    Text("إغلاق", color = Color.Gray, fontSize = 11.sp)
+                    Text("إغلاق", color = Color.Gray, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             },
-            containerColor = Color(0xFF0F172A),
+            containerColor = themeColors.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }

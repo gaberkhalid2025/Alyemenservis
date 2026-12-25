@@ -140,7 +140,7 @@ class VoiceSearchHelper(
     }
 
     fun stop() {
-        try { recognizer?.stopListening() } catch (_: Exception) {}
+        try { recognizer?.stopListening() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("VoiceSearchHelper", ignoredErr) }
     }
 
     fun cancel() {
@@ -149,7 +149,7 @@ class VoiceSearchHelper(
     }
 
     fun destroy() {
-        try { recognizer?.destroy() } catch (_: Exception) {}
+        try { recognizer?.destroy() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("VoiceSearchHelper", ignoredErr) }
         recognizer = null
     }
 
@@ -165,7 +165,7 @@ class VoiceSearchHelper(
                 try {
                     context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     return
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("VoiceSearchHelper", ignoredErr) }
             }
         }
     }

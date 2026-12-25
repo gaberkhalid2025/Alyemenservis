@@ -58,7 +58,10 @@ jobs:
         run: |
           mkdir -p app
           if [ ! -f "app/google-services.json" ]; then
-            KEY_VAL="${FIREBASE_API_KEY:-AIzaSyBfVDnH4FfA_lR6HQFwOWSSBRcN__InczE}"
+            if [ -z "$FIREBASE_API_KEY" ]; then
+              echo "::error::Missing FIREBASE_API_KEY secret and app/google-services.json. Add FIREBASE_API_KEY in repository secrets before running CI."
+              exit 1
+            fi
             cat << EOF > app/google-services.json
           {
             "project_info": {
@@ -75,7 +78,7 @@ jobs:
                   }
                 },
                 "oauth_client": [],
-                "api_key": [{ "current_key": "$KEY_VAL" }],
+                "api_key": [{ "current_key": "$FIREBASE_API_KEY" }],
                 "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
               }
             ],

@@ -258,14 +258,14 @@ fun UserSubmitPaymentProofDialog(
                 }
 
                 HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
-                Text("يرجى تعبئة بيانات التحويل بعد إرسال المبلغ المالي:", fontSize = 11.sp, color = Color.LightGray)
+                Text("يرجى تعبئة بيانات التحويل بعد إرسال المبلغ المالي:", fontSize = 11.sp, color = themeColors.textSecondary)
 
                 OutlinedTextField(
                     value = transferIdInput,
                     onValueChange = { transferIdInput = it },
                     label = { Text("رقم الحوالة المرجعي / رقم العملية (الـ ID)", fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -273,7 +273,7 @@ fun UserSubmitPaymentProofDialog(
                     onValueChange = { accountNameInput = it },
                     label = { Text("اسم المرسل الكامل (صاحب المحفظة المحوِلة)", fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 Button(
@@ -340,7 +340,7 @@ fun UserSubmitPaymentProofDialog(
                         onClick = onDismiss,
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
                     ) {
-                        Text("إلغاء", color = Color.White, fontSize = 11.sp)
+                        Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -465,7 +465,7 @@ fun UserSubmitPaymentProofDialog(
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmSubmitDialog = false }) {
-                    Text("تراجع")
+                    Text("تراجع", maxLines = 1, softWrap = false)
                 }
             }
         )

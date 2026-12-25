@@ -210,7 +210,7 @@ fun UnifiedProductsServicesSection(
                     Text(
                         text = "أدخل السعر الجديد بالريال اليمني:",
                         fontSize = 11.sp,
-                        color = Color.LightGray
+                        color = themeColors.textSecondary
                     )
                     OutlinedTextField(
                         value = editPriceInput,
@@ -238,10 +238,10 @@ fun UnifiedProductsServicesSection(
             },
             dismissButton = {
                 TextButton(onClick = { showQuickPriceDialog = false }) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             },
-            containerColor = Color(0xFF1E293B)
+            containerColor = themeColors.surface
         )
     }
 }

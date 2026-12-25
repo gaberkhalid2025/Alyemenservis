@@ -69,7 +69,7 @@ fun AdminRoleSelectorSection(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = themeColors.accent,
                             selectedLabelColor = Color.Black,
-                            containerColor = Color(0xFF0F172A),
+                            containerColor = themeColors.surface,
                             labelColor = Color.White
                         )
                     )

@@ -91,7 +91,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                             try {
                                 com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
                                     .insertRequest(newEntity.toRoomEntity())
-                            } catch (_: Exception) {}
+                            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
                         }
                     }
                     AnalyticsEventsHelper.logUrgentRequestCreated(context, docId, newEntity.categoryName.ifBlank { newEntity.serviceTitle })
@@ -119,7 +119,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                     if (local.isNotEmpty()) {
                         trySend(local)
                     }
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
             }
         }
 
@@ -146,7 +146,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                         try {
                             com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
                                 .insertRequests(list.map { it.toRoomEntity() })
-                        } catch (_: Exception) {}
+                        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
                     }
                 }
                 trySend(list)
@@ -272,7 +272,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                     try {
                         com.example.data.local.AppDatabase.getInstance(ctx).offerDao()
                             .insertOffer(finalOffer.toRoomEntity())
-                    } catch (_: Exception) {}
+                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
                 }
             }
             AnalyticsEventsHelper.logOfferSubmitted(context, offer.requestId, offer.technicianId, offer.price)
@@ -441,7 +441,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                 try {
                     com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
                         .updateRequestStatus(requestId, "ACCEPTED")
-                } catch (_: Exception) {}
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
             }
         }
         AnalyticsEventsHelper.logOfferAccepted(context, requestId, providerId)

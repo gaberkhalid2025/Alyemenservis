@@ -73,7 +73,7 @@ fun AdminPermissionsSelectorView(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { onPermissionsChanged(allPerms.map { it.key }) }) {
-                        Text("تحديد الكل", fontSize = 10.sp, color = themeColors.accent)
+                        Text("تحديد الكل", fontSize = 10.sp, color = themeColors.accent, maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = { onPermissionsChanged(emptyList()) }) {
                         Text("إلغاء الكل", fontSize = 10.sp, color = Color.Red.copy(alpha = 0.8f))
@@ -90,8 +90,8 @@ fun AdminPermissionsSelectorView(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = themeColors.accent) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    focusedTextColor = themeColors.textPrimary,
+                    unfocusedTextColor = themeColors.textPrimary
                 )
             )
 
@@ -114,7 +114,7 @@ fun AdminPermissionsSelectorView(
                             text = catTitle,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSel) Color.Black else Color.White
+                            color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                         )
                     }
                 }

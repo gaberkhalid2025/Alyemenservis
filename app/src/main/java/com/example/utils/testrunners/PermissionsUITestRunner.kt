@@ -188,7 +188,7 @@ class PermissionsUITestRunner(private val context: Context) {
     private fun saveReportToFile(report: PermissionsUIFullReport) {
         try {
             File(context.filesDir, "permissions_ui_test_report.txt").writeText(formatReportText(report))
-        } catch (_: Exception) {}
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PermissionsUITestRunner", ignoredErr) }
     }
 
     private fun formatReportText(report: PermissionsUIFullReport): String {

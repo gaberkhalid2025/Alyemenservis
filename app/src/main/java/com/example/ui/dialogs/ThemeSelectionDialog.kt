@@ -169,7 +169,7 @@ fun ThemeSelectionDialog(
                                     try {
                                         val prefs = context.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
                                         prefs.edit().putString("active_theme_id", themeItem.id).apply()
-                                    } catch (_: Exception) {}
+                                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ThemeSelectionDialog", ignoredErr) }
                                     onSelectTheme(themeItem.id)
                                 },
                                 shape = RoundedCornerShape(18.dp),

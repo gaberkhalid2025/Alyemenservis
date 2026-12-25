@@ -132,7 +132,7 @@ internal fun AdminChatDisableCard(
                 },
                 label = { Text("رسالة بث الطوارئ والتعطيل في غرف الشات") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
             )
         }
     }
@@ -252,7 +252,7 @@ internal fun AdminChatAppearanceAndVoiceCard(
                     },
                     label = { Text("حجم الأيقونة (dp)") },
                     modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
 
                 OutlinedTextField(
@@ -264,7 +264,7 @@ internal fun AdminChatAppearanceAndVoiceCard(
                     },
                     label = { Text("حجم خط الشات (sp)") },
                     modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
             }
 
@@ -275,7 +275,7 @@ internal fun AdminChatAppearanceAndVoiceCard(
                 },
                 label = { Text("كود لون خلفية شاشة الشات (Hex)") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
             )
         }
     }

@@ -61,7 +61,7 @@ class GnssMonitor(context: Context) {
     }
 
     fun stop() {
-        callback?.let { try { lm?.unregisterGnssStatusCallback(it) } catch (_: Exception) {} }
+        callback?.let { try { lm?.unregisterGnssStatusCallback(it) } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("GnssMonitor", ignoredErr) } }
         callback = null
         _state.value = GnssSnapshot()
     }

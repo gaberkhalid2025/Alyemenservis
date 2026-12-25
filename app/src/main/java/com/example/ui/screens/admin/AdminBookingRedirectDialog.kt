@@ -46,7 +46,7 @@ internal fun AdminBookingRedirectDialog(
 
     Dialog(onDismissRequest = { state.redirectingBookingObj = null }) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             border = BorderStroke(1.5.dp, themeColors.accent),
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
@@ -114,11 +114,11 @@ internal fun AdminBookingRedirectDialog(
                         DropdownMenu(
                             expanded = dropdownExpanded,
                             onDismissRequest = { dropdownExpanded = false },
-                            modifier = Modifier.background(Color(0xFF1E293B)).fillMaxWidth(0.8f)
+                            modifier = Modifier.background(themeColors.surface).fillMaxWidth(0.8f)
                         ) {
                             providersList.forEach { prov ->
                                 DropdownMenuItem(
-                                    text = { Text(prov.name + " (${prov.customCategoryName.ifBlank { "فني" }})", color = Color.White, fontSize = 11.sp) },
+                                    text = { Text(prov.name + " (${prov.customCategoryName.ifBlank { "فني" }})", color = themeColors.textPrimary, fontSize = 11.sp) },
                                     onClick = {
                                         selectedOtherProviderId = prov.id
                                         dropdownExpanded = false

@@ -103,7 +103,7 @@ fun InstantRequestOrderCard(
 
             if (req.rawPin.isNotBlank()) {
                 Surface(
-                    color = Color(0xFF1E293B),
+                    color = themeColors.surface,
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(

@@ -25,8 +25,7 @@ class PermissionsDiagnosticRunner(private val context: Context) {
     suspend fun cleanAllTestData(onProgress: (String) -> Unit = {}) {
         try {
             db.collection("supervisors").document(testSupervisorDocId).delete().await()
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PermissionsDiagnosticRunner", ignoredErr) }
     }
 
     suspend fun runPermissionsDiagnostics(

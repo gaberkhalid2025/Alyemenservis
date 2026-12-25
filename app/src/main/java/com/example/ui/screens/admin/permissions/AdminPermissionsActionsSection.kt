@@ -210,7 +210,7 @@ fun AdminPermissionsActionsSection(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(if (isSel) themeColors.accent else Color(0xFF0F172A))
+                                .background(if (isSel) themeColors.accent else themeColors.surface)
                                 .clickable { permsViewModel.setLevelFilter(if (isSel) null else lvlKey) }
                                 .padding(vertical = 6.dp),
                             contentAlignment = Alignment.Center
@@ -219,7 +219,7 @@ fun AdminPermissionsActionsSection(
                                 text = lvlTitle,
                                 fontSize = 9.sp,
                                 fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSel) Color.Black else Color.White,
+                                color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary,
                                 maxLines = 1,
                                 textAlign = TextAlign.Center
                             )
@@ -243,7 +243,7 @@ fun AdminPermissionsActionsSection(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = themeColors.accent,
                             selectedLabelColor = Color.Black,
-                            containerColor = Color(0xFF0F172A),
+                            containerColor = themeColors.surface,
                             labelColor = Color.White
                         )
                     )
@@ -257,7 +257,7 @@ fun AdminPermissionsActionsSection(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = themeColors.accent,
                                 selectedLabelColor = Color.Black,
-                                containerColor = Color(0xFF0F172A),
+                                containerColor = themeColors.surface,
                                 labelColor = Color.White
                             )
                         )

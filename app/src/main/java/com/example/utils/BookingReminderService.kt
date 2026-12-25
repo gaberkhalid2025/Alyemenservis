@@ -148,9 +148,7 @@ object BookingReminderService {
             if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             manager?.notify(notifId, notification)
-        } catch (_: SecurityException) {
-        } catch (_: Exception) {
-        }
+        } catch (ignoredErr: SecurityException) { com.example.utils.SafeLog.warnHandled("BookingReminderService", ignoredErr) } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("BookingReminderService", ignoredErr) }
     }
 
     fun cancelBookingReminders(context: Context, bookingId: String) {

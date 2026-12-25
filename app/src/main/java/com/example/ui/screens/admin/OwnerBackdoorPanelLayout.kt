@@ -210,7 +210,7 @@ private fun OwnerBackdoorWipeMockDialog(
                         },
                         modifier = Modifier.testTag("owner_wipe_confirm_checkbox")
                     )
-                    Text("أؤكد مسؤوليتي الكاملة عن حذف البيانات التجريبية", fontSize = 10.5.sp, color = Color.LightGray)
+                    Text("أؤكد مسؤوليتي الكاملة عن حذف البيانات التجريبية", fontSize = 10.5.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (state.wipeErrorMsg.isNotEmpty()) {
                     Text(state.wipeErrorMsg, color = Color.Red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -245,7 +245,7 @@ private fun OwnerBackdoorWipeMockDialog(
                 state.wipeDoubleConfirmed = false
                 state.wipeErrorMsg = ""
             }) {
-                Text("إلغاء", color = Color.LightGray)
+                Text("إلغاء", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

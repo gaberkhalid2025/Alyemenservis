@@ -168,7 +168,7 @@ object ImageUtils {
             android.util.Log.e("ImageUtils", "OOM decoding Base64 image: ${oom.message}")
             null
         } catch (e: Exception) {
-            android.util.Log.d("ImageUtils", "decodeBase64BitmapSafely failed: ${e.message}")
+            com.example.utils.SafeLog.debug("ImageUtils", "decodeBase64BitmapSafely failed: ${e.message}")
             null
         }
     }

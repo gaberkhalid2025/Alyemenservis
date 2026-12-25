@@ -39,7 +39,7 @@ internal fun ChatPinnedMessageBanner(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF1E293B))
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surface)
             .border(1.dp, Color(0xFFFFD54F).copy(alpha = 0.25f))
             .clickable(onClick = onJumpToMessage)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -117,7 +117,7 @@ internal fun ChatConversationSummaryCard(
     summaryDetails: String
 ) {
     Surface(
-        color = Color(0xFF1E293B).copy(alpha = 0.85f),
+        color = androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.25f)),
         modifier = Modifier
@@ -160,7 +160,7 @@ internal fun ChatSmartQuickRepliesRow(
     ) {
         items(suggestions, key = { it }) { suggestion ->
             Surface(
-                color = Color(0xFF1E293B),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f)),
                 shadowElevation = 1.dp,
@@ -192,7 +192,7 @@ internal fun DateSeparatorChip(dateMillis: Long) {
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            color = Color(0xFF1E293B).copy(alpha = 0.9f),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
             shadowElevation = 2.dp

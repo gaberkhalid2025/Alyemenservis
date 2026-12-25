@@ -104,8 +104,7 @@ fun ProductAttachmentsSection(
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
-                } catch (_: Exception) {
-                }
+                } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("ProductAttachmentsSection", ignoredErr) }
             }
             val name = customFileName.ifBlank { "document_${System.currentTimeMillis()}.${selectedType.lowercase()}" }
             val resolvedSize = resolveAttachmentSize(context, uri)
@@ -196,7 +195,7 @@ fun ProductAttachmentsSection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xFF0F172A))
+                                    .background(themeColors.surface)
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -267,7 +266,7 @@ fun ProductAttachmentsSection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(Color(0xFF0F172A))
+                                    .background(themeColors.surface)
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -323,7 +322,7 @@ fun ProductAttachmentsSection(
                     }
 
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -356,7 +355,7 @@ fun ProductAttachmentsSection(
                                 onClick = {
                                     openAttachmentExternal(context, p, "تحميل المنيو (PDF)")
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
@@ -368,7 +367,7 @@ fun ProductAttachmentsSection(
                                 onClick = {
                                     openAttachmentExternal(context, ex, "تحميل قائمة الأسعار")
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
@@ -382,14 +381,14 @@ fun ProductAttachmentsSection(
                     }
 
                     if (images.isNotEmpty()) {
-                        Text("🖼️ معرض صور المنتجات:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("🖼️ معرض صور المنتجات:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(images, key = { it.id }) { img ->
                                 Box(
                                     modifier = Modifier
                                         .size(72.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFF1E293B))
+                                        .background(themeColors.surface)
                                         .clickable { openAttachmentExternal(context, img, "معاينة الصورة") },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -464,7 +463,7 @@ fun ProductAttachmentsSection(
                     onClick = { showAddDialog = false },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("إلغاء")
+                    Text("إلغاء", maxLines = 1, softWrap = false)
                 }
             }
         )

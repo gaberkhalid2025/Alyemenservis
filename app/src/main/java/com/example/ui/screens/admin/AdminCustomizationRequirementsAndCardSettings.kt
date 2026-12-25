@@ -36,10 +36,10 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                         onValueChange = { state.requirementItemInput = it },
                         label = { Text("اسم الشرط (مثال: فيش جنائي)") },
                         modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("إلزامي؟", fontSize = 9.sp, color = Color.White)
+                        Text("إلزامي؟", fontSize = 9.sp, color = themeColors.textPrimary)
                         Switch(
                             checked = state.isNewRequirementMandatory,
                             onCheckedChange = { state.isNewRequirementMandatory = it },
@@ -93,7 +93,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                                             value = editItemValue,
                                             onValueChange = { editItemValue = it },
                                             label = { Text("اسم الشرط أو المستند") },
-                                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                                         )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -120,7 +120,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { isEditingItem = false }) {
-                                        Text("إلغاء")
+                                        Text("إلغاء", maxLines = 1, softWrap = false)
                                     }
                                 }
                             )
@@ -161,7 +161,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                 Text("• حجم الصورة الشخصية (Avatar Size): ${state.editAvatarSize.toInt()}dp", fontSize = 11.sp, color = Color.White)
                 Slider(value = state.editAvatarSize, onValueChange = { state.editAvatarSize = it }, valueRange = 30f..100f)
 
-                Text("• الهامش والتباعد الداخلي للكرت (Padding): ${state.editCardPadding.toInt()}dp", fontSize = 11.sp, color = Color.White)
+                Text("• الهامش والتباعد الداخلي للكرت (Padding): ${state.editCardPadding.toInt()}dp", fontSize = 11.sp, color = themeColors.textPrimary)
                 Slider(value = state.editCardPadding, onValueChange = { state.editCardPadding = it }, valueRange = 4f..24f)
 
                 Text("• المسافات بين عناصر الكرت (Spacing): ${state.editElementSpacing.toInt()}dp", fontSize = 11.sp, color = Color.White)
@@ -185,7 +185,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("🔵 شارة التوثيق الزرقاء المعتمدة", fontSize = 11.sp, color = Color.White)
+                    Text("🔵 شارة التوثيق الزرقاء المعتمدة", fontSize = 11.sp, color = themeColors.textPrimary)
                     Switch(checked = state.editShowVerifiedBadge, onCheckedChange = { state.editShowVerifiedBadge = it })
                 }
 
@@ -211,7 +211,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                     Switch(checked = state.editShowLoyaltyBanner, onCheckedChange = { state.editShowLoyaltyBanner = it })
                 }
 
-                Text("📂 أقصى حد لصور سابقة الأعمال التي يرفعها مقدم الخدمة: ${state.editMaxWorkPhotos.toInt()}", fontSize = 11.sp, color = Color.White)
+                Text("📂 أقصى حد لصور سابقة الأعمال التي يرفعها مقدم الخدمة: ${state.editMaxWorkPhotos.toInt()}", fontSize = 11.sp, color = themeColors.textPrimary)
                 Slider(
                     value = state.editMaxWorkPhotos,
                     onValueChange = { state.editMaxWorkPhotos = it },
@@ -242,7 +242,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                             onValueChange = { state.editCallButtonColorHex = it },
                             label = { Text("لون زر الاتصال (Hex)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }
@@ -258,7 +258,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                             onValueChange = { state.editWhatsappButtonColorHex = it },
                             label = { Text("لون زر واتساب (Hex)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }
@@ -274,7 +274,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                             onValueChange = { state.editDetailsButtonColorHex = it },
                             label = { Text("لون زر التفاصيل (Hex)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }
@@ -290,7 +290,7 @@ internal fun LazyListScope.adminCustomizationRequirementsAndCardSettings(
                             onValueChange = { state.editBookButtonColorHex = it },
                             label = { Text("لون زر الحجز المباشر (Hex)") },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }

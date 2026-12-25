@@ -133,7 +133,7 @@ fun PendingApprovalView(
             },
             dismissButton = {
                 TextButton(onClick = { showCancelConfirmDialog = false }) {
-                    Text("تراجع")
+                    Text("تراجع", maxLines = 1, softWrap = false)
                 }
             }
         )

@@ -365,7 +365,7 @@ fun AdminNavigationTabsBar(
                         text = tab.second,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSel) Color.Black else Color.White
+                        color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                     )
                 }
             }

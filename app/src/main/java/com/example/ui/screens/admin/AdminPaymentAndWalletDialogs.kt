@@ -40,7 +40,7 @@ internal fun AdminPaymentAndWalletDialogs(
             text = {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        Text("مزود المحفظة المصرفية / الجوالة:", fontSize = 11.sp, color = Color.LightGray)
+                        Text("مزود المحفظة المصرفية / الجوالة:", fontSize = 11.sp, color = themeColors.textSecondary)
                         val providersList = listOf(
                             Pair("jeeb", "محفظة جيب 📱"),
                             Pair("alKarimi", "الكريمي ام فلوس / حساب 🏦"),
@@ -146,7 +146,7 @@ internal fun AdminPaymentAndWalletDialogs(
                             onValueChange = { state.walletAccountNameArInput = it },
                             label = { Text("اسم صاحب الحساب (بالعربية)", fontSize = 11.sp) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
 
@@ -156,7 +156,7 @@ internal fun AdminPaymentAndWalletDialogs(
                             onValueChange = { state.walletDescriptionInput = it },
                             label = { Text("وصف قصير / تعليمات سريعة للعميل", fontSize = 11.sp) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
 
@@ -196,7 +196,7 @@ internal fun AdminPaymentAndWalletDialogs(
                             onValueChange = { state.walletDisplayOrderInput = it },
                             label = { Text("الترتيب في العرض للعميل", fontSize = 11.sp) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                         )
                     }
                 }
@@ -243,7 +243,7 @@ internal fun AdminPaymentAndWalletDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { state.showAddWalletDialog = false }) {
-                    Text("إلغاء", color = Color.White)
+                    Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -271,19 +271,19 @@ internal fun AdminPaymentAndWalletDialogs(
                             onClick = { state.txTypeInput = "DEPOSIT" },
                             colors = ButtonDefaults.buttonColors(containerColor = if (state.txTypeInput == "DEPOSIT") Color(0xFF10B981) else Color.DarkGray)
                         ) {
-                            Text("إيداع ➕", fontSize = 10.sp)
+                            Text("إيداع ➕", fontSize = 10.sp, maxLines = 1, softWrap = false)
                         }
                         Button(
                             onClick = { state.txTypeInput = "WITHDRAWAL" },
                             colors = ButtonDefaults.buttonColors(containerColor = if (state.txTypeInput == "WITHDRAWAL") Color.Red else Color.DarkGray)
                         ) {
-                            Text("سحب ➖", fontSize = 10.sp)
+                            Text("سحب ➖", fontSize = 10.sp, maxLines = 1, softWrap = false)
                         }
                         Button(
                             onClick = { state.txTypeInput = "TRANSFER" },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (state.txTypeInput == "TRANSFER") themeColors.accent else Color.DarkGray)
+                            colors = ButtonDefaults.buttonColors(containerColor = if (state.txTypeInput == "TRANSFER") themeColors.accent else themeColors.surface)
                         ) {
-                            Text("تحويل 🔄", fontSize = 10.sp, color = if (state.txTypeInput == "TRANSFER") Color.Black else Color.White)
+                            Text("تحويل 🔄", fontSize = 10.sp, color = if (state.txTypeInput == "TRANSFER") themeColors.scheme.onTertiary else themeColors.textPrimary)
                         }
                     }
 
@@ -292,7 +292,7 @@ internal fun AdminPaymentAndWalletDialogs(
                         onValueChange = { state.txAmountInput = it },
                         label = { Text("المبلغ بالريال اليمني", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
@@ -300,7 +300,7 @@ internal fun AdminPaymentAndWalletDialogs(
                         onValueChange = { state.txNoteInput = it },
                         label = { Text("ملاحظات/سبب العملية", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -334,7 +334,7 @@ internal fun AdminPaymentAndWalletDialogs(
                 },
                 dismissButton = {
                     TextButton(onClick = { state.showWalletTxDialog = false }) {
-                        Text("إلغاء", color = Color.Gray)
+                        Text("إلغاء", color = Color.Gray, maxLines = 1, softWrap = false)
                     }
                 }
             )
@@ -348,7 +348,7 @@ internal fun AdminPaymentAndWalletDialogs(
             title = { Text("✅ تأكيد واعتماد الدفع الوارد", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أنت على وشك اعتماد وتأكيد دفعة بقيمة ${payment.amount} ريال يمني والمحولة عبر ${payment.walletProvider}.", fontSize = 11.sp, color = Color.LightGray)
+                    Text("أنت على وشك اعتماد وتأكيد دفعة بقيمة ${payment.amount} ريال يمني والمحولة عبر ${payment.walletProvider}.", fontSize = 11.sp, color = themeColors.textSecondary)
                     Text("سيعمل هذا التفعيل على تفعيل/اعتماد طلب الحجز المرتبط وتنشيط حساب المعاملة تلقائياً.", fontSize = 11.sp, color = themeColors.accent)
 
                     OutlinedTextField(
@@ -356,7 +356,7 @@ internal fun AdminPaymentAndWalletDialogs(
                         onValueChange = { state.adminVerifyPaymentNote = it },
                         label = { Text("ملاحظة وتوضيح (اختياري)", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -373,7 +373,7 @@ internal fun AdminPaymentAndWalletDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { state.verifyingPaymentObj = null }) {
-                    Text("إلغاء", color = Color.White)
+                    Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -386,14 +386,14 @@ internal fun AdminPaymentAndWalletDialogs(
             title = { Text("❌ رفض المعاملة وإثبات الدفع", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("يرجى توضيح سبب رفض إثبات التحويل للعميل:", fontSize = 11.sp, color = Color.LightGray)
+                    Text("يرجى توضيح سبب رفض إثبات التحويل للعميل:", fontSize = 11.sp, color = themeColors.textSecondary)
 
                     OutlinedTextField(
                         value = state.adminRejectPaymentNote,
                         onValueChange = { state.adminRejectPaymentNote = it },
                         label = { Text("سبب الرفض المالي", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -410,7 +410,7 @@ internal fun AdminPaymentAndWalletDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { state.rejectingPaymentObj = null }) {
-                    Text("إلغاء", color = Color.White)
+                    Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -423,15 +423,15 @@ internal fun AdminPaymentAndWalletDialogs(
             title = { Text("🔄 إرجاع واسترداد المبلغ", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("تنبيه: سيتم تسجيل هذه العملية كـ 'تم الاسترداد' وإلغاء فاعليتها المالية في إحصائيات الدليل.", fontSize = 11.sp, color = Color.LightGray)
-                    Text("يرجى كتابة سبب الاسترداد للتسجيل والمتابعة:", fontSize = 11.sp, color = Color.LightGray)
+                    Text("تنبيه: سيتم تسجيل هذه العملية كـ 'تم الاسترداد' وإلغاء فاعليتها المالية في إحصائيات الدليل.", fontSize = 11.sp, color = themeColors.textSecondary)
+                    Text("يرجى كتابة سبب الاسترداد للتسجيل والمتابعة:", fontSize = 11.sp, color = themeColors.textSecondary)
 
                     OutlinedTextField(
                         value = state.refundReasonInput,
                         onValueChange = { state.refundReasonInput = it },
                         label = { Text("سبب إرجاع المبلغ", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
             },
@@ -448,7 +448,7 @@ internal fun AdminPaymentAndWalletDialogs(
             },
             dismissButton = {
                 TextButton(onClick = { state.refundingPaymentObj = null }) {
-                    Text("إلغاء", color = Color.White)
+                    Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
                 }
             }
         )

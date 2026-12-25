@@ -276,7 +276,7 @@ object ImageUploadClient {
 
             // Do not bypass real caller auth/validation rejections (400/401/403)
             if (authMsg.contains("(400)") || authMsg.contains("(401)") || authMsg.contains("(403)")) {
-                return Result.failure(sigResult.exceptionOrNull()!!)
+                return Result.failure(sigResult.exceptionOrNull() ?: IllegalStateException("تم رفض طلب التوقيع: $authMsg"))
             }
 
             // Transient network/DNS/SNI/5xx error — automatically fail over to next backend (e.g. Appwrite)

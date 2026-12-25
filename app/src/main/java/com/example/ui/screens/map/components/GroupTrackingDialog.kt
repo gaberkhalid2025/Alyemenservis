@@ -207,7 +207,7 @@ fun GroupTrackingDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("إغلاق", color = scheme.primary, fontWeight = FontWeight.Bold)
+                Text("إغلاق", color = scheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
     )
