@@ -54,7 +54,7 @@ jobs:
           chmod +x gradlew
       - name: Create google-services.json for unit tests
         env:
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY || vars.FIREBASE_API_KEY }}
         run: |
           mkdir -p app
           if [ ! -f "app/google-services.json" ]; then

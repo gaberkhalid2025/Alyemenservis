@@ -39,7 +39,7 @@ jobs:
 
     - name: Create google-services.json
       env:
-        FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY || vars.FIREBASE_API_KEY }}
       run: |
         mkdir -p app
         if [ -n "$FIREBASE_API_KEY" ]; then
