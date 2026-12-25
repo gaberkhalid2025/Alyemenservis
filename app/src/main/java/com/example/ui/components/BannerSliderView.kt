@@ -58,8 +58,8 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
             .height(136.dp)
             .clickable { onBannerClick(activeBanner.redirectCategory) },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+        border = BorderStroke(1.dp, themeColors.border),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -111,7 +111,7 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color(0xFF0B1120).copy(alpha = 0.85f))
+                                        colors = listOf(Color.Transparent, themeColors.background.copy(alpha = 0.88f))
                                     )
                                 )
                         )
@@ -124,14 +124,14 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                 text = activeBanner.title,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = themeColors.textPrimary
                             )
                             if (activeBanner.redirectCategory.isNotEmpty()) {
                                 Text(
                                     text = "اضغط للانتقال: ${activeBanner.redirectCategory} ←",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF00E5FF)
+                                    color = themeColors.accent
                                 )
                             }
                         }
@@ -169,7 +169,7 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color(0xFF0B1120).copy(alpha = 0.85f))
+                                        colors = listOf(Color.Transparent, themeColors.background.copy(alpha = 0.88f))
                                     )
                                 )
                         )
@@ -179,13 +179,13 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("🎬 فيديو مميز", fontSize = 9.sp, color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)
+                                Text("🎬 فيديو مميز", fontSize = 9.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                             }
                             Text(
                                 text = activeBanner.title,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = themeColors.textPrimary
                             )
                         }
                     } else {
@@ -213,7 +213,7 @@ fun BannerSliderView(banners: List<BannerEntity>, themeColors: VisualThemePalett
                                 .height(5.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
-                                    if (isSelected) Color(0xFF00E5FF) else Color.White.copy(alpha = 0.35f)
+                                    if (isSelected) themeColors.accent else themeColors.textSecondary.copy(alpha = 0.4f)
                                 )
                         )
                     }
@@ -231,8 +231,9 @@ fun BannerTextFallback(activeBanner: BannerEntity, themeColors: VisualThemePalet
             .background(
                 Brush.horizontalGradient(
                     listOf(
-                        themeColors.primary,
-                        themeColors.secondary.copy(alpha = 0.8f)
+                        themeColors.surface,
+                        themeColors.secondary,
+                        themeColors.surface
                     )
                 )
             )
@@ -255,7 +256,7 @@ fun BannerTextFallback(activeBanner: BannerEntity, themeColors: VisualThemePalet
                 text = activeBanner.title,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = themeColors.textPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

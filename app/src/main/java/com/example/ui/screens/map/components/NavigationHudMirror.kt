@@ -4,11 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.screens.map.maneuverVector
 import com.example.utils.ManeuverType
 
 import androidx.activity.compose.BackHandler
@@ -43,13 +39,7 @@ fun HudMirrorOverlay(
 ) {
     BackHandler { onClose() }
 
-    val arrowIcon = when (maneuverType) {
-        ManeuverType.LEFT, ManeuverType.SLIGHT_LEFT, ManeuverType.SHARP_LEFT -> Icons.AutoMirrored.Filled.ArrowBack
-        ManeuverType.RIGHT, ManeuverType.SLIGHT_RIGHT, ManeuverType.SHARP_RIGHT -> Icons.AutoMirrored.Filled.ArrowForward
-        ManeuverType.UTURN, ManeuverType.ROUNDABOUT -> Icons.Default.Refresh
-        ManeuverType.DESTINATION -> Icons.Default.Place
-        else -> Icons.Default.Navigation
-    }
+    val arrowIcon = maneuverVector(maneuverType ?: ManeuverType.STRAIGHT)
 
     Box(
         modifier = modifier

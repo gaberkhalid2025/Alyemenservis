@@ -6,7 +6,26 @@ import androidx.compose.ui.graphics.Color
  * 🎨 الجزء الأول من كتالوج الثيمات الفاخرة (1 إلى 14)
  */
 internal val APP_THEMES_PART_1: List<ThemeSpecItem> = listOf(
-    // 1. الزمردي التراثي (النشط افتراضياً)
+    // 0. الزيتوني الذهبي الفاخر (الثيم الأساسي النشط افتراضياً)
+    ThemeSpecItem(
+        id = "OLIVE_GOLD_LUXURY",
+        nameAr = "الزيتوني الذهبي الفاخر",
+        modeDesc = "الثيم الأساسي • داكن ملكي",
+        isDark = true,
+        primary = Color(0xFFD89A34),
+        secondary = Color(0xFF2A301F),
+        background = Color(0xFF0B120C),
+        surface = Color(0xFF1C2418),
+        textPrimary = Color(0xFFF5EBD0),
+        textSecondary = Color(0xFFC0B28A),
+        accent = Color(0xFFE5B95C),
+        border = Color(0xFFC9A44C).copy(alpha = 0.50f),
+        radioColor = Color(0xFFE5B95C),
+        badgeGradient = listOf(Color(0xFFF2C55F), Color(0xFFD89A34), Color(0xFF6B4C13)),
+        iconSymbol = "crescent"
+    ),
+
+    // 1. الزمردي التراثي
     ThemeSpecItem(
         id = "EMERALD_YEMEN",
         nameAr = "الزمردي التراثي",

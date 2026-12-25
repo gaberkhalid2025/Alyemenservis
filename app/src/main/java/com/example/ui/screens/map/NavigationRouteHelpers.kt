@@ -2,12 +2,6 @@ package com.example.ui.screens.map
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.data.PropertyEntity
@@ -37,13 +31,8 @@ internal fun legacyTargetWaypoint(entity: Any?): NavWaypoint? {
     return if (isValidCoordinate(lat, lng)) NavWaypoint(name = name, latitude = lat, longitude = lng) else null
 }
 
-internal fun maneuverIcon(type: ManeuverType?): ImageVector = when (type) {
-    ManeuverType.LEFT, ManeuverType.SLIGHT_LEFT, ManeuverType.SHARP_LEFT -> Icons.AutoMirrored.Filled.ArrowBack
-    ManeuverType.RIGHT, ManeuverType.SLIGHT_RIGHT, ManeuverType.SHARP_RIGHT -> Icons.AutoMirrored.Filled.ArrowForward
-    ManeuverType.UTURN, ManeuverType.ROUNDABOUT -> Icons.Default.Refresh
-    ManeuverType.DESTINATION -> Icons.Default.Place
-    else -> Icons.Default.Navigation
-}
+internal fun maneuverIcon(type: ManeuverType?): ImageVector =
+    maneuverVector(type ?: ManeuverType.STRAIGHT)
 
 internal fun shareNavigationGpx(
     context: Context,

@@ -87,7 +87,7 @@ fun ComingSoonServiceScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B1120))
+            .background(themeColors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -102,13 +102,13 @@ fun ComingSoonServiceScreen(
                 onClick = onBackClick,
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color(0xFF131C2E), CircleShape)
-                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)), CircleShape)
+                    .background(themeColors.surface, CircleShape)
+                    .border(BorderStroke(1.dp, themeColors.border), CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = appStrings.back,
-                    tint = Color.White,
+                    tint = themeColors.textPrimary,
                     modifier = Modifier.size(18.dp)
                 )
             }

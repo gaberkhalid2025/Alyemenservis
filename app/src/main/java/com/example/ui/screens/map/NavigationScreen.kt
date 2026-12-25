@@ -490,14 +490,15 @@ fun NavigationScreen(
         }
     }
 
-    val initialRouteBearing = remember(result) {
+    val currentRouteBearing = remember(result, trackerState?.segmentIndex) {
         val pts = result?.coordinates.orEmpty()
         if (pts.size < 2) null
         else {
-            val start = pts.first()
-            val ahead = pts.drop(1).firstOrNull { pt ->
+            val startIdx = (trackerState?.segmentIndex ?: 0).coerceIn(0, pts.lastIndex - 1)
+            val start = pts[startIdx]
+            val ahead = pts.drop(startIdx + 1).firstOrNull { pt ->
                 HaversinePrecisionNavigator.calculateDistance(start.first, start.second, pt.first, pt.second) >= 10.0
-            } ?: pts[1]
+            } ?: pts[startIdx + 1]
             bearingBetweenCoords(start.first, start.second, ahead.first, ahead.second)
         }
     }
@@ -507,8 +508,12 @@ fun NavigationScreen(
     val activeLng = simPoint?.second ?: userLng
     val activeBearing = when {
         simPoint != null -> simBearing
-        currentSpeedKmh < 3 && initialRouteBearing != null -> initialRouteBearing
-        else -> navBearing
+        currentSpeedKmh >= 3 && bearingTracker.hasBearing -> navBearing
+        currentRouteBearing != null -> currentRouteBearing
+        bearingTracker.hasBearing -> navBearing
+        target != null && hasUsableLocation ->
+            bearingBetweenCoords(activeLat, activeLng, target.latitude, target.longitude)
+        else -> 0f
     }
     val activeHasRealLoc = hasRealLocation || simPoint != null
 

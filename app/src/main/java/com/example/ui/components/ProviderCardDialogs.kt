@@ -76,14 +76,14 @@ fun ProviderDetailsDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color(0xFF0B1120)
+            color = themeColors.background
         ) {
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
                 // Top App Bar
                 Surface(
-                    color = Color(0xFF0F172A),
+                    color = themeColors.surface,
                     shadowElevation = 4.dp
                 ) {
                     Row(
@@ -95,14 +95,14 @@ fun ProviderDetailsDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = themeColors.textPrimary)
                         }
 
                         Text(
                             text = "الملف التعريفي لمقدم الخدمة",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = themeColors.textPrimary
                         )
 
                         IconButton(
@@ -168,7 +168,7 @@ fun ProviderDetailsDialog(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, Color(0x99000000), Color(0xFF0B1120)),
+                                        colors = listOf(Color.Transparent, Color(0x99000000), themeColors.background),
                                         startY = 60f
                                     )
                                 )

@@ -224,67 +224,26 @@ fun ChatInputBar(
         }
 
         if (editingMessage != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .background(primaryColor.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
-                    .border(1.dp, primaryColor.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "✏️ تعديل الرسالة...",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor
-                    )
-                    Text(
-                        text = editingMessage.message,
-                        fontSize = 12.sp,
-                        color = textSecondary,
-                        maxLines = 1
-                    )
-                }
-                IconButton(onClick = {
+            ChatEditingPreviewBanner(
+                editingMessage = editingMessage,
+                primaryColor = primaryColor,
+                accentColor = accentColor,
+                textSecondary = textSecondary,
+                onCancel = {
                     onCancelEdit()
                     textInput = ""
-                }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "إلغاء التعديل", tint = textSecondary, modifier = Modifier.size(16.dp))
                 }
-            }
+            )
         }
 
         if (replyingTo != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .background(inputBgColor, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "الرد على ${replyingTo.senderName}:",
-                        fontSize = 11.sp,
-                        color = accentColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = replyingTo.message.ifBlank { "مرفق وسائط" },
-                        fontSize = 12.sp,
-                        color = textSecondary,
-                        maxLines = 1
-                    )
-                }
-                IconButton(onClick = onCancelReply, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "إلغاء", tint = textSecondary, modifier = Modifier.size(16.dp))
-                }
-            }
+            ChatReplyingPreviewBanner(
+                replyingTo = replyingTo,
+                inputBgColor = inputBgColor,
+                accentColor = accentColor,
+                textSecondary = textSecondary,
+                onCancel = onCancelReply
+            )
         }
 
         ChatRecordingBar(
@@ -458,89 +417,37 @@ fun ChatInputBar(
         }
     }
 
-    val activePreviewUri = previewImageUri
-    if (activePreviewUri != null) {
-        ChatImagePreviewDialog(
-            activePreviewUri = activePreviewUri,
-            imageCaption = imageCaption,
-            onCaptionChange = { imageCaption = it },
-            primaryColor = primaryColor,
-            surfaceColor = surfaceColor,
-            textPrimary = textPrimary,
-            textSecondary = textSecondary,
-            borderColor = borderColor,
-            onSend = { uriToSend, captionToSend ->
-                previewImageUri = null
-                imageCaption = ""
-                val localImageUriStr = uriToSend.toString()
-                onSendMessage(captionToSend, MediaType.IMAGE, localImageUriStr)
-
-                scope.launch {
-                    val uploadResult = attachmentManager.uploadAttachment(
-                        channelId = channelId,
-                        uri = uriToSend,
-                        type = "image"
-                    )
-                    uploadResult.fold(
-                        onSuccess = { downloadUrl ->
-                            onMediaUploaded?.invoke(localImageUriStr, downloadUrl)
-                        },
-                        onFailure = { error ->
-                            onMediaUploadFailed?.invoke(localImageUriStr, error.message ?: "فشل رفع الصورة")
-                        }
-                    )
-                    pendingCameraFile?.delete()
-                    pendingCameraFile = null
-                }
-            },
-            onDismiss = {
-                previewImageUri = null
-                imageCaption = ""
-                pendingCameraFile?.delete()
-                pendingCameraFile = null
-            }
-        )
-    }
-
-    val activePreviewVideoUri = previewVideoUri
-    if (activePreviewVideoUri != null) {
-        ChatVideoPreviewDialog(
-            activePreviewVideoUri = activePreviewVideoUri,
-            videoCaption = videoCaption,
-            onCaptionChange = { videoCaption = it },
-            primaryColor = primaryColor,
-            surfaceColor = surfaceColor,
-            textPrimary = textPrimary,
-            textSecondary = textSecondary,
-            borderColor = borderColor,
-            onSend = { uriToSend, captionToSend ->
-                previewVideoUri = null
-                videoCaption = ""
-                val localVideoUriStr = uriToSend.toString()
-                onSendMessage(captionToSend, MediaType.VIDEO, localVideoUriStr)
-
-                scope.launch {
-                    val uploadResult = attachmentManager.uploadAttachment(
-                        channelId = channelId,
-                        uri = uriToSend,
-                        type = "video"
-                    )
-                    uploadResult.fold(
-                        onSuccess = { downloadUrl ->
-                            onMediaUploaded?.invoke(localVideoUriStr, downloadUrl)
-                        },
-                        onFailure = { error ->
-                            onMediaUploadFailed?.invoke(localVideoUriStr, error.message ?: "فشل رفع الفيديو")
-                        }
-                    )
-                }
-            },
-            onDismiss = {
-                previewVideoUri = null
-                videoCaption = ""
-            }
-        )
-    }
+    ChatMediaPreviewDialogHost(
+        previewImageUri = previewImageUri,
+        imageCaption = imageCaption,
+        onImageCaptionChange = { imageCaption = it },
+        onClearImagePreview = {
+            previewImageUri = null
+            imageCaption = ""
+        },
+        previewVideoUri = previewVideoUri,
+        videoCaption = videoCaption,
+        onVideoCaptionChange = { videoCaption = it },
+        onClearVideoPreview = {
+            previewVideoUri = null
+            videoCaption = ""
+        },
+        primaryColor = primaryColor,
+        surfaceColor = surfaceColor,
+        textPrimary = textPrimary,
+        textSecondary = textSecondary,
+        borderColor = borderColor,
+        channelId = channelId,
+        attachmentManager = attachmentManager,
+        scope = scope,
+        onSendMessage = onSendMessage,
+        onMediaUploaded = onMediaUploaded,
+        onMediaUploadFailed = onMediaUploadFailed,
+        onCleanupCameraFile = {
+            pendingCameraFile?.delete()
+            pendingCameraFile = null
+        }
+    )
 
     if (showMapLocationPicker) {
         ChatMapLocationPickerHost(
@@ -548,82 +455,5 @@ fun ChatInputBar(
             onDismiss = { showMapLocationPicker = false },
             onSendMessage = onSendMessage
         )
-    }
-}
-
-@Composable
-private fun ChatEmojiTray(
-    accentColor: Color,
-    textSecondary: Color,
-    onClose: () -> Unit,
-    onEmojiSelected: (String) -> Unit
-) {
-    Surface(
-        color = Color(0xFF1E293B),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-    ) {
-        val emojiCategories = remember {
-            listOf(
-                listOf("😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇"),
-                listOf("🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😋", "😛"),
-                listOf("👍", "👎", "👏", "🙌", "🤝", "🙏", "✌️", "🤞", "💪", "❤️"),
-                listOf("🔥", "⭐", "🎉", "✨", "💯", "✅", "⚠️", "🚨", "⏳", "📌"),
-                listOf("💼", "🛠️", "🔧", "🏪", "🏥", "🍕", "🚗", "🏠", "📍", "📞")
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "رموز تعبيرية وتفاعلات سريعة",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = textSecondary, modifier = Modifier.size(16.dp))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            emojiCategories.forEach { rowEmojis ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    rowEmojis.forEach { emoji ->
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .clickable { onEmojiSelected(emoji) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = emoji, fontSize = 20.sp)
-                        }
-                    }
-                }
-            }
-        }
     }
 }

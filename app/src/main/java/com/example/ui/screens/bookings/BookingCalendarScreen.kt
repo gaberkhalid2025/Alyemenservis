@@ -166,40 +166,13 @@ fun BookingCalendarScreen(
         ) {
             // Month Selector Bar
             item {
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { calendarViewModel.previousMonth() },
-                            enabled = calendarMonthOffset > 0
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "الشهر السابق", tint = if (calendarMonthOffset > 0) Color.White else Color.DarkGray)
-                        }
-
-                        Text(
-                            text = currentMonthYearLabel,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Color.White
-                        )
-
-                        IconButton(
-                            onClick = { calendarViewModel.nextMonth() },
-                            enabled = calendarMonthOffset < 6
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "الشهر القادم", tint = if (calendarMonthOffset < 6) Color.White else Color.DarkGray)
-                        }
-                    }
-                }
+                CalendarMonthSelectorCard(
+                    currentMonthYearLabel = currentMonthYearLabel,
+                    calendarMonthOffset = calendarMonthOffset,
+                    themeColors = themeColors,
+                    onPreviousMonth = { calendarViewModel.previousMonth() },
+                    onNextMonth = { calendarViewModel.nextMonth() }
+                )
             }
 
             // Days of Week Header
@@ -224,114 +197,18 @@ fun BookingCalendarScreen(
 
             // Calendar Days Grid
             item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
-                        // ✨ م2-ج3: استخدام DateFormatter
-                        val todayStr = remember { DateFormatter.formatDateDash(System.currentTimeMillis()) }
-                        val max30Str = remember {
-                            val c = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Aden"))
-                            c.add(Calendar.DAY_OF_YEAR, 30)
-                            DateFormatter.formatDateDash(c.timeInMillis)
-                        }
-                        val chunkedDays = daysInMonth.chunked(7)
-                        chunkedDays.forEach { rowDays ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceAround
-                            ) {
-                                rowDays.forEach { dayInfo ->
-                                    if (dayInfo.dayNumber == 0) {
-                                        Spacer(modifier = Modifier.weight(1f).heightIn(min = 48.dp))
-                                    } else {
-                                            val isSelected = dayInfo.dateString == selectedDateString
-                                            val isPast = dayInfo.dateString < todayStr
-                                            val isBeyond30 = dayInfo.dateString > max30Str
-
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 48.dp)
-                                                    .padding(2.dp)
-                                                    .clip(RoundedCornerShape(10.dp))
-                                                    .background(
-                                                        when {
-                                                            isSelected -> themeColors.accent
-                                                            isPast || isBeyond30 -> Color.Gray.copy(alpha = 0.2f)
-                                                            dayInfo.isHoliday -> Color(0xFFEF4444).copy(alpha = 0.2f)
-                                                            else -> Color(0xFF0F172A).copy(alpha = 0.5f)
-                                                        }
-                                                    )
-                                                    .clickable {
-                                                        if (isPast) {
-                                                            Toast.makeText(context, "لا يمكن حجز موعد في تاريخ سابق", Toast.LENGTH_SHORT).show()
-                                                        } else if (isBeyond30) {
-                                                            Toast.makeText(context, "لا يمكن الحجز لأكثر من 30 يوماً مقدماً", Toast.LENGTH_SHORT).show()
-                                                        } else {
-                                                            calendarViewModel.selectDate(dayInfo.dateString)
-                                                        }
-                                                    },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(
-                                                    text = "${dayInfo.dayNumber}",
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    fontSize = 12.sp,
-                                                    color = when {
-                                                        isSelected -> Color.Black
-                                                        dayInfo.isHoliday -> Color(0xFFEF4444)
-                                                        else -> Color.White
-                                                    }
-                                                )
-                                                if (dayInfo.isHoliday) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(4.dp)
-                                                            .clip(CircleShape)
-                                                            .background(if (isSelected) Color.Black else Color(0xFFEF4444))
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                // Fill remaining spaces if row < 7
-                                if (rowDays.size < 7) {
-                                    for (k in 0 until (7 - rowDays.size)) {
-                                        Spacer(modifier = Modifier.weight(1f).heightIn(min = 48.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                CalendarDaysGridCard(
+                    daysInMonth = daysInMonth,
+                    selectedDateString = selectedDateString,
+                    themeColors = themeColors,
+                    onSelectDate = { calendarViewModel.selectDate(it) }
+                )
             }
 
             // Holiday Alert Banner if selected day is holiday
             if (isSelectedDayHoliday) {
                 item {
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFEF4444).copy(alpha = 0.15f)),
-                        border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFEF4444))
-                            Column {
-                                Text("تنبيه: اليوم المحدد عطلة غير متاحة", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFEF4444))
-                                Text(selectedHolidayName ?: "إجازة رسمية", fontSize = 11.sp, color = Color.White)
-                            }
-                        }
-                    }
+                    CalendarHolidayBanner(selectedHolidayName = selectedHolidayName)
                 }
             }
 
@@ -546,76 +423,14 @@ fun BookingCalendarScreen(
     }
 
     confirmedBookingInfo?.let { (bookedEntity, rawPin) ->
-        AlertDialog(
-            onDismissRequest = {
+        BookingConfirmedPinDialog(
+            bookedEntity = bookedEntity,
+            rawPin = rawPin,
+            themeColors = themeColors,
+            onContinue = {
                 confirmedBookingInfo = null
                 onBookingSuccess(bookedEntity)
-            },
-            containerColor = Color(0xFF0F172A),
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981))
-                    Text("تم تأكيد الحجز بنجاح", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "رقم الحجز: #${bookedEntity.bookingNumber}\nالتاريخ: ${bookedEntity.date} الساعة ${bookedEntity.time}",
-                        color = Color(0xFFCBD5E1),
-                        fontSize = 13.sp
-                    )
-                    Surface(
-                        color = Color(0xFF1E293B),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text("رمز التأكيد السري (PIN)", color = Color(0xFF94A3B8), fontSize = 11.sp)
-                            Text(rawPin, color = themeColors.accent, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("احتفظ بهذا الرمز لتسليمه للفني عند إتمام الخدمة", color = Color(0xFFCBD5E1), fontSize = 10.5.sp, textAlign = TextAlign.Center)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        confirmedBookingInfo = null
-                        onBookingSuccess(bookedEntity)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text("حسناً، متابعة", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = {
-                        try {
-                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("booking_pin", rawPin))
-                            Toast.makeText(context, "تم نسخ رمز PIN: $rawPin", Toast.LENGTH_SHORT).show()
-                        } catch (_: Exception) {}
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text("نسخ الرمز", color = Color.White, fontWeight = FontWeight.Bold)
-                }
             }
         )
     }
 }
-
-private data class CalendarDayInfo(
-    val dayNumber: Int,
-    val dateString: String,
-    val isHoliday: Boolean,
-    val holidayName: String?
-)

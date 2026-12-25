@@ -6,6 +6,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
+import android.view.Display
+import android.view.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * 🧭 اتجاه الجهاز بالدرجات (0 = شمال حقيقي، يزداد مع عقارب الساعة).
  * [إصلاح 18] بوصلة حقيقية باستخدام حساس تدوير الجهاز (Rotation Vector) مع حساب زاوية الميل المغناطيسي
+ * ومواءمة محاور الشاشة عبر DisplayManager.
  */
 @Composable
 fun rememberHeadingDegrees(enabled: Boolean, lat: Double, lng: Double, cameraMode: Boolean = false): Float {
@@ -27,6 +31,7 @@ fun rememberHeadingDegrees(enabled: Boolean, lat: Double, lng: Double, cameraMod
     val lngNow by rememberUpdatedState(lng)
     DisposableEffect(enabled, cameraMode) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val displayManager = context.getSystemService(DisplayManager::class.java)
         val sensor = sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         if (!enabled || sm == null || sensor == null) return@DisposableEffect onDispose { }
         val rot = FloatArray(9)
@@ -44,10 +49,28 @@ fun rememberHeadingDegrees(enabled: Boolean, lat: Double, lng: Double, cameraMod
                     declinationAt = now
                 }
                 SensorManager.getRotationMatrixFromVector(rot, e.values)
-                val matrix = if (cameraMode) {
-                    SensorManager.remapCoordinateSystem(rot, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped)
+                val rotation = displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+                val (axisX, axisY) = if (cameraMode) {
+                    when (rotation) {
+                        Surface.ROTATION_90 -> SensorManager.AXIS_Z to SensorManager.AXIS_MINUS_X
+                        Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Z
+                        Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Z to SensorManager.AXIS_X
+                        else -> SensorManager.AXIS_X to SensorManager.AXIS_Z
+                    }
+                } else {
+                    when (rotation) {
+                        Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                        Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                        Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                        else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+                    }
+                }
+                val matrix = if (cameraMode || rotation != Surface.ROTATION_0) {
+                    SensorManager.remapCoordinateSystem(rot, axisX, axisY, remapped)
                     remapped
-                } else rot
+                } else {
+                    rot
+                }
                 SensorManager.getOrientation(matrix, orient)
                 val az = (Math.toDegrees(orient[0].toDouble()).toFloat() + declination + 360f) % 360f
                 if (first) {

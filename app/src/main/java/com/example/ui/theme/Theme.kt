@@ -15,14 +15,19 @@ import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = WarmGoldAccent,
-    onPrimary = White,
-    secondary = AmberGoldHighlight,
-    onSecondary = Black,
-    background = SlateDarkBackground,
-    onBackground = TextPrimaryWhite,
-    surface = SlateCardSurface,
-    onSurface = TextPrimaryWhite,
+    primary = OliveGoldPrimary,
+    onPrimary = OliveOnGoldDark,
+    secondary = OliveMedallionFill,
+    onSecondary = OliveTextIvory,
+    tertiary = OliveGoldAccent,
+    onTertiary = OliveOnGoldDark,
+    background = OliveObsidianBackground,
+    onBackground = OliveTextIvory,
+    surface = OliveSurfaceCard,
+    onSurface = OliveTextIvory,
+    surfaceVariant = OliveMedallionFill,
+    onSurfaceVariant = OliveTextSand,
+    outline = OliveGoldBorder.copy(alpha = 0.52f),
   )
 
 private val LightColorScheme =

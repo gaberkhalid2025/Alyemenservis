@@ -87,7 +87,7 @@ internal class SettingsThemeAndColorSyncDelegate(private val vm: SettingsViewMod
     }
 
     fun updateTheme(themeId: String) {
-        val cleanTheme = themeId.trim().ifBlank { "EMERALD_YEMEN" }
+        val cleanTheme = themeId.trim().ifBlank { "OLIVE_GOLD_LUXURY" }
         // 1. تحديث الحالة فورياً في الذاكرة لتطبيق الثيم محلياً ولحظياً على الشاشة لكل المستخدمين
         val updated = vm._settings.value.copy(activeThemeId = cleanTheme)
         vm._settings.value = updated

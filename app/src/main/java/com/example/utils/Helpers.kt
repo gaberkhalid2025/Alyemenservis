@@ -28,11 +28,11 @@ data class VisualThemePalette(
     val accent: Color,
     val gradientBrush: Brush,
     val scheme: ColorScheme,
-    val border: Color = Color(0xFFE5E7EB),
+    val border: Color = Color(0xFFC9A44C).copy(alpha = 0.50f),
     val isDark: Boolean = true,
-    val themeNameAr: String = "الزمردي التراثي",
-    val modeDesc: String = "وضع داكن فاخر",
-    val iconBadgeGradient: List<Color> = listOf(Color(0xFF34D399), Color(0xFF10B981), Color(0xFF064E3B)),
+    val themeNameAr: String = "الزيتوني الذهبي الفاخر",
+    val modeDesc: String = "الثيم الأساسي • داكن ملكي",
+    val iconBadgeGradient: List<Color> = listOf(Color(0xFFF2C55F), Color(0xFFD89A34), Color(0xFF6B4C13)),
     val iconSymbol: String = "crescent",
     
     // Section Identity Colors (BOLD & VIVID)
@@ -257,27 +257,34 @@ fun resolveThemePalette(settings: AdminSettingsEntity): VisualThemePalette {
             )
         }
         else -> {
-            val primary = Color(0xFF2563EB) // Electric Blue
-            val secondary = Color(0xFF10B981) // Emerald Green
-            val background = Color(0xFF0B1120) // Deep Luxury Navy-Black (#0B1020 / #0B1120)
-            val surface = Color(0xFF141A2E) // Elevated Charcoal-Navy (#141A2E / #131C2E)
-            val textPrimary = Color(0xFFF8FAFC) // Pure Crisp Slate White
-            val textSecondary = Color(0xFF94A3B8) // Refined Slate Gray
-            val accent = Color(0xFF06B6D4) // Electric Cyan Accent
-            val border = Color.White.copy(alpha = 0.08f)
-            VisualThemePalette(
-                activeId = "ULTRA_LUXURY_DARK",
-                primary = primary,
-                secondary = secondary,
-                background = background,
-                surface = surface,
-                textPrimary = textPrimary,
-                textSecondary = textSecondary,
-                accent = accent,
-                border = border,
-                gradientBrush = Brush.verticalGradient(listOf(Color(0xFF141A2E), Color(0xFF0B1120))),
-                scheme = buildThemeColorScheme(primary, secondary, background, surface, textPrimary, textSecondary, accent, border)
-            )
+            val olivePrimary = com.example.ui.theme.APP_THEMES_28_LIST.firstOrNull {
+                it.id == "OLIVE_GOLD_LUXURY"
+            }
+            if (olivePrimary != null) {
+                olivePrimary.toVisualPalette()
+            } else {
+                val primary = Color(0xFFD89A34)
+                val secondary = Color(0xFF2A301F)
+                val background = Color(0xFF0B120C)
+                val surface = Color(0xFF1C2418)
+                val textPrimary = Color(0xFFF5EBD0)
+                val textSecondary = Color(0xFFC0B28A)
+                val accent = Color(0xFFE5B95C)
+                val border = Color(0xFFC9A44C).copy(alpha = 0.50f)
+                VisualThemePalette(
+                    activeId = "OLIVE_GOLD_LUXURY",
+                    primary = primary,
+                    secondary = secondary,
+                    background = background,
+                    surface = surface,
+                    textPrimary = textPrimary,
+                    textSecondary = textSecondary,
+                    accent = accent,
+                    border = border,
+                    gradientBrush = Brush.verticalGradient(listOf(surface, background)),
+                    scheme = buildThemeColorScheme(primary, secondary, background, surface, textPrimary, textSecondary, accent, border)
+                )
+            }
         }
     }
 }

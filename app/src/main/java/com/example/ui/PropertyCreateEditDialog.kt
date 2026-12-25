@@ -314,102 +314,25 @@ fun PropertyCreateEditDialog(
                     }
                 }
 
-                Text("نوع المنشأة العقارية:", fontSize = 11.sp, color = themeColors.textSecondary)
-                Box {
-                    var expanded by remember { mutableStateOf(false) }
-                    val pTypes = mapOf(
-                        "apartment" to "شقة سكينة",
-                        "house" to "بيت مستقل/فيلا",
-                        "land" to "أرض عقارية",
-                        "shop" to "محل تجاري/دكان"
-                    )
-                    Button(
-                        onClick = { expanded = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(pTypes[propertyType] ?: "شقة سكينة", color = Color.White)
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        pTypes.forEach { (key, value) ->
-                            DropdownMenuItem(
-                                text = { Text(value) },
-                                onClick = { propertyType = key; expanded = false }
-                            )
-                        }
-                    }
-                }
-
-                Text("المحافظة اليمنية:", fontSize = 11.sp, color = themeColors.textSecondary)
-                Box {
-                    var expanded by remember { mutableStateOf(false) }
-                    val currentCityName = cities.find { it.id == selectedCityId }?.nameAr ?: "اختر المحافظة"
-                    Button(
-                        onClick = { expanded = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(currentCityName, color = Color.White)
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        cities.forEach { city ->
-                            DropdownMenuItem(
-                                text = { Text(city.nameAr) },
-                                onClick = { selectedCityId = city.id; expanded = false }
-                            )
-                        }
-                    }
-                }
+                PropertyTypeAndCityPickers(
+                    propertyType = propertyType,
+                    onPropertyTypeChange = { propertyType = it },
+                    cities = cities,
+                    selectedCityId = selectedCityId,
+                    onCityChange = { selectedCityId = it },
+                    themeColors = themeColors
+                )
 
                 // Multiple Images Upload
                 if (settingsState.showPropertiesPhotosOption) {
-                    val limitText = if (isUnlimited) "عدد غير محدود" else "$currentMaxPhotos"
-                    Text("📸 معرض صور العقار الملحق (${propPhotosList.size}/$limitText):", fontSize = 11.sp, color = themeColors.textSecondary)
-                    if (propPhotosList.isNotEmpty()) {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth().height(75.dp)
-                        ) {
-                            items(propPhotosList.size) { index ->
-                                val photo = propPhotosList[index]
-                                val bMap = rememberBase64Bitmap(photo)
-                                Box(modifier = Modifier.size(70.dp)) {
-                                    if (bMap != null) {
-                                        Image(
-                                            bitmap = bMap,
-                                            contentDescription = "صورة العقار ${index + 1}",
-                                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    } else {
-                                        Box(modifier = Modifier.fillMaxSize().background(Color.Gray), contentAlignment = Alignment.Center) {
-                                            Text("📸", fontSize = 20.sp)
-                                        }
-                                    }
-                                    IconButton(
-                                        onClick = { propPhotosList = propPhotosList.filterIndexed { idx, _ -> idx != index } },
-                                        modifier = Modifier.align(Alignment.TopEnd).size(48.dp)
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.size(20.dp).background(Color.Black.copy(alpha = 0.65f), CircleShape)
-                                        ) {
-                                            Icon(Icons.Default.Close, contentDescription = "حذف الصورة", tint = Color.White, modifier = Modifier.size(12.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (isUnlimited || propPhotosList.size < currentMaxPhotos) {
-                        Button(
-                            onClick = { propPhotosUriPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("📷 إضافة صور عقارية إضافية للمجموعة", fontSize = 10.sp, color = Color.White)
-                        }
-                    }
+                    PropertyPhotosGallerySection(
+                        propPhotosList = propPhotosList,
+                        isUnlimited = isUnlimited,
+                        currentMaxPhotos = currentMaxPhotos,
+                        themeColors = themeColors,
+                        onRemovePhoto = { index -> propPhotosList = propPhotosList.filterIndexed { idx, _ -> idx != index } },
+                        onAddPhotosClick = { propPhotosUriPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    )
                 }
 
                 if (AdminSecurityManager.isStaffRole(adminRole)) {

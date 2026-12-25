@@ -63,14 +63,14 @@ fun ProvidersSectionView(
             Surface(
                 onClick = { onCategorySelected(null) },
                 shape = RoundedCornerShape(16.dp),
-                color = if (isAll) themeColors.accent else Color(0xFF1E293B),
-                border = BorderStroke(1.dp, if (isAll) themeColors.accent else Color.White.copy(alpha = 0.1f))
+                color = if (isAll) themeColors.accent else themeColors.surface,
+                border = BorderStroke(1.dp, if (isAll) themeColors.accent else themeColors.border)
             ) {
                 Text(
                     tr("⭐ كل الأقسام", "⭐ All Categories"),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isAll) Color.Black else Color.White,
+                    color = if (isAll) themeColors.scheme.onTertiary else themeColors.textPrimary,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
@@ -80,14 +80,14 @@ fun ProvidersSectionView(
                 Surface(
                     onClick = { onCategorySelected(cat.id) },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
+                    color = if (isSelected) themeColors.accent else themeColors.surface,
+                    border = BorderStroke(1.dp, if (isSelected) themeColors.accent else themeColors.border)
                 ) {
                     Text(
                         "${cat.icon.ifBlank { "🔧" }} ${if (isEn && cat.nameEn.isNotBlank()) cat.nameEn else localizeServiceName(cat.name, isEn)}",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSelected) Color.Black else Color.White,
+                        color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
@@ -100,8 +100,8 @@ fun ProvidersSectionView(
         } else if (displayProviders.isEmpty()) {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                border = BorderStroke(1.dp, themeColors.border),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             ) {

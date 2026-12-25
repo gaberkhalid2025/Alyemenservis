@@ -9,17 +9,35 @@ class BearingTracker {
     private var prevLng = Double.NaN
     var currentBearing: Float = 0f
         private set
+    var hasBearing: Boolean = false
+        private set
+
+    fun seed(bearing: Float) {
+        if (!bearing.isNaN() && bearing.isFinite()) {
+            currentBearing = ((bearing % 360f) + 360f) % 360f
+            hasBearing = true
+        }
+    }
+
+    fun reset() {
+        prevLat = Double.NaN
+        prevLng = Double.NaN
+        currentBearing = 0f
+        hasBearing = false
+    }
 
     fun update(lat: Double, lng: Double, gpsBearing: Float? = null, speedMps: Float = 0f): Float {
         if (gpsBearing != null && !gpsBearing.isNaN() && speedMps >= 1.5f) {
-            currentBearing = smooth(currentBearing, gpsBearing)
+            currentBearing = if (hasBearing) smooth(currentBearing, gpsBearing) else (((gpsBearing % 360f) + 360f) % 360f)
+            hasBearing = true
             prevLat = lat
             prevLng = lng
             return currentBearing
         }
         if (!prevLat.isNaN() && HaversinePrecisionNavigator.calculateDistance(prevLat, prevLng, lat, lng) >= 4.0) {
             val raw = bearing(prevLat, prevLng, lat, lng)
-            currentBearing = smooth(currentBearing, raw)
+            currentBearing = if (hasBearing) smooth(currentBearing, raw) else raw
+            hasBearing = true
             prevLat = lat
             prevLng = lng
         } else if (prevLat.isNaN()) {

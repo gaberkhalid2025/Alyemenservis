@@ -1,9 +1,9 @@
 # 🧪 التقرير الهندسي الشامل المحدّث — تطبيق دليل خدمات اليمن (`AlYemenServices`)
 
-تاريخ التحديث: **24 ديسمبر 2026**
-- عدد ملفات الكود المصدري (`app/src/main`): **700 ملف Kotlin** (**183,860 سطر**).
+تاريخ التحديث: **25 ديسمبر 2026**
+- عدد ملفات الكود المصدري (`app/src/main`): **738 ملف Kotlin** (**185,516 سطر**).
 - عدد ملفات الاختبار (`app/src/test`): **71 ملف `*Test.kt`** (إجمالي **75 ملف Kotlin**، **452 حالة `@Test`**).
-- الملفات الكبيرة المتبقية: **71** ملفاً `>= 500` سطر | **15** ملفاً `>= 800` سطر | **4** ملفات `>= 1000` سطر (انخفضت ملفات `>= 500` من 86 إلى 71 بعد دفعات التقسيم الآمنة 1–4).
+- الملفات الكبيرة المتبقية: **35** ملفاً `>= 500` سطر | **13** ملفاً `>= 800` سطر | **4** ملفات `>= 1000` سطر (انخفضت ملفات `>= 500` من **86** إلى **71** ثم **66** ثم **35** بعد إتمام **7 مراحل** تقسيم آمن بإجمالي **31** ملفاً مقسّماً).
 
 ---
 
@@ -11,7 +11,8 @@
 
 | النظام | الحالة | أبرز المكونات والملفات المعتمدة |
 |---|---|---|
-| **الخرائط والملاحة 3D** | ✅ محدّث ومستقر | `MapLibreMapView.kt` (880 سطر)، `MapScreenContent.kt` (1266 سطر)، `NavigationScreen.kt` (1301 سطر)، `RealValhallaNavigator.kt` (1044 سطر)، `OfflineTileInterceptor.kt` (825 سطر)، `ValhallaTileDownloader.kt` (881 سطر)، `MapScreenDialogsHost.kt` (282 سطر — مفصول عن حوارات SOS والوجهة) |
+| **الخرائط والملاحة 3D** | ✅ محدّث ومصلح | `NavigationScreen.kt` (1306 سطر — `currentRouteBearing`)، `NavigationRouteHelpers.kt` و`NavigationHudMirror.kt` (إصلاح انعكاس الأسهم في RTL)، `BearingTracker.kt` (`hasBearing`/`seed`)، `CompassSensor.kt` (`DisplayManager`)، `map3d.html` (`bearing: 0`)، `nav3d.html`/`map.html` (`#map { direction: ltr; }`)، `MapScreenContent.kt` (1266 سطر)، `RealValhallaNavigator.kt` (1044 سطر) |
+| **الثيمات والهوية البصرية** | ✅ محدّث ومتفاعل | ثيم **الزيتوني الذهبي الفاخر (`OLIVE_GOLD_LUXURY`)** كافتراضي جديد ضمن **29** ثيماً قابلة للتبديل الديناميكي عبر `Color.kt`/`Theme.kt`/`AppThemesCatalog.kt`، مع ربط `AppHeaderBar`، `AppFooterBar`، `CustomComponents`، `BannerSliderView`، `CategoryGridSection`، `FloatingIconsOverlay`، `ThemeSelectionDialog`، وعروض الأقسام الخمسة مع الحفاظ على مواقع الأيقونات |
 | **المحادثات والتواجد** | ✅ مستقر | `ChatScreen.kt` (801 سطر)، `ChatRepository.kt` (مفوّض عبر `ChatChannelDelegate` و `ChatMessageDelegate`)، `ChatBubbleItem.kt` (406 سطر)، `ChatBubbleMediaContent.kt` (416 سطر)، `ChatBubbleOverlays.kt` (215 سطر)، `ChatCryptoManager.kt`، `ChatPresenceManager.kt` |
 | **الحجوزات والمواعيد** | ✅ مستقر | `BookingRepository.kt` (841 سطر)، `BookingCardItem.kt` (343 سطر) + `BookingCardActions.kt` (356 سطر)، `BookingStateMachine.kt`، `BookingSecurityHelper.kt` |
 | **الطلبات العاجلة والمزايدة** | ✅ مستقر | `RequestServiceScreen.kt`، `OfferSelectionScreen.kt`، `InstantRequestViewModel.kt` |
@@ -23,31 +24,30 @@
 
 ---
 
-## 2. نتائج التحقق المؤتمت (آخر تشغيل موثّق)
+## 2. نتائج التحقق المؤتمت (آخر تشغيل موثّق — 25 ديسمبر 2026)
 
-- **العقود بين الطبقات (`node scripts/verify_contracts.mjs`)**: `9/9` ناجح.
-- **اختبارات خادم Appwrite (`node --test appwrite-function/test/main.test.js`)**: `8/8` ناجح (خط الأساس قبل دفعات التقسيم؛ لم يتغيّر كود الخادم).
-- **اختبارات قواعد Firestore على المحاكي الفعلي (`firebase emulators:exec --only firestore "node --test test/firestore.rules.test.js"`)**: `26/26` ناجح (خط الأساس؛ لم تتغيّر القواعد في دفعات التقسيم 1–4).
-- **اختبارات Android/Compose/Robolectric المستهدفة بعد الدفعة 4** (`CriticalScreensComposeTest`, `CriticalFlowsRegressionTest`, `NewTestRunnersVerificationTest`): `13/13` ناجح (`7+4+2`).
+- **العقود بين الطبقات (`node scripts/verify_contracts.mjs`)**: `9/9` ناجح (`0` فشل).
+- **بناء Kotlin (`./gradlew :app:compileDebugKotlin --no-daemon`)**: `BUILD SUCCESSFUL`.
+- **اختبارات Android/Compose/Robolectric المستهدفة** (`CriticalScreensComposeTest`, `CriticalFlowsRegressionTest`, `NewTestRunnersVerificationTest`): `13/13` ناجح (`7+4+2`، `0` فشل، `0` أخطاء، `0` متخطى).
+- **اختبارات خادم Appwrite (`node --test appwrite-function/test/main.test.js`)**: `8/8` ناجح (خط الأساس؛ لم يتغيّر كود الخادم).
+- **اختبارات قواعد Firestore على المحاكي الفعلي (`firebase emulators:exec --only firestore "node --test test/firestore.rules.test.js"`)**: `26/26` ناجح (خط الأساس؛ لم تتغيّر القواعد).
 
-> ملاحظة صدق هندسي: جميع النتائج أعلاه ناتجة عن اختبارات مؤتمتة وبيئة JVM/محاكي Firestore فقط، ولا تغني عن اختبار QA يدوي على هاتف أندرويد فعلي قبل النشر العام.
+> ملاحظة صدق هندسي: جميع النتائج أعلاه ناتجة عن اختبارات مؤتمتة وبيئة JVM/محاكي Firestore فقط، ولا تغني عن اختبار QA يدوي على هاتف أندرويد فعلي (بما في ذلك تجربة الملاحة والـ GPS والبوصلة ميدانياً) قبل النشر العام.
 
 ---
 
-## 3. دفعات التقسيم الآمنة المنجزة (1–4)
+## 3. مراحل التقسيم الآمنة المنجزة (1–7)
 
-تم تقليل الملفات `>= 500` سطر من **86 إلى 71** دون كسر أي عقد أو اختبار:
-- **الدفعة 1 (86 → 83)**: `AppThemesCatalog.kt` (+ Part1/Part2)، `ServicesBrowserComponents.kt` (+ FilterBottomSheet / CategoryChips)، `FavoritesScreenLayout.kt` (+ FavoriteItemCards).
-- **الدفعة 2 (83 → 79، `>= 800`: 17 → 15)**: `ProductAttachmentsSection.kt` (+ SpecialOffersSection)، `StoreCustomerCartModals.kt` (+ StoreProductItemCard)، `AdminSectionBackupAndDataClean.kt` (+ AdminSectionDataClean)، `ChatBubbleItem.kt` (+ MediaContent / Overlays).
-- **الدفعة 3 (79 → 75)**: `BookingCardItem.kt` (343) + `BookingCardActions.kt` (356)، `ProfileTabContent.kt` (279) + `ProfileTabBusinessAndMedical.kt` (305) + `ProfileTabPropertyAndJob.kt` (232)، `StoreCreateEditDialog.kt` (488) + `StoreCreateEditMediaAndCategories.kt` (207)، `AdminPaymentPanel.kt` (443) + `AdminPaymentDialogs.kt` (311).
-- **الدفعة 4 (75 → 71)**: `AdminStoresPropertiesPanel.kt` (478) + `AdminStoresPropertiesDialogs.kt` (176)، `MapScreenDialogsHost.kt` (282) + `MapScreenSosAndDownloadDialogs.kt` (220) + `MapScreenDestinationPickerDialog.kt` (229)، `AdminOperationsAndBookingDialogs.kt` (420) + `AdminBookingRedirectDialog.kt` (195)، `MedicalCentersScreen.kt` (278) + `MedicalCenterCard.kt` (345).
+- **دفعات التقسيم السابقة 1–4**: قلّصت `>= 500` من **86 إلى 71** (`>=800`: **17 → 15**).
+- **مراحل التقسيم الآمنة 1–7**: شملت **31 ملفاً مقسّماً** (جميع الملفات الأصلية والشقيقة الناتجة `< 500` سطر)، لتنخفض الملفات `>= 500` إلى **35** ملفاً و`>= 800` إلى **13** ملفاً دون كسر أي عقد أو اختبار.
 
 ---
 
 ## 4. الملفات الأربع المتبقية `>= 1000` سطر والبنود المؤجلة
 
-1. **`NavigationScreen.kt`** (1301 سطر) — يحتاج تقسيماً حذراً لوحدات العرض والتحكم بالملاحة.
+1. **`NavigationScreen.kt`** (1306 سطر) — يحتاج تقسيماً حذراً لوحدات العرض والتحكم بالملاحة.
 2. **`MapScreenContent.kt`** (1266 سطر) — يحتاج فصلاً تدريجياً للأشرطة العائمة والحالة.
 3. **`RealValhallaNavigator.kt`** (1044 سطر) — منطق ملاحة حساس يفضّل تجزئته مع اختبارات توجيه.
 4. **`AppNavigator.kt`** (1001 سطر) — موجّه التنقل الرئيسي؛ يُفضّل فصله بحذر حسب المسارات.
 5. ⏸️ **بنود ما بعد الإطلاق الأولي**: تفعيل الدفع الإلكتروني (`isPaymentEnabled = false`)، المكالمات الصوتية (`Agora SDK`)، توقيع `Release Keystore / AAB`، وتفعيل App Check (Play Integrity) في Firebase Console.
+6. ℹ️ **ملاحظة ترحيل سحابي للثيم**: وثائق `settings/main_settings` القديمة التي تحفظ `activeThemeId = "EMERALD_YEMEN"` يمكن تبديلها مباشرة إلى **«الزيتوني الذهبي الفاخر»** من أيقونة الألوان لتُزامَن سحابياً، بينما يتجاوز `AppFooterBar` القيمة الافتراضية القديمة `#115E59` تلقائياً.

@@ -46,12 +46,12 @@ fun BoxScope.FloatingIconsOverlay(
             onClick = onRequestServiceClick,
             shape = CircleShape,
             color = Color.Transparent,
-            border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
+            border = BorderStroke(1.8.dp, themeColors.accent),
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = 12.dp, bottom = 6.dp)
                 .size(66.dp)
-                .shadow(10.dp, CircleShape)
+                .shadow(10.dp, CircleShape, spotColor = themeColors.accent.copy(alpha = 0.45f))
                 .semantics { contentDescription = "اطلب خدمتك الآن" }
                 .testTag("fab_quick_service_request")
         ) {
@@ -60,7 +60,7 @@ fun BoxScope.FloatingIconsOverlay(
                     .fillMaxSize()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFFF43F5E), Color(0xFFBE123C))
+                            colors = listOf(themeColors.accent, themeColors.primary)
                         ),
                         shape = CircleShape
                     )
@@ -74,7 +74,7 @@ fun BoxScope.FloatingIconsOverlay(
                     Icon(
                         imageVector = Icons.Default.Bolt,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = themeColors.scheme.onPrimary,
                         modifier = Modifier.size(19.dp)
                     )
                     Spacer(Modifier.height(1.dp))
@@ -83,7 +83,7 @@ fun BoxScope.FloatingIconsOverlay(
                         fontSize = 9.sp,
                         lineHeight = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = themeColors.scheme.onPrimary,
                         textAlign = TextAlign.Center,
                         maxLines = 2
                     )
@@ -99,12 +99,12 @@ fun BoxScope.FloatingIconsOverlay(
             onClick = onAssistantClick,
             shape = CircleShape,
             color = Color.Transparent,
-            border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
+            border = BorderStroke(1.5.dp, themeColors.border),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 12.dp, bottom = 6.dp)
                 .size(assistantFabSize)
-                .shadow(10.dp, CircleShape)
+                .shadow(10.dp, CircleShape, spotColor = themeColors.accent.copy(alpha = 0.35f))
                 .semantics { contentDescription = "المساعد الذكي" }
                 .testTag("fab_smart_assistant")
         ) {
@@ -113,7 +113,7 @@ fun BoxScope.FloatingIconsOverlay(
                     .fillMaxSize()
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF38BDF8), Color(0xFF1D4ED8))
+                            colors = listOf(themeColors.secondary, themeColors.surface)
                         ),
                         shape = CircleShape
                     )
@@ -127,7 +127,7 @@ fun BoxScope.FloatingIconsOverlay(
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = themeColors.accent,
                         modifier = Modifier.size(19.dp)
                     )
                     Spacer(Modifier.height(1.dp))
@@ -136,7 +136,7 @@ fun BoxScope.FloatingIconsOverlay(
                         fontSize = 9.5.sp,
                         lineHeight = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = themeColors.textPrimary,
                         textAlign = TextAlign.Center,
                         maxLines = 2
                     )

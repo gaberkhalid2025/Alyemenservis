@@ -128,7 +128,7 @@ npm run test:rules
 
 # تشغيل الاختبارات المستهدفة لـ Compose/Robolectric (13/13)
 ./gradlew :app:testDebugUnitTest \
-  --tests com.example.CriticalScreensComposeTest \
-  --tests com.example.CriticalFlowsRegressionTest \
+  --tests com.example.ui.CriticalScreensComposeTest \
+  --tests com.example.ui.viewmodels.CriticalFlowsRegressionTest \
   --tests com.example.NewTestRunnersVerificationTest
 ```

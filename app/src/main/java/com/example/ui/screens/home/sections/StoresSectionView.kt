@@ -168,14 +168,15 @@ fun StoresSectionView(
 
         if (filteredList.isEmpty()) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                border = BorderStroke(1.dp, themeColors.border),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text(
                     text = tr("لا توجد محلات تجارية مسجلة في هذا القسم حالياً.", "No stores are listed in this category yet."),
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = themeColors.textSecondary,
                     modifier = Modifier.padding(24.dp),
                     textAlign = TextAlign.Center
                 )
@@ -194,8 +195,8 @@ fun StoresSectionView(
                     Card(
                         onClick = { onStoreClick(store) },
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                        border = BorderStroke(1.dp, themeColors.border),
                         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -231,7 +232,7 @@ fun StoresSectionView(
                                         .fillMaxSize()
                                         .background(
                                             Brush.verticalGradient(
-                                                listOf(Color.Transparent, Color(0xFF141A2E).copy(alpha = 0.9f))
+                                                listOf(Color.Transparent, themeColors.surface.copy(alpha = 0.92f))
                                             )
                                         )
                                 )

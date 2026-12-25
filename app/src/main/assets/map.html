@@ -17,6 +17,7 @@
             -webkit-tap-highlight-color: transparent;
             touch-action: none;
         }
+        #map { direction: ltr; }
         body.sat-mode, body.sat-mode #map {
             background: #153252;
         }
@@ -45,6 +46,7 @@
             max-width: 132px;
             overflow: hidden;
             text-overflow: ellipsis;
+            direction: rtl;
             pointer-events: none;
         }
         .ent-lbl-mini {
@@ -60,6 +62,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             text-shadow: 0 1px 2px #020617;
+            direction: rtl;
             cursor: pointer;
         }
         .poi-wrap {
@@ -107,6 +110,7 @@
             max-width: 140px;
             overflow: hidden;
             text-overflow: ellipsis;
+            direction: rtl;
         }
         .focus-pin {
             display: flex;
@@ -134,6 +138,7 @@
             max-width: 155px;
             overflow: hidden;
             text-overflow: ellipsis;
+            direction: rtl;
         }
         .user-gps-marker {
             width: 44px;
@@ -1082,7 +1087,7 @@ window.MAP_BUILD = '2026-12-04-ML1';
             sEl.className = 'wp-pin';
             sEl.style.background = '#10B981';
             sEl.style.color = '#FFFFFF';
-            sEl.textContent = '🟢 انطلاق ➔';
+            sEl.textContent = '🟢 انطلاق';
             startPinMarker = new maplibregl.Marker({ element: sEl, anchor: 'center' }).setLngLat([startPt[1], startPt[0]]).addTo(map);
         }
         if (isValidCoord(endPt[0], endPt[1])) {

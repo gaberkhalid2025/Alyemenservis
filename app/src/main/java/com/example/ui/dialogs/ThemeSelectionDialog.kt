@@ -45,7 +45,7 @@ fun ThemeSelectionDialog(
     onSelectTheme: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val normalizedCurrentId = currentThemeId.trim().ifEmpty { "EMERALD_YEMEN" }
+    val normalizedCurrentId = currentThemeId.trim().ifEmpty { "OLIVE_GOLD_LUXURY" }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -71,8 +71,8 @@ fun ThemeSelectionDialog(
                     .clickable(enabled = false) {}
                     .testTag("theme_selection_dialog"),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF07211C), // Deep emerald container matching Screenshot 2 & 3
-                border = BorderStroke(1.2.dp, Color(0xFF10B981).copy(alpha = 0.45f)),
+                color = themeColors.background,
+                border = BorderStroke(1.2.dp, themeColors.border),
                 shadowElevation = 16.dp
             ) {
                 Column(
@@ -97,7 +97,7 @@ fun ThemeSelectionDialog(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "إغلاق",
-                                tint = Color.White.copy(alpha = 0.9f),
+                                tint = themeColors.textPrimary,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -113,19 +113,19 @@ fun ThemeSelectionDialog(
                                 text = "مظهر التطبيق والثيمات 3D",
                                 fontSize = 16.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = themeColors.textPrimary,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                text = "اختر من بين 28 ثيماً فاخراً (داكنة وفاتحة) بأيقونات 3D",
+                                text = "اختر من بين ${APP_THEMES_28_LIST.size} ثيماً فاخراً (داكنة وفاتحة) بأيقونات 3D",
                                 fontSize = 11.sp,
-                                color = Color(0xFFA7F3D0),
+                                color = themeColors.textSecondary,
                                 textAlign = TextAlign.Center
                             )
                         }
 
-                        // 3D Colorful Palette Badge on End (Right)
+                        // 3D Palette Badge on End (Right)
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -133,33 +133,21 @@ fun ThemeSelectionDialog(
                                 .shadow(elevation = 6.dp, shape = RoundedCornerShape(12.dp))
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color(0xFF0D9488),
-                                            Color(0xFF042F2E),
-                                            Color(0xFF064E3B)
-                                        )
-                                    )
+                                    Brush.linearGradient(listOf(themeColors.secondary, themeColors.surface))
                                 )
-                                .border(
-                                    1.dp,
-                                    Brush.verticalGradient(
-                                        listOf(Color.White.copy(alpha = 0.6f), Color.Transparent)
-                                    ),
-                                    RoundedCornerShape(12.dp)
-                                )
+                                .border(1.dp, themeColors.border, RoundedCornerShape(12.dp))
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Palette,
                                 contentDescription = "ثيمات 3D",
-                                tint = Color(0xFF34D399),
+                                tint = themeColors.accent,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
 
                     HorizontalDivider(
-                        color = Color(0xFF10B981).copy(alpha = 0.2f),
+                        color = themeColors.border.copy(alpha = 0.5f),
                         thickness = 1.dp,
                         modifier = Modifier.padding(bottom = 10.dp)
                     )
@@ -186,12 +174,12 @@ fun ThemeSelectionDialog(
                                 },
                                 shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (isActive) Color(0xFF0B2E26) else Color(0xFF092520)
+                                    containerColor = if (isActive) themeColors.secondary else themeColors.surface
                                 ),
                                 border = if (isActive) {
-                                    BorderStroke(1.6.dp, Color(0xFF10B981))
+                                    BorderStroke(1.6.dp, themeColors.accent)
                                 } else {
-                                    BorderStroke(0.9.dp, Color.White.copy(alpha = 0.08f))
+                                    BorderStroke(0.9.dp, themeColors.border.copy(alpha = 0.45f))
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -209,14 +197,14 @@ fun ThemeSelectionDialog(
                                             contentAlignment = Alignment.Center,
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .background(Color(0xFF10B981))
+                                                .background(themeColors.accent)
                                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
                                             Text(
                                                 text = "نشط ✓",
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color.White
+                                                color = themeColors.scheme.onTertiary
                                             )
                                         }
                                     } else {
@@ -228,7 +216,6 @@ fun ThemeSelectionDialog(
                                                 .background(Color.Transparent)
                                                 .border(2.dp, themeItem.radioColor, CircleShape)
                                         ) {
-                                            // Optional inner unselected dot
                                             Box(
                                                 modifier = Modifier
                                                     .size(8.dp)
@@ -249,12 +236,12 @@ fun ThemeSelectionDialog(
                                             text = themeItem.nameAr,
                                             fontSize = 14.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = themeColors.textPrimary
                                         )
                                         Text(
                                             text = themeItem.modeDesc,
                                             fontSize = 12.sp,
-                                            color = Color(0xFF94A3B8)
+                                            color = themeColors.textSecondary
                                         )
                                     }
 

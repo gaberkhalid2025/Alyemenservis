@@ -38,8 +38,8 @@ npm run test:rules
 
 # 4. اختبارات Android المستهدفة السريعة
 ./gradlew :app:testDebugUnitTest \
-  --tests com.example.CriticalScreensComposeTest \
-  --tests com.example.CriticalFlowsRegressionTest \
+  --tests com.example.ui.CriticalScreensComposeTest \
+  --tests com.example.ui.viewmodels.CriticalFlowsRegressionTest \
   --tests com.example.NewTestRunnersVerificationTest
 
 # 5. جميع اختبارات Android

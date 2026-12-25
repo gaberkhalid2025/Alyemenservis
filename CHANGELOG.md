@@ -1,5 +1,27 @@
 # CHANGELOG - سجل التغييرات الهندسية
 
+## [إصلاح الملاحة والاتجاهات، الثيم الزيتوني الذهبي الافتراضي (29 ثيماً)، وإتمام التقسيم الآمن (مراحل 1–7)] - 2026-12-25
+
+### 1. إصلاح الملاحة، الأسهم المعاكسة، وتوجيه البوصلة والخرائط:
+- **`NavigationRouteHelpers.kt` و`NavigationHudMirror.kt`**: استبدال أيقونات `Icons.AutoMirrored.Filled.ArrowBack/ArrowForward` (التي تنعكس تلقائياً تحت العربية RTL) بمتجهات غير معكوسة عبر `maneuverVector(...)` مع استعادة استيراد `SnackbarHostState` والحفاظ على انعكاس شاشة الزجاج الأمامي (`scaleX`).
+- **`BearingTracker.kt`**: إضافة `hasBearing` و`seed(bearing)` و`reset()` لمنع تنعيم أول اتجاه حقيقي مقابل الصفر الأعمى (`0f`).
+- **`CompassSensor.kt`**: إضافة إعادة تعيين المحاور عبر `DisplayManager` (`Surface.ROTATION_0/90/180/270`) في وضعي الخريطة المسطحة و`cameraMode`.
+- **`NavigationScreen.kt`** (1306 سطر): استبدال `initialRouteBearing` الثابت على `pts[0]` بـ `currentRouteBearing` يُحسب أمام موقع المستخدم الحالي بـ 10 أمتار على الأقل مع ترتيب أولوية `activeBearing` السليم.
+- **`assets/map3d.html` و`nav3d.html` و`map.html`**: استبدال كل قيم `bearing: -20` بـ `0` لمحاذاة الشمال لأعلى، وعزل `#map { direction: ltr; }` مع إبقاء `direction: rtl;` للنصوص والعلامات وإزالة سهم `➔` الثابت من شارة الانطلاق.
+
+### 2. الثيم الافتراضي الفاخر (`OLIVE_GOLD_LUXURY`) وتفاعل جميع الثيمات الـ 29:
+- إضافة لوحة ألوان **الزيتوني الذهبي الفاخر** في `Color.kt` و`Theme.kt` وإدراجه كثيم أول وافتراضي في `AppThemesCatalogPart1.kt` (إجمالي **29** ثيماً مع بقاء `EMERALD_YEMEN` وجميع الثيمات السابقة دون حذف)، وتحديث القيم الافتراضية في `AdminSettingsEntity.kt` و`Helpers.kt` و`SettingsThemeAndColorSyncDelegate.kt`.
+- إضافة ألوان تباين آمنة (`onPrimary`/`onSecondary`/`onTertiary`) في `AppThemesCatalog.kt` (`#1A1408` فوق الدرجات الذهبية/الفاتحة).
+- ربط الشريط العلوي (`AppHeaderBar.kt`)، الشريط السفلي (`AppFooterBar.kt` مع تجاوز القيم القديمة الثابتة)، أيقونات `Luxury3DNavIcon` (`CustomComponents.kt`)، البانر (`BannerSliderView.kt`)، شريط البحث (`ServicesBrowserComponents.kt`)، شبكة الأقسام 4×2 (`CategoryGridSection.kt`)، الأزرار العائمة (`FloatingIconsOverlay.kt`)، نافذة اختيار الثيم (`ThemeSelectionDialog.kt`)، وعروض الأقسام الخمسة (`Providers`/`Stores`/`Restaurants`/`MedicalCenters`/`Properties`) و`ComingSoonServiceScreen.kt` و`ProviderCardDialogs.kt` و`ServicesBrowserLayout.kt` بألوان الثيم النشط مع **الحفاظ التام على مواضع الأيقونات**.
+
+### 3. ملخص التقسيم الآمن (مراحل 1–7) والتحقق المؤتمت:
+- إتمام **7 مراحل** تقسيم آمن (**31** ملفاً مقسّماً): إجمالي `app/src/main` أصبح **738** ملف Kotlin (**185,516** سطر) | الملفات `>=500`: **86 → 71 → 66 → 35** | `>=800`: **17 → 15 → 13** | `>=1000`: **4**.
+- **`node scripts/verify_contracts.mjs`**: **9/9** ناجح (`0` فشل).
+- **`./gradlew :app:compileDebugKotlin --no-daemon`**: **BUILD SUCCESSFUL**.
+- **اختبارات Compose/Robolectric المستهدفة** (`CriticalScreensComposeTest`، `CriticalFlowsRegressionTest`، `NewTestRunnersVerificationTest`): **13/13** ناجح (`7+4+2`، `0` فشل، `0` أخطاء، `0` متخطى).
+
+---
+
 ## [التحقق متعدد الطبقات، خادم Appwrite/ImageKit، ودفعات التقسيم الآمنة 1–4] - 2026-12-24
 
 ### 1. الخادم والوسائط والتحقق المستمر (CI):

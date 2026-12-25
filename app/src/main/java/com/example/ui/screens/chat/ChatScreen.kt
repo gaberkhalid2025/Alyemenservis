@@ -191,30 +191,15 @@ fun ChatScreen(
         activeChannel?.participants?.firstOrNull { it != effectiveUserId } ?: targetUserId ?: ""
     }
     val otherUserName = remember(activeChannel, otherUserId, targetUserName, showClientIdentityToProviders, effectiveUserId, relatedEntityId) {
-        val rawName = activeChannel?.participantNames?.get(otherUserId) 
-            ?: targetUserName 
-            ?: activeChannel?.title?.takeIf { it.isNotBlank() } 
-            ?: "محادثة"
-        
-        // If client identity is hidden from providers and current user is the provider/owner
-        if (!showClientIdentityToProviders && (activeChannel?.relatedEntityType == "PROVIDER" || relatedEntityType == "PROVIDER" || activeChannel?.type == com.example.data.models.ChannelType.PROVIDER)) {
-            val entityId = activeChannel?.relatedEntityId ?: relatedEntityId.orEmpty()
-            val normViewer = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(effectiveUserId)
-            val normEntity = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(entityId)
-            val isCurrentViewerProvider = (entityId.isNotBlank() && effectiveUserId == entityId) ||
-                (normViewer.isNotBlank() && normViewer == normEntity) ||
-                effectiveUserId.startsWith("provider_") ||
-                effectiveUserId.startsWith("prov_") ||
-                effectiveUserId.startsWith("store_") ||
-                effectiveUserId.startsWith("prop_")
-            if (isCurrentViewerProvider) {
-                "العميل"
-            } else {
-                rawName
-            }
-        } else {
-            rawName
-        }
+        resolveChatOtherUserName(
+            activeChannel = activeChannel,
+            otherUserId = otherUserId,
+            targetUserName = targetUserName,
+            showClientIdentityToProviders = showClientIdentityToProviders,
+            effectiveUserId = effectiveUserId,
+            relatedEntityId = relatedEntityId,
+            relatedEntityType = relatedEntityType
+        )
     }
     val otherUserPhoto = remember(activeChannel, otherUserId, targetUserPhoto) {
         activeChannel?.participantPhotos?.get(otherUserId) ?: targetUserPhoto ?: ""
@@ -287,79 +272,28 @@ fun ChatScreen(
                 // Pinned Message Banner
                 val pinnedMessage = remember(messages) { messages.findLast { it.isPinned } }
                 if (pinnedMessage != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFF1E293B))
-                            .border(1.dp, Color(0xFFFFD54F).copy(alpha = 0.25f))
-                            .clickable {
-                                val idx = filteredMessages.indexOfFirst { it.id == pinnedMessage.id }
-                                if (idx >= 0) {
-                                    scope.launch { listState.animateScrollToItem(idx) }
-                                }
+                    ChatPinnedMessageBanner(
+                        pinnedMessage = pinnedMessage,
+                        onJumpToMessage = {
+                            val idx = filteredMessages.indexOfFirst { it.id == pinnedMessage.id }
+                            if (idx >= 0) {
+                                scope.launch { listState.animateScrollToItem(idx) }
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("📌", fontSize = 13.sp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Column {
-                                Text(
-                                    text = "رسالة مثبتة",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFFFD54F)
-                                )
-                                Text(
-                                    text = pinnedMessage.message.ifBlank { "مرفق وسائط" },
-                                    fontSize = 12.sp,
-                                    color = Color.LightGray,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = { chatViewModel.togglePinMessage(pinnedMessage.id, false) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = "إلغاء التثبيت", tint = Color.Gray, modifier = Modifier.size(16.dp))
-                        }
-                    }
+                        },
+                        onUnpin = { chatViewModel.togglePinMessage(pinnedMessage.id, false) }
+                    )
                 }
 
-                AnimatedVisibility(visible = isSearchOpen) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(themeColors.surface)
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { chatViewModel.setSearchQuery(it) },
-                            placeholder = { Text("بحث في المحادثة...", fontSize = 12.sp, color = themeColors.textSecondary) },
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = themeColors.textPrimary,
-                                unfocusedTextColor = themeColors.textPrimary,
-                                focusedBorderColor = themeColors.accent
-                            )
-                        )
-                        IconButton(onClick = {
-                            isSearchOpen = false
-                            chatViewModel.setSearchQuery("")
-                        }) {
-                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = themeColors.textPrimary)
-                        }
+                ChatSearchBarRow(
+                    visible = isSearchOpen,
+                    searchQuery = searchQuery,
+                    themeColors = themeColors,
+                    onQueryChange = { chatViewModel.setSearchQuery(it) },
+                    onClose = {
+                        isSearchOpen = false
+                        chatViewModel.setSearchQuery("")
                     }
-                }
+                )
             }
 
             // 2. Messages List (takes available vertical space)
@@ -369,19 +303,7 @@ fun ChatScreen(
                     .fillMaxWidth()
             ) {
                 if (filteredMessages.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (searchQuery.isNotBlank()) "لا توجد رسائل مطابقة للبحث" else "لا توجد رسائل سابقة. ابدأ المحادثة الآن!",
-                            color = themeColors.textSecondary,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    ChatEmptyMessagesState(searchQuery = searchQuery, themeColors = themeColors)
                 } else {
                     val smartSummary = remember(filteredMessages) {
                         ChatSmartSuggestionsEngine.summarizeMessages(filteredMessages)
@@ -394,55 +316,19 @@ fun ChatScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         item(key = "load_more_header") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                TextButton(onClick = { chatViewModel.loadMoreMessages() }) {
-                                    Text(
-                                        text = "⬆️ تحميل الرسائل السابقة",
-                                        fontSize = 12.sp,
-                                        color = themeColors.accent,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
+                            ChatLoadMoreHeader(
+                                themeColors = themeColors,
+                                onLoadMore = { chatViewModel.loadMoreMessages() }
+                            )
                         }
 
                         // Smart conversation summary card when opening a busy chat
                         if (smartSummary != null) {
                             item(key = "conversation_summary_card") {
-                                Surface(
-                                    color = Color(0xFF1E293B).copy(alpha = 0.85f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.25f)),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp, vertical = 4.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text("📋", fontSize = 16.sp)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = smartSummary.summaryTitle,
-                                                color = Color(0xFF38BDF8),
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = smartSummary.summaryDetails,
-                                                color = Color(0xFF94A3B8),
-                                                fontSize = 10.5.sp
-                                            )
-                                        }
-                                    }
-                                }
+                                ChatConversationSummaryCard(
+                                    summaryTitle = smartSummary.summaryTitle,
+                                    summaryDetails = smartSummary.summaryDetails
+                                )
                             }
                         }
 
@@ -487,34 +373,17 @@ fun ChatScreen(
                 }
 
                 // Floating Scroll to Bottom button
-                androidx.compose.animation.AnimatedVisibility(
+                ChatScrollToBottomFab(
                     visible = showScrollToBottom,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 16.dp)
-                ) {
-                    SmallFloatingActionButton(
-                        onClick = {
-                            scope.launch {
-                                if (filteredMessages.isNotEmpty()) {
-                                    listState.animateScrollToItem(filteredMessages.size - 1)
-                                }
+                    themeColors = themeColors,
+                    onClick = {
+                        scope.launch {
+                            if (filteredMessages.isNotEmpty()) {
+                                listState.animateScrollToItem(filteredMessages.size - 1)
                             }
-                        },
-                        containerColor = themeColors.accent,
-                        contentColor = Color.White,
-                        shape = CircleShape,
-                        elevation = FloatingActionButtonDefaults.elevation(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "الانتقال لأسفل",
-                            modifier = Modifier.size(22.dp)
-                        )
+                        }
                     }
-                }
+                )
             }
 
             // 3. Bottom Chat Input (Anchored directly above keyboard)
@@ -542,37 +411,17 @@ fun ChatScreen(
                 }
 
                 if (smartSuggestions.isNotEmpty() && !isTypingOther && editingMessage == null) {
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(smartSuggestions, key = { it }) { suggestion ->
-                            Surface(
-                                color = Color(0xFF1E293B),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.35f)),
-                                shadowElevation = 1.dp,
-                                modifier = Modifier.clickable {
-                                    chatViewModel.sendMessage(
-                                        senderId = effectiveUserId,
-                                        senderName = effectiveUserName,
-                                        text = suggestion,
-                                        mediaType = MediaType.TEXT
-                                    )
-                                }
-                            ) {
-                                Text(
-                                    text = suggestion,
-                                    color = Color(0xFFF1F5F9),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
+                    ChatSmartQuickRepliesRow(
+                        suggestions = smartSuggestions,
+                        onSelectSuggestion = { suggestion ->
+                            chatViewModel.sendMessage(
+                                senderId = effectiveUserId,
+                                senderName = effectiveUserName,
+                                text = suggestion,
+                                mediaType = MediaType.TEXT
+                            )
                         }
-                    }
+                    )
                 }
 
                 ChatInputBar(
@@ -625,177 +474,20 @@ fun ChatScreen(
         )
     }
 
-    // Message options dialog
-    val targetMsg = selectedMessageForAction
-    if (targetMsg != null) {
-        val isMe = targetMsg.senderId == effectiveUserId
-
-        AlertDialog(
-            onDismissRequest = { selectedMessageForAction = null },
-            title = { Text("خيارات الرسالة", fontSize = 14.sp, color = themeColors.textPrimary) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Quick Reaction Row
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFF0F172A), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOf("❤️", "👍", "😂", "😮", "😢", "🙏").forEach { emoji ->
-                            Box(
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        chatViewModel.toggleReaction(targetMsg.id, emoji)
-                                        selectedMessageForAction = null
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = emoji,
-                                    fontSize = 22.sp
-                                )
-                            }
-                        }
-                    }
-
-                    // Pin / Unpin
-                    TextButton(onClick = {
-                        chatViewModel.togglePinMessage(targetMsg.id, !targetMsg.isPinned)
-                        selectedMessageForAction = null
-                    }) {
-                        Text(if (targetMsg.isPinned) "📌 إلغاء تثبيت الرسالة" else "📌 تثبيت الرسالة", color = Color(0xFFFFD54F), fontSize = 13.sp)
-                    }
-
-                    if (isMe && targetMsg.mediaType == MediaType.TEXT) {
-                        TextButton(onClick = {
-                            editingMessage = targetMsg
-                            selectedMessageForAction = null
-                        }) {
-                            Text("✏️ تعديل الرسالة", color = themeColors.accent, fontSize = 13.sp)
-                        }
-                    }
-                    TextButton(onClick = {
-                        chatViewModel.setReplyingTo(targetMsg)
-                        selectedMessageForAction = null
-                    }) {
-                        Text("↩️ الرد على الرسالة", color = themeColors.textPrimary, fontSize = 13.sp)
-                    }
-                    if (isMe) {
-                        TextButton(onClick = {
-                            chatViewModel.deleteMessage(targetMsg.id, true, effectiveUserId)
-                            selectedMessageForAction = null
-                        }) {
-                            Text("🗑️ حذف لدى الجميع", color = Color(0xFFE53935), fontSize = 13.sp)
-                        }
-                    }
-                    TextButton(onClick = {
-                        chatViewModel.deleteMessage(targetMsg.id, false, effectiveUserId)
-                        selectedMessageForAction = null
-                    }) {
-                        Text("🗑️ حذف لدي فقط", color = themeColors.textSecondary, fontSize = 13.sp)
-                    }
-                }
-            },
-            confirmButton = {},
-            containerColor = themeColors.surface
-        )
-    }
-
-    // Channel Deletion Confirmation Dialog
-    if (showDeleteChannelDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteChannelDialog = false },
-            title = { Text("حذف المحادثة بالكامل", color = themeColors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
-            text = { Text("هل أنت متأكد من رغبتك في حذف هذه المحادثة وجميع رسائلها؟ لا يمكن استرجاع البيانات بعد الحذف.", color = themeColors.textSecondary, fontSize = 13.sp) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeleteChannelDialog = false
-                        chatViewModel.deleteCurrentChannel {
-                            onBackClick()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))
-                ) {
-                    Text("تأكيد الحذف", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteChannelDialog = false }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
-                }
-            },
-            containerColor = themeColors.surface
-        )
-    }
-
-    // Media Gallery Dialog
-    if (showMediaGallery) {
-        ChatMediaGalleryDialog(
-            messages = messages,
-            onDismiss = { showMediaGallery = false },
-            onOpenLocationInApp = onOpenLocationInApp,
-            themeColors = themeColors
-        )
-    }
+    ChatDialogsHost(
+        effectiveUserId = effectiveUserId,
+        messages = messages,
+        selectedMessageForAction = selectedMessageForAction,
+        showDeleteChannelDialog = showDeleteChannelDialog,
+        showMediaGallery = showMediaGallery,
+        themeColors = themeColors,
+        chatViewModel = chatViewModel,
+        onOpenLocationInApp = onOpenLocationInApp,
+        onDismissMessageAction = { selectedMessageForAction = null },
+        onEditMessage = { editingMessage = it },
+        onDismissDeleteChannel = { showDeleteChannelDialog = false },
+        onBackClick = onBackClick,
+        onDismissMediaGallery = { showMediaGallery = false }
+    )
 }
 
-@Composable
-private fun DateSeparatorChip(dateMillis: Long) {
-    val dateText = remember(dateMillis) {
-        formatChatDateHeader(dateMillis)
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            color = Color(0xFF1E293B).copy(alpha = 0.9f),
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-            shadowElevation = 2.dp
-        ) {
-            Text(
-                text = dateText,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFF94A3B8),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-            )
-        }
-    }
-}
-
-private fun isSameDay(time1: Long, time2: Long): Boolean {
-    if (time1 <= 0 || time2 <= 0) return false
-    val cal1 = Calendar.getInstance().apply { timeInMillis = time1 }
-    val cal2 = Calendar.getInstance().apply { timeInMillis = time2 }
-    return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-            cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR)
-}
-
-private fun formatChatDateHeader(timeMillis: Long): String {
-    val now = Calendar.getInstance()
-    val msgCal = Calendar.getInstance().apply { timeInMillis = timeMillis }
-
-    val currentYear = now.get(Calendar.YEAR)
-    val msgYear = msgCal.get(Calendar.YEAR)
-    val currentDay = now.get(Calendar.DAY_OF_YEAR)
-    val msgDay = msgCal.get(Calendar.DAY_OF_YEAR)
-
-    return when {
-        currentYear == msgYear && currentDay == msgDay -> "اليوم"
-        currentYear == msgYear && (currentDay - msgDay == 1) -> "أمس"
-        // ✨ م2-ج3: استخدام DateFormatter
-        currentYear == msgYear -> DateFormatter.formatCustom(timeMillis, "EEEE، d MMMM")
-        else -> DateFormatter.formatCustom(timeMillis, "d MMMM yyyy")
-    }
-}

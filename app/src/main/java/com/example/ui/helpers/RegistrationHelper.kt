@@ -201,26 +201,9 @@ class RegistrationHelper(
             }
             val encSelfie = if (finalSelfie.isNotEmpty()) SecurityCryptoUtils.encrypt(finalSelfie) else ""
             val encIdCard = if (finalIdCard.isNotEmpty()) SecurityCryptoUtils.encrypt(finalIdCard) else ""
-            val requestType = when (catId.uppercase()) {
-                "STORE" -> "STORE"
-                "MALL" -> "MALL"
-                "RESTAURANT" -> "RESTAURANT"
-                "MEDICAL" -> "MEDICAL"
-                "PROPERTY" -> "PROPERTY"
-                "JOB" -> "JOB"
-                "JOB_SEEKER" -> "JOB_SEEKER"
-                "CLIENT" -> "CLIENT"
-                else -> if (catId.contains("وظيف", ignoreCase = true) || customCategoryName.contains("باحث", ignoreCase = true) || customCategoryName.contains("متقدم", ignoreCase = true)) "JOB_SEEKER" else "PROVIDER"
-            }
-            val requestProfession = when (requestType) {
-                "MALL" -> "MALL_OWNER"
-                "STORE", "RESTAURANT", "MEDICAL" -> "STORE_OWNER"
-                "PROPERTY" -> "PROPERTY_OWNER"
-                "JOB" -> "JOB_POSTER"
-                "JOB_SEEKER" -> "JOB_SEEKER"
-                "CLIENT" -> "CLIENT"
-                else -> "PROVIDER"
-            }
+            val meta = resolveJoinRequestMeta(catId, customCategoryName)
+            val requestType = meta.requestType
+            val requestProfession = meta.requestProfession
             val requestDocId = cleanPhone
             val currentAuthUid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid.orEmpty()
             if (currentAuthUid.isBlank()) {
@@ -267,66 +250,16 @@ class RegistrationHelper(
                 description = parsedDesc
             )
 
-            // Push to Cloud
-            val pendingDataMap = mapOf(
-                "id" to requestDocId,
-                "uid" to currentAuthUid,
-                "ownerId" to currentAuthUid,
-                "name" to name,
-                "phone" to cleanPhone,
-                "categoryId" to catId,
-                "area" to area,
-                "localNeighborhood" to neighborhood,
-                "gpsCoords" to gpsCoords,
-                "latitude" to parsedLat,
-                "longitude" to parsedLng,
-                "status" to "PENDING",
-                "selfiePhotoBase64" to encSelfie,
-                "idPhotoBase64" to encIdCard,
-                "workPhotosBase64" to finalWorkPhotos,
-                "customCategoryName" to customCategoryName,
-                "password" to "",
-                "passwordHash" to securedPasswordHash,
-                "productAttachmentsJson" to productAttachmentsJson,
-                "profession" to requestProfession,
-                "providerType" to requestProfession,
-                "experienceYears" to parsedExp,
-                "qualification" to parsedQual,
-                "description" to parsedDesc
+            val pendingDataMap = buildPendingProviderMap(
+                requestDocId, currentAuthUid, name, cleanPhone, catId, area, neighborhood,
+                gpsCoords, parsedLat, parsedLng, encSelfie, encIdCard, finalWorkPhotos,
+                customCategoryName, securedPasswordHash, productAttachmentsJson,
+                requestProfession, parsedExp, parsedQual, parsedDesc
             )
-            val joinRequestMap = mapOf(
-                "id" to requestDocId,
-                "uid" to currentAuthUid,
-                "userId" to currentAuthUid,
-                "type" to requestType,
-                "status" to "PENDING",
-                "approvalStatus" to "PENDING",
-                "fullName" to name,
-                "phone" to cleanPhone,
-                "password" to "",
-                "passwordHash" to securedPasswordHash,
-                "city" to area,
-                "area" to neighborhood,
-                "neighborhood" to neighborhood,
-                "gpsCoords" to gpsCoords,
-                "latitude" to parsedLat,
-                "longitude" to parsedLng,
-                "categoryId" to catId,
-                "categoryName" to customCategoryName.ifBlank { catId },
-                "businessName" to (if (requestType in listOf("STORE", "MALL", "RESTAURANT", "MEDICAL")) name else ""),
-                "ownerName" to name,
-                "propertyTitle" to (if (requestType == "PROPERTY") (if (customCategoryName.isNotBlank()) "$customCategoryName ($name)" else "مكتب/عقار ($name)") else ""),
-                "jobTitle" to (if (requestType == "JOB") customCategoryName.ifBlank { name } else ""),
-                "companyName" to (if (requestType == "JOB") name else ""),
-                "profileImage" to finalSelfie,
-                "idCardImage" to finalIdCard,
-                "workImages" to finalWorkPhotos,
-                "experienceYears" to parsedExp,
-                "qualification" to parsedQual,
-                "description" to parsedDesc,
-                "submittedAt" to System.currentTimeMillis(),
-                "createdAt" to System.currentTimeMillis(),
-                "updatedAt" to System.currentTimeMillis()
+            val joinRequestMap = buildJoinRequestMap(
+                requestDocId, currentAuthUid, requestType, name, cleanPhone, securedPasswordHash,
+                area, neighborhood, gpsCoords, parsedLat, parsedLng, catId, customCategoryName,
+                finalSelfie, finalIdCard, finalWorkPhotos, parsedExp, parsedQual, parsedDesc
             )
             var savedDocId = requestDocId
             var savedPending = newRequest
@@ -358,44 +291,8 @@ class RegistrationHelper(
                 }
             }
 
-            val adminNotifTitle = when (requestType) {
-                "STORE" -> "🏪 طلب انضمام متجر جديد"
-                "MALL" -> "🏬 طلب انضمام مول / مركز تجاري جديد"
-                "RESTAURANT" -> "🍔 طلب انضمام مطعم / كافيه جديد"
-                "MEDICAL" -> "🏥 طلب انضمام مركز طبي جديد"
-                "PROPERTY" -> "🏠 طلب إضافة عقار جديد"
-                "JOB" -> "💼 طلب إعلان وظيفة جديدة"
-                "JOB_SEEKER" -> "💼 طلب انضمام متقدم للوظائف"
-                "CLIENT" -> "👤 طلب تسجيل حساب عميل جديد"
-                else -> "🔧 طلب انضمام فني جديد"
-            }
-            val entityLabel = when (requestType) {
-                "STORE" -> "متجر / محل تجاري"
-                "MALL" -> "مول / مركز تجاري"
-                "RESTAURANT" -> "مطعم / كافيه"
-                "MEDICAL" -> "مركز طبي / عيادة"
-                "PROPERTY" -> "عقار"
-                "JOB" -> "إعلان وظيفي"
-                "JOB_SEEKER" -> "متقدم للوظيفة"
-                "CLIENT" -> "عميل / مستخدم عادي"
-                else -> "مهني / فني"
-            }
-            val nowNotif = System.currentTimeMillis()
-            val adminNotifId = UUID.randomUUID().toString()
-            val adminNotif = mapOf(
-                "id" to adminNotifId,
-                "title" to adminNotifTitle,
-                "message" to "قدم $name طلب تسجيل جديد كـ ($entityLabel) في مدينة/منطقة $area.",
-                "targetType" to "ADMIN_ONLY",
-                "targetValue" to "ADMIN",
-                "targetAudience" to "ADMIN_ONLY",
-                "senderId" to currentAuthUid,
-                "notificationType" to "JOIN_REQUEST",
-                "relatedRequestId" to savedDocId,
-                "isRead" to false,
-                "fcmSent" to false,
-                "timestamp" to nowNotif,
-                "createdAt" to nowNotif
+            val (adminNotifId, adminNotif) = buildAdminJoinNotification(
+                meta, name, area, currentAuthUid, savedDocId
             )
             try {
                 kotlinx.coroutines.withTimeoutOrNull(5_000L) {
@@ -409,17 +306,7 @@ class RegistrationHelper(
             preferenceHelper.setJoinRequestPhone(context, cleanPhone)
             onJoinRequestPhoneUpdated(cleanPhone)
 
-            val userEntityLabel = when (requestType) {
-                "STORE" -> "متجر / محل تجاري"
-                "MALL" -> "مول / مركز تجاري"
-                "RESTAURANT" -> "مطعم / كافيه"
-                "MEDICAL" -> "مركز طبي / عيادة"
-                "PROPERTY" -> "عقار"
-                "JOB" -> "إعلان وظيفة"
-                "JOB_SEEKER" -> "متقدم للوظيفة"
-                "CLIENT" -> "حساب عميل"
-                else -> "فني / مهني"
-            }
+            val userEntityLabel = meta.userEntityLabel
             addApplicantNotification(
                 "📨 تم استلام طلب انضمامك بنجاح",
                 "مرحباً $name، تم استلام طلب تسجيلك كـ ($userEntityLabel) وجاري مراجعته والتحقق من البيانات من قِبل إدارة التطبيق. نسعد بانضمامك وسنبلغك بإشعار فور التفعيل والاعتماد!",

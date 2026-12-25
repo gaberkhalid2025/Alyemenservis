@@ -176,7 +176,7 @@
   function applyTerrainAndPerspective(enabled, pitchDeg, bearingDeg) {
     if (!map || !styleReady) return;
     var p = typeof pitchDeg === 'number' ? pitchDeg : (enabled ? 62 : 0);
-    var b = typeof bearingDeg === 'number' ? bearingDeg : (enabled ? -20 : 0);
+    var b = typeof bearingDeg === 'number' ? bearingDeg : 0;
     try {
       ensureDemTerrain(enabled);
       map.easeTo({ pitch: Math.max(0, Math.min(72, p)), bearing: b, duration: 650 });
@@ -227,7 +227,7 @@
         minZoom: 0,
         maxZoom: 22,
         pitch: 62,
-        bearing: -20,
+        bearing: 0,
         maxPitch: 75,
         canvasContextAttributes: { antialias: true },
         attributionControl: { compact: true }
@@ -270,7 +270,7 @@
       function onStyleReadyOnce() {
         if (styleReady) return;
         styleReady = true;
-        applyTerrainAndPerspective(true, 62, -20);
+        applyTerrainAndPerspective(true, 62, 0);
         notifyReady();
         flushPending();
       }
@@ -345,7 +345,7 @@
 
   window.setOfflineOnly3D = function (off) {
     offlineOnlyMode = !!off;
-    applyTerrainAndPerspective(true, 62, -20);
+    applyTerrainAndPerspective(true, 62, 0);
   };
 
   window.setTerrainPerspective = function (enabled, pitch, bearing) {
@@ -454,8 +454,8 @@
   }
   window.zoomIn3D = function () { stepZoom3D(1.0); };
   window.zoomOut3D = function () { stepZoom3D(-1.0); };
-  window.recenter3D = function (lat, lng) { targetZoom3d = null; if (map && isFinite(lat) && isFinite(lng)) map.flyTo({ center: [lng, lat], zoom: 15.5, pitch: 62, bearing: -20, duration: 550, essential: true }); };
-  window.setCity3D = function (lat, lng, zoom) { targetZoom3d = null; if (map) map.flyTo({ center: [lng, lat], zoom: zoom || 14, pitch: 62, bearing: -20, duration: 550, essential: true }); };
+  window.recenter3D = function (lat, lng) { targetZoom3d = null; if (map && isFinite(lat) && isFinite(lng)) map.flyTo({ center: [lng, lat], zoom: 15.5, pitch: 62, bearing: 0, duration: 550, essential: true }); };
+  window.setCity3D = function (lat, lng, zoom) { targetZoom3d = null; if (map) map.flyTo({ center: [lng, lat], zoom: zoom || 14, pitch: 62, bearing: 0, duration: 550, essential: true }); };
 
   window.setMarkersBase64 = function (b64) {
     if (!map || !styleReady) { pending.markersB64 = b64; return; }
@@ -488,7 +488,7 @@
       el.textContent = '📍';
       el.title = esc(p.name);
       searchPinMarker = new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
-      map.flyTo({ center: [p.lng, p.lat], zoom: 16.5, pitch: 62, bearing: -20, duration: 900 });
+      map.flyTo({ center: [p.lng, p.lat], zoom: 16.5, pitch: 62, bearing: 0, duration: 900 });
     } catch (e) { console.error('searchPin3d', e); }
   };
 

@@ -201,7 +201,8 @@ fun ServicesBrowserLayout(
                 Surface(
                     onClick = { viewModel.setActiveBrowserTab("الرئيسية") },
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
+                    color = themeColors.surface,
+                    border = BorderStroke(1.dp, themeColors.border),
                     modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Row(
@@ -210,8 +211,8 @@ fun ServicesBrowserLayout(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(if (isEn) "←" else "→", color = themeColors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(tr("العودة للرئيسية", "Back to Home"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text("·", color = Color.Gray, fontSize = 12.sp)
+                        Text(tr("العودة للرئيسية", "Back to Home"), color = themeColors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("·", color = themeColors.textSecondary, fontSize = 12.sp)
                         Text(localizeBrowserTab(activeTabName, isEn), color = themeColors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }

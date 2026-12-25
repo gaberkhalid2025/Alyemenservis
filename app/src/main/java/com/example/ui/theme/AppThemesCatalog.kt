@@ -41,31 +41,48 @@ data class ThemeSpecItem(
     val iconSymbol: String // "crescent" or "sparkles"
 ) {
     fun toVisualPalette(): VisualThemePalette {
-        val onPrimary = if (isDark) Color.White else Color(0xFF0F172A)
+        fun isBright(c: Color): Boolean =
+            androidx.core.graphics.ColorUtils.calculateLuminance(
+                android.graphics.Color.argb(
+                    (c.alpha * 255).toInt(),
+                    (c.red * 255).toInt(),
+                    (c.green * 255).toInt(),
+                    (c.blue * 255).toInt()
+                )
+            ) > 0.38
+        val onPrimary = if (isBright(primary)) Color(0xFF1A1408) else Color.White
+        val onSecondary = if (isBright(secondary)) Color(0xFF1A1408) else textPrimary
+        val onTertiary = if (isBright(accent)) Color(0xFF1A1408) else Color.White
         val scheme = if (isDark) {
             darkColorScheme(
                 primary = primary,
                 onPrimary = onPrimary,
                 secondary = secondary,
-                onSecondary = Color.White,
+                onSecondary = onSecondary,
                 background = background,
                 onBackground = textPrimary,
                 surface = surface,
                 onSurface = textPrimary,
+                surfaceVariant = secondary,
+                onSurfaceVariant = textSecondary,
                 tertiary = accent,
+                onTertiary = onTertiary,
                 outline = border
             )
         } else {
             lightColorScheme(
                 primary = primary,
-                onPrimary = Color.White,
+                onPrimary = onPrimary,
                 secondary = secondary,
-                onSecondary = Color.White,
+                onSecondary = onSecondary,
                 background = background,
                 onBackground = textPrimary,
                 surface = surface,
                 onSurface = textPrimary,
+                surfaceVariant = secondary,
+                onSurfaceVariant = textSecondary,
                 tertiary = accent,
+                onTertiary = onTertiary,
                 outline = border
             )
         }

@@ -46,8 +46,8 @@ fun ServicesSearchBar(
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-        border = BorderStroke(1.dp, if (isFilterActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.08f)),
+        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+        border = BorderStroke(1.dp, if (isFilterActive) themeColors.accent else themeColors.border),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -60,7 +60,7 @@ fun ServicesSearchBar(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = tr("بحث", "Search"),
-                tint = Color(0xFF00E5FF), // Cyan #00E5FF
+                tint = themeColors.accent,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -77,7 +77,7 @@ fun ServicesSearchBar(
                     singleLine = true,
                     maxLines = 1,
                     textStyle = androidx.compose.ui.text.TextStyle(
-                        color = Color(0xFFF8FAFC),
+                        color = themeColors.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     ),
@@ -89,7 +89,7 @@ fun ServicesSearchBar(
                             Text(
                                 text = appStrings.searchPlaceholder,
                                 fontSize = 11.5.sp,
-                                color = Color(0xFF94A3B8),
+                                color = themeColors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -104,7 +104,7 @@ fun ServicesSearchBar(
                     onClick = { onSearchQueryChange("") },
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Clear, contentDescription = tr("مسح", "Clear"), tint = Color.Gray, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Clear, contentDescription = tr("مسح", "Clear"), tint = themeColors.textSecondary, modifier = Modifier.size(18.dp))
                 }
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -114,13 +114,13 @@ fun ServicesSearchBar(
                 onClick = onVoiceClick,
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color.White.copy(alpha = 0.05f), CircleShape)
+                    .background(themeColors.secondary.copy(alpha = 0.65f), CircleShape)
                     .testTag("voice_search_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.Mic,
                     contentDescription = tr("بحث صوتي", "Voice Search"),
-                    tint = Color(0xFF00E5FF),
+                    tint = themeColors.accent,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -140,12 +140,12 @@ fun ServicesSearchBar(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isFilterActive) Color(0xFF10B981) else Color.White.copy(alpha = 0.08f))
+                            .background(if (isFilterActive) themeColors.accent else themeColors.secondary.copy(alpha = 0.75f))
                     ) {
                         Icon(
                             imageVector = Icons.Default.Tune,
                             contentDescription = appStrings.filter,
-                            tint = if (isFilterActive) Color.White else Color(0xFFE2E8F0),
+                            tint = if (isFilterActive) themeColors.scheme.onTertiary else themeColors.accent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -156,7 +156,7 @@ fun ServicesSearchBar(
                             .padding(top = 6.dp, end = 6.dp)
                             .size(9.dp)
                             .background(Color(0xFFEF4444), CircleShape)
-                            .border(1.dp, Color(0xFF141A2E), CircleShape)
+                            .border(1.dp, themeColors.surface, CircleShape)
                     )
                 }
             }

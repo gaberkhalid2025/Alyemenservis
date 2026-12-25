@@ -40,15 +40,20 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
     val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
     val isEn = currentLang == "en"
 
-    val footerBg = remember(settingsState.footerBgColorHex) {
-        try {
-            if (settingsState.footerBgColorHex.isNotBlank()) {
-                Color(android.graphics.Color.parseColor(settingsState.footerBgColorHex))
-            } else {
-                Color(0xFF0B1120)
+    val footerBg = remember(settingsState.footerBgColorHex, themeColors.background) {
+        val hex = settingsState.footerBgColorHex.trim()
+        val isLegacyDefault = hex.isBlank() ||
+            hex.equals("#115E59", ignoreCase = true) ||
+            hex.equals("#0B1120", ignoreCase = true) ||
+            hex.equals("#111810", ignoreCase = true)
+        if (isLegacyDefault) {
+            themeColors.background
+        } else {
+            try {
+                Color(android.graphics.Color.parseColor(hex))
+            } catch (_: Exception) {
+                themeColors.background
             }
-        } catch (e: Exception) {
-            Color(0xFF0B1120)
         }
     }
 
@@ -60,11 +65,11 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                 (footerBg.green * 255).toInt(),
                 (footerBg.blue * 255).toInt()
             )
-        ) > 0.25
+        ) > 0.35
     }
-    val footerUnselectedLabel = if (isBrightFooter) Color(0xFF0B1120) else Color(0xFFF1F5F9)
-    val footerSelectedLabel = if (isBrightFooter) Color(0xFF0B1120) else Color(0xFFFBBF24)
-    val footerCenterTextColor = if (isBrightFooter) Color(0xFF0B1120) else Color.White
+    val footerUnselectedLabel = if (isBrightFooter) Color(0xFF1A1408) else themeColors.textPrimary
+    val footerSelectedLabel = if (isBrightFooter) Color(0xFF1A1408) else themeColors.accent
+    val footerCenterTextColor = if (isBrightFooter) Color(0xFF1A1408) else themeColors.accent
 
     val orderedItems = remember(settingsState.footerItemsOrder) {
         settingsState.footerItemsOrder
@@ -77,7 +82,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
     Surface(
         color = footerBg,
         shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0xFF0F5243), Color(0xFFD4AF37), Color(0xFF0F5243)))),
+        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(themeColors.border.copy(alpha = 0.35f), themeColors.accent, themeColors.border.copy(alpha = 0.35f)))),
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()

@@ -333,73 +333,13 @@ fun DynamicPolymorphicProfileScreen(
             // 2. PROMINENT DASHBOARD BUTTON FOR OWNER
             if (isOwner) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, themeColors.accent)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "👑 مرحباً بك يا صاحب المنشأة / الفني!",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = themeColors.accent
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        val isMallStore = liveStore != null && (
-                                            liveStore.sectionId.contains("mall", ignoreCase = true) ||
-                                                liveStore.name.contains("مول") ||
-                                                liveStore.categoryId.contains("مول")
-                                            )
-                                        val destination = when {
-                                            isMallStore -> "MALL_DASHBOARD"
-                                            entityType == ProfileEntityType.TECHNICIAN -> "TECHNICIAN_DASHBOARD"
-                                            entityType == ProfileEntityType.STORE -> "STORE_DASHBOARD"
-                                            entityType == ProfileEntityType.RESTAURANT -> "RESTAURANT_DASHBOARD"
-                                            entityType == ProfileEntityType.MEDICAL -> "MEDICAL_DASHBOARD"
-                                            entityType == ProfileEntityType.REAL_ESTATE -> "PROPERTY_DASHBOARD"
-                                            entityType == ProfileEntityType.JOB -> "JOB_POSTER_DASHBOARD"
-                                            else -> "TECHNICIAN_DASHBOARD"
-                                        }
-                                        viewModel.navigateTo(destination)
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.weight(1.3f)
-                                ) {
-                                    Text(
-                                        text = "لوحة التحكم ⚙️",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.Black
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = { previewAsCustomer = true },
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, themeColors.accent),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = "معاينة كعميل 👁️",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = themeColors.accent
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    OwnerDashboardBannerCard(
+                        liveStore = liveStore,
+                        entityType = entityType,
+                        themeColors = themeColors,
+                        onOpenDashboard = { viewModel.navigateTo(it) },
+                        onPreviewAsCustomer = { previewAsCustomer = true }
+                    )
                 }
             }
 
@@ -465,69 +405,15 @@ fun DynamicPolymorphicProfileScreen(
     }
 
     if (showRatingDialog) {
-        var ratingStars by remember { mutableIntStateOf(5) }
-        var reviewComment by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showRatingDialog = false },
-            containerColor = themeColors.surface,
-            titleContentColor = themeColors.textPrimary,
-            title = {
-                Text("تقييم $entityName ⭐", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        (1..5).forEach { star ->
-                            IconButton(onClick = { ratingStars = star }) {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = "$star نجوم",
-                                    tint = if (star <= ratingStars) Color(0xFFFFD700) else themeColors.textSecondary.copy(alpha = 0.4f),
-                                    modifier = Modifier.size(30.dp)
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = reviewComment,
-                        onValueChange = { reviewComment = it },
-                        label = { Text("اكتب رأيك وتجربتك (اختياري)", color = themeColors.textSecondary) },
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val ratingObj = RatingEntity(
-                            id = com.example.utils.EntityIdGenerator.generate("REV"),
-                            targetId = entityId,
-                            targetType = entityType.name,
-                            userId = currentUserId.ifBlank { "guest" },
-                            userName = currentUserName.ifBlank { "عميل" },
-                            rating = ratingStars.toFloat(),
-                            comment = reviewComment.trim(),
-                            timestamp = System.currentTimeMillis()
-                        )
-                        viewModel.adminViewModel.submitRating(ratingObj) {
-                            Toast.makeText(context, "شكراً لك! تم حفظ تقييمك بنجاح ✅", Toast.LENGTH_SHORT).show()
-                        }
-                        showRatingDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
-                ) {
-                    Text("إرسال التقييم ⭐", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRatingDialog = false }) {
-                    Text("إلغاء", color = themeColors.textSecondary)
-                }
-            }
+        ProfileRatingDialog(
+            entityId = entityId,
+            entityName = entityName,
+            entityType = entityType,
+            currentUserId = currentUserId,
+            currentUserName = currentUserName,
+            viewModel = viewModel,
+            themeColors = themeColors,
+            onDismiss = { showRatingDialog = false }
         )
     }
 

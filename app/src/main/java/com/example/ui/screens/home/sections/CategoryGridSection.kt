@@ -71,8 +71,8 @@ fun CategoryGridSection(
             // شبكة التخصصات الفرعية للفنيين (2-column sub-categories)
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141A2E)),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                border = BorderStroke(1.dp, themeColors.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -91,10 +91,10 @@ fun CategoryGridSection(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CairoFontFamily,
-                            color = Color.White
+                            color = themeColors.textPrimary
                         )
                         IconButton(onClick = { showTechniciansSubGrid = false }) {
-                            Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = Color(0xFF94A3B8))
+                            Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = themeColors.textSecondary)
                         }
                     }
 
@@ -125,8 +125,8 @@ fun CategoryGridSection(
                                                 onSelectTechnicianSubCategory(name)
                                             },
                                             shape = RoundedCornerShape(14.dp),
-                                            color = Color(0xFF0B1120),
-                                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                            color = themeColors.background,
+                                            border = BorderStroke(1.dp, themeColors.border),
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(64.dp)
@@ -152,7 +152,7 @@ fun CategoryGridSection(
                                                     fontSize = 12.5.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     fontFamily = CairoFontFamily,
-                                                    color = Color.White,
+                                                    color = themeColors.textPrimary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -244,8 +244,8 @@ fun CategoryGridSection(
                                     }
                                 },
                                 shape = RoundedCornerShape(14.dp),
-                                color = Color(0xFF141A2E), // Elevated Charcoal-Navy
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                color = themeColors.surface,
+                                border = BorderStroke(1.dp, themeColors.border),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(86.dp)
@@ -258,15 +258,16 @@ fun CategoryGridSection(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
-                                    // 34px rounded gradient square for custom emoji/vector icon
+                                    // Circular bronze-gold medallion keeping exact icon position
                                     Box(
                                         modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(cat.gradient),
+                                            .size(38.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(themeColors.secondary)
+                                            .border(0.9.dp, themeColors.accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(text = cat.icon, fontSize = 17.sp)
+                                        Text(text = cat.icon, fontSize = 18.sp)
                                     }
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
@@ -274,7 +275,7 @@ fun CategoryGridSection(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = CairoFontFamily,
-                                        color = Color(0xFFF8FAFC),
+                                        color = themeColors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -292,14 +293,14 @@ fun CategoryGridSection(
         Surface(
             onClick = onJoinAsProviderClick,
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF141A2E),
+            color = themeColors.surface,
             border = BorderStroke(
                 width = 1.dp,
-                brush = Brush.horizontalGradient(listOf(Color(0xFF0F5243), Color(0xFFD4AF37), Color(0xFF0F5243)))
+                brush = Brush.horizontalGradient(listOf(themeColors.border.copy(alpha = 0.45f), themeColors.accent, themeColors.border.copy(alpha = 0.45f)))
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(6.dp, RoundedCornerShape(20.dp), spotColor = Color(0x30D4AF37))
+                .shadow(6.dp, RoundedCornerShape(20.dp), spotColor = themeColors.accent.copy(alpha = 0.25f))
         ) {
             Box(
                 modifier = Modifier
@@ -307,9 +308,9 @@ fun CategoryGridSection(
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                Color(0xFF0B1B18),
-                                Color(0xFF172520),
-                                Color(0xFF1F1D14)
+                                themeColors.surface,
+                                themeColors.secondary,
+                                themeColors.surface
                             )
                         )
                     )
@@ -329,7 +330,7 @@ fun CategoryGridSection(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = CairoFontFamily,
-                            color = Color(0xFFFDE68A)
+                            color = themeColors.accent
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
@@ -339,24 +340,24 @@ fun CategoryGridSection(
                             ),
                             fontSize = 10.5.sp,
                             fontFamily = TajawalFontFamily,
-                            color = Color(0xFFCBD5E1),
+                            color = themeColors.textSecondary,
                             lineHeight = 16.sp
                         )
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    // Gold Foil Action Button: "سجل نشاطك الآن"
+                    // Metallic Action Button: "سجل نشاطك الآن"
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = Color.Transparent,
-                        border = BorderStroke(0.8.dp, Color(0xFFFFFBEB))
+                        border = BorderStroke(0.8.dp, themeColors.textPrimary.copy(alpha = 0.7f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color(0xFFF59E0B), Color(0xFFD4AF37), Color(0xFFF59E0B))
+                                        listOf(themeColors.primary, themeColors.accent, themeColors.primary)
                                     )
                                 )
                                 .padding(horizontal = 13.dp, vertical = 7.dp),
@@ -367,7 +368,7 @@ fun CategoryGridSection(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CairoFontFamily,
-                                color = Color(0xFF0F172A)
+                                color = themeColors.scheme.onPrimary
                             )
                         }
                     }

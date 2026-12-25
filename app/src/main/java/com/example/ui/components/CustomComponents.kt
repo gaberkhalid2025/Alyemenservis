@@ -63,13 +63,18 @@ fun Luxury3DNavIcon(
     badgeCount: Int = 0,
     iconSizeDp: Int = 20,
     iconStyle: String = "GOLDEN_3D",
-    unselectedLabelColor: Color = Color(0xFFCBD5E1),
-    selectedLabelColor: Color = Color(0xFFF59E0B),
-    unselectedIconTint: Color = Color(0xFFE2E8F0),
+    unselectedLabelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    selectedLabelColor: Color = MaterialTheme.colorScheme.tertiary,
+    unselectedIconTint: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     val actualSize = (iconSizeDp * 0.75f).coerceIn(18f, 26f)
     val sizeDp = actualSize.dp
+    val accentColor = MaterialTheme.colorScheme.tertiary
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val secondaryColor = MaterialTheme.colorScheme.surfaceVariant
+    val outlineColor = MaterialTheme.colorScheme.outline
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -87,7 +92,7 @@ fun Luxury3DNavIcon(
                         .background(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color(0xFFF59E0B).copy(alpha = 0.35f),
+                                    accentColor.copy(alpha = 0.35f),
                                     Color.Transparent
                                 )
                             ),
@@ -98,20 +103,20 @@ fun Luxury3DNavIcon(
 
             Surface(
                 shape = CircleShape,
-                color = if (isSelected) Color(0xFF1E293B) else Color(0xFF0F172A),
+                color = if (isSelected) surfaceColor else secondaryColor.copy(alpha = 0.85f),
                 border = BorderStroke(
-                    width = if (isSelected) 1.6.dp else 0.8.dp,
+                    width = if (isSelected) 1.6.dp else 1.dp,
                     brush = if (isSelected) {
                         Brush.linearGradient(
-                            listOf(Color(0xFFFFFAED), Color(0xFFF59E0B), Color(0xFFD97706))
+                            listOf(Color(0xFFFFF4D2), accentColor, primaryColor)
                         )
                     } else {
                         Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.05f))
+                            listOf(outlineColor, outlineColor.copy(alpha = 0.45f))
                         )
                     }
                 ),
-                shadowElevation = if (isSelected) 6.dp else 0.dp,
+                shadowElevation = if (isSelected) 6.dp else 2.dp,
                 modifier = Modifier.size(sizeDp + 8.dp)
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -119,7 +124,7 @@ fun Luxury3DNavIcon(
                         Icon(
                             imageVector = vectorIcon,
                             contentDescription = label,
-                            tint = if (isSelected) Color(0xFFF59E0B) else unselectedIconTint,
+                            tint = if (isSelected) accentColor else unselectedIconTint,
                             modifier = Modifier.size(sizeDp)
                         )
                     } else {

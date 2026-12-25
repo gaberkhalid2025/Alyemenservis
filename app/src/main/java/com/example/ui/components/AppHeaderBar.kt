@@ -149,7 +149,7 @@ fun AppHeaderBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xE60B1120)) // Frosted-glass background #0B1120 at 90% opacity
+            .background(themeColors.background.copy(alpha = 0.96f))
             .statusBarsPadding()
             .testTag("app_header_bar")
     ) {
@@ -176,14 +176,14 @@ fun AppHeaderBar(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .background(Color(0xFF141A2E), CircleShape)
-                                    .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
+                                    .background(themeColors.surface, CircleShape)
+                                    .border(1.dp, themeColors.border, CircleShape)
                                     .shadow(2.dp, CircleShape)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = appStrings.back,
-                                    tint = Color.White,
+                                    tint = themeColors.textPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -219,8 +219,8 @@ fun AppHeaderBar(
                             Surface(
                                 onClick = { showCityMenu = true },
                                 shape = RoundedCornerShape(999.dp),
-                                color = Color(0xFF141A2E),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                                color = themeColors.surface,
+                                border = BorderStroke(1.dp, themeColors.border),
                                 shadowElevation = 2.dp,
                                 modifier = Modifier
                                     .defaultMinSize(minHeight = 48.dp)
@@ -231,30 +231,30 @@ fun AppHeaderBar(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(Icons.Default.LocationOn, null, tint = Color(0xFF06B6D4), modifier = Modifier.size(13.dp))
+                                    Icon(Icons.Default.LocationOn, null, tint = themeColors.accent, modifier = Modifier.size(13.dp))
                                     Text(
                                         displayCityLabel,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = TajawalFontFamily,
-                                        color = Color.White,
+                                        color = themeColors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Icon(Icons.Default.KeyboardArrowDown, null, tint = Color(0xFF94A3B8), modifier = Modifier.size(13.dp))
+                                    Icon(Icons.Default.KeyboardArrowDown, null, tint = themeColors.textSecondary, modifier = Modifier.size(13.dp))
                                 }
                             }
 
                             DropdownMenu(
                                 expanded = showCityMenu,
                                 onDismissRequest = { showCityMenu = false },
-                                containerColor = Color(0xFF0F172A)
+                                containerColor = themeColors.surface
                             ) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
                                             tr("🇾🇪 كل المدن والمحافظات", "🇾🇪 All Cities & Governorates"),
-                                            color = Color(0xFF10B981),
+                                            color = themeColors.accent,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
                                         )
@@ -267,7 +267,7 @@ fun AppHeaderBar(
                                 )
                                 com.example.domain.YemenCities.list.forEach { gov ->
                                     DropdownMenuItem(
-                                        text = { Text(localizeCityName(gov, isEn), color = Color.White, fontSize = 12.sp) },
+                                        text = { Text(localizeCityName(gov, isEn), color = themeColors.textPrimary, fontSize = 12.sp) },
                                         onClick = {
                                             val matchedCity = citiesList.firstOrNull {
                                                 it.nameAr.contains(gov, ignoreCase = true) || gov.contains(it.nameAr, ignoreCase = true)
@@ -311,7 +311,7 @@ fun AppHeaderBar(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = CairoFontFamily,
-                        color = Color.White,
+                        color = themeColors.textPrimary,
                         maxLines = 1,
                         softWrap = false,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -332,23 +332,14 @@ fun AppHeaderBar(
                                 .shadow(elevation = 4.dp, shape = CircleShape)
                                 .clip(CircleShape)
                                 .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color(0xFF10B981),
-                                            Color(0xFF042624)
-                                        )
-                                    )
+                                    Brush.linearGradient(listOf(themeColors.secondary, themeColors.surface))
                                 )
-                                .border(
-                                    1.dp,
-                                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent)),
-                                    CircleShape
-                                )
+                                .border(1.dp, themeColors.border, CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Palette,
                                 contentDescription = tr("مظهر التطبيق والثيمات 3D", "App Themes 3D"),
-                                tint = Color(0xFF34D399),
+                                tint = themeColors.accent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -356,29 +347,31 @@ fun AppHeaderBar(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-                    // Far End Action Button: "طلباتي" (My Orders) pill button with clipboard icon, elevated dark-glass background, and 1px border
+                    // Far End Action Button: "طلباتي" (My Orders) metallic pill button
                     Surface(
                         onClick = { viewModel.navigateTo("ORDERS_VIEW") },
                         shape = RoundedCornerShape(999.dp),
-                        color = Color(0xFF141A2E), // Elevated dark-glass background
-                        border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.6f)),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.85f)),
                         shadowElevation = 4.dp,
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("header_orders_btn")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .background(Brush.horizontalGradient(listOf(themeColors.primary, themeColors.accent)))
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(Icons.Default.Assignment, contentDescription = tr("طلباتي", "My Orders"), tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Assignment, contentDescription = tr("طلباتي", "My Orders"), tint = themeColors.scheme.onPrimary, modifier = Modifier.size(14.dp))
                             Text(
                                 text = if (isEn) "Orders" else "طلباتي",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CairoFontFamily,
-                                color = Color.White
+                                color = themeColors.scheme.onPrimary
                             )
                         }
                     }
@@ -394,24 +387,24 @@ fun AppHeaderBar(
                             .testTag("header_refresh_btn")
                     ) {
                         if (isRefreshingHeader) {
-                            CircularProgressIndicator(color = Color(0xFF06B6D4), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                            CircularProgressIndicator(color = themeColors.accent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                         } else {
-                            Icon(Icons.Default.Refresh, contentDescription = strings.refresh, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Refresh, contentDescription = strings.refresh, tint = themeColors.accent, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
             }
         }
 
-        // Row 2: Navigation Items (Exact 5 Navigation Icons in Elevated Charcoal-Navy Glass Container)
+        // Row 2: Navigation Items (Exact 5 Navigation Icons in Theme-Reactive Container)
         Surface(
-            color = Color(0xFF141A2E), // Elevated Charcoal-Navy
+            color = themeColors.surface.copy(alpha = 0.94f),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 3.dp),
             shape = RoundedCornerShape(20.dp),
             shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+            border = BorderStroke(1.dp, themeColors.border)
         ) {
             Row(
                 modifier = Modifier

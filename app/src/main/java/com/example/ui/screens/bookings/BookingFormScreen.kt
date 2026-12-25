@@ -77,26 +77,7 @@ fun BookingFormScreen(
     var showCityDropdown by remember { mutableStateOf(false) }
     var showCategoryDropdown by remember { mutableStateOf(false) }
 
-    val yemeniCities = listOf("صنعاء", "عدن", "تعز", "إب", "حضرموت", "الحديدة", "ذمار", "مأرب")
-    
-    val bookingDepartments = listOf(
-        "خدمات وفنيين",
-        "محلات ومراكز تجارية",
-        "مطاعم وكافيهات",
-        "مراكز وعيادات طبية",
-        "عقارات وشقق"
-    )
-
-    fun getBookingSubCategories(dept: String): List<String> {
-        return when (dept) {
-            "خدمات وفنيين" -> listOf("صيانة عامة", "كهرباء وطاقة شمسية", "سباكة ومياه", "تكييف وتبريد", "إلكترونيات وهواتف", "نجارة وأبواب", "أعمال دهان وديكور")
-            "محلات ومراكز تجارية" -> listOf("تسوق مواد غذائية", "طلب قطع غيار", "أدوات ومواد بناء", "أجهزة كهربائية ومنزلية", "ملابس ومستلزمات")
-            "مطاعم وكافيهات" -> listOf("حجز طاولة وضيافة", "طلب وجبات مسبقة", "بوفيه ومناسبات", "مشروبات ومخبوزات")
-            "مراكز وعيادات طبية" -> listOf("كشف طبي عام", "عيادة أسنان", "فحص مختبري وتحاليل", "علاج طبيعي وتمريض", "استشارة طبية متخصصة")
-            "عقارات وشقق" -> listOf("معاينة شقة للإيجار", "معاينة عقار للبيع", "حجز شقة مفروشة", "معاينة أراضي ومحلات")
-            else -> listOf("صيانة عامة")
-        }
-    }
+    val yemeniCities = bookingYemeniCities
 
     var selectedDepartment by rememberSaveable { mutableStateOf("خدمات وفنيين") }
     var showDeptDropdown by remember { mutableStateOf(false) }
@@ -109,44 +90,6 @@ fun BookingFormScreen(
         if (preselectedCategory.isEmpty()) {
             category = currentSubCategories.firstOrNull() ?: "صيانة عامة"
         }
-    }
-
-    fun bookingDepartmentLabel(dept: String): String = when (dept) {
-        "خدمات وفنيين" -> trText("خدمات وفنيين", "Services & Technicians", isEn)
-        "محلات ومراكز تجارية" -> trText("محلات ومراكز تجارية", "Stores & Shops", isEn)
-        "مطاعم وكافيهات" -> trText("مطاعم وكافيهات", "Restaurants & Cafes", isEn)
-        "مراكز وعيادات طبية" -> trText("مراكز وعيادات طبية", "Medical Centers & Clinics", isEn)
-        "عقارات وشقق" -> trText("عقارات وشقق", "Real Estate & Apartments", isEn)
-        else -> dept
-    }
-
-    fun bookingSubCategoryLabel(cat: String): String = when (cat) {
-        "صيانة عامة" -> trText("صيانة عامة", "General Maintenance", isEn)
-        "كهرباء وطاقة شمسية" -> trText("كهرباء وطاقة شمسية", "Electrical & Solar", isEn)
-        "سباكة ومياه" -> trText("سباكة ومياه", "Plumbing & Water", isEn)
-        "تكييف وتبريد" -> trText("تكييف وتبريد", "AC & Cooling", isEn)
-        "إلكترونيات وهواتف" -> trText("إلكترونيات وهواتف", "Electronics & Phones", isEn)
-        "نجارة وأبواب" -> trText("نجارة وأبواب", "Carpentry & Doors", isEn)
-        "أعمال دهان وديكور" -> trText("أعمال دهان وديكور", "Painting & Decor", isEn)
-        "تسوق مواد غذائية" -> trText("تسوق مواد غذائية", "Grocery Shopping", isEn)
-        "طلب قطع غيار" -> trText("طلب قطع غيار", "Spare Parts Order", isEn)
-        "أدوات ومواد بناء" -> trText("أدوات ومواد بناء", "Building Materials", isEn)
-        "أجهزة كهربائية ومنزلية" -> trText("أجهزة كهربائية ومنزلية", "Home Appliances", isEn)
-        "ملابس ومستلزمات" -> trText("ملابس ومستلزمات", "Clothing & Essentials", isEn)
-        "حجز طاولة وضيافة" -> trText("حجز طاولة وضيافة", "Table Reservation", isEn)
-        "طلب وجبات مسبقة" -> trText("طلب وجبات مسبقة", "Pre-order Meals", isEn)
-        "بوفيه ومناسبات" -> trText("بوفيه ومناسبات", "Buffet & Catering", isEn)
-        "مشروبات ومخبوزات" -> trText("مشروبات ومخبوزات", "Drinks & Bakery", isEn)
-        "كشف طبي عام" -> trText("كشف طبي عام", "General Consultation", isEn)
-        "عيادة أسنان" -> trText("عيادة أسنان", "Dental Clinic", isEn)
-        "فحص مختبري وتحاليل" -> trText("فحص مختبري وتحاليل", "Lab Tests", isEn)
-        "علاج طبيعي وتمريض" -> trText("علاج طبيعي وتمريض", "Physiotherapy & Nursing", isEn)
-        "استشارة طبية متخصصة" -> trText("استشارة طبية متخصصة", "Specialist Consultation", isEn)
-        "معاينة شقة للإيجار" -> trText("معاينة شقة للإيجار", "Apartment Rental Viewing", isEn)
-        "معاينة عقار للبيع" -> trText("معاينة عقار للبيع", "Property Sale Viewing", isEn)
-        "حجز شقة مفروشة" -> trText("حجز شقة مفروشة", "Furnished Apartment Booking", isEn)
-        "معاينة أراضي ومحلات" -> trText("معاينة أراضي ومحلات", "Land & Shop Viewing", isEn)
-        else -> cat
     }
 
     val calendar = Calendar.getInstance()
@@ -329,7 +272,7 @@ fun BookingFormScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
                     OutlinedTextField(
-                        value = bookingDepartmentLabel(selectedDepartment),
+                        value = bookingDepartmentLabel(selectedDepartment, isEn),
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(tr("القسم الرئيسي *", "Main Section *")) },
@@ -348,7 +291,7 @@ fun BookingFormScreen(
                     ) {
                         bookingDepartments.forEach { dept ->
                             DropdownMenuItem(
-                                text = { Text(bookingDepartmentLabel(dept), fontWeight = FontWeight.Bold) },
+                                text = { Text(bookingDepartmentLabel(dept, isEn), fontWeight = FontWeight.Bold) },
                                 onClick = {
                                     selectedDepartment = dept
                                     showDeptDropdown = false
@@ -360,7 +303,7 @@ fun BookingFormScreen(
 
                 Box(modifier = Modifier.weight(1.2f)) {
                     OutlinedTextField(
-                        value = bookingSubCategoryLabel(category),
+                        value = bookingSubCategoryLabel(category, isEn),
                         onValueChange = { category = it },
                         label = { Text(tr("نوع الخدمة الفرعية *", "Service Type *")) },
                         trailingIcon = {
@@ -378,7 +321,7 @@ fun BookingFormScreen(
                     ) {
                         currentSubCategories.forEach { cat ->
                             DropdownMenuItem(
-                                text = { Text(bookingSubCategoryLabel(cat)) },
+                                text = { Text(bookingSubCategoryLabel(cat, isEn)) },
                                 onClick = {
                                     category = cat
                                     showCategoryDropdown = false
@@ -390,66 +333,12 @@ fun BookingFormScreen(
             }
 
             // 4. Date and Time Selection (تحديد التاريخ والوقت بوضوح تام)
-            Text(
-                text = tr("📅 تحديد موعد الحجز (التاريخ والوقت) *", "📅 Select Date & Time *"),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+            BookingDateTimePickerRow(
+                selectedDate = selectedDate,
+                selectedTime = selectedTime,
+                onPickDate = { datePickerDialog.show() },
+                onPickTime = { timePickerDialog.show() }
             )
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedCard(
-                    onClick = { datePickerDialog.show() },
-                    modifier = Modifier.weight(1f).height(60.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.outlinedCardColors(
-                        containerColor = if (selectedDate.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(tr("التاريخ", "Date"), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
-                            Text(
-                                text = if (selectedDate.isNotEmpty()) BookingUtils.formatBookingDate(selectedDate) else tr("اختر التاريخ", "Select Date"),
-                                fontSize = 13.sp,
-                                fontWeight = if (selectedDate.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedDate.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                OutlinedCard(
-                    onClick = { timePickerDialog.show() },
-                    modifier = Modifier.weight(1f).height(60.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.outlinedCardColors(
-                        containerColor = if (selectedTime.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(tr("الوقت", "Time"), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
-                            Text(
-                                text = selectedTime.ifEmpty { tr("اختر الوقت", "Select Time") },
-                                fontSize = 13.sp,
-                                fontWeight = if (selectedTime.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedTime.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            }
 
             // Optional Notes
             OutlinedTextField(
@@ -590,85 +479,13 @@ fun BookingFormScreen(
     // Success Dialog showing code and password
     val bk = createdBookingResult
     if (showSuccessDialog && bk != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(tr("تم إنشاء الحجز بنجاح 🎉", "Booking Created Successfully 🎉"), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        tr(
-                            "تم توثيق طلب الحجز بنجاح. يرجى الاحتفاظ بالبيانات التالية لتتبع أو تعديل حجزك:",
-                            "Your booking has been saved. Please keep these details to track or modify your booking:"
-                        ),
-                        fontSize = 13.sp
-                    )
-
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(tr("كود الحجز:", "Booking Code:"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                SelectionContainer {
-                                    Text(bk.bookingCode, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(tr("كلمة السر الخاصة بالحجز:", "Booking PIN:"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                SelectionContainer {
-                                    Text(lastCreatedRawPass, fontWeight = FontWeight.Bold, color = Color(0xFFD97706), fontSize = 14.sp)
-                                }
-                            }
-                        }
-                    }
-
-                    Text(
-                        tr(
-                            "⚠️ يمكنك التعديل أو الإلغاء فقط قبل 8 ساعات من موعد الحجز باستخدام رقم الهاتف وكلمة المرور.",
-                            "⚠️ You can edit or cancel only at least 8 hours before the appointment using your phone number and PIN."
-                        ),
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val copyText = trText(
-                            "كود الحجز: ${bk.bookingCode} | كلمة المرور: $lastCreatedRawPass",
-                            "Booking Code: ${bk.bookingCode} | PIN: $lastCreatedRawPass",
-                            isEn
-                        )
-                        clipboardManager.setText(AnnotatedString(copyText))
-                        Toast.makeText(
-                            context,
-                            trText("تم نسخ بيانات الحجز للحافظة", "Booking details copied to clipboard", isEn),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        showSuccessDialog = false
-                        onBookingCreated(bk)
-                    }
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(tr("نسخ البيانات والانتقال لحجوزاتي", "Copy & Go to My Bookings"))
-                }
+        BookingCreatedSuccessDialog(
+            booking = bk,
+            rawPin = lastCreatedRawPass,
+            isEn = isEn,
+            onConfirm = {
+                showSuccessDialog = false
+                onBookingCreated(bk)
             }
         )
     }
