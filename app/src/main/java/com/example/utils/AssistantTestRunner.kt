@@ -128,8 +128,7 @@ class AssistantTestRunner(private val context: Context) {
 
             // Step 3: Did it reply?
             val pResp = plumberEngineResponse
-            val hasPlumberReply = pResp != null && pResp.message.isNotBlank()
-            if (hasPlumberReply && pResp != null) {
+            if (pResp != null && pResp.message.isNotBlank()) {
                 step3.status = "SUCCESS"
                 step3.verified = true
                 step3.notes = "رد المساعد فوراً بعنوان: '${pResp.title}'"
@@ -139,10 +138,10 @@ class AssistantTestRunner(private val context: Context) {
             }
 
             // Step 4: Is the reply logical?
-            val isPlumberReplyLogical = pResp != null &&
+            if (pResp != null &&
                 (pResp.title.contains("سباك") || pResp.suggestedCategory == "سباكة") &&
                 pResp.diySteps.isNotEmpty()
-            if (isPlumberReplyLogical && pResp != null) {
+            ) {
                 step4.status = "SUCCESS"
                 step4.verified = true
                 step4.notes = "الرد منطقي تماماً: يتضمن ${pResp.diySteps.size} خطوات فحص سباكة + تكلفة تقديرية (${pResp.estimatedCost})"

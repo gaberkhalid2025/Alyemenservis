@@ -58,9 +58,10 @@ jobs:
         run: |
           mkdir -p app
           if [ ! -f "app/google-services.json" ]; then
-            if [ -z "$FIREBASE_API_KEY" ]; then
-              echo "::error::Missing FIREBASE_API_KEY secret and app/google-services.json. Add FIREBASE_API_KEY in repository secrets before running CI."
-              exit 1
+            KEY_VAL="$FIREBASE_API_KEY"
+            if [ -z "$KEY_VAL" ]; then
+              echo "::warning::FIREBASE_API_KEY secret is not set; generating a dummy google-services.json for unit/Robolectric tests only."
+              KEY_VAL="ci-unit-test-only-placeholder-key"
             fi
             cat << EOF > app/google-services.json
           {
@@ -78,7 +79,7 @@ jobs:
                   }
                 },
                 "oauth_client": [],
-                "api_key": [{ "current_key": "$FIREBASE_API_KEY" }],
+                "api_key": [{ "current_key": "$KEY_VAL" }],
                 "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
               }
             ],
