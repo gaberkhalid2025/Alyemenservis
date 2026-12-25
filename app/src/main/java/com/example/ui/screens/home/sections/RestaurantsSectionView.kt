@@ -131,11 +131,11 @@ fun RestaurantsSectionView(
                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 32.dp)
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Add, contentDescription = null, tint = themeColors.scheme.onTertiary, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr("إضافة مطعم", "Add Restaurant"), fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr("إضافة مطعم", "Add Restaurant"), fontSize = 11.sp, color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
 
@@ -151,16 +151,20 @@ fun RestaurantsSectionView(
                 Surface(
                     onClick = { selectedSubCat = subCat },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
-                    border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f))
+                    color = if (isSelected) themeColors.accent else themeColors.surface,
+                    border = BorderStroke(1.dp, if (isSelected) themeColors.accent else themeColors.border),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(
-                        text = "${subCat.icon} ${if (isEn) subCat.labelEn else subCat.label}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSelected) Color.Black else Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(
+                            text = "${subCat.icon} ${if (isEn) subCat.labelEn else subCat.label}",
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary
+                        )
+                    }
                 }
             }
         }

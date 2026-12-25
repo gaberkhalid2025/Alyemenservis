@@ -75,11 +75,11 @@ fun SpecialOffersSection(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Icon(Icons.Default.Add, null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.Add, null, tint = themeColors.scheme.onTertiary, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "+ إضافة عرض جديد",
-                            color = Color.Black,
+                            color = themeColors.scheme.onTertiary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -96,7 +96,7 @@ fun SpecialOffersSection(
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("لا توجد عروض أو تخفيضات مضافة حالياً 🏷️", fontSize = 11.sp, color = Color.Gray)
+                    Text("لا توجد عروض أو تخفيضات مضافة حالياً 🏷️", fontSize = 11.sp, color = themeColors.textSecondary)
                 }
             } else {
                 LazyRow(
@@ -105,8 +105,8 @@ fun SpecialOffersSection(
                 ) {
                     items(offersList, key = { it.id }) { offer ->
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f)),
+                            colors = CardDefaults.cardColors(containerColor = themeColors.secondary),
+                            border = BorderStroke(1.dp, themeColors.border),
                             modifier = Modifier.width(220.dp)
                         ) {
                             Column(
@@ -119,7 +119,7 @@ fun SpecialOffersSection(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
-                                        color = Color.Red,
+                                        color = Color(0xFFDC2626),
                                         shape = RoundedCornerShape(6.dp)
                                     ) {
                                         Text(
@@ -127,6 +127,8 @@ fun SpecialOffersSection(
                                             color = Color.White,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
@@ -140,7 +142,7 @@ fun SpecialOffersSection(
                                             },
                                             modifier = Modifier.size(48.dp)
                                         ) {
-                                            Icon(Icons.Default.Delete, contentDescription = "حذف العرض", tint = Color.Red, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Delete, contentDescription = "حذف العرض", tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -149,14 +151,14 @@ fun SpecialOffersSection(
                                     offer.title.ifEmpty { "عرض خاص محدود" },
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = themeColors.textPrimary
                                 )
 
                                 if (offer.description.isNotEmpty()) {
                                     Text(
                                         offer.description,
                                         fontSize = 10.sp,
-                                        color = Color.LightGray,
+                                        color = themeColors.textSecondary,
                                         maxLines = 2
                                     )
                                 }
@@ -169,7 +171,7 @@ fun SpecialOffersSection(
                                         Text(
                                             "${offer.originalPrice.toInt()} ر.ي",
                                             fontSize = 10.sp,
-                                            color = Color.Gray,
+                                            color = themeColors.textSecondary,
                                             style = androidx.compose.ui.text.TextStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
                                         )
                                     }
@@ -185,7 +187,7 @@ fun SpecialOffersSection(
                                     Text(
                                         "⏳ ينتهي في: ${offer.expiryDate}",
                                         fontSize = 9.sp,
-                                        color = Color.Yellow
+                                        color = themeColors.accent
                                     )
                                 }
                             }
@@ -199,7 +201,7 @@ fun SpecialOffersSection(
     if (showAddDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showAddDialog = false }) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF151C24)),
+                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                 border = BorderStroke(1.dp, themeColors.accent),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
@@ -227,20 +229,25 @@ fun SpecialOffersSection(
                             onClick = { showAddDialog = false },
                             modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = Color.Gray, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Clear, contentDescription = "إغلاق", tint = themeColors.textSecondary, modifier = Modifier.size(18.dp))
                         }
                     }
 
                     // Title with Preset Chips
-                    Text("اسم العرض أو عنوان التخفيض:", fontSize = 10.sp, color = Color.LightGray)
+                    Text("اسم العرض أو عنوان التخفيض:", fontSize = 10.sp, color = themeColors.textSecondary)
                     OutlinedTextField(
                         value = titleInput,
                         onValueChange = { titleInput = it },
-                        placeholder = { Text("مثال: خصم الصيف 20%", fontSize = 11.sp, color = Color.Gray) },
+                        placeholder = { Text("مثال: خصم الصيف 20%", fontSize = 11.sp, color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 11.sp),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = themeColors.textPrimary, fontSize = 11.sp),
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = themeColors.accent)
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedBorderColor = themeColors.accent,
+                            unfocusedBorderColor = themeColors.border
+                        )
                     )
 
                     // Quick Preset Title Chips
@@ -251,25 +258,29 @@ fun SpecialOffersSection(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf("خصم خاص 🔥", "تخفيض الموسم 🏷️", "عرض محدود ⏳", "اشتري 1 واحصل على 1 🎁").forEach { preset ->
+                            val isSelPreset = titleInput == preset
                             Surface(
                                 onClick = { titleInput = preset },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (titleInput == preset) themeColors.accent else Color.White.copy(alpha = 0.08f),
-                                border = BorderStroke(0.5.dp, themeColors.accent.copy(alpha = 0.4f))
+                                color = if (isSelPreset) themeColors.accent else themeColors.secondary,
+                                border = BorderStroke(0.6.dp, if (isSelPreset) themeColors.accent else themeColors.border),
+                                modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
                                 Text(
                                     preset,
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (titleInput == preset) Color.Black else Color.White,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    color = if (isSelPreset) themeColors.scheme.onTertiary else themeColors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
                         }
                     }
 
                     // Discount Percentage Selector Chips
-                    Text("حدد نسبة الخصم %:", fontSize = 10.sp, color = Color.LightGray)
+                    Text("حدد نسبة الخصم %:", fontSize = 10.sp, color = themeColors.textSecondary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -284,11 +295,19 @@ fun SpecialOffersSection(
                                     offerPriceInput = (orig * (1 - dis / 100)).toInt().toString()
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (isSel) Color.Red else Color(0xFF222C36),
+                                color = if (isSel) Color(0xFFDC2626) else themeColors.secondary,
+                                border = BorderStroke(0.6.dp, if (isSel) Color.Transparent else themeColors.border),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
-                                    Text("%$pct", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(
+                                        "%$pct",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        color = if (isSel) Color.White else themeColors.textPrimary
+                                    )
                                 }
                             }
                         }
@@ -308,8 +327,13 @@ fun SpecialOffersSection(
                             },
                             label = { Text("السعر الأصلي (ر.ي)", fontSize = 10.sp) },
                             modifier = Modifier.weight(1f),
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 11.sp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            textStyle = androidx.compose.ui.text.TextStyle(color = themeColors.textPrimary, fontSize = 11.sp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = themeColors.textPrimary,
+                                unfocusedTextColor = themeColors.textPrimary,
+                                focusedBorderColor = themeColors.accent,
+                                unfocusedBorderColor = themeColors.border
+                            )
                         )
 
                         OutlinedTextField(
@@ -318,7 +342,12 @@ fun SpecialOffersSection(
                             label = { Text("السعر بعد الخصم (ر.ي)", fontSize = 10.sp) },
                             modifier = Modifier.weight(1f),
                             textStyle = androidx.compose.ui.text.TextStyle(color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.accent, unfocusedTextColor = themeColors.accent)
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = themeColors.accent,
+                                unfocusedTextColor = themeColors.accent,
+                                focusedBorderColor = themeColors.accent,
+                                unfocusedBorderColor = themeColors.border
+                            )
                         )
                     }
 
@@ -328,12 +357,17 @@ fun SpecialOffersSection(
                         onValueChange = { descInput = it },
                         label = { Text("ملاحظات وشروط العرض (اختياري)", fontSize = 10.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 11.sp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(color = themeColors.textPrimary, fontSize = 11.sp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedBorderColor = themeColors.accent,
+                            unfocusedBorderColor = themeColors.border
+                        )
                     )
 
                     // Expiry Presets
-                    Text("مدة العرض / تاريخ الانتهاء:", fontSize = 10.sp, color = Color.LightGray)
+                    Text("مدة العرض / تاريخ الانتهاء:", fontSize = 10.sp, color = themeColors.textSecondary)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -341,17 +375,22 @@ fun SpecialOffersSection(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf("اليوم فقط ⏳", "3 أيام 📅", "أسبوع كامل 🗓️", "حتى نفاد الكمية 📦").forEach { expPreset ->
+                            val isSelExp = expiryInput == expPreset
                             Surface(
                                 onClick = { expiryInput = expPreset },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (expiryInput == expPreset) Color(0xFFFF9800) else Color.White.copy(alpha = 0.08f)
+                                color = if (isSelExp) themeColors.accent else themeColors.secondary,
+                                border = BorderStroke(0.6.dp, if (isSelExp) themeColors.accent else themeColors.border),
+                                modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
                                 Text(
                                     expPreset,
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (expiryInput == expPreset) Color.Black else Color.White,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    color = if (isSelExp) themeColors.scheme.onTertiary else themeColors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
                         }
@@ -364,12 +403,12 @@ fun SpecialOffersSection(
                             .padding(top = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
+                        OutlinedButton(
                             onClick = { showAddDialog = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                            border = BorderStroke(1.dp, themeColors.border),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("إلغاء", color = Color.White, fontSize = 11.sp)
+                            Text("إلغاء", color = themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false)
                         }
 
                         Button(
@@ -392,7 +431,7 @@ fun SpecialOffersSection(
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                             modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
                         ) {
-                            Text("حفظ ونشر العرض 🚀", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("حفظ ونشر العرض 🚀", color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }

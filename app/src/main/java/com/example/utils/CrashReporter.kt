@@ -65,21 +65,21 @@ fun CrashReportDialog() {
 
     AlertDialog(
         onDismissRequest = { },
-        containerColor = Color(0xFF0F172A),
-        title = { Text("تقرير آخر انهيار", color = Color.White) },
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        title = { Text("تقرير آخر انهيار", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(text.take(6500), color = Color(0xFFCBD5E1), fontSize = 10.sp)
+                Text(text.take(6500), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("crash", text))
-            }) { Text("نسخ", color = Color(0xFF10B981)) }
+            }) { Text("نسخ", color = androidx.compose.material3.MaterialTheme.colorScheme.primary) }
         },
         dismissButton = {
-            TextButton(onClick = { CrashReporter.clear(context); report = null }) { Text("حذف", color = Color(0xFFEF4444)) }
+            TextButton(onClick = { CrashReporter.clear(context); report = null }) { Text("حذف", color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
         }
     )
 }

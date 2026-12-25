@@ -158,6 +158,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                             iconStyle = settingsState.topNavIconStyle,
                             unselectedLabelColor = footerUnselectedLabel,
                             selectedLabelColor = footerSelectedLabel,
+                            modifier = Modifier.weight(1f),
                             onClick = { onInfoClick() }
                         )
                     }
@@ -174,13 +175,16 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                             iconStyle = settingsState.topNavIconStyle,
                             unselectedLabelColor = footerUnselectedLabel,
                             selectedLabelColor = footerSelectedLabel,
+                            modifier = Modifier.weight(1f),
                             onClick = { viewModel.navigateTo("BOOKINGS_VIEW") }
                         )
                     }
 
                     "TEXT" -> if (settingsState.showFooterText) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 4.dp),
+                            modifier = Modifier
+                                .weight(1.1f)
+                                .padding(horizontal = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -193,10 +197,12 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
                                 color = footerCenterTextColor,
-                                letterSpacing = 1.sp,
+                                letterSpacing = 0.5.sp,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 96.dp)
                             )
                         }
                     }
@@ -211,6 +217,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                             iconStyle = settingsState.topNavIconStyle,
                             unselectedLabelColor = footerUnselectedLabel,
                             selectedLabelColor = footerSelectedLabel,
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 viewModel.switchLanguage()
                                 viewModel.triggerNotification(
@@ -231,6 +238,7 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
                             iconStyle = settingsState.topNavIconStyle,
                             unselectedLabelColor = footerUnselectedLabel,
                             selectedLabelColor = footerSelectedLabel,
+                            modifier = Modifier.weight(1f),
                             onClick = { viewModel.navigateTo("ADMIN_PANEL") }
                         )
                     }

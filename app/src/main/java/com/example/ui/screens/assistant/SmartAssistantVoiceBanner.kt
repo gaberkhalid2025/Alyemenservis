@@ -92,7 +92,9 @@ internal fun AssistantVoiceBannerCard(
                     Text(
                         text = if (voiceState.status == VoiceStatus.LISTENING) "إيقاف" else "تحدث الآن",
                         fontSize = 9.sp,
-                        color = if (voiceState.status == VoiceStatus.LISTENING) Color.White else Color.Black,
+                        maxLines = 1,
+                        softWrap = false,
+                        color = if (voiceState.status == VoiceStatus.LISTENING) Color.White else themeColors.scheme.onTertiary,
                         fontWeight = FontWeight.Bold
                     )
                 }

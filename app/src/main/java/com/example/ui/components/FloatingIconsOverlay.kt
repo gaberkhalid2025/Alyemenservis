@@ -21,9 +21,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdminSettingsEntity
+import com.example.ui.theme.CairoFontFamily
 import com.example.utils.VisualThemePalette
 
 /**
@@ -80,11 +82,14 @@ fun BoxScope.FloatingIconsOverlay(
                     Spacer(Modifier.height(1.dp))
                     Text(
                         text = "اطلب خدمتك\nالآن",
-                        fontSize = 9.sp,
+                        fontSize = 8.5.sp,
                         lineHeight = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CairoFontFamily,
                         color = themeColors.scheme.onPrimary,
                         textAlign = TextAlign.Center,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                         maxLines = 2
                     )
                 }
@@ -133,11 +138,14 @@ fun BoxScope.FloatingIconsOverlay(
                     Spacer(Modifier.height(1.dp))
                     Text(
                         text = "المساعد\nالذكي",
-                        fontSize = 9.5.sp,
+                        fontSize = 9.sp,
                         lineHeight = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
+                        fontFamily = CairoFontFamily,
                         color = themeColors.textPrimary,
                         textAlign = TextAlign.Center,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                         maxLines = 2
                     )
                 }

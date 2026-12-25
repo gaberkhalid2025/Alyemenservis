@@ -62,16 +62,20 @@ internal fun StoreFloatingCartBar(
                     color = Color(0xFF10B981)
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onClearCart) {
-                    Text(tr("تفريغ", "Clear"), color = Color(0xFFEF4444), fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onClearCart,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("تفريغ", "Clear"), color = Color(0xFFEF4444), fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
                 Button(
                     onClick = onCheckoutClick,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(tr("إتمام الطلب ✅", "Checkout ✅"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("إتمام الطلب ✅", "Checkout ✅"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
             }
         }

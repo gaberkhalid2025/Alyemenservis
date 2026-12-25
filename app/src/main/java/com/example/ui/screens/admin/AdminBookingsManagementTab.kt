@@ -61,14 +61,16 @@ internal fun LazyListScope.adminBookingsManagementTab(
                 val st = bookingSubTabs[index]
                 val isSel = state.adminBookingSubTab == st.first
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSel) themeColors.accent else themeColors.surface)
                         .clickable { state.adminBookingSubTab = st.first }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .border(1.dp, if (isSel) Color.White else Color.Gray.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .border(1.dp, if (isSel) themeColors.accent else themeColors.border, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("${st.second} (${st.third})", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (isSel) Color.Black else Color.White)
+                    Text("${st.second} (${st.third})", fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary)
                 }
             }
         }
@@ -78,10 +80,10 @@ internal fun LazyListScope.adminBookingsManagementTab(
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f))
+            border = BorderStroke(1.dp, themeColors.border)
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("⚙️ لوحة التحكم بمسار وحقول استمارة الحجز الشاملة:", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                Text("⚙️ لوحة التحكم بمسار وحقول استمارة الحجز الشاملة:", fontSize = 12.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
 
                 val entityTitle = when (state.adminBookingSubTab) {
                     "STORES" -> "المراكز والمحلات"
@@ -124,19 +126,22 @@ internal fun LazyListScope.adminBookingsManagementTab(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSel) themeColors.accent else Color.Gray.copy(alpha = 0.2f))
+                                    .background(if (isSel) themeColors.accent else themeColors.secondary)
                                     .clickable {
                                         viewModel.saveCustomSettingsState(settingsState.copy(bookingRouting = mode.first))
                                     }
-                                    .padding(vertical = 6.dp),
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = mode.second,
                                     fontSize = 9.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSel) Color.Black else Color.White
+                                    color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                                 )
                             }
                         }
@@ -172,19 +177,22 @@ internal fun LazyListScope.adminBookingsManagementTab(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSel) themeColors.accent else Color.Gray.copy(alpha = 0.2f))
+                                    .background(if (isSel) themeColors.accent else themeColors.secondary)
                                     .clickable {
                                         viewModel.saveCustomSettingsState(settingsState.copy(bookingsAccessControl = opt.first))
                                     }
-                                    .padding(vertical = 6.dp),
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = opt.second,
                                     fontSize = 9.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSel) Color.Black else Color.White
+                                    color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                                 )
                             }
                         }
@@ -196,7 +204,12 @@ internal fun LazyListScope.adminBookingsManagementTab(
                         label = { Text("أرقام الهواتف المحظورة من نظام الحجوزات (مثال: 777644, 73...)") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = themeColors.textPrimary,
+                            unfocusedTextColor = themeColors.textPrimary,
+                            focusedBorderColor = themeColors.accent,
+                            unfocusedBorderColor = themeColors.border
+                        )
                     )
                 }
 

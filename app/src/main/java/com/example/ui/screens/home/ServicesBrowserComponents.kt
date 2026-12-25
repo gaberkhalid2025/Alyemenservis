@@ -194,38 +194,48 @@ fun ServicesCityTabs(
             val isAllSelected = activeCityId == null
             Surface(
                 modifier = Modifier
-                        .clickable { onCityClick(null) }
-                        .testTag("city_tab_all"),
+                    .heightIn(min = 48.dp)
+                    .clickable { onCityClick(null) }
+                    .testTag("city_tab_all"),
                 shape = RoundedCornerShape(20.dp),
                 color = if (isAllSelected) themeColors.accent else themeColors.surface,
-                border = BorderStroke(1.dp, if (isAllSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
+                border = BorderStroke(1.dp, if (isAllSelected) Color.Transparent else themeColors.border)
             ) {
-                Text(
-                    text = tr("🌍 كل المدن", "🌍 All Cities"),
-                    color = if (isAllSelected) Color.Black else Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                )
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(
+                        text = tr("🌍 كل المدن", "🌍 All Cities"),
+                        color = if (isAllSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             citiesList.forEach { city ->
                 val isSelected = activeCityId == city.id
                 Surface(
                     modifier = Modifier
-                            .clickable { onCityClick(city.id) }
-                            .testTag("city_tab_${city.id}"),
+                        .heightIn(min = 48.dp)
+                        .clickable { onCityClick(city.id) }
+                        .testTag("city_tab_${city.id}"),
                     shape = RoundedCornerShape(20.dp),
                     color = if (isSelected) themeColors.accent else themeColors.surface,
-                    border = BorderStroke(1.dp, if (isSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
+                    border = BorderStroke(1.dp, if (isSelected) Color.Transparent else themeColors.border)
                 ) {
-                    Text(
-                        text = if (isEn && city.nameEn.isNotBlank()) city.nameEn else localizeCityName(city.nameAr, isEn),
-                        color = if (isSelected) Color.Black else Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Text(
+                            text = if (isEn && city.nameEn.isNotBlank()) city.nameEn else localizeCityName(city.nameAr, isEn),
+                            color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

@@ -167,36 +167,38 @@ fun AdminSystemSettingsScreenContent(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Share, contentDescription = null, tint = Color(0xFF60A5FA))
-                    Text("🌐 تفضيلات اللغات والترجمة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("🌐 تفضيلات اللغات والترجمة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                 }
 
-                Text("اللغة الافتراضية للنظام:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text("اللغة الافتراضية للنظام:", fontSize = 11.5.sp, color = themeColors.textSecondary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(languages) { lang ->
                         val isSelected = lang == defaultLanguage
                         Surface(
-                            color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
+                            color = if (isSelected) themeColors.accent else themeColors.secondary,
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f)),
-                            modifier = Modifier.clickable { defaultLanguage = lang }
+                            border = BorderStroke(1.dp, if (isSelected) themeColors.accent else themeColors.border),
+                            modifier = Modifier.heightIn(min = 48.dp).clickable { defaultLanguage = lang }
                         ) {
-                            Text(lang, color = if (isSelected) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                                Text(lang, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("إظهار زر تبديل اللغة في القائمة السفلية", fontSize = 12.sp, color = Color.White)
+                    Text("إظهار زر تبديل اللغة في القائمة السفلية", fontSize = 12.sp, color = themeColors.textPrimary)
                     Switch(checked = showLanguageToggle, onCheckedChange = { showLanguageToggle = it })
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("اكتشاف لغة الجهاز تلقائياً", fontSize = 12.sp, color = Color.White)
+                    Text("اكتشاف لغة الجهاز تلقائياً", fontSize = 12.sp, color = themeColors.textPrimary)
                     Switch(checked = autoDetectLanguage, onCheckedChange = { autoDetectLanguage = it })
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("فرض الاتجاه من اليمين لليسار (RTL Support)", fontSize = 12.sp, color = Color.White)
+                    Text("فرض الاتجاه من اليمين لليسار (RTL Support)", fontSize = 12.sp, color = themeColors.textPrimary)
                     Switch(checked = forceRtlDirection, onCheckedChange = { forceRtlDirection = it })
                 }
             }
@@ -206,13 +208,13 @@ fun AdminSystemSettingsScreenContent(
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+            border = BorderStroke(1.dp, themeColors.border),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.Settings, contentDescription = null, tint = Color(0xFFFBBF24))
-                    Text("🎛️ تفضيلات النظام العامة والعملات", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Icon(Icons.Default.Settings, contentDescription = null, tint = themeColors.accent)
+                    Text("🎛️ تفضيلات النظام العامة والعملات", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                 }
 
                 OutlinedTextField(
@@ -221,7 +223,12 @@ fun AdminSystemSettingsScreenContent(
                     label = { Text("اسم التطبيق الرسمي") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
+                        focusedBorderColor = themeColors.accent,
+                        unfocusedBorderColor = themeColors.border
+                    )
                 )
 
                 OutlinedTextField(
@@ -230,35 +237,44 @@ fun AdminSystemSettingsScreenContent(
                     label = { Text("رسالة الترحيب في الواجهة الرئيسية") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
+                        focusedBorderColor = themeColors.accent,
+                        unfocusedBorderColor = themeColors.border
+                    )
                 )
 
-                Text("العملة الرسمية المعتمدة:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text("العملة الرسمية المعتمدة:", fontSize = 11.5.sp, color = themeColors.textSecondary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(currencies) { curr ->
                         val isSelected = curr == defaultCurrency
                         Surface(
-                            color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
+                            color = if (isSelected) themeColors.accent else themeColors.secondary,
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f)),
-                            modifier = Modifier.clickable { defaultCurrency = curr }
+                            border = BorderStroke(1.dp, if (isSelected) themeColors.accent else themeColors.border),
+                            modifier = Modifier.heightIn(min = 48.dp).clickable { defaultCurrency = curr }
                         ) {
-                            Text(curr, color = if (isSelected) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Text(curr, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
 
-                Text("مظهر النظام الافتراضي:", fontSize = 11.5.sp, color = Color.LightGray)
+                Text("مظهر النظام الافتراضي:", fontSize = 11.5.sp, color = themeColors.textSecondary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(themes) { thm ->
                         val isSelected = thm == defaultThemeMode
                         Surface(
-                            color = if (isSelected) themeColors.accent else Color(0xFF1E293B),
+                            color = if (isSelected) themeColors.accent else themeColors.secondary,
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.White.copy(alpha = 0.1f)),
-                            modifier = Modifier.clickable { defaultThemeMode = thm }
+                            border = BorderStroke(1.dp, if (isSelected) themeColors.accent else themeColors.border),
+                            modifier = Modifier.heightIn(min = 48.dp).clickable { defaultThemeMode = thm }
                         ) {
-                            Text(thm, color = if (isSelected) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Text(thm, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

@@ -225,12 +225,14 @@ fun PropertyCreateEditDialog(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .heightIn(min = 48.dp)
                                         .background(if (isSel) themeColors.accent else themeColors.surface, RoundedCornerShape(6.dp))
+                                        .border(0.8.dp, if (isSel) Color.Transparent else themeColors.border, RoundedCornerShape(6.dp))
                                         .clickable { type = key }
                                         .padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(name, fontSize = 10.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                                    Text(name, fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

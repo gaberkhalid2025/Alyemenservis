@@ -69,6 +69,8 @@ fun StoreOrderCard(
                             else -> "قيد المراجعة ⏳"
                         },
                         fontSize = 10.sp,
+                        maxLines = 1,
+                        softWrap = false,
                         fontWeight = FontWeight.Bold,
                         color = if (order.status == OrderStatus.PROCESSING.code || order.status == OrderStatus.CANCELLED.code) Color.White else Color.Black,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -83,18 +85,18 @@ fun StoreOrderCard(
                 text = "📦 المنتج: ${order.productName}",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = themeColors.textPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "🏪 المتجر: ${order.storeName.ifEmpty { "متجر معتمد" }}",
                 fontSize = 11.sp,
-                color = Color.LightGray
+                color = themeColors.textSecondary
             )
             Text(
                 text = "📝 الملاحظات: ${order.notes.ifBlank { "لا توجد" }}",
                 fontSize = 11.sp,
-                color = Color.Gray
+                color = themeColors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -106,7 +108,7 @@ fun StoreOrderCard(
                 Text(
                     text = "الكمية: ${order.quantity} | السعر: ${com.example.utils.formatCurrencyYer(order.price)}",
                     fontSize = 11.sp,
-                    color = Color.LightGray
+                    color = themeColors.textSecondary
                 )
                 Text(
                     text = "💰 الإجمالي: ${com.example.utils.formatCurrencyYer(order.totalAmount)}",
@@ -117,7 +119,7 @@ fun StoreOrderCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
+            HorizontalDivider(color = themeColors.border)
             Spacer(modifier = Modifier.height(8.dp))
 
             // Action buttons

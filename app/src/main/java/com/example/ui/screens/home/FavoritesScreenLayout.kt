@@ -186,7 +186,7 @@ fun FavoritesScreenLayout(
                         .clickable { selectedCategoryIndex = idx }
                         .border(
                             1.dp,
-                            if (isSelected) Color.White.copy(alpha = 0.6f) else Color.Gray.copy(alpha = 0.3f),
+                            if (isSelected) themeColors.accent else themeColors.border,
                             RoundedCornerShape(20.dp)
                         )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -195,8 +195,10 @@ fun FavoritesScreenLayout(
                     Text(
                         text = title,
                         fontSize = 11.5.sp,
+                        maxLines = 1,
+                        softWrap = false,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) Color.Black else Color.White
+                        color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary
                     )
                 }
             }
@@ -213,7 +215,7 @@ fun FavoritesScreenLayout(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(color = themeColors.accent, modifier = Modifier.size(36.dp))
-                Text(tr("جاري مزامنة قائمتك المفضلة...", "Syncing your favorites..."), color = Color.Gray, fontSize = 12.sp)
+                Text(tr("جاري مزامنة قائمتك المفضلة...", "Syncing your favorites..."), color = themeColors.textSecondary, fontSize = 12.sp)
             }
         }
     }
@@ -223,7 +225,7 @@ fun FavoritesScreenLayout(
         Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-            border = BorderStroke(1.dp, Color.Gray.copy(alpha = 0.25f)),
+            border = BorderStroke(1.dp, themeColors.border),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp)

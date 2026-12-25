@@ -119,7 +119,9 @@ fun ComingSoonServiceScreen(
                 text = serviceTitle,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                maxLines = 1,
+                softWrap = false,
+                color = themeColors.textPrimary
             )
         }
 
@@ -134,8 +136,8 @@ fun ComingSoonServiceScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF131C2E),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                color = themeColors.surface,
+                border = BorderStroke(1.dp, themeColors.border),
                 shadowElevation = 12.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -195,14 +197,14 @@ fun ComingSoonServiceScreen(
                         text = serviceTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        color = themeColors.textPrimary,
                         textAlign = TextAlign.Center
                     )
 
                     Text(
                         text = serviceDesc,
                         fontSize = 12.5.sp,
-                        color = Color(0xFF94A3B8),
+                        color = themeColors.textSecondary,
                         textAlign = TextAlign.Center,
                         lineHeight = 20.sp
                     )
@@ -246,13 +248,14 @@ fun ComingSoonServiceScreen(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (hasSubscribedAlert) Color(0xFF10B981) else Color(0xFF6C5CE7)
+                            containerColor = if (hasSubscribedAlert) Color(0xFF10B981) else themeColors.accent
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
                     ) {
+                        val notifyContentColor = if (hasSubscribedAlert) Color.White else themeColors.scheme.onTertiary
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -260,14 +263,16 @@ fun ComingSoonServiceScreen(
                             Icon(
                                 imageVector = Icons.Default.Notifications,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = notifyContentColor,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = if (hasSubscribedAlert) tr("✅ تم تفعيل التنبيه بنجاح", "✅ Alert Enabled") else tr("إشعارني فور الإطلاق 🔔", "Notify Me at Launch 🔔"),
                                 fontSize = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = notifyContentColor
                             )
                         }
                     }
@@ -275,16 +280,18 @@ fun ComingSoonServiceScreen(
                     // Return to Home Button
                     OutlinedButton(
                         onClick = onBackClick,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = themeColors.textPrimary),
+                        border = BorderStroke(1.dp, themeColors.border),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.dp)
+                            .height(48.dp)
                     ) {
                         Text(
                             text = tr("العودة للرئيسية 🏠", "Back to Home 🏠"),
                             fontSize = 12.5.sp,
+                            maxLines = 1,
+                            softWrap = false,
                             fontWeight = FontWeight.Medium
                         )
                     }

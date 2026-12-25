@@ -131,6 +131,7 @@ fun ServicesBrowserLayout(
             // 3. Floating Glassmorphic Search & Filter Bar (شريط البحث الصوتي والذكي)
             item {
                 val isFilterActive = phoneOrNameFilter.isNotEmpty() || neighborFilter.isNotEmpty() || isVipOnly || isAvailableOnly
+                val voiceUnavailableMsg = tr("البحث الصوتي غير متاح حالياً، تم فتح البحث النصي.", "Voice search unavailable; opened text search.")
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -146,8 +147,14 @@ fun ServicesBrowserLayout(
                         onFilterClick = { showFiltersPanel = true },
                         isSpeechSearchEnabled = settingsState.isSpeechSearchEnabled,
                         onVoiceClick = {
-                            VoiceManager.onHear?.invoke { heardText ->
-                                viewModel.updateSearchQuery(heardText)
+                            val hear = VoiceManager.onHear
+                            if (hear != null) {
+                                hear.invoke { heardText ->
+                                    viewModel.updateSearchQuery(heardText)
+                                    viewModel.navigateToScreen(AppScreens.UNIFIED_SEARCH)
+                                }
+                            } else {
+                                viewModel.triggerNotification(voiceUnavailableMsg)
                                 viewModel.navigateToScreen(AppScreens.UNIFIED_SEARCH)
                             }
                         },
@@ -211,9 +218,9 @@ fun ServicesBrowserLayout(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(if (isEn) "←" else "→", color = themeColors.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(tr("العودة للرئيسية", "Back to Home"), color = themeColors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("العودة للرئيسية", "Back to Home"), color = themeColors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text("·", color = themeColors.textSecondary, fontSize = 12.sp)
-                        Text(localizeBrowserTab(activeTabName, isEn), color = themeColors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(localizeBrowserTab(activeTabName, isEn), color = themeColors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
             }

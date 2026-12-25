@@ -195,7 +195,7 @@ fun ProductListItemCard(
                     isRestaurant -> "🍽️ طلب الوجبة"
                     else -> "🛒 شراء"
                 }
-                Text(btnText, color = if (isMedical) Color.White else Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(btnText, color = if (isMedical) Color.White else themeColors.scheme.onTertiary, fontSize = 10.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
             }
         }
     }

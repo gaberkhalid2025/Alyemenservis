@@ -36,20 +36,30 @@ fun CustomFilterChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .minimumInteractiveComponentSize()
+            .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color(0xFFFFD700) else Color(0xFF0F172A))
+            .background(if (selected) colorScheme.tertiary else colorScheme.surfaceVariant)
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .border(1.dp, if (selected) Color.White else Color(0xFF334155), RoundedCornerShape(12.dp))
+            .border(
+                1.dp,
+                if (selected) colorScheme.tertiary.copy(alpha = 0.85f) else colorScheme.outline.copy(alpha = 0.55f),
+                RoundedCornerShape(12.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) Color.Black else Color.White,
-            fontSize = 9.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+            color = if (selected) colorScheme.onTertiary else colorScheme.onSurface,
+            fontSize = 10.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }
 }
@@ -66,9 +76,10 @@ fun Luxury3DNavIcon(
     unselectedLabelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     selectedLabelColor: Color = MaterialTheme.colorScheme.tertiary,
     unselectedIconTint: Color = MaterialTheme.colorScheme.onSurface,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val actualSize = (iconSizeDp * 0.75f).coerceIn(18f, 26f)
+    val actualSize = (iconSizeDp * 0.85f).coerceIn(18f, 24f)
     val sizeDp = actualSize.dp
     val accentColor = MaterialTheme.colorScheme.tertiary
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -78,11 +89,11 @@ fun Luxury3DNavIcon(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 3.dp)
+            .padding(horizontal = 2.dp, vertical = 3.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (isSelected) {
@@ -162,9 +173,11 @@ fun Luxury3DNavIcon(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            fontSize = 8.5.sp,
+            fontSize = 9.5.sp,
             maxLines = 1,
             softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             color = if (isSelected) selectedLabelColor else unselectedLabelColor,
             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
             fontFamily = TajawalFontFamily
@@ -252,8 +265,9 @@ fun CategoryChip(name: String, icon: String, isSelected: Boolean, themeColors: V
             text = name,
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = if (isSelected) themeColors.accent else Color.White,
+            color = if (isSelected) themeColors.accent else themeColors.textPrimary,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
@@ -295,13 +309,17 @@ fun DetailedProviderPlaceholderCard(themeColors: VisualThemePalette) {
                             text = "👑 نموذجي معتمد",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black
+                            maxLines = 1,
+                            softWrap = false,
+                            color = themeColors.scheme.onTertiary
                         )
                     }
                     Text(
                         text = "صيانة منزلية",
                         fontSize = 10.sp,
                         color = themeColors.accent,
+                        maxLines = 1,
+                        softWrap = false,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -319,7 +337,9 @@ fun DetailedProviderPlaceholderCard(themeColors: VisualThemePalette) {
                         text = "معاينة البطاقة",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        maxLines = 1,
+                        softWrap = false,
+                        color = themeColors.textPrimary
                     )
                 }
             }
@@ -341,7 +361,7 @@ fun OptionCheckboxCard(
         ),
         border = BorderStroke(
             1.dp,
-            if (isChecked) themeColors.accent else Color.Gray.copy(alpha = 0.25f)
+            if (isChecked) themeColors.accent else themeColors.border
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -354,10 +374,10 @@ fun OptionCheckboxCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                 if (!subtitle.isNullOrEmpty()) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(subtitle, fontSize = 10.sp, color = Color.LightGray)
+                    Text(subtitle, fontSize = 10.sp, color = themeColors.textSecondary)
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -370,13 +390,13 @@ fun OptionCheckboxCard(
                     )
                     .border(
                         1.5.dp,
-                        if (isChecked) themeColors.accent else Color.Gray,
+                        if (isChecked) themeColors.accent else themeColors.textSecondary.copy(alpha = 0.6f),
                         RoundedCornerShape(6.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 if (isChecked) {
-                    Text("✓", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("✓", color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }

@@ -239,7 +239,9 @@ fun AppHeaderBar(
                                         fontFamily = TajawalFontFamily,
                                         color = themeColors.textPrimary,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 86.dp)
                                     )
                                     Icon(Icons.Default.KeyboardArrowDown, null, tint = themeColors.textSecondary, modifier = Modifier.size(13.dp))
                                 }
@@ -347,32 +349,41 @@ fun AppHeaderBar(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-                    // Far End Action Button: "طلباتي" (My Orders) metallic pill button
-                    Surface(
-                        onClick = { viewModel.navigateTo("ORDERS_VIEW") },
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.85f)),
-                        shadowElevation = 4.dp,
+                    // Far End Action Button: "طلباتي" (My Orders) metallic pill button (36dp visual inside 48dp touch target)
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { viewModel.navigateTo("ORDERS_VIEW") }
                             .testTag("header_orders_btn")
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .background(Brush.horizontalGradient(listOf(themeColors.primary, themeColors.accent)))
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.85f)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.height(36.dp)
                         ) {
-                            Icon(Icons.Default.Assignment, contentDescription = tr("طلباتي", "My Orders"), tint = themeColors.scheme.onPrimary, modifier = Modifier.size(14.dp))
-                            Text(
-                                text = if (isEn) "Orders" else "طلباتي",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = CairoFontFamily,
-                                color = themeColors.scheme.onPrimary
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .background(Brush.horizontalGradient(listOf(themeColors.primary, themeColors.accent)))
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Default.Assignment, contentDescription = tr("طلباتي", "My Orders"), tint = themeColors.scheme.onPrimary, modifier = Modifier.size(14.dp))
+                                Text(
+                                    text = if (isEn) "Orders" else "طلباتي",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = CairoFontFamily,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = themeColors.scheme.onPrimary
+                                )
+                            }
                         }
                     }
                     
@@ -420,6 +431,9 @@ fun AppHeaderBar(
                     vectorIcon = Icons.Default.Home,
                     label = if (isEn) "Home" else "الرئيسية",
                     isSelected = isBrowse,
+                    iconSizeDp = settingsState.navIconSizeDp,
+                    iconStyle = settingsState.topNavIconStyle,
+                    modifier = Modifier.weight(1f),
                     onClick = { viewModel.navigateToScreen(AppScreens.USER_BROWSE) }
                 )
 
@@ -435,6 +449,7 @@ fun AppHeaderBar(
                         isSelected = isMap,
                         iconSizeDp = settingsState.navIconSizeDp,
                         iconStyle = settingsState.topNavIconStyle,
+                        modifier = Modifier.weight(1f),
                         onClick = { viewModel.navigateToScreen(AppScreens.MAP_VIEW) }
                     )
                 }
@@ -446,6 +461,9 @@ fun AppHeaderBar(
                     vectorIcon = Icons.Default.Person,
                     label = if (isEn) "Join" else "الانضمام",
                     isSelected = isJoin,
+                    iconSizeDp = settingsState.navIconSizeDp,
+                    iconStyle = settingsState.topNavIconStyle,
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         viewModel.setTargetRegistrationType(null)
                         viewModel.navigateToScreen(AppScreens.REGISTER_FORM)
@@ -460,6 +478,9 @@ fun AppHeaderBar(
                     label = if (isEn) "Alerts" else "الإشعارات",
                     isSelected = isNotifScreen,
                     badgeCount = unreadNotifCount,
+                    iconSizeDp = settingsState.navIconSizeDp,
+                    iconStyle = settingsState.topNavIconStyle,
+                    modifier = Modifier.weight(1f),
                     onClick = { onNotificationsClick() }
                 )
 
@@ -471,6 +492,9 @@ fun AppHeaderBar(
                     label = if (isEn) "Chats" else "المحادثات",
                     isSelected = isChatsScreen,
                     badgeCount = unreadChatsCount,
+                    iconSizeDp = settingsState.navIconSizeDp,
+                    iconStyle = settingsState.topNavIconStyle,
+                    modifier = Modifier.weight(1f),
                     onClick = { onChatsClick() }
                 )
             }

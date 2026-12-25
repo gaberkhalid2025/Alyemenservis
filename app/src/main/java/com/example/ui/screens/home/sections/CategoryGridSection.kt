@@ -93,7 +93,10 @@ fun CategoryGridSection(
                             fontFamily = CairoFontFamily,
                             color = themeColors.textPrimary
                         )
-                        IconButton(onClick = { showTechniciansSubGrid = false }) {
+                        IconButton(
+                            onClick = { showTechniciansSubGrid = false },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = themeColors.textSecondary)
                         }
                     }
@@ -149,11 +152,12 @@ fun CategoryGridSection(
                                                 }
                                                 Text(
                                                     text = displayName,
-                                                    fontSize = 12.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     fontFamily = CairoFontFamily,
                                                     color = themeColors.textPrimary,
                                                     maxLines = 1,
+                                                    softWrap = false,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
@@ -272,11 +276,13 @@ fun CategoryGridSection(
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = cat.title,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = CairoFontFamily,
                                         color = themeColors.textPrimary,
+                                        textAlign = TextAlign.Center,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
@@ -355,6 +361,7 @@ fun CategoryGridSection(
                     ) {
                         Box(
                             modifier = Modifier
+                                .defaultMinSize(minHeight = 40.dp)
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(themeColors.primary, themeColors.accent, themeColors.primary)
@@ -364,10 +371,13 @@ fun CategoryGridSection(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = tr("سجل نشاطك الآن", "List Your Business"),
+                                text = tr("سجل نشاطك الآن", "List Now"),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = CairoFontFamily,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                                 color = themeColors.scheme.onPrimary
                             )
                         }

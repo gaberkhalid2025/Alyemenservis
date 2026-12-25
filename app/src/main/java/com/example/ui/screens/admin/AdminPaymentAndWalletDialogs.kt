@@ -58,15 +58,17 @@ internal fun AdminPaymentAndWalletDialogs(
                                 items(providersList, key = { it.first }) { prov ->
                                     val isSelected = state.walletProviderInput == prov.first
                                     Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
+                                            .heightIn(min = 48.dp)
                                             .background(
-                                                if (isSelected) themeColors.accent else Color.DarkGray,
+                                                if (isSelected) themeColors.accent else themeColors.secondary,
                                                 RoundedCornerShape(6.dp)
                                             )
                                             .clickable { state.walletProviderInput = prov.first }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
-                                        Text(prov.second, color = if (isSelected) Color.Black else Color.White, fontSize = 9.sp)
+                                        Text(prov.second, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 9.5.sp, maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
@@ -74,7 +76,7 @@ internal fun AdminPaymentAndWalletDialogs(
                     }
 
                     item {
-                        Text("عملة المحفظة الحالية:", fontSize = 11.sp, color = Color.LightGray)
+                        Text("عملة المحفظة الحالية:", fontSize = 11.sp, color = themeColors.textSecondary)
                         val currenciesList = listOf(
                             Pair("YER", "🇾🇪 ريال يمني YER"),
                             Pair("USD", "💵 دولار أمريكي USD"),
@@ -86,19 +88,20 @@ internal fun AdminPaymentAndWalletDialogs(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .background(if (isSelected) themeColors.accent else Color.DarkGray, RoundedCornerShape(6.dp))
+                                        .heightIn(min = 48.dp)
+                                        .background(if (isSelected) themeColors.accent else themeColors.secondary, RoundedCornerShape(6.dp))
                                         .clickable { state.walletCurrencyInput = cur.first }
-                                        .padding(vertical = 6.dp),
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(cur.second, color = if (isSelected) Color.Black else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text(cur.second, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 9.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
 
                     item {
-                        Text("غرض/استخدام المحفظة:", fontSize = 11.sp, color = Color.LightGray)
+                        Text("غرض/استخدام المحفظة:", fontSize = 11.sp, color = themeColors.textSecondary)
                         val typesList = listOf(
                             Pair("BOTH", "🔄 إيداع وسحب معاً"),
                             Pair("DEPOSIT", "📥 إيداع فقط (استقبال)"),
@@ -110,12 +113,13 @@ internal fun AdminPaymentAndWalletDialogs(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .background(if (isSelected) themeColors.accent else Color.DarkGray, RoundedCornerShape(6.dp))
+                                        .heightIn(min = 48.dp)
+                                        .background(if (isSelected) themeColors.accent else themeColors.secondary, RoundedCornerShape(6.dp))
                                         .clickable { state.walletTypeInput = typeItem.first }
-                                        .padding(vertical = 6.dp),
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(typeItem.second, color = if (isSelected) Color.Black else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text(typeItem.second, color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 9.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -127,7 +131,12 @@ internal fun AdminPaymentAndWalletDialogs(
                             onValueChange = { state.walletNumberInput = it },
                             label = { Text("رقم المحفظة / رقم الحساب", fontSize = 11.sp) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = themeColors.textPrimary,
+                                unfocusedTextColor = themeColors.textPrimary,
+                                focusedBorderColor = themeColors.accent,
+                                unfocusedBorderColor = themeColors.border
+                            )
                         )
                     }
 

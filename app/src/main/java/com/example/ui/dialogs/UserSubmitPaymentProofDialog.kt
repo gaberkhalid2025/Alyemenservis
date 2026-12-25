@@ -228,13 +228,14 @@ fun UserSubmitPaymentProofDialog(
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .background(
-                                        if (isSel) themeColors.accent else Color.DarkGray,
+                                        if (isSel) themeColors.accent else themeColors.secondary,
                                         RoundedCornerShape(8.dp)
                                     )
+                                    .border(0.8.dp, if (isSel) Color.Transparent else themeColors.border, RoundedCornerShape(8.dp))
                                     .clickable { selectedWallet = wallet }
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text(name, color = if (isSel) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(name, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

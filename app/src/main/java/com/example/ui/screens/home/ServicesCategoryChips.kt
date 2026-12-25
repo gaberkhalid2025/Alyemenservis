@@ -64,7 +64,7 @@ fun ServicesCategoryChips(
                 text = tr("📂 الأقسام والتخصصات الرئيسية:", "📂 Main Categories:"),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = themeColors.textPrimary
             )
             if (selectedCategory != null) {
                 Text(
@@ -72,10 +72,13 @@ fun ServicesCategoryChips(
                     fontSize = 10.sp,
                     color = themeColors.accent,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onCategorySelect(null) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { onCategorySelect(null) }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
                 )
             }
         }
@@ -109,32 +112,31 @@ fun ServicesCategoryChips(
                                     }
                                     .testTag("category_grid_${cat.id}"),
                                 shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFF112211), // Elegant deep emerald background
+                                color = themeColors.surface,
                                 border = BorderStroke(
                                     width = 1.dp,
                                     brush = Brush.linearGradient(
                                         colors = listOf(
-                                            Color(0xFFFFD700), // Gold
-                                            Color(0xFF10B981)  // Emerald
+                                            themeColors.accent,
+                                            themeColors.primary
                                         )
                                     )
                                 ),
-                                shadowElevation = 6.dp
+                                shadowElevation = 4.dp
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    // 3D-styled Icon Container
                                     Surface(
                                         shape = CircleShape,
-                                        color = Color(0xFF1A3322),
-                                        border = BorderStroke(1.5.dp, Color(0xFFFFD700)),
-                                        shadowElevation = 4.dp,
-                                        modifier = Modifier.size(42.dp)
+                                        color = themeColors.secondary,
+                                        border = BorderStroke(1.2.dp, themeColors.accent),
+                                        shadowElevation = 2.dp,
+                                        modifier = Modifier.size(40.dp)
                                     ) {
                                         Box(
                                             contentAlignment = Alignment.Center,
@@ -142,34 +144,40 @@ fun ServicesCategoryChips(
                                         ) {
                                             Text(
                                                 text = cat.icon,
-                                                fontSize = 20.sp,
+                                                fontSize = 18.sp,
                                                 textAlign = TextAlign.Center
                                             )
                                         }
                                     }
 
                                     Column(
+                                        modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.Center
                                     ) {
                                         val isEn = isEnglish()
                                         Text(
                                             text = if (isEn && cat.nameEn.isNotBlank()) cat.nameEn else localizeServiceName(cat.name, isEn),
-                                            color = Color.White,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold
+                                            color = themeColors.textPrimary,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                         val subCount = categories.count { it.parentId == cat.id }
                                         Text(
                                             text = if (subCount > 0) tr("📌 $subCount أقسام", "📌 $subCount items") else tr("💼 دليل الخدمة", "💼 Service Guide"),
-                                            color = Color(0xFF10B981), // Emerald Accent
+                                            color = themeColors.accent,
                                             fontSize = 10.sp,
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                     }
                                 }
                             }
                         }
-                        // Handle odd number of items by adding an empty spacer
                         if (rowItems.size < 2) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
@@ -179,27 +187,32 @@ fun ServicesCategoryChips(
         } else {
             Row(
                 modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val isAllSelected = selectedCategory == null
                 Surface(
                     modifier = Modifier
-                            .clickable { onCategorySelect(null) }
-                            .testTag("category_chip_all"),
+                        .heightIn(min = 48.dp)
+                        .clickable { onCategorySelect(null) }
+                        .testTag("category_chip_all"),
                     shape = RoundedCornerShape(20.dp),
                     color = if (isAllSelected) themeColors.accent else themeColors.surface,
-                    border = BorderStroke(1.dp, if (isAllSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
+                    border = BorderStroke(1.dp, if (isAllSelected) Color.Transparent else themeColors.border)
                 ) {
-                    Text(
-                        text = tr("✨ الكل", "✨ All"),
-                        color = if (isAllSelected) Color.Black else Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Text(
+                            text = tr("✨ الكل", "✨ All"),
+                            color = if (isAllSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
                 displayCats.forEach { cat ->
@@ -207,23 +220,24 @@ fun ServicesCategoryChips(
                     val hasSub = categories.any { it.parentId == cat.id }
                     Surface(
                         modifier = Modifier
-                                .clickable {
-                                    if (cat.id == "stores" || cat.parentId == "stores" || cat.id == "restaurants") {
-                                        onTabChange(storesTabName)
-                                        onCategorySelect(cat.id)
-                                    } else if (cat.id == "realestate" || cat.parentId == "realestate" || cat.id == "jobs") {
-                                        onTabChange(propertiesTabName)
-                                        onCategorySelect(cat.id)
-                                    } else {
-                                        onTabChange("الرئيسية")
-                                        if (isSelected) onCategorySelect(null)
-                                        else onCategorySelect(cat.id)
-                                    }
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                if (cat.id == "stores" || cat.parentId == "stores" || cat.id == "restaurants") {
+                                    onTabChange(storesTabName)
+                                    onCategorySelect(cat.id)
+                                } else if (cat.id == "realestate" || cat.parentId == "realestate" || cat.id == "jobs") {
+                                    onTabChange(propertiesTabName)
+                                    onCategorySelect(cat.id)
+                                } else {
+                                    onTabChange("الرئيسية")
+                                    if (isSelected) onCategorySelect(null)
+                                    else onCategorySelect(cat.id)
                                 }
-                                .testTag("category_chip_${cat.id}"),
+                            }
+                            .testTag("category_chip_${cat.id}"),
                         shape = RoundedCornerShape(20.dp),
                         color = if (isSelected) themeColors.accent else themeColors.surface,
-                        border = BorderStroke(1.dp, if (isSelected) Color.Transparent else themeColors.accent.copy(alpha = 0.3f))
+                        border = BorderStroke(1.dp, if (isSelected) Color.Transparent else themeColors.border)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -234,15 +248,18 @@ fun ServicesCategoryChips(
                             val isEnChip = isEnglish()
                             Text(
                                 text = if (isEnChip && cat.nameEn.isNotBlank()) cat.nameEn else localizeServiceName(cat.name, isEnChip),
-                                color = if (isSelected) Color.Black else Color.White,
+                                color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
                                 fontSize = 11.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 fontWeight = FontWeight.Bold
                             )
                             if (hasSub) {
                                 Icon(
                                     imageVector = if (isSelected) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                     contentDescription = null,
-                                    tint = if (isSelected) Color.Black else Color.Gray,
+                                    tint = if (isSelected) themeColors.scheme.onTertiary else themeColors.textSecondary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -255,8 +272,8 @@ fun ServicesCategoryChips(
         if (activeSubCategories.isNotEmpty()) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFF1E293B).copy(alpha = 0.7f),
-                border = BorderStroke(0.6.dp, themeColors.accent.copy(alpha = 0.3f)),
+                color = themeColors.surface.copy(alpha = 0.92f),
+                border = BorderStroke(0.8.dp, themeColors.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(8.dp)) {
@@ -269,30 +286,34 @@ fun ServicesCategoryChips(
                     )
                     Row(
                         modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         activeSubCategories.forEach { subCat ->
+                            val isSubSelected = selectedCategory == subCat.id
                             Surface(
-                                modifier = Modifier.clickable {
-                                    onCategorySelect(subCat.id)
-                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clickable { onCategorySelect(subCat.id) },
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (selectedCategory == subCat.id) themeColors.accent else Color.White.copy(alpha = 0.08f),
-                                border = BorderStroke(0.6.dp, if (selectedCategory == subCat.id) Color.Transparent else Color.White.copy(alpha = 0.15f))
+                                color = if (isSubSelected) themeColors.accent else themeColors.secondary.copy(alpha = 0.7f),
+                                border = BorderStroke(0.6.dp, if (isSubSelected) Color.Transparent else themeColors.border)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(subCat.icon, fontSize = 10.sp)
                                     Text(
                                         text = subCat.name,
-                                        color = if (selectedCategory == subCat.id) Color.Black else Color.White,
+                                        color = if (isSubSelected) themeColors.scheme.onTertiary else themeColors.textPrimary,
                                         fontSize = 10.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }

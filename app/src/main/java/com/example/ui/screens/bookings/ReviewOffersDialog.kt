@@ -240,16 +240,16 @@ fun ReviewOffersDialog(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (isSubmitting) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp))
-                    else Text("إرسال الشكوى", color = Color.White)
+                    else Text("إرسال الشكوى", color = MaterialTheme.colorScheme.onError, maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showComplaintDialog = false }) { Text("إلغاء", color = Color.Gray) }
+                TextButton(onClick = { showComplaintDialog = false }) { Text("إلغاء", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false) }
             },
-            containerColor = Color(0xFF1E293B)
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 }

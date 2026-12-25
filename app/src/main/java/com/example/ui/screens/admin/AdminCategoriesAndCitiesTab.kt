@@ -44,17 +44,19 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                 ) {
                     Button(
                         onClick = { state.categoryManagementMode = "MAINTENANCE" },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (state.categoryManagementMode == "MAINTENANCE") themeColors.accent else Color.DarkGray),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.buttonColors(containerColor = if (state.categoryManagementMode == "MAINTENANCE") themeColors.accent else themeColors.secondary),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("🛠️ أقسام الصيانة والمهن", fontSize = 10.sp, color = if (state.categoryManagementMode == "MAINTENANCE") Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                        Text("🛠️ أقسام الصيانة والمهن", fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (state.categoryManagementMode == "MAINTENANCE") themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { state.categoryManagementMode = "PLATFORM_SECTIONS" },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (state.categoryManagementMode == "PLATFORM_SECTIONS") themeColors.accent else Color.DarkGray),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.buttonColors(containerColor = if (state.categoryManagementMode == "PLATFORM_SECTIONS") themeColors.accent else themeColors.secondary),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("🌐 القطاعات والأنشطة الرئيسية", fontSize = 10.sp, color = if (state.categoryManagementMode == "PLATFORM_SECTIONS") Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                        Text("🌐 القطاعات والأنشطة الرئيسية", fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (state.categoryManagementMode == "PLATFORM_SECTIONS") themeColors.scheme.onTertiary else themeColors.textPrimary, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -68,17 +70,22 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f))
+                        border = BorderStroke(1.dp, themeColors.border)
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("إضافة قسم صيانة جديد ➕", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("إضافة قسم صيانة جديد ➕", fontSize = 12.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
 
                             OutlinedTextField(
                                 value = state.newCatName,
                                 onValueChange = { state.newCatName = it },
                                 label = { Text("اسم القسم (مثال: سباكة، كهرباء...)") },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = themeColors.textPrimary,
+                                    unfocusedTextColor = themeColors.textPrimary,
+                                    focusedBorderColor = themeColors.accent,
+                                    unfocusedBorderColor = themeColors.border
+                                )
                             )
 
                             OutlinedTextField(
@@ -86,27 +93,32 @@ internal fun LazyListScope.adminCategoriesAndCitiesTab(
                                 onValueChange = { state.newCatIcon = it },
                                 label = { Text("أيقونة إيموجي مميزة (مثال: 🚰, ⚡)") },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = themeColors.textPrimary,
+                                    unfocusedTextColor = themeColors.textPrimary,
+                                    focusedBorderColor = themeColors.accent,
+                                    unfocusedBorderColor = themeColors.border
+                                )
                             )
 
                             var isNewMainCategory by remember { mutableStateOf(true) }
                             var selectedParentCatId by remember { mutableStateOf("") }
 
-                            Text("نوع القسم:", fontSize = 11.sp, color = Color.White)
+                            Text("نوع القسم:", fontSize = 11.sp, color = themeColors.textPrimary)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = { isNewMainCategory = true },
-                                    colors = ButtonDefaults.buttonColors(containerColor = if (isNewMainCategory) themeColors.accent else Color.DarkGray),
-                                    modifier = Modifier.weight(1f)
+                                    colors = ButtonDefaults.buttonColors(containerColor = if (isNewMainCategory) themeColors.accent else themeColors.secondary),
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                 ) {
-                                    Text("قسم رئيسي 🟢", fontSize = 10.sp, color = if (isNewMainCategory) Color.Black else Color.White)
+                                    Text("قسم رئيسي 🟢", fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (isNewMainCategory) themeColors.scheme.onTertiary else themeColors.textPrimary)
                                 }
                                 Button(
                                     onClick = { isNewMainCategory = false },
-                                    colors = ButtonDefaults.buttonColors(containerColor = if (!isNewMainCategory) themeColors.accent else Color.DarkGray),
-                                    modifier = Modifier.weight(1f)
+                                    colors = ButtonDefaults.buttonColors(containerColor = if (!isNewMainCategory) themeColors.accent else themeColors.secondary),
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                 ) {
-                                    Text("قسم فرعي 🟡", fontSize = 10.sp, color = if (!isNewMainCategory) Color.Black else Color.White)
+                                    Text("قسم فرعي 🟡", fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (!isNewMainCategory) themeColors.scheme.onTertiary else themeColors.textPrimary)
                                 }
                             }
 

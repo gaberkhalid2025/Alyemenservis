@@ -144,7 +144,7 @@ fun <T : Any> GenericSectionView(
                     label = { Text(if (stars == 0.0f) "الكل" else "⭐ $stars+", fontSize = 10.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = themeColors.accent,
-                        selectedLabelColor = Color.Black
+                        selectedLabelColor = themeColors.scheme.onTertiary
                     )
                 )
             }
@@ -163,19 +163,24 @@ fun <T : Any> GenericSectionView(
                     Surface(
                         color = if (isSelected) themeColors.accent else themeColors.surface,
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, if (isSelected) themeColors.accent else Color.Gray.copy(alpha = 0.3f)),
-                        modifier = Modifier.clickable { 
-                            selectedCategory = cat 
-                            onCategorySelected(cat)
-                        }
+                        border = BorderStroke(1.dp, if (isSelected) themeColors.accent else themeColors.border),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                selectedCategory = cat
+                                onCategorySelected(cat)
+                            }
                     ) {
-                        Text(
-                            text = cat,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color.Black else Color.White
-                        )
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Text(
+                                text = cat,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) themeColors.scheme.onTertiary else themeColors.textPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -187,7 +192,7 @@ fun <T : Any> GenericSectionView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("$titleIcon $title:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-            Text("${paginatedItems.size} من ${items.size}", fontSize = 11.sp, color = Color.LightGray)
+            Text("${paginatedItems.size} من ${items.size}", fontSize = 11.sp, color = themeColors.textSecondary)
         }
 
         // 📄 Content Area

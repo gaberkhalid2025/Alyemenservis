@@ -75,11 +75,11 @@ fun PropertiesTabContent(
         myProp?.let { prop ->
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = if (prop.isActive) Color(0xFF0F291E) else Color(0xFF2C2414)
+                    containerColor = themeColors.surface
                 ),
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (prop.isActive) Color(0xFF22C55E).copy(alpha = 0.5f) else Color(0xFFEAB308).copy(alpha = 0.5f)
+                    color = if (prop.isActive) Color(0xFF22C55E).copy(alpha = 0.65f) else Color(0xFFEAB308).copy(alpha = 0.65f)
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -98,12 +98,14 @@ fun PropertiesTabContent(
                             },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (prop.isActive) Color(0xFF4ADE80) else Color(0xFFFACC15)
+                            color = if (prop.isActive) Color(0xFF16A34A) else themeColors.accent,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Box(
                             modifier = Modifier
                                 .background(
-                                    if (prop.isActive) Color(0xFF22C55E).copy(alpha = 0.2f) else Color(0xFFEAB308).copy(alpha = 0.2f),
+                                    if (prop.isActive) Color(0xFF22C55E).copy(alpha = 0.16f) else Color(0xFFEAB308).copy(alpha = 0.16f),
                                     RoundedCornerShape(4.dp)
                                 )
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -114,9 +116,11 @@ fun PropertiesTabContent(
                                 } else {
                                     if (isEn) "Pending" else "قيد التدقيق الإداري"
                                 },
-                                fontSize = 8.sp,
+                                fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (prop.isActive) Color(0xFF4ADE80) else Color(0xFFFACC15)
+                                maxLines = 1,
+                                softWrap = false,
+                                color = if (prop.isActive) Color(0xFF16A34A) else themeColors.accent
                             )
                         }
                     }
@@ -127,12 +131,12 @@ fun PropertiesTabContent(
                             if (isEn) "Your property listing request (${prop.title}) was submitted. Data and documents are under administrative review, and you will be notified once published." else "تم تقديم طلب إدراج عقارك (${prop.title}) بنجاح. بياناتك والمستندات المرفقة قيد التدقيق والفحص الإداري حالياً من قبل الإدارة لضمان المصداقية وسننبهك فور نشره."
                         },
                         fontSize = 10.sp,
-                        color = Color.White.copy(alpha = 0.9f)
+                        color = themeColors.textSecondary
                     )
                     Button(
                         onClick = { onPropertyClick(prop) },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (prop.isActive) Color(0xFF22C55E) else Color(0xFFEAB308)
+                            containerColor = if (prop.isActive) Color(0xFF22C55E) else themeColors.accent
                         ),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
@@ -143,8 +147,11 @@ fun PropertiesTabContent(
                             } else {
                                 if (isEn) "👁️ Preview Listing Details" else "👁️ عرض ومعاينة تفاصيل طلبك وعقد الملكية"
                             },
-                            color = Color.Black,
+                            color = if (prop.isActive) Color(0xFF052E16) else themeColors.scheme.onTertiary,
                             fontSize = 10.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -166,8 +173,10 @@ fun PropertiesTabContent(
                     leadingIcon = { Icon(Icons.Default.Search, null, tint = themeColors.textSecondary) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
+                        focusedTextColor = themeColors.textPrimary,
+                        unfocusedTextColor = themeColors.textPrimary,
+                        focusedBorderColor = themeColors.accent,
+                        unfocusedBorderColor = themeColors.border
                     )
                 )
 
@@ -187,12 +196,21 @@ fun PropertiesTabContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .background(if (isSel) themeColors.accent else Color.Black.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                                .background(if (isSel) themeColors.accent else themeColors.secondary, RoundedCornerShape(8.dp))
+                                .border(0.8.dp, if (isSel) Color.Transparent else themeColors.border, RoundedCornerShape(8.dp))
                                 .clickable { filterType = t.first }
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(t.second, fontSize = 10.sp, color = if (isSel) Color.Black else Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                t.second,
+                                fontSize = 10.5.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -212,10 +230,12 @@ fun PropertiesTabContent(
                         }
                         Button(
                             onClick = { expanded = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.3f)),
-                            modifier = Modifier.fillMaxWidth()
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.secondary),
+                            border = BorderStroke(0.8.dp, themeColors.border),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text(cityLabel, fontSize = 10.sp, color = Color.White)
+                            Text(cityLabel, fontSize = 10.sp, color = themeColors.textPrimary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             DropdownMenuItem(
@@ -244,10 +264,12 @@ fun PropertiesTabContent(
                         val buttonLabel = pTypes[filterPropType] ?: (if (isEn) "Property Type" else "نوع العقار")
                         Button(
                             onClick = { expanded = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.3f)),
-                            modifier = Modifier.fillMaxWidth()
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.secondary),
+                            border = BorderStroke(0.8.dp, themeColors.border),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text(buttonLabel, fontSize = 10.sp, color = Color.White)
+                            Text(buttonLabel, fontSize = 10.sp, color = themeColors.textPrimary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             pTypes.forEach { (key, value) ->
@@ -271,17 +293,20 @@ fun PropertiesTabContent(
                 text = if (isEn) "🏠 Available Properties (${activeProps.size}):" else "🏠 العقارات والمنشآت المتاحة (${activeProps.size}):",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = themeColors.textPrimary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
+                OutlinedButton(
                     onClick = { viewModel.triggerRestoreAccountDialog.value = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
+                    border = BorderStroke(1.dp, themeColors.border),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(if (isEn) "Restore 🔓" else "استرجاع 🔓", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isEn) "Restore 🔓" else "استرجاع 🔓", color = themeColors.textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
                 Button(
                     onClick = onAddPropertyClick,
@@ -289,9 +314,9 @@ fun PropertiesTabContent(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Add, contentDescription = null, tint = themeColors.scheme.onTertiary, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text(if (isEn) "Add Property" else "أضف عقار", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isEn) "Add Property" else "أضف عقار", color = themeColors.scheme.onTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -311,9 +336,9 @@ fun PropertiesTabContent(
                 Button(
                     onClick = { itemsToShowLimit += 10 },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp)
                 ) {
-                    Text(if (isEn) "Load More Properties ⏬" else "عرض المزيد من العقارات والمنشآت ⏬", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isEn) "Load More Properties ⏬" else "عرض المزيد من العقارات والمنشآت ⏬", color = themeColors.scheme.onTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
