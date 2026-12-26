@@ -42,7 +42,7 @@ object BookingSecurityHelper {
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                 )
             } catch (e: Throwable) {
-                android.util.Log.e("BookingSecurityHelper", "EncryptedSharedPreferences init failed, recreating", e)
+                com.example.utils.SafeLog.warnHandled("BookingSecurityHelper", e)
                 try {
                     appCtx.deleteSharedPreferences(SECURE_PREFS_NAME)
                     val masterKey = MasterKey.Builder(appCtx)
@@ -56,7 +56,7 @@ object BookingSecurityHelper {
                         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                     )
                 } catch (ex: Throwable) {
-                    android.util.Log.e("BookingSecurityHelper", "EncryptedSharedPreferences recreate failed, falling back to AES-GCM wrapped prefs", ex)
+                    com.example.utils.SafeLog.warnHandled("BookingSecurityHelper", ex)
                     com.example.utils.SecurityCryptoUtils.createEncryptedFallbackPrefs(appCtx, PREFS_NAME)
                 }
             }
@@ -224,10 +224,10 @@ object BookingSecurityHelper {
             return try {
                 val digest = MessageDigest.getInstance("SHA-256")
                     .digest(cleanInput.toByteArray(Charsets.UTF_8))
-                val computedHex = digest.joinToString("") { "%02x".format(it) }
+                val computedHex = digest.joinToString("") { "%02x".format(java.util.Locale.US, it) }
                 MessageDigest.isEqual(
                     computedHex.toByteArray(Charsets.UTF_8),
-                    cleanTarget.lowercase().toByteArray(Charsets.UTF_8)
+                    cleanTarget.lowercase(java.util.Locale.US).toByteArray(Charsets.UTF_8)
                 )
             } catch (e: Exception) {
                 false

@@ -16,8 +16,10 @@ import com.example.MainActivity
 import com.example.ui.AppScreens
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.InputStream
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -37,6 +39,10 @@ object ChatNotificationHelper {
     const val EXTRA_CHANNEL_ID = "extra_channel_id"
     const val EXTRA_SENDER_ID = "extra_sender_id"
     const val EXTRA_SENDER_NAME = "extra_sender_name"
+
+    private const val MAX_BITMAP_BYTES = 2 * 1024 * 1024 // 2 MB cap
+    private const val MAX_BITMAP_DIM_PX = 1024
+    private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun createNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -178,8 +184,8 @@ object ChatNotificationHelper {
 
         val appContext = context.applicationContext
         if (mediaType.equals("IMAGE", ignoreCase = true) && !mediaUrl.isNullOrBlank()) {
-            CoroutineScope(Dispatchers.IO).launch {
-                val bitmap = downloadBitmap(mediaUrl)
+            notificationScope.launch {
+                val bitmap = withTimeoutOrNull(6_000L) { downloadBitmap(mediaUrl) }
                 if (bitmap != null) {
                     builder.setLargeIcon(bitmap)
                         .setStyle(
@@ -252,17 +258,51 @@ object ChatNotificationHelper {
     }
 
     private fun downloadBitmap(urlStr: String): Bitmap? {
+        var connection: HttpURLConnection? = null
         return try {
-            val url = URL(urlStr)
-            val connection = url.openConnection() as HttpURLConnection
-            connection.doInput = true
-            connection.connectTimeout = 3000
-            connection.readTimeout = 3000
+            val url = URL(urlStr.trim())
+            if (!url.protocol.equals("https", ignoreCase = true)) return null
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                doInput = true
+                instanceFollowRedirects = true
+                connectTimeout = 5000
+                readTimeout = 5000
+            }
             connection.connect()
-            val input: InputStream = connection.inputStream
-            BitmapFactory.decodeStream(input)
+            if (connection.responseCode !in 200..299) return null
+            if (!connection.url.protocol.equals("https", ignoreCase = true)) return null
+            val contentLength = connection.contentLength
+            if (contentLength > MAX_BITMAP_BYTES) return null
+
+            val bytes = connection.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_BITMAP_BYTES) return null
+                    out.write(buf, 0, read)
+                }
+                out.toByteArray()
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sampleSize = 1
+            while (
+                (bounds.outWidth / sampleSize) > MAX_BITMAP_DIM_PX ||
+                (bounds.outHeight / sampleSize) > MAX_BITMAP_DIM_PX
+            ) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
         } catch (e: Exception) {
+            SafeLog.warnHandled("ChatNotificationHelper", e)
             null
+        } finally {
+            connection?.disconnect()
         }
     }
 }

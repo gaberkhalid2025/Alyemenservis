@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
             try {
                 voiceRecognitionLauncher.launch(intent)
             } catch (e: Exception) {
-                android.util.Log.w("MainActivity", "Speech recognition launch fallback: ${e.message}")
+                SafeLog.warnHandled("MainActivity", e)
                 try {
                     try {
                         fallbackSpeechRecognizer?.destroy()
@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
                     })
                     recognizer.startListening(intent)
                 } catch (ex: Exception) {
-                    android.util.Log.w("MainActivity", "SpeechRecognizer fallback error: ${ex.message}")
+                    SafeLog.warnHandled("MainActivity", ex)
                     Toast.makeText(this@MainActivity, getString(R.string.toast_voice_unsupported), Toast.LENGTH_LONG).show()
                 }
             }
@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity() {
                     val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                     cm?.unregisterNetworkCallback(cb)
                 } catch (e: Exception) {
-                    android.util.Log.w("MainActivity", "Network callback unregister warning: ${e.message}")
+                    SafeLog.warnHandled("MainActivity", e)
                 }
             }
             networkCallback = null
@@ -245,17 +245,17 @@ class MainActivity : ComponentActivity() {
                 fallbackSpeechRecognizer?.destroy()
                 fallbackSpeechRecognizer = null
             } catch (e: Exception) {
-                android.util.Log.w("MainActivity", "SpeechRecognizer destroy warning: ${e.message}")
+                SafeLog.warnHandled("MainActivity", e)
             }
             
             // تحرير TextToSpeech الموحد
             try {
                 VoiceManager.shutdown()
             } catch (e: Exception) {
-                android.util.Log.w("MainActivity", "VoiceManager shutdown warning: ${e.message}")
+                SafeLog.warnHandled("MainActivity", e)
             }
         } catch (e: Exception) {
-            android.util.Log.w("MainActivity", "onDestroy cleanup warning: ${e.message}")
+            SafeLog.warnHandled("MainActivity", e)
         }
         super.onDestroy()
     }
@@ -275,16 +275,16 @@ class MainActivity : ComponentActivity() {
         
         try {
             if (!com.example.security.SecurityManager.verifyAppSignature(this)) {
-                android.util.Log.w("MainActivity", "Signature verification warning.")
+                SafeLog.warnHandled("MainActivity", SecurityException("Signature verification warning"))
             }
         } catch (e: Exception) {
-            android.util.Log.w("MainActivity", "Security signature check warning: ${e.message}")
+            SafeLog.warnHandled("MainActivity", e)
         }
         
         try {
             VoiceManager.init(this)
         } catch (e: Exception) {
-            android.util.Log.w("MainActivity", "VoiceManager init warning: ${e.message}")
+            SafeLog.warnHandled("MainActivity", e)
         }
 
         VoiceManager.onSpeak = { text ->
@@ -292,14 +292,14 @@ class MainActivity : ComponentActivity() {
                 VoiceManager.init(this@MainActivity)
                 VoiceManager.speak(text)
             } catch(e: Exception) {
-                android.util.Log.w("MainActivity", "VoiceManager speak warning: ${e.message}")
+                SafeLog.warnHandled("MainActivity", e)
             }
         }
         VoiceManager.onHear = { callback ->
             try {
                 startVoiceInput(callback)
             } catch(e: Exception) {
-                android.util.Log.w("MainActivity", "startVoiceInput warning: ${e.message}")
+                SafeLog.warnHandled("MainActivity", e)
             }
         }
 
@@ -332,7 +332,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.w("MainActivity", "Admin settings sync warning: ${e.message}")
+            SafeLog.warnHandled("MainActivity", e)
         }
 
         try {
@@ -361,7 +361,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.w("MainActivity", "Notification permission check warning: ${e.message}")
+            SafeLog.warnHandled("MainActivity", e)
         }
 
         // com.example.utils.FirestoreLocalBackupWorker.schedulePeriodicBackup(this)
@@ -413,7 +413,7 @@ class MainActivity : ComponentActivity() {
                         cm.registerNetworkCallback(request, newCb)
                     }
                 } catch (e: Exception) {
-                    android.util.Log.w("MainActivity", "Network register callback warning: ${e.message}")
+                    SafeLog.warnHandled("MainActivity", e)
                 }
             }
 
@@ -504,7 +504,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 } catch (e: Exception) {
-                    android.util.Log.w("MainActivity", "Location check warning: ${e.message}")
+                    SafeLog.warnHandled("MainActivity", e)
                 }
             }
 
@@ -533,7 +533,7 @@ class MainActivity : ComponentActivity() {
                     )
                 ) < 0.5
             }
-            SideEffect {
+            LaunchedEffect(isDarkSurface) {
                 val barStyle = if (isDarkSurface) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
@@ -575,7 +575,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     } catch (e: Exception) {
-                        android.util.Log.w("MainActivity", "Navigation intent handling warning: ${e.message}")
+                        SafeLog.warnHandled("MainActivity", e)
                     } finally {
                         pendingNavigationIntent.value = null
                     }
@@ -712,7 +712,7 @@ class MainActivity : ComponentActivity() {
             try {
                 com.example.utils.SecureAdminStorage.preseedVaultIfNeeded(this@MainActivity)
             } catch (e: Exception) {
-                android.util.Log.e("MainActivity", "Vault init error: ${e.message}")
+                SafeLog.warnHandled("MainActivity", e)
             }
         }
     }
@@ -757,7 +757,7 @@ class MainActivity : ComponentActivity() {
                 SafeLog.debug(tag, "PlayIntegrityAppCheckProviderFactory installed.")
             }
         } catch (e: Throwable) {
-            android.util.Log.e(tag, "Failed to configure Firebase App Check", e)
+            SafeLog.warnHandled(tag, e)
         }
     }
 

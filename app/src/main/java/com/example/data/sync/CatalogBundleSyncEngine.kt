@@ -102,7 +102,25 @@ object CatalogBundleSyncEngine {
                     bundleFullVersion == remoteMeta.fullVersion &&
                     (remoteMeta.version <= 0L || bundleVersion >= remoteMeta.version)
                 if (isBundleFresh) {
-                    parseBundleDocument(cache.moshi, bundleDoc, clazz)
+                    val chunkCount = (bundleDoc.getLong("chunkCount") ?: 1L).toInt()
+                    if (chunkCount > 1) {
+                        val chunksSnap = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                            db.collection(BUNDLES_COLLECTION).document(bundleId)
+                                .collection("chunks")
+                                .orderBy("index")
+                                .get()
+                                .await()
+                        } ?: throw java.util.concurrent.TimeoutException("bundle chunks timeout for $bundleId")
+                        if (chunksSnap.size() >= chunkCount) {
+                            chunksSnap.documents.flatMap { chunkDoc ->
+                                parseBundleDocument(cache.moshi, chunkDoc, clazz)
+                            }
+                        } else {
+                            emptyList()
+                        }
+                    } else {
+                        parseBundleDocument(cache.moshi, bundleDoc, clazz)
+                    }
                 } else {
                     com.example.utils.SafeLog.debug(
                         TAG,
@@ -111,7 +129,7 @@ object CatalogBundleSyncEngine {
                     emptyList()
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Bundle fetch ($bundleId) fallback to collection: ${e.message}")
+                com.example.utils.SafeLog.warnHandled(TAG, e)
                 emptyList()
             }
             if (bundleItems.isNotEmpty()) {

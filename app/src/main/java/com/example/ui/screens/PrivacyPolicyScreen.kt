@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -156,6 +157,10 @@ fun PrivacyPolicyScreen(
                 )
             }
 
+            var diagnosticsConsent by remember {
+                mutableStateOf(com.example.utils.AnalyticsConsent.isEnabled(context))
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -170,6 +175,33 @@ fun PrivacyPolicyScreen(
                         fontSize = 11.sp,
                         color = textColor.copy(alpha = 0.65f)
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                tr("تقارير الأعطال والتحليلات (اختياري)", "Crash Reports & Diagnostics (Optional)"),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = textColor
+                            )
+                            Text(
+                                tr("يساعدنا على تحسين الاستقرار وإصلاح الأخطاء تلقائياً", "Helps us improve stability and fix crashes automatically"),
+                                fontSize = 11.sp,
+                                color = textColor.copy(alpha = 0.7f)
+                            )
+                        }
+                        Switch(
+                            checked = diagnosticsConsent,
+                            onCheckedChange = { enabled ->
+                                diagnosticsConsent = enabled
+                                com.example.utils.AnalyticsConsent.set(context, enabled)
+                            },
+                            modifier = Modifier.testTag("privacy_diagnostics_consent_switch")
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically

@@ -193,12 +193,18 @@ fun Map3DView(
                             "/assets/maplibre-gl.css" to ("text/css" to "maplibre-gl.css")
                         )
 
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            val uri = request?.url ?: return true
+                            val isAllowed = (uri.scheme == "https" && uri.host == "appassets.local") || uri.toString() == "about:blank"
+                            return !isAllowed
+                        }
+
                         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                             val uri = request?.url ?: return null
                             if (uri.scheme == "https" && uri.host == "appassets.local") {
                                 val assetSpec = allowedLocalAssets[uri.path] ?: return null
                                 return try {
-                                    val headers = mapOf("Access-Control-Allow-Origin" to "*")
+                                    val headers = mapOf("Access-Control-Allow-Origin" to "https://appassets.local")
                                     WebResourceResponse(
                                         assetSpec.first,
                                         "UTF-8",
@@ -229,7 +235,7 @@ fun Map3DView(
 
                         override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
                             val crashed = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) detail?.didCrash() else null
-                            android.util.Log.w("Map3DView", "3D WebView render process exited (didCrash=$crashed)")
+                            com.example.utils.SafeLog.warnHandled("Map3DView", IllegalStateException("3D WebView render process exited (didCrash=$crashed)"))
                             view?.let {
                                 (it.parent as? android.view.ViewGroup)?.removeView(it)
                                 it.destroy()

@@ -11,6 +11,29 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const secretManager = new SecretManagerServiceClient();
 
+// Helper: constant-time secret comparison (prevents timing & length side-channels)
+function safeEqualSecret(provided, expected) {
+    if (typeof provided !== 'string' || typeof expected !== 'string' || !provided || !expected) {
+        return false;
+    }
+    const a = crypto.createHash('sha256').update(provided, 'utf8').digest();
+    const b = crypto.createHash('sha256').update(expected, 'utf8').digest();
+    return crypto.timingSafeEqual(a, b);
+}
+
+// Helper: resolve GCP project ID across v1/v2 Cloud Functions runtimes
+function getProjectId() {
+    const projectId = process.env.GCLOUD_PROJECT ||
+        process.env.GOOGLE_CLOUD_PROJECT ||
+        admin.app().options.projectId ||
+        process.env.GCP_PROJECT ||
+        '';
+    if (!projectId) {
+        throw new functions.https.HttpsError('failed-precondition', 'Project ID is not configured');
+    }
+    return projectId;
+}
+
 // Helper: fetch with timeout
 async function fetchWithTimeout(resource, options = {}, timeout = 10000) {
     const controller = new AbortController();
@@ -49,7 +72,7 @@ exports.setAdminClaim = functions.https.onCall(async (data, context) => {
                           callerClaims.role === 'owner' ||
                           callerClaims.role === 'super_admin';
 
-    if (!isCallerOwner && (!SUPER_ADMIN_SECRET || data.secret !== SUPER_ADMIN_SECRET)) {
+    if (!isCallerOwner && !safeEqualSecret(data?.secret, SUPER_ADMIN_SECRET)) {
         throw new functions.https.HttpsError('permission-denied', 'Invalid secret or insufficient permissions');
     }
 
@@ -115,7 +138,7 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
                                callerEmail === ADMIN_EMAIL ||
                                context.auth?.token?.isSuperAdmin === true ||
                                context.auth?.token?.admin === true ||
-                               (SUPER_ADMIN_SECRET && data?.secret === SUPER_ADMIN_SECRET);
+                               safeEqualSecret(data?.secret, SUPER_ADMIN_SECRET);
 
     if (!isAuthorizedCaller) {
         throw new functions.https.HttpsError('permission-denied', 'Unauthorized to setup initial admin claims');
@@ -296,8 +319,21 @@ exports.verifyAdminLogin = functions.https.onCall(async (data, context) => {
             throw new functions.https.HttpsError('permission-denied', 'ليست لديك صلاحيات الأدمن');
         }
         
-        // إعادة تعيين العداد عند النجاح
+        // إعادة تعيين العداد عند النجاح (بما في ذلك عداد الـ IP لتفادي حجب شبكات CGNAT المشتركة في اليمن)
         await attemptRef.delete();
+        if (ipKey) {
+            const ipRef = db.collection('security').doc(`login_ip_${ipKey}`);
+            await db.runTransaction(async (tx) => {
+                const snap = await tx.get(ipRef);
+                if (!snap.exists) return;
+                const count = Number(snap.data()?.count || 0);
+                if (count <= 1) {
+                    tx.delete(ipRef);
+                } else {
+                    tx.set(ipRef, { count: count - 1 }, { merge: true });
+                }
+            }).catch(() => {});
+        }
         
         const isSuperAdmin = claims.isSuperAdmin === true || claims.isOwner === true || (claims.role || '').toLowerCase() === 'owner';
 
@@ -613,8 +649,9 @@ exports.getApiKey = functions.https.onCall(async (data, context) => {
     const secretName = `yemen_app_${keyName.toLowerCase().replace(/_/g, '-')}`;
     
     try {
+        const projectId = getProjectId();
         const [version] = await secretManager.accessSecretVersion({
-            name: `projects/${process.env.GCLOUD_PROJECT}/secrets/${secretName}/versions/latest`
+            name: `projects/${projectId}/secrets/${secretName}/versions/latest`
         });
         
         // Audit log (بدون القيمة الفعلية!)
@@ -661,16 +698,17 @@ exports.setApiKey = functions.https.onCall(async (data, context) => {
     const secretName = `yemen_app_${keyName.toLowerCase().replace(/_/g, '-')}`;
     
     try {
+        const projectId = getProjectId();
         // محاولة الحصول على السر الموجود
         try {
             await secretManager.getSecret({
-                name: `projects/${process.env.GCLOUD_PROJECT}/secrets/${secretName}`
+                name: `projects/${projectId}/secrets/${secretName}`
             });
             // موجود — نضيف نسخة جديدة
         } catch (e) {
             // غير موجود — ننشئه
             await secretManager.createSecret({
-                parent: `projects/${process.env.GCLOUD_PROJECT}`,
+                parent: `projects/${projectId}`,
                 secretId: secretName,
                 secret: {
                     replication: { automatic: {} }
@@ -680,7 +718,7 @@ exports.setApiKey = functions.https.onCall(async (data, context) => {
         
         // إضافة نسخة جديدة بصيغة UTF-8 متطابقة تماماً مع getApiKey
         await secretManager.addSecretVersion({
-            parent: `projects/${process.env.GCLOUD_PROJECT}/secrets/${secretName}`,
+            parent: `projects/${projectId}/secrets/${secretName}`,
             payload: {
                 data: Buffer.from(value, 'utf8')
             }
@@ -1193,13 +1231,21 @@ exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, con
             if (String(existing.status || '').toUpperCase() === 'REFUNDED') {
                 throw new functions.https.HttpsError('failed-precondition', 'تم استرداد هذه المعاملة مسبقاً.');
             }
-            const origAmount = Number(existing.amount || 0);
+            const origAmount = Number(existing.amount);
             const alreadyRefunded = Number(existing.refundedAmount || 0);
-            if (!Number.isFinite(refundedAmount) || refundedAmount <= 0 || (origAmount > 0 && (alreadyRefunded + refundedAmount) > origAmount)) {
-                throw new functions.https.HttpsError('invalid-argument', 'مبلغ الاسترداد غير صالح.');
+            if (
+                !Number.isFinite(origAmount) ||
+                origAmount <= 0 ||
+                !Number.isFinite(alreadyRefunded) ||
+                alreadyRefunded < 0 ||
+                !Number.isFinite(refundedAmount) ||
+                refundedAmount <= 0 ||
+                (alreadyRefunded + refundedAmount) > origAmount
+            ) {
+                throw new functions.https.HttpsError('invalid-argument', 'مبلغ الاسترداد غير صالح أو يتجاوز أصل المعاملة.');
             }
             const totalRefunded = alreadyRefunded + refundedAmount;
-            updateData.status = (origAmount > 0 && totalRefunded >= origAmount) ? 'REFUNDED' : 'PARTIAL_REFUND';
+            updateData.status = totalRefunded >= origAmount ? 'REFUNDED' : 'PARTIAL_REFUND';
             updateData.refundedAmount = totalRefunded;
             updateData.refundedAt = now;
 
@@ -1421,18 +1467,70 @@ exports.cleanupExpiredNotifications = functions.pubsub
  */
 const BUNDLE_COLLECTIONS = ['categories', 'cities', 'providers', 'stores', 'properties', 'banners', 'products'];
 
+const MAX_BUNDLE_CHUNK_BYTES = 450 * 1024; // ~450 KB UTF-8 safe margin below Firestore 1 MiB limit
+
 async function buildCatalogBundleForCollection(colName) {
     const snap = await db.collection(colName).limit(1000).get();
     const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    const payloadJson = JSON.stringify(items);
     const now = Date.now();
-    await db.collection('catalogs').doc(colName).set({
+    const bundleRef = db.collection('catalogs').doc(colName);
+    const fullPayload = JSON.stringify(items);
+
+    if (Buffer.byteLength(fullPayload, 'utf8') <= MAX_BUNDLE_CHUNK_BYTES) {
+        await bundleRef.set({
+            collection: colName,
+            count: items.length,
+            chunkCount: 1,
+            payloadJson: fullPayload,
+            updatedAt: now
+        });
+        return { collection: colName, count: items.length, chunkCount: 1 };
+    }
+
+    // تقسيم الحزمة إلى أجزاء لا يتجاوز كل منها 450KB لتفادي تجاوز حد مستند Firestore (1 MiB)
+    const chunks = [];
+    let current = [];
+    let currentBytes = 2; // []
+    for (const item of items) {
+        const serialized = JSON.stringify(item);
+        const itemBytes = Buffer.byteLength(serialized, 'utf8') + (current.length > 0 ? 1 : 0);
+        if (current.length > 0 && (currentBytes + itemBytes) > MAX_BUNDLE_CHUNK_BYTES) {
+            chunks.push(current);
+            current = [item];
+            currentBytes = 2 + Buffer.byteLength(serialized, 'utf8');
+        } else {
+            current.push(item);
+            currentBytes += itemBytes;
+        }
+    }
+    if (current.length > 0) chunks.push(current);
+
+    const chunksCol = bundleRef.collection('chunks');
+    const existingChunks = await chunksCol.get();
+    const batch = db.batch();
+    chunks.forEach((chunkItems, idx) => {
+        batch.set(chunksCol.doc(String(idx)), {
+            index: idx,
+            count: chunkItems.length,
+            payloadJson: JSON.stringify(chunkItems),
+            updatedAt: now
+        });
+    });
+    existingChunks.docs.forEach(d => {
+        const idx = Number(d.id);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= chunks.length) {
+            batch.delete(d.ref);
+        }
+    });
+    batch.set(bundleRef, {
         collection: colName,
         count: items.length,
-        payloadJson,
+        chunkCount: chunks.length,
+        payloadJson: '',
         updatedAt: now
     });
-    return { collection: colName, count: items.length };
+    await batch.commit();
+    return { collection: colName, count: items.length, chunkCount: chunks.length };
 }
 
 exports.generateCatalogs = functions.pubsub

@@ -116,10 +116,10 @@ object GeminiAssistantService {
             throw e
         } catch (e: Exception) {
             if (!isTransientAiFailure(e)) {
-                Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) failed (${e.javaClass.simpleName}); trying $FALLBACK_MODEL_NAME", e)
-            } else {
-                Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) transient failure; failing over to $FALLBACK_MODEL_NAME", e)
+                Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) non-transient failure (${e.javaClass.simpleName}); aborting fallback", e)
+                throw e
             }
+            Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) transient failure; failing over to $FALLBACK_MODEL_NAME", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
     }

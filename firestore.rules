@@ -49,12 +49,11 @@ service cloud.firestore {
 
     function emailMatchesPhoneOrId(val) {
       let email = ('email' in request.auth.token) ? request.auth.token.email : '';
-      return email is string &&
-        email.matches('^[^@]+@yemen-services\\.app$') &&
-        val is string && val.size() > 0 && (
-          email.split('@')[0].replace('^user_', '').replace('^usr_', '') == val ||
-          email.split('@')[0].replace('^user_', '').replace('^usr_', '') == val.replace('^(\\+?00967|\\+?967|0)', '')
-        );
+      let isApp = email is string && email.matches('^[^@]+@yemen-services\\.app$');
+      let local = isApp ? email.split('@')[0].replace('^user_', '').replace('^usr_', '') : '';
+      return local.size() > 0 && val is string && val.size() > 0 && (
+        local == val || local == val.replace('^(\\+?00967|\\+?967|0)', '')
+      );
     }
 
     function matchesOwner(data) {
@@ -65,10 +64,12 @@ service cloud.firestore {
         (('storeId' in data) && data.storeId == request.auth.uid) ||
         (('userId' in data) && data.userId == request.auth.uid) ||
         (('uid' in data) && data.uid == request.auth.uid) ||
-        (('phone' in data) && emailMatchesPhoneOrId(data.phone)) ||
-        (('ownerId' in data) && emailMatchesPhoneOrId(data.ownerId)) ||
-        (('providerId' in data) && emailMatchesPhoneOrId(data.providerId)) ||
-        (('storeId' in data) && emailMatchesPhoneOrId(data.storeId))
+        (isAppDomainEmail() && (
+          (('phone' in data) && emailMatchesPhoneOrId(data.phone)) ||
+          (('ownerId' in data) && emailMatchesPhoneOrId(data.ownerId)) ||
+          (('providerId' in data) && emailMatchesPhoneOrId(data.providerId)) ||
+          (('storeId' in data) && emailMatchesPhoneOrId(data.storeId))
+        ))
       );
     }
 
@@ -124,6 +125,7 @@ service cloud.firestore {
     function isValidSparkRatingSummaryUpdate() {
       let keys = request.resource.data.diff(resource.data).affectedKeys();
       let oldCount = ('numReviews' in resource.data && resource.data.numReviews is int) ? resource.data.numReviews : 0;
+      let oldReviewsCount = ('reviewsCount' in resource.data && resource.data.reviewsCount is int) ? resource.data.reviewsCount : oldCount;
       return keys.hasOnly([
           'rating', 'averageRating', 'numReviews', 'reviewsCount', 'updatedAt'
         ]) &&
@@ -131,10 +133,21 @@ service cloud.firestore {
         request.resource.data.rating is number &&
         request.resource.data.rating >= 1 &&
         request.resource.data.rating <= 5 &&
+        (!keys.hasAny(['averageRating']) || (
+          request.resource.data.averageRating is number &&
+          request.resource.data.averageRating >= 1 &&
+          request.resource.data.averageRating <= 5
+        )) &&
         request.resource.data.numReviews is int &&
         request.resource.data.numReviews >= 0 &&
         request.resource.data.numReviews >= oldCount - 1 &&
-        request.resource.data.numReviews <= oldCount + 1;
+        request.resource.data.numReviews <= oldCount + 1 &&
+        (!keys.hasAny(['reviewsCount']) || (
+          request.resource.data.reviewsCount is int &&
+          request.resource.data.reviewsCount >= 0 &&
+          request.resource.data.reviewsCount >= oldReviewsCount - 1 &&
+          request.resource.data.reviewsCount <= oldReviewsCount + 1
+        ));
     }
 
     function ownsEntityRecord(data) {
@@ -476,6 +489,8 @@ service cloud.firestore {
         (!('newPassword' in request.resource.data) || request.resource.data.newPassword == '') &&
         (!('passwordHash' in request.resource.data) || request.resource.data.passwordHash == '') &&
         (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 120)) &&
+        (!('accountType' in request.resource.data) || (request.resource.data.accountType is string && request.resource.data.accountType.size() <= 40)) &&
+        (!('channel' in request.resource.data) || (request.resource.data.channel is string && request.resource.data.channel.size() <= 40)) &&
         (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500)) &&
         (!('adminNotes' in request.resource.data) || (request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 500)) &&
         (!('uid' in request.resource.data) || request.resource.data.uid == '' || (isSignedIn() && request.resource.data.uid == request.auth.uid))
@@ -1071,9 +1086,26 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(chatId) && (request.auth.uid in request.resource.data.participants || isStaff());
       allow delete: if isStaff();
       match /messages/{msgId} {
-        allow read, write: if isSignedIn() && (
+        allow read: if isSignedIn() && (
           request.auth.uid in get(/databases/$(db)/documents/chats/$(chatId)).data.participants || isStaff()
         );
+        allow create: if isSignedIn() && (
+          isStaff() || (
+            request.auth.uid in get(/databases/$(db)/documents/chats/$(chatId)).data.participants &&
+            (!('senderId' in request.resource.data) || request.resource.data.senderId == request.auth.uid)
+          )
+        );
+        allow update: if isSignedIn() && (
+          isStaff() || (
+            request.auth.uid in get(/databases/$(db)/documents/chats/$(chatId)).data.participants && (
+              isMessageSender(resource.data) ||
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'isRead', 'readAt', 'reactions', 'isPinned', 'deletedForUsers', 'updatedAt'
+              ])
+            )
+          )
+        );
+        allow delete: if isSignedIn() && (isStaff() || isMessageSender(resource.data));
       }
     }
     match /presence/{d} {
@@ -1336,6 +1368,10 @@ service cloud.firestore {
     match /catalogs/{bundleId} {
       allow read: if true;
       allow write: if isStaff();
+      match /chunks/{chunkId} {
+        allow read: if true;
+        allow write: if isStaff();
+      }
     }
 
     function validClientStatInc(key) {

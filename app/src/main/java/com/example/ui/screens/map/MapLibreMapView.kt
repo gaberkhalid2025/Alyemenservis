@@ -454,6 +454,12 @@ fun MapLibreMapView(
                             "/assets/maplibre-gl.css" to ("text/css" to "maplibre-gl.css")
                         )
 
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            val uri = request?.url ?: return true
+                            val isAllowed = (uri.scheme == "https" && uri.host == "appassets.local") || uri.toString() == "about:blank"
+                            return !isAllowed
+                        }
+
                         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                             val uri = request?.url ?: return null
                             if (uri.scheme == "https" && uri.host == "appassets.local") {
@@ -464,7 +470,7 @@ fun MapLibreMapView(
                                         "UTF-8",
                                         200,
                                         "OK",
-                                        mapOf("Access-Control-Allow-Origin" to "*"),
+                                        mapOf("Access-Control-Allow-Origin" to "https://appassets.local"),
                                         context.assets.open(assetSpec.second)
                                     )
                                 } catch (_: Throwable) {
@@ -491,7 +497,7 @@ fun MapLibreMapView(
 
                         override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
                             val crashed = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) detail?.didCrash() else null
-                            android.util.Log.w("MapLibreMapView", "WebView render process exited (didCrash=$crashed)")
+                            com.example.utils.SafeLog.warnHandled("MapLibreMapView", IllegalStateException("WebView render process exited (didCrash=$crashed)"))
                             view?.let {
                                 (it.parent as? android.view.ViewGroup)?.removeView(it)
                                 it.destroy()

@@ -296,7 +296,7 @@ class FCMService : FirebaseMessagingService() {
                 try {
                     val tokenHash = java.security.MessageDigest.getInstance("SHA-256")
                         .digest(token.toByteArray(Charsets.UTF_8))
-                        .joinToString("") { "%02x".format(it) }
+                        .joinToString("") { "%02x".format(java.util.Locale.US, it) }
                         .take(32)
                     
                     db.collection("fcm_tokens").document(userId)

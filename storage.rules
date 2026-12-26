@@ -193,7 +193,7 @@ service firebase.storage {
     // وسائط مزودي الخدمات العامة (الصور الشخصية ومعرض الأعمال) مع إخفاء أي ملفات هوية أو رخص
     match /providers/{providerId}/{allPaths=**} {
       allow read: if resource == null ||
-                     !resource.name.matches('(?i).*(id_card|identity|national_id|passport|license).*') ||
+                     !resource.name.matches('(?i).*(id_card|idcard|identity|national_id|passport|license|selfie|kyc).*') ||
                      isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isMetadataOwner() || isFirestoreEntityOwner('providers', providerId);
       allow create: if (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) ||
                         isFirestoreEntityOwner('providers', providerId) ||

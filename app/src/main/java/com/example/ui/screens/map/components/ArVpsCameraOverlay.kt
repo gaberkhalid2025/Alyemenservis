@@ -44,6 +44,19 @@ private data class InView(val provider: ProviderEntity, val distanceM: Double, v
 @Composable
 private fun CameraXPreview(modifier: Modifier = Modifier, onError: (String) -> Unit) {
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val cameraProviderRef = remember { mutableStateOf<androidx.camera.lifecycle.ProcessCameraProvider?>(null) }
+
+    DisposableEffect(lifecycleOwner) {
+        onDispose {
+            try {
+                cameraProviderRef.value?.unbindAll()
+            } catch (t: Throwable) {
+                com.example.utils.SafeLog.warnHandled("ArVpsCameraOverlay", t)
+            }
+            cameraProviderRef.value = null
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -54,6 +67,7 @@ private fun CameraXPreview(modifier: Modifier = Modifier, onError: (String) -> U
             future.addListener({
                 try {
                     val provider = future.get()
+                    cameraProviderRef.value = provider
                     val preview = androidx.camera.core.Preview.Builder().build()
                         .also { it.setSurfaceProvider(previewView.surfaceProvider) }
                     provider.unbindAll()
@@ -63,7 +77,7 @@ private fun CameraXPreview(modifier: Modifier = Modifier, onError: (String) -> U
                         preview
                     )
                 } catch (t: Throwable) {
-                    android.util.Log.w("ArVpsCameraOverlay", "Camera bind failed", t)
+                    com.example.utils.SafeLog.warnHandled("ArVpsCameraOverlay", t)
                     onError("تعذر فتح الكاميرا، تأكد من منح الإذن")
                 }
             }, ContextCompat.getMainExecutor(ctx))

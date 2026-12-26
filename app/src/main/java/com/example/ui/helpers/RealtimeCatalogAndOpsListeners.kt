@@ -178,7 +178,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         ?.let { AppPreferenceHelper.normalizePhoneNumber(it) }
         .orEmpty()
 
-    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    val ioScope = resetCatalogIoScope()
 
     // 7. Notifications (Staff gets full stream; regular/guest users query only permitted broadcast & personal targets)
     fun parseNotifications(snapshot: com.google.firebase.firestore.QuerySnapshot?): List<NotificationEntity> {

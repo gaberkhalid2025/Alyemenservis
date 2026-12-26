@@ -220,6 +220,12 @@ fun Nav3DView(
                             "/assets/maplibre-gl.css" to ("text/css" to "maplibre-gl.css")
                         )
 
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            val uri = request?.url ?: return true
+                            val isAllowed = (uri.scheme == "https" && uri.host == "appassets.local") || uri.toString() == "about:blank"
+                            return !isAllowed
+                        }
+
                         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                             val uri = request?.url ?: return null
                             if (uri.scheme == "https" && uri.host == "appassets.local") {
@@ -230,7 +236,7 @@ fun Nav3DView(
                                         "UTF-8",
                                         200,
                                         "OK",
-                                        mapOf("Access-Control-Allow-Origin" to "*"),
+                                        mapOf("Access-Control-Allow-Origin" to "https://appassets.local"),
                                         context.assets.open(assetSpec.second)
                                     )
                                 }.getOrNull()
@@ -253,7 +259,7 @@ fun Nav3DView(
 
                         override fun onRenderProcessGone(view: WebView?, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
                             val crashed = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) detail?.didCrash() else null
-                            android.util.Log.w("Nav3DView", "Nav 3D WebView render process exited (didCrash=$crashed)")
+                            com.example.utils.SafeLog.warnHandled("Nav3DView", IllegalStateException("Nav 3D WebView render process exited (didCrash=$crashed)"))
                             view?.let {
                                 (it.parent as? android.view.ViewGroup)?.removeView(it)
                                 it.destroy()

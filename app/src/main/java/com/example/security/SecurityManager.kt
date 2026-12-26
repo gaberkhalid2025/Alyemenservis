@@ -246,6 +246,9 @@ class SecurityManager(context: Context) {
             return try {
                 val expectedHash = com.example.BuildConfig.SIGNATURE_HASH.trim()
                 if (expectedHash.isEmpty()) {
+                    if (!com.example.BuildConfig.DEBUG) {
+                        com.example.utils.SafeLog.warnHandled(TAG, IllegalStateException("SIGNATURE_HASH not configured in release build"))
+                    }
                     return true
                 }
 
@@ -285,15 +288,15 @@ class SecurityManager(context: Context) {
                 val md = MessageDigest.getInstance("SHA-256")
                 for (sig in signatures) {
                     val digest = md.digest(sig.toByteArray())
-                    val hash = digest.joinToString("") { "%02x".format(it) }
+                    val hash = digest.joinToString("") { "%02x".format(java.util.Locale.US, it) }
                     if (hash.equals(expectedHash, ignoreCase = true)) {
                         return true
                     }
                 }
-                Log.e(TAG, "Signature mismatch!")
+                com.example.utils.SafeLog.warnHandled(TAG, SecurityException("Signature mismatch"))
                 false
             } catch (e: Throwable) {
-                Log.e(TAG, "Exception during signature verification: ${e.message}")
+                com.example.utils.SafeLog.warnHandled(TAG, e)
                 com.example.BuildConfig.DEBUG
             }
         }

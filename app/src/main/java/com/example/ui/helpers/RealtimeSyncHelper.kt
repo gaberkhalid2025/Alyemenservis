@@ -22,6 +22,23 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
 
     val firestoreListeners = java.util.concurrent.CopyOnWriteArrayList<ListenerRegistration>()
 
+    @Volatile
+    private var catalogIoJob = kotlinx.coroutines.SupervisorJob()
+
+    @Volatile
+    internal var catalogIoScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.Dispatchers.IO + catalogIoJob
+    )
+
+    internal fun resetCatalogIoScope(): kotlinx.coroutines.CoroutineScope {
+        catalogIoJob.cancel()
+        val nextJob = kotlinx.coroutines.SupervisorJob()
+        catalogIoJob = nextJob
+        val nextScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + nextJob)
+        catalogIoScope = nextScope
+        return nextScope
+    }
+
     internal fun registerQueryListener(
         query: Query,
         listener: EventListener<QuerySnapshot>
@@ -50,17 +67,22 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
 
     fun clearListeners() {
         try {
+            catalogIoJob.cancel()
+            val nextJob = kotlinx.coroutines.SupervisorJob()
+            catalogIoJob = nextJob
+            catalogIoScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + nextJob)
+
             val iterator = firestoreListeners.iterator()
             while (iterator.hasNext()) {
                 try {
                     iterator.next().remove()
                 } catch (e: Exception) {
-                    android.util.Log.w("RealtimeSyncHelper", "Listener remove failed: ${e.message}")
+                    com.example.utils.SafeLog.warnHandled("RealtimeSyncHelper", e)
                 }
             }
             firestoreListeners.clear()
         } catch (e: Exception) {
-            android.util.Log.w("RealtimeSyncHelper", "clearListeners error: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("RealtimeSyncHelper", e)
         }
     }
 

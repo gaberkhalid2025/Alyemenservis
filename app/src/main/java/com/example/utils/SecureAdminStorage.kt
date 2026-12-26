@@ -368,7 +368,7 @@ object SecureAdminStorage {
         return try {
             val digest = java.security.MessageDigest.getInstance("SHA-256")
             val bytes = digest.digest((salt + value).toByteArray(Charsets.UTF_8))
-            bytes.joinToString("") { "%02x".format(it) }
+            bytes.joinToString("") { "%02x".format(java.util.Locale.US, it) }
         } catch (e: Exception) {
             ""
         }

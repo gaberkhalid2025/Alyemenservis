@@ -30,7 +30,7 @@ data class NavStep(
     val streetName: String = "",
     val polylineIndex: Int = 0 // فهرس البداية في مصفوفة الإحداثيات
 ) {
-    val distanceText: String get() = if (distanceMeters >= 1000) "%.1f كم".format(distanceMeters / 1000.0) else "${distanceMeters.toInt()} م"
+    val distanceText: String get() = if (distanceMeters >= 1000) "%.1f كم".format(java.util.Locale.US, distanceMeters / 1000.0) else "${distanceMeters.toInt()} م"
     
     val iconType: String get() = when (maneuverType) {
         ManeuverType.START -> "STRAIGHT"
@@ -72,7 +72,7 @@ data class NavRouteResult(
     val formattedDuration: String get() = formatDuration(totalDurationSeconds)
 
     private fun formatDistance(meters: Double): String {
-        return if (meters >= 1000) "%.1f كم".format(meters / 1000.0) else "${meters.toInt()} م"
+        return if (meters >= 1000) "%.1f كم".format(java.util.Locale.US, meters / 1000.0) else "${meters.toInt()} م"
     }
 
     private fun formatDuration(seconds: Double): String {

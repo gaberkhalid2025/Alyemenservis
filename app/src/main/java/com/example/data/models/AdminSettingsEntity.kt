@@ -144,7 +144,7 @@ data class AdminSettingsEntity(
 
     // About App customization fields
     val aboutCoverType: String = "IMAGE", // IMAGE, VIDEO, TEXT
-    val aboutCoverContent: String = "https://images.unsplash.com/photo-1542435503-956c469947f6?auto=format&fit=crop&w=600&q=80",
+    val aboutCoverContent: String = "",
     // Legacy inline base64 cover retained for backward compatibility with older records
     val aboutCoverBase64: String = "",
     val aboutCustomInfo: String = "تطبيق دليل خدمات اليمن الذكي هو منصة متكاملة مخصصة لربط المستخدمين والعملاء بأمهر الفنيين، المهندسين، ومقدمي الخدمات في شتى المجالات والصيانة في مختلف محافظات الجمهورية اليمنية بسهولة وسرعة فائقة.",

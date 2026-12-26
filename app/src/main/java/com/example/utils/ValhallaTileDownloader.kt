@@ -147,7 +147,7 @@ object ValhallaTileDownloader {
                 digest.update(buf, 0, n)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(java.util.Locale.US, it) }
     }
 
     suspend fun downloadAndExtractTiles(
@@ -398,7 +398,7 @@ object ValhallaTileDownloader {
             return Result.failure(IOException("تعذر كتابة ملف إعدادات محرك Valhalla"))
         }
 
-        val sha = digest.digest().joinToString("") { "%02x".format(it) }
+        val sha = digest.digest().joinToString("") { "%02x".format(java.util.Locale.US, it) }
         if (!expectedSha256.isNullOrBlank() && !sha.equals(expectedSha256.trim(), ignoreCase = true)) {
             dir.deleteRecursively()
             if (old.exists()) old.renameTo(dir)

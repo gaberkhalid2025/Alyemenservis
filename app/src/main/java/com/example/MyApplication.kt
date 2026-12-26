@@ -241,9 +241,8 @@ class MyApplication : Application(), ImageLoaderFactory {
             Handler(Looper.getMainLooper()).postDelayed({
                 try {
                     val crashlytics = FirebaseCrashlytics.getInstance()
-                    // 🚨 M-10: التحقق من موافقة المستخدم الإحصائية والتشخيصية للامتثال لسياسات الخصوصية
-                    val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-                    val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", false)
+                    // 🚨 M-10: التحقق الموحد من موافقة المستخدم الإحصائية والتشخيصية عبر AnalyticsConsent
+                    val isConsentGranted = com.example.utils.AnalyticsConsent.isEnabled(this@MyApplication)
                     crashlytics.setCrashlyticsCollectionEnabled(isConsentGranted)
                     try {
                         firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted)
@@ -259,12 +258,12 @@ class MyApplication : Application(), ImageLoaderFactory {
                         com.example.utils.SafeLog.warnHandled("MyApplication", t)
                     }
                 } catch (e: Throwable) {
-                    Log.e("MyApplication", "❌ Firebase Crashlytics initialization failed: ${e.message}")
+                    com.example.utils.SafeLog.warnHandled("MyApplication", e)
                     tryAlternativeCrashlyticsInit()
                 }
             }, 3000)
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Failed to schedule Crashlytics init: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
     }
 
@@ -274,8 +273,7 @@ class MyApplication : Application(), ImageLoaderFactory {
     private fun tryAlternativeCrashlyticsInit() {
         try {
             val crashlytics = FirebaseCrashlytics.getInstance()
-            val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-            val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", false)
+            val isConsentGranted = com.example.utils.AnalyticsConsent.isEnabled(this)
             crashlytics.setCrashlyticsCollectionEnabled(isConsentGranted)
             try {
                 firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted)
@@ -285,7 +283,7 @@ class MyApplication : Application(), ImageLoaderFactory {
             isCrashlyticsReady = true
             com.example.utils.SafeLog.debug("MyApplication", "✅ Firebase Crashlytics initialized (alternative method, Consent=$isConsentGranted)")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Firebase Crashlytics alternative initialization failed: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
             // التطبيق يستمر في العمل بدون Crashlytics
         }
     }
@@ -295,12 +293,11 @@ class MyApplication : Application(), ImageLoaderFactory {
      */
     fun recordExceptionSafely(throwable: Throwable) {
         try {
-            val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("user_diagnostics_consent", false)) return
+            if (!com.example.utils.AnalyticsConsent.isEnabled(this)) return
             FirebaseCrashlytics.getInstance().recordException(throwable)
             isCrashlyticsReady = true
         } catch (e: Throwable) {
-            Log.e("MyApplication", "Crashlytics not ready: ${throwable.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
     }
 }

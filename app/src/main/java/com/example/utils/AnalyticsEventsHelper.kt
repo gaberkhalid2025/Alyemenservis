@@ -8,16 +8,25 @@ import com.google.firebase.analytics.FirebaseAnalytics
 object AnalyticsConsent {
     private const val FILE = "privacy"
     private const val KEY = "analytics_consent"
+    private const val LEGACY_FILE = "yemen_service_prefs"
+    private const val LEGACY_KEY = "user_diagnostics_consent"
 
-    fun isEnabled(ctx: Context): Boolean =
-        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, true)
+    fun isEnabled(ctx: Context): Boolean {
+        val prefs = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        if (prefs.contains(KEY)) return prefs.getBoolean(KEY, false)
+        val legacy = ctx.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE)
+        return if (legacy.contains(LEGACY_KEY)) legacy.getBoolean(LEGACY_KEY, false) else false
+    }
 
     fun set(ctx: Context, enabled: Boolean) {
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY, enabled).apply()
+        ctx.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE).edit().putBoolean(LEGACY_KEY, enabled).apply()
         try {
             FirebaseAnalytics.getInstance(ctx).setAnalyticsCollectionEnabled(enabled)
             com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(enabled)
-        } catch (ignoredErr: Throwable) { com.example.utils.SafeLog.warnHandled("AnalyticsEventsHelper", ignoredErr) }
+        } catch (ignoredErr: Throwable) {
+            SafeLog.warnHandled("AnalyticsEventsHelper", ignoredErr)
+        }
     }
 }
 
