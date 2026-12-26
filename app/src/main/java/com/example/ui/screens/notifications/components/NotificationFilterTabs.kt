@@ -61,7 +61,7 @@ fun NotificationFilterTabs(
                         text = "${t.second} (${t.third})",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSel) Color(0xFF0F172A) else Color.White
+                        color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                     )
                 }
             }
@@ -97,12 +97,12 @@ fun NotificationFilterTabs(
                         selectedContainerColor = themeColors.accent.copy(alpha = 0.25f),
                         selectedLabelColor = themeColors.accent,
                         containerColor = themeColors.surface,
-                        labelColor = Color(0xFFCBD5E1)
+                        labelColor = themeColors.textSecondary
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = isChipSelected,
-                        borderColor = if (isChipSelected) themeColors.accent else Color.White.copy(alpha = 0.1f)
+                        borderColor = if (isChipSelected) themeColors.accent else themeColors.border.copy(alpha = 0.4f)
                     ),
                     shape = RoundedCornerShape(8.dp)
                 )

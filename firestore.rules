@@ -857,12 +857,16 @@ service cloud.firestore {
           'notificationType', 'timestamp', 'createdAt', 'dedupKey', 'senderId',
           'isRead', 'fcmSent'
         ]) &&
+        request.resource.data.id == notifId &&
         ('notificationType' in request.resource.data) &&
         request.resource.data.notificationType in ['PASSWORD_RECOVERY', 'ACCOUNT_RECOVERY'] &&
         request.resource.data.targetType == 'ADMIN_ONLY' &&
         request.resource.data.targetValue == 'ADMIN' &&
-        request.resource.data.title is string && request.resource.data.title.size() <= 140 &&
-        request.resource.data.message is string && request.resource.data.message.size() <= 500 &&
+        (!('targetAudience' in request.resource.data) || request.resource.data.targetAudience == 'ADMIN_ONLY') &&
+        request.resource.data.title is string && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 140 &&
+        request.resource.data.message is string && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 500 &&
+        (!('dedupKey' in request.resource.data) || (request.resource.data.dedupKey is string && request.resource.data.dedupKey.size() >= 6 && request.resource.data.dedupKey.size() <= 120)) &&
+        (!('senderId' in request.resource.data) || (request.resource.data.senderId is string && request.resource.data.senderId.size() <= 128)) &&
         (!('isRead' in request.resource.data) || request.resource.data.isRead == false) &&
         (!('fcmSent' in request.resource.data) || request.resource.data.fcmSent == false)
       );

@@ -332,8 +332,8 @@ fun OfflineInteractiveMap(
 
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF1E293B).copy(alpha = 0.90f),
-            border = BorderStroke(1.dp, Color(0xFF334155)),
+            color = com.example.ui.theme.MapUi.Surface,
+            border = BorderStroke(1.dp, com.example.ui.theme.MapUi.Border),
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
@@ -347,7 +347,7 @@ fun OfflineInteractiveMap(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = scaleLabelText,
-                        color = Color(0xFFE2E8F0),
+                        color = com.example.ui.theme.MapUi.TextPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -356,7 +356,7 @@ fun OfflineInteractiveMap(
                         modifier = Modifier
                             .width(scaleBarWidthDp)
                             .height(3.dp)
-                            .background(Color(0xFF00E5FF), RoundedCornerShape(1.dp))
+                            .background(com.example.ui.theme.MapUi.Accent, RoundedCornerShape(1.dp))
                     )
                 }
                 Text(

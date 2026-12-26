@@ -344,17 +344,18 @@ fun ActionChipButton(
     isPrimary: Boolean = false,
     onClick: () -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(if (isPrimary) Color(0xFF059669) else Color(0xFF0F172A))
-            .border(0.5.dp, if (isPrimary) Color(0xFF34D399) else Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .background(if (isPrimary) com.example.ui.theme.EmeraldGreen else scheme.surface)
+            .border(0.5.dp, if (isPrimary) com.example.ui.theme.EmeraldGreen else scheme.outline.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         Text(
             text = title,
-            color = Color.White,
+            color = if (isPrimary) Color.White else scheme.onSurface,
             fontSize = 9.sp,
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1

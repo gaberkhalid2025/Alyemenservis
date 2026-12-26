@@ -88,13 +88,13 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 .background(if (isSel) themeColors.accent else themeColors.surface)
                                 .clickable { state.adminPasswordSubTab = pt.first }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
-                                .border(1.dp, if (isSel) Color.White else Color.Gray.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                                .border(1.dp, if (isSel) themeColors.textPrimary else themeColors.border.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
                         ) {
                             Text(
                                 "${pt.second} (${pt.third})",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSel) Color.Black else Color.White
+                                color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                             )
                         }
                     }
@@ -110,7 +110,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 modifier = Modifier.fillMaxWidth().padding(8.dp)
                             ) {
                                 Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                    Text("لا توجد طلبات استعادة كلمة مرور واردة حالياً ✅", color = Color.LightGray, fontSize = 12.sp)
+                                    Text("لا توجد طلبات استعادة كلمة مرور واردة حالياً ✅", color = themeColors.textSecondary, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -123,15 +123,15 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                             var newPassInput by remember(req["id"]) { mutableStateOf("") }
 
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                                colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                border = BorderStroke(1.dp, if (reqStatus == "RESOLVED") Color(0xFF10B981) else Color(0xFFEF4444))
+                                border = BorderStroke(1.dp, if (reqStatus == "RESOLVED") com.example.ui.theme.EmeraldGreen else MaterialTheme.colorScheme.error)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text("👤 $reqName", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                                        Text("👤 $reqName", fontWeight = FontWeight.Bold, color = themeColors.textPrimary, fontSize = 13.sp)
                                         Surface(
-                                            color = if (reqStatus == "RESOLVED") Color(0xFF10B981) else Color(0xFFEF4444),
+                                            color = if (reqStatus == "RESOLVED") com.example.ui.theme.EmeraldGreen else MaterialTheme.colorScheme.error,
                                             shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Text(
@@ -145,7 +145,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                     }
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("📱 الهاتف: $reqPhone", color = Color.LightGray, fontSize = 11.sp)
+                                        Text("📱 الهاتف: $reqPhone", color = themeColors.textSecondary, fontSize = 11.sp)
                                         Text("النوع: $reqType", color = themeColors.accent, fontSize = 11.sp)
                                     }
 
@@ -156,7 +156,7 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                             label = { Text("كلمة المرور الجديدة", fontSize = 10.sp) },
                                             singleLine = true,
                                             modifier = Modifier.weight(1f),
-                                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                                         )
                                         Button(
                                             onClick = { newPassInput = com.example.utils.SecurityCryptoUtils.generateStrongTempPassword(10) },
@@ -400,24 +400,25 @@ fun PasswordEntityCard(
     var editPass by remember(phone) { mutableStateOf("") }
     var showPass by remember { mutableStateOf(false) }
     var isUpdating by remember(phone) { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        border = BorderStroke(1.dp, Color(0xFF3B82F6).copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.4f))
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("القسم: $category", fontSize = 10.sp, color = Color(0xFF3B82F6))
+                Text(name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                Text("القسم: $category", fontSize = 10.sp, color = scheme.primary)
             }
-            Text("رقم الهاتف: $phone", fontSize = 11.sp, color = Color.LightGray)
+            Text("رقم الهاتف: $phone", fontSize = 11.sp, color = scheme.onSurfaceVariant)
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "🔒 كلمة المرور محمية (لا يمكن عرضها)",
                     fontSize = 11.sp,
-                    color = Color.Gray,
+                    color = scheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -434,12 +435,12 @@ fun PasswordEntityCard(
                             Icon(
                                 imageVector = if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                 contentDescription = if (showPass) "إخفاء" else "إظهار",
-                                tint = Color.LightGray
+                                tint = scheme.onSurfaceVariant
                             )
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = scheme.onSurface, unfocusedTextColor = scheme.onSurface)
                 )
                 Button(
                     enabled = !isUpdating,

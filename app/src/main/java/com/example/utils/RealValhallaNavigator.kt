@@ -939,7 +939,8 @@ object RealValhallaNavigator {
                 }
                 out
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            SafeLog.warnHandled("RealValhallaNav", t)
             emptyList()
         }
     }

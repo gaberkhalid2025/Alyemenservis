@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                     try {
                         fallbackSpeechRecognizer?.destroy()
                     } catch (err: Exception) {
-                        android.util.Log.d("MainActivity", "SpeechRecognizer destroy cleanup: ${err.message}")
+                        SafeLog.debug("MainActivity", "SpeechRecognizer destroy cleanup: ${err.message}")
                     }
                     val recognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this@MainActivity)
                     fallbackSpeechRecognizer = recognizer
@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
                                     recognizer.destroy()
                                     if (fallbackSpeechRecognizer === recognizer) fallbackSpeechRecognizer = null
                                 } catch (err: Exception) {
-                                    android.util.Log.d("MainActivity", "SpeechRecognizer error cleanup: ${err.message}")
+                                    SafeLog.debug("MainActivity", "SpeechRecognizer error cleanup: ${err.message}")
                                 }
                                 Toast.makeText(this@MainActivity, getString(R.string.toast_voice_unrecognized), Toast.LENGTH_SHORT).show()
                             }
@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
                                     recognizer.destroy()
                                     if (fallbackSpeechRecognizer === recognizer) fallbackSpeechRecognizer = null
                                 } catch (err: Exception) {
-                                    android.util.Log.d("MainActivity", "SpeechRecognizer result cleanup: ${err.message}")
+                                    SafeLog.debug("MainActivity", "SpeechRecognizer result cleanup: ${err.message}")
                                 }
                                 if (!matchesList.isNullOrEmpty()) {
                                     onResult(matchesList[0])
@@ -379,7 +379,7 @@ class MainActivity : ComponentActivity() {
                             try {
                                 cm.unregisterNetworkCallback(oldCb)
                             } catch (err: Exception) {
-                                android.util.Log.d("MainActivity", "NetworkCallback already unregistered: ${err.message}")
+                                SafeLog.debug("MainActivity", "NetworkCallback already unregistered: ${err.message}")
                             }
                         }
 
@@ -482,7 +482,10 @@ class MainActivity : ComponentActivity() {
                 val localTheme = try {
                     val prefs = context.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
                     prefs.getString("active_theme_id", null)
-                } catch (_: Exception) { null }
+                } catch (e: Exception) {
+                    SafeLog.warnHandled("MainActivity", e)
+                    null
+                }
                 val effectiveTheme = settingsState.activeThemeId.ifBlank { localTheme.orEmpty() }
                 val effectiveSettings = if (effectiveTheme.isNotBlank()) {
                     settingsState.copy(activeThemeId = effectiveTheme)
@@ -703,7 +706,7 @@ class MainActivity : ComponentActivity() {
                 prefs.edit()
                     .putString(debugSecretKey, debugToken)
                     .commit()
-                android.util.Log.d(tag, "App Check debug secret persisted synchronously.")
+                SafeLog.debug(tag, "App Check debug secret persisted synchronously.")
             }
             if (MyApplication.isAppCheckInstalled) {
                 return
@@ -715,13 +718,13 @@ class MainActivity : ComponentActivity() {
                 val factory = getInstanceMethod.invoke(null) as com.google.firebase.appcheck.AppCheckProviderFactory
                 firebaseAppCheck.installAppCheckProviderFactory(factory)
                 MyApplication.isAppCheckInstalled = true
-                android.util.Log.d(tag, "DebugAppCheckProviderFactory installed.")
+                SafeLog.debug(tag, "DebugAppCheckProviderFactory installed.")
             } else {
                 firebaseAppCheck.installAppCheckProviderFactory(
                     com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
                 )
                 MyApplication.isAppCheckInstalled = true
-                android.util.Log.d(tag, "PlayIntegrityAppCheckProviderFactory installed.")
+                SafeLog.debug(tag, "PlayIntegrityAppCheckProviderFactory installed.")
             }
         } catch (e: Throwable) {
             android.util.Log.e(tag, "Failed to configure Firebase App Check", e)

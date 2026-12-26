@@ -296,7 +296,7 @@ class LocalAppCacheManager @Inject constructor(
             jsonArray.put(obj)
             prefs.edit().putString("KEY_OFFLINE_QUEUE", jsonArray.toString()).apply()
         } catch (e: Exception) {
-            // Safe fallback
+            com.example.utils.SafeLog.warnHandled("LocalAppCacheManager", e)
         }
     }
 
@@ -329,8 +329,9 @@ class LocalAppCacheManager @Inject constructor(
             } else {
                 prefs.edit().putString("KEY_OFFLINE_QUEUE", remaining.toString()).apply()
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             // Leave queue intact on parse error
+            com.example.utils.SafeLog.warnHandled("LocalAppCacheManager", e)
         }
     }
 

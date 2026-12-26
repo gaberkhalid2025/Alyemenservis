@@ -79,8 +79,9 @@ class WalletManager(private val context: Context? = null) {
                 // Filter out any legacy dummy transactions
                 val cleanList = list.filterNot { it.id == "tx_101" || it.id == "tx_102" || it.userId == "user_default" }
                 _transactionsFlow.value = cleanList
-            } catch (_: Exception) {
-                // Ignore parse errors
+            } catch (e: Exception) {
+                // Ignore parse errors safely
+                SafeLog.warnHandled("WalletManager", e)
             }
         }
     }

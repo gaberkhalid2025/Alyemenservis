@@ -102,6 +102,7 @@ class SecureStorage(
                 }
             } catch (e: Throwable) {
                 // تجاوز أي استثناء في حال كان الملف غير موجود
+                SafeLog.warnHandled("SecureStorage", e)
             }
         }
     }

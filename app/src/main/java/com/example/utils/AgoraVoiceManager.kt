@@ -110,7 +110,7 @@ class AgoraVoiceManager(private val context: Context) {
 
     private fun initializeRtcEngine() {
         if (AGORA_APP_ID.isBlank()) {
-            Log.d("AgoraVoiceManager", "Agora App ID is not configured. Real-time voice engine initialized in standby mode.")
+            SafeLog.debug("AgoraVoiceManager", "Agora App ID is not configured. Real-time voice engine initialized in standby mode.")
             return
         }
         try {
@@ -126,7 +126,7 @@ class AgoraVoiceManager(private val context: Context) {
 
             if (rtcClass != null) {
                 rtcClass.getMethod("create", Context::class.java, String::class.java, Class.forName("io.agora.rtc2.IRtcEngineEventHandler"))
-                Log.d("AgoraVoiceManager", "RtcEngine class available for initialization.")
+                SafeLog.debug("AgoraVoiceManager", "RtcEngine class available for initialization.")
             }
         } catch (e: Exception) {
             Log.w("AgoraVoiceManager", "Agora RTC SDK check failed: ${e.message}")

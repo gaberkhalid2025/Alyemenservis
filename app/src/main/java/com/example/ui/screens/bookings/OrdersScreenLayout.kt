@@ -210,18 +210,18 @@ fun OrdersScreenLayout(
                     OutlinedTextField(
                         value = customPhoneInput,
                         onValueChange = { customPhoneInput = it },
-                        placeholder = { Text(tr("رقم هاتفك (مثال: 777123456)", "Your phone (e.g. 777123456)"), color = Color.Gray, fontSize = 11.sp) },
+                        placeholder = { Text(tr("رقم هاتفك (مثال: 777123456)", "Your phone (e.g. 777123456)"), color = themeColors.textSecondary, fontSize = 11.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         leadingIcon = { Icon(Icons.Default.Phone, contentDescription = tr("الهاتف", "Phone"), tint = themeColors.accent, modifier = Modifier.size(18.dp)) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        textStyle = TextStyle(color = themeColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = themeColors.textPrimary,
                             unfocusedTextColor = themeColors.textPrimary,
                             focusedBorderColor = themeColors.accent,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                            focusedContainerColor = Color(0xFF1E293B),
-                            unfocusedContainerColor = Color(0xFF1E293B)
+                            unfocusedBorderColor = themeColors.border.copy(alpha = 0.5f),
+                            focusedContainerColor = themeColors.surface,
+                            unfocusedContainerColor = themeColors.surface
                         ),
                         singleLine = true,
                         shape = RoundedCornerShape(10.dp)
@@ -229,16 +229,16 @@ fun OrdersScreenLayout(
                     OutlinedTextField(
                         value = guestVerifyInput,
                         onValueChange = { guestVerifyInput = it },
-                        placeholder = { Text(tr("رمز التحقق (آخر 6 أحرف من الطلب أو اسمك المسجل)", "Verification code (last 6 chars of order or your name)"), color = Color.Gray, fontSize = 10.5.sp) },
+                        placeholder = { Text(tr("رمز التحقق (آخر 6 أحرف من الطلب أو اسمك المسجل)", "Verification code (last 6 chars of order or your name)"), color = themeColors.textSecondary, fontSize = 10.5.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = TextStyle(color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+                        textStyle = TextStyle(color = themeColors.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = themeColors.textPrimary,
                             unfocusedTextColor = themeColors.textPrimary,
                             focusedBorderColor = themeColors.accent,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f),
-                            focusedContainerColor = Color(0xFF1E293B),
-                            unfocusedContainerColor = Color(0xFF1E293B)
+                            unfocusedBorderColor = themeColors.border.copy(alpha = 0.5f),
+                            focusedContainerColor = themeColors.surface,
+                            unfocusedContainerColor = themeColors.surface
                         ),
                         singleLine = true,
                         shape = RoundedCornerShape(10.dp)

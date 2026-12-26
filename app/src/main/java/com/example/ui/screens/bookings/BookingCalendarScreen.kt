@@ -251,13 +251,13 @@ fun BookingCalendarScreen(
                                 colors = CardDefaults.cardColors(
                                     containerColor = when {
                                         isSelected -> themeColors.accent
-                                        slot.isAvailable -> Color(0xFF1E293B)
-                                        else -> Color(0xFF0F172A)
+                                        slot.isAvailable -> themeColors.surface
+                                        else -> themeColors.secondary.copy(alpha = 0.55f)
                                     }
                                 ),
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isSelected) themeColors.accent else if (slot.isAvailable) Color.DarkGray else Color.Red.copy(alpha = 0.3f)
+                                    if (isSelected) themeColors.accent else if (slot.isAvailable) themeColors.border else MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
                                 ),
                                 modifier = Modifier
                                     .clickable(enabled = slot.isAvailable) {
@@ -273,13 +273,13 @@ fun BookingCalendarScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = when {
-                                            isSelected -> Color.Black
-                                            slot.isAvailable -> Color.White
-                                            else -> Color.Gray
+                                            isSelected -> themeColors.scheme.onTertiary
+                                            slot.isAvailable -> themeColors.textPrimary
+                                            else -> themeColors.textSecondary
                                         }
                                     )
                                     slot.reasonIfNotAvailable?.let { r ->
-                                        Text(r, fontSize = 9.sp, color = Color(0xFFEF4444))
+                                        Text(r, fontSize = 9.sp, color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -294,7 +294,7 @@ fun BookingCalendarScreen(
                     text = "🔁 تكرار الموعد الدوري (اختياري):",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = themeColors.textPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
@@ -308,8 +308,8 @@ fun BookingCalendarScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSel) themeColors.accent.copy(alpha = 0.2f) else Color(0xFF1E293B))
-                                .border(1.dp, if (isSel) themeColors.accent else Color.DarkGray, RoundedCornerShape(10.dp))
+                                .background(if (isSel) themeColors.accent.copy(alpha = 0.2f) else themeColors.surface)
+                                .border(1.dp, if (isSel) themeColors.accent else themeColors.border, RoundedCornerShape(10.dp))
                                 .clickable { calendarViewModel.setRecurrenceOption(code) }
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
@@ -318,7 +318,7 @@ fun BookingCalendarScreen(
                                 text = label,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSel) themeColors.accent else Color.LightGray
+                                color = if (isSel) themeColors.accent else themeColors.textSecondary
                             )
                         }
                     }

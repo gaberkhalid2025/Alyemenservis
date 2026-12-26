@@ -171,7 +171,7 @@ fun AssistantTestScreen(
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = progressMessage,
-                            color = Color.White,
+                            color = themeColors.textPrimary,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -179,8 +179,8 @@ fun AssistantTestScreen(
                         if (isRunning) {
                             Spacer(modifier = Modifier.height(10.dp))
                             LinearProgressIndicator(
-                                color = Color(0xFF00E5FF),
-                                trackColor = Color(0xFF0F172A),
+                                color = themeColors.accent,
+                                trackColor = themeColors.secondary,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)

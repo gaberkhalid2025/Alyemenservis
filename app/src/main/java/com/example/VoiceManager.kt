@@ -92,7 +92,8 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 @Suppress("DEPRECATION")
                 am.abandonAudioFocus(null)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("VoiceManager", e)
         } finally {
             hasAudioFocus = false
         }
@@ -133,7 +134,11 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 ) {
                     triedGoogleFallback = true
                     isInitializing = true
-                    try { tts?.shutdown() } catch (_: Exception) {}
+                    try {
+                        tts?.shutdown()
+                    } catch (e: Exception) {
+                        com.example.utils.SafeLog.warnHandled("VoiceManager", e)
+                    }
                     tts = TextToSpeech(
                         currentCtx,
                         this,
@@ -198,13 +203,21 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 Log.e("VoiceManager", "Error configuring TTS onInit", e)
                 isInitialized = false
                 pendingSpeechText = null
-                try { tts?.shutdown() } catch (_: Exception) {}
+                try {
+                    tts?.shutdown()
+                } catch (err: Exception) {
+                    com.example.utils.SafeLog.warnHandled("VoiceManager", err)
+                }
                 tts = null
             }
         } else {
             isInitialized = false
             pendingSpeechText = null
-            try { tts?.shutdown() } catch (_: Exception) {}
+            try {
+                tts?.shutdown()
+            } catch (err: Exception) {
+                com.example.utils.SafeLog.warnHandled("VoiceManager", err)
+            }
             tts = null
             Log.w("VoiceManager", "TTS initialization failed with status: $status")
         }

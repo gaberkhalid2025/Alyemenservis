@@ -79,7 +79,9 @@ object AppErrorLogManager {
                 MyApplication.instance?.recordExceptionSafely(
                     throwable ?: Exception("$tag: $message")
                 )
-            } catch (_: Exception) { /* تجاهل */ }
+            } catch (e: Exception) {
+                SafeLog.warnHandled("AppErrorLogManager", e)
+            }
         }
     }
 

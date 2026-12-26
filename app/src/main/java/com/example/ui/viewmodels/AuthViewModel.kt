@@ -167,7 +167,9 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
             } else {
                 secureStorage.clearAdminSession()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("AuthViewModel", e)
+        }
         triggerToast("🔓 تم تسجيل الدخول بنجاح بصلاحية: $role")
     }
 
@@ -177,7 +179,9 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         currentSupervisorId = ""
         try {
             SecureStorage(context).clearAdminSession()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("AuthViewModel", e)
+        }
         triggerToast("🔒 تم تسجيل الخروج بنجاح")
     }
 
@@ -193,7 +197,9 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         currentSupervisorId = ""
         try {
             SecureStorage(context).clearAdminSession()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("AuthViewModel", e)
+        }
     }
 
     fun verifyAdminOrOwnerPassword(password: String, adminPass: String = "", ownerPass: String = ""): Boolean {

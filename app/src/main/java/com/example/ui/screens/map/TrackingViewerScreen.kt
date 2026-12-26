@@ -51,7 +51,7 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
     }
     LaunchedEffect(token) { load() }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0F19))) {
+    Box(Modifier.fillMaxSize().background(com.example.ui.theme.MapUi.Bg)) {
         val s = snap
         MapLibreMapView(
             userCoords = Pair(0.0, 0.0),
@@ -81,8 +81,8 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
             Surface(
                 onClick = { mapMode = if (mapMode == MapMode.SATELLITE) MapMode.OSM else MapMode.SATELLITE },
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xE60F172A),
-                border = BorderStroke(1.dp, Color(0xFF334155)),
+                color = com.example.ui.theme.MapUi.Surface,
+                border = BorderStroke(1.dp, com.example.ui.theme.MapUi.Border),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("tracking_viewer_layer_toggle")
             ) {
                 Row(
@@ -90,45 +90,45 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.Layers, contentDescription = "تبديل نوع الخريطة", tint = Color(0xFF00E5FF), modifier = Modifier.size(18.dp))
-                    Text(if (mapMode == MapMode.SATELLITE) "شوارع" else "أقمار", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Layers, contentDescription = "تبديل نوع الخريطة", tint = com.example.ui.theme.MapUi.Accent, modifier = Modifier.size(18.dp))
+                    Text(if (mapMode == MapMode.SATELLITE) "شوارع" else "أقمار", color = com.example.ui.theme.MapUi.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Surface(
                 onClick = onClose,
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xE60F172A),
-                border = BorderStroke(1.dp, Color(0xFF334155)),
+                color = com.example.ui.theme.MapUi.Surface,
+                border = BorderStroke(1.dp, com.example.ui.theme.MapUi.Border),
                 modifier = Modifier.size(48.dp).testTag("tracking_viewer_top_close")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White)
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = com.example.ui.theme.MapUi.TextPrimary)
                 }
             }
         }
         Surface(
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-            color = Color(0xFF0F172A).copy(alpha = 0.97f),
+            color = com.example.ui.theme.MapUi.SurfaceSolid.copy(alpha = 0.97f),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    loading && s == null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF00E5FF))
-                    failed -> Text("الرمز غير صالح أو انتهت المشاركة.", color = Color(0xFFF59E0B), fontSize = 14.sp)
+                    loading && s == null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = com.example.ui.theme.MapUi.Accent)
+                    failed -> Text("الرمز غير صالح أو انتهت المشاركة.", color = com.example.ui.theme.MapUi.Warn, fontSize = 14.sp)
                     s != null -> {
                         val ageMin = ((System.currentTimeMillis() - s.updatedAt) / 60_000L).coerceAtLeast(0)
                         Text(
                             s.label.ifBlank { "الموقع المشترك" } + " • منذ $ageMin دقيقة",
-                            color = Color.White,
+                            color = com.example.ui.theme.MapUi.TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             com.example.utils.OfflineYemenGazetteer.formatCoordinates(s.lat, s.lng),
-                            color = Color(0xFF00E5FF),
+                            color = com.example.ui.theme.MapUi.Accent,
                             fontSize = 12.sp
                         )
-                        if (ageMin >= 5) Text("الموقع قديم؛ اضغط «تحديث» أو اتصل بالمرسل.", color = Color(0xFFF59E0B), fontSize = 12.sp)
+                        if (ageMin >= 5) Text("الموقع قديم؛ اضغط «تحديث» أو اتصل بالمرسل.", color = com.example.ui.theme.MapUi.Warn, fontSize = 12.sp)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,7 +144,7 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("tracking_viewer_close")
                     ) { Text("إغلاق") }
                 }
-                Text("هذه المشاركة مؤقتة وتنتهي تلقائياً.", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                Text("هذه المشاركة مؤقتة وتنتهي تلقائياً.", color = com.example.ui.theme.MapUi.TextSecondary, fontSize = 11.sp)
             }
         }
     }

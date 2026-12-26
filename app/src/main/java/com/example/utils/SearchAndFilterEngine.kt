@@ -147,7 +147,7 @@ object SearchAndFilterEngine {
                 list.add(jsonArray.getString(i))
             }
         } catch (e: Exception) {
-            // Safe fallback
+            SafeLog.warnHandled("SearchAndFilterEngine", e)
         }
         return list
     }

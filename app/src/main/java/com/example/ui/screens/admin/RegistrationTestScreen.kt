@@ -184,7 +184,7 @@ fun RegistrationTestScreen(
                     val isSelected = selectedSystem == system
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) themeColors.accent else Color(0xFF1E293B)
+                            containerColor = if (isSelected) themeColors.accent else themeColors.surface
                         ),
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.clickable {

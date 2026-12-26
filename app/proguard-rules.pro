@@ -129,6 +129,12 @@
 -keep class com.google.firebase.appcheck.** { *; }
 -dontwarn com.google.firebase.appcheck.**
 
+# ===== Annotation & Toolchain Warnings =====
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.j2objc.annotations.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
+
 # ===== Strip verbose and debug logs in release =====
 -assumenosideeffects class android.util.Log {
     public static int v(...);

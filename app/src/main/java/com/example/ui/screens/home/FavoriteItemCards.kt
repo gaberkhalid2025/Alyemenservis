@@ -59,14 +59,14 @@ fun FavoriteProviderCard(
             )
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(provider.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.5.sp)
+                Text(provider.name, fontWeight = FontWeight.Bold, color = themeColors.textPrimary, fontSize = 13.5.sp)
                 Text(provider.profession.ifEmpty { provider.area }, color = themeColors.textSecondary, fontSize = 11.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(13.dp))
+                    Icon(Icons.Default.Star, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text(String.format(java.util.Locale.US, "%.1f", provider.rating), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(String.format(java.util.Locale.US, "%.1f", provider.rating), color = themeColors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("📍 ${provider.localNeighborhood.ifEmpty { provider.area }}", color = Color.Gray, fontSize = 10.sp)
+                    Text("📍 ${provider.localNeighborhood.ifEmpty { provider.area }}", color = themeColors.textSecondary, fontSize = 10.sp)
                 }
             }
 
@@ -74,18 +74,18 @@ fun FavoriteProviderCard(
                 onClick = onCall,
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
+                    .background(com.example.ui.theme.EmeraldGreen.copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = com.example.ui.theme.EmeraldGreen, modifier = Modifier.size(18.dp))
             }
 
             IconButton(
                 onClick = onRemoveFavorite,
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -105,7 +105,7 @@ fun FavoriteStoreCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-        border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.25f))
+        border = BorderStroke(1.dp, com.example.ui.theme.EmeraldGreen.copy(alpha = 0.25f))
     ) {
         Row(
             modifier = Modifier
@@ -123,14 +123,14 @@ fun FavoriteStoreCard(
             )
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(store.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.5.sp)
+                Text(store.name, fontWeight = FontWeight.Bold, color = themeColors.textPrimary, fontSize = 13.5.sp)
                 Text(store.description, color = themeColors.textSecondary, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(13.dp))
+                    Icon(Icons.Default.Star, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text(String.format(java.util.Locale.US, "%.1f", store.rating), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(String.format(java.util.Locale.US, "%.1f", store.rating), color = themeColors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("📍 ${store.localNeighborhood.ifEmpty { store.cityId }}", color = Color.Gray, fontSize = 10.sp)
+                    Text("📍 ${store.localNeighborhood.ifEmpty { store.cityId }}", color = themeColors.textSecondary, fontSize = 10.sp)
                 }
             }
 
@@ -139,9 +139,9 @@ fun FavoriteStoreCard(
                     onClick = onCall,
                     modifier = Modifier
                         .size(48.dp)
-                        .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
+                        .background(com.example.ui.theme.EmeraldGreen.copy(alpha = 0.15f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = com.example.ui.theme.EmeraldGreen, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -149,9 +149,9 @@ fun FavoriteStoreCard(
                 onClick = onRemoveFavorite,
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -189,14 +189,14 @@ fun FavoritePropertyCard(
             )
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(property.title, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.5.sp)
+                Text(property.title, fontWeight = FontWeight.Bold, color = themeColors.textPrimary, fontSize = 13.5.sp)
                 Text("${property.price.toInt()} ${property.currency} • ${property.propertyType}", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(13.dp))
+                    Icon(Icons.Default.Star, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text(String.format(java.util.Locale.US, "%.1f", property.rating), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(String.format(java.util.Locale.US, "%.1f", property.rating), color = themeColors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("📍 ${property.localNeighborhood.ifEmpty { property.cityId }}", color = Color.Gray, fontSize = 10.sp)
+                    Text("📍 ${property.localNeighborhood.ifEmpty { property.cityId }}", color = themeColors.textSecondary, fontSize = 10.sp)
                 }
             }
 
@@ -205,9 +205,9 @@ fun FavoritePropertyCard(
                     onClick = onCall,
                     modifier = Modifier
                         .size(48.dp)
-                        .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape)
+                        .background(com.example.ui.theme.EmeraldGreen.copy(alpha = 0.15f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = com.example.ui.theme.EmeraldGreen, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -215,9 +215,9 @@ fun FavoritePropertyCard(
                 onClick = onRemoveFavorite,
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color(0xFFEF4444).copy(alpha = 0.15f), CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f), CircleShape)
             ) {
-                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = Color(0xFFEF4444), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Favorite, contentDescription = tr("إزالة من المفضلة", "Remove favorite"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
             }
         }
     }

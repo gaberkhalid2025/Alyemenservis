@@ -210,9 +210,9 @@ internal fun ChatEmojiTray(
     onEmojiSelected: (String) -> Unit
 ) {
     Surface(
-        color = Color(0xFF1E293B),
+        color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+        border = BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)

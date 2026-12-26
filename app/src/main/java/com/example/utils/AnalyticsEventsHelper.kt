@@ -35,6 +35,7 @@ object AnalyticsEventsHelper {
             }
         } catch (e: Throwable) {
             // Safe logging fallback - do not crash if Firebase is not initialized or in test environment
+            SafeLog.warnHandled("AnalyticsEventsHelper", e)
         }
     }
 

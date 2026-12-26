@@ -125,8 +125,8 @@ internal fun CalendarDaysGridCard(
                                         when {
                                             isSelected -> themeColors.accent
                                             isPast || isBeyond30 -> Color.Gray.copy(alpha = 0.2f)
-                                            dayInfo.isHoliday -> Color(0xFFEF4444).copy(alpha = 0.2f)
-                                            else -> Color(0xFF0F172A).copy(alpha = 0.5f)
+                                            dayInfo.isHoliday -> MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
+                                            else -> themeColors.surface.copy(alpha = 0.7f)
                                         }
                                     )
                                     .clickable {
@@ -146,9 +146,9 @@ internal fun CalendarDaysGridCard(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 12.sp,
                                         color = when {
-                                            isSelected -> Color.Black
-                                            dayInfo.isHoliday -> Color(0xFFEF4444)
-                                            else -> Color.White
+                                            isSelected -> themeColors.scheme.onTertiary
+                                            dayInfo.isHoliday -> MaterialTheme.colorScheme.error
+                                            else -> themeColors.textPrimary
                                         }
                                     )
                                     if (dayInfo.isHoliday) {
@@ -156,7 +156,7 @@ internal fun CalendarDaysGridCard(
                                             modifier = Modifier
                                                 .size(4.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) Color.Black else Color(0xFFEF4444))
+                                                .background(if (isSelected) themeColors.scheme.onTertiary else MaterialTheme.colorScheme.error)
                                         )
                                     }
                                 }

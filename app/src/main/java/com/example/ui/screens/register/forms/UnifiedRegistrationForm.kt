@@ -248,10 +248,10 @@ fun UnifiedRegistrationForm(
             Text(
                 text = tr("جميع الحقول بعلامة (*) إجبارية وسيتم مراجعتها من قِبل الإدارة.", "All fields marked (*) are required and will be reviewed by admins."),
                 fontSize = 11.sp,
-                color = Color.LightGray
+                color = themeColors.textSecondary
             )
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
+            HorizontalDivider(color = themeColors.border.copy(alpha = 0.35f), thickness = 1.dp)
 
             if (errorMessage != null) {
                 Surface(
@@ -285,7 +285,7 @@ fun UnifiedRegistrationForm(
 
                 Card(
                     shape = RoundedCornerShape(10.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    colors = CardDefaults.cardColors(containerColor = themeColors.secondary),
                     border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -318,14 +318,14 @@ fun UnifiedRegistrationForm(
                                 }
                             }
                             Column {
-                                Text(photoLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                Text(if (imageUri.isNotBlank()) tr("تم اختيار الصورة بنجاح ✅", "Photo selected ✅") else tr("انقر للاختيار من المعرض", "Tap to pick from gallery"), fontSize = 10.sp, color = Color.Gray)
+                                Text(photoLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                                Text(if (imageUri.isNotBlank()) tr("تم اختيار الصورة بنجاح ✅", "Photo selected ✅") else tr("انقر للاختيار من المعرض", "Tap to pick from gallery"), fontSize = 10.sp, color = themeColors.textSecondary)
                             }
                         }
                         Button(
                             onClick = { imagePickerLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = Color.Black),
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = themeColors.scheme.onTertiary),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(if (imageUri.isNotBlank()) tr("تغيير 🔄", "Change 🔄") else tr("اختيار 📷", "Choose 📷"), fontSize = 11.sp, fontWeight = FontWeight.Bold)

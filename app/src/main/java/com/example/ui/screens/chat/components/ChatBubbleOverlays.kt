@@ -148,9 +148,9 @@ internal fun ChatBubbleReactionsOverlay(
         exit = fadeOut() + scaleOut()
     ) {
         Surface(
-            color = Color(0xFF0F172A).copy(alpha = 0.95f),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
             shape = RoundedCornerShape(20.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.3f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             shadowElevation = 6.dp,
             modifier = Modifier
                 .offset(y = (-4).dp)

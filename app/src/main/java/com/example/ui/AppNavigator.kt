@@ -553,7 +553,7 @@ fun AppNavigator(
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                                 Text(tr("⛔ تم تجميد استقبال الحجوزات الجديدة مؤقتاً", "⛔ New bookings are temporarily paused"), color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Spacer(Modifier.height(8.dp))
-                                Text(settingsState.chatDisabledAnnouncement, color = Color.LightGray, fontSize = 12.sp)
+                                Text(settingsState.chatDisabledAnnouncement, color = themeColors.textSecondary, fontSize = 12.sp)
                                 Spacer(Modifier.height(16.dp))
                                 Button(onClick = { viewModel.goBack() }) { Text(appStrings.back) }
                             }
@@ -801,7 +801,7 @@ fun AppNavigator(
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                                 Text(tr("⛔ تم تجميد استقبال الطلبات الجديدة مؤقتاً", "⛔ New requests are temporarily paused"), color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Spacer(Modifier.height(8.dp))
-                                Text(settingsState.chatDisabledAnnouncement, color = Color.LightGray, fontSize = 12.sp)
+                                Text(settingsState.chatDisabledAnnouncement, color = themeColors.textSecondary, fontSize = 12.sp)
                                 Spacer(Modifier.height(14.dp))
                                 Button(onClick = { viewModel.goBack() }) { Text(appStrings.back) }
                             }

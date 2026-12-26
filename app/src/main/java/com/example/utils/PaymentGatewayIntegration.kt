@@ -291,7 +291,8 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
             val mac = javax.crypto.Mac.getInstance("HmacSHA256")
             mac.init(javax.crypto.spec.SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
             mac.doFinal(payload.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", e)
             ""
         }
     }

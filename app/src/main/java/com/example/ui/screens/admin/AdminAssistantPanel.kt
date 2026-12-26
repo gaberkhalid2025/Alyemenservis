@@ -97,7 +97,7 @@ fun AdminAssistantPanel(
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.3f)),
+            border = BorderStroke(1.dp, com.example.ui.theme.EmeraldGreen.copy(alpha = 0.3f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,14 +106,14 @@ fun AdminAssistantPanel(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF10B981).copy(alpha = 0.15f)),
+                            .background(com.example.ui.theme.EmeraldGreen.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(22.dp))
+                        Icon(Icons.Default.Info, contentDescription = null, tint = com.example.ui.theme.EmeraldGreen, modifier = Modifier.size(22.dp))
                     }
                     Column {
-                        Text("إدارة المساعد الذكي وقاموس الصيانة 🇾🇪", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
-                        Text("100+ دليل صيانة مجرب متوافق مع اللهجة والمصطلحات اليمنية", fontSize = 11.sp, color = Color.LightGray)
+                        Text("إدارة المساعد الذكي وقاموس الصيانة 🇾🇪", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = themeColors.textPrimary)
+                        Text("100+ دليل صيانة مجرب متوافق مع اللهجة والمصطلحات اليمنية", fontSize = 11.sp, color = themeColors.textSecondary)
                     }
                 }
 
@@ -122,10 +122,10 @@ fun AdminAssistantPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StatBox(title = "أدلة السباكة", count = "25", color = Color(0xFF00E5FF), modifier = Modifier.weight(1f))
-                    StatBox(title = "أدلة الكهرباء", count = "25", color = Color(0xFFF59E0B), modifier = Modifier.weight(1f))
-                    StatBox(title = "الطاقة الشمسية", count = "25", color = Color(0xFF10B981), modifier = Modifier.weight(1f))
-                    StatBox(title = "التكييف والتبريد", count = "25", color = Color(0xFFEC4899), modifier = Modifier.weight(1f))
+                    StatBox(title = "أدلة السباكة", count = "25", color = themeColors.accent, labelColor = themeColors.textSecondary, modifier = Modifier.weight(1f))
+                    StatBox(title = "أدلة الكهرباء", count = "25", color = com.example.ui.theme.OliveGoldPrimary, labelColor = themeColors.textSecondary, modifier = Modifier.weight(1f))
+                    StatBox(title = "الطاقة الشمسية", count = "25", color = com.example.ui.theme.EmeraldGreen, labelColor = themeColors.textSecondary, modifier = Modifier.weight(1f))
+                    StatBox(title = "التكييف والتبريد", count = "25", color = themeColors.primary, labelColor = themeColors.textSecondary, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -134,11 +134,11 @@ fun AdminAssistantPanel(
         Card(
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-            border = BorderStroke(1.dp, Color.DarkGray),
+            border = BorderStroke(1.dp, themeColors.border),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("🧪 مختبر فحص استجابة المساعد الذكي للمصطلحات المحلية:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("🧪 مختبر فحص استجابة المساعد الذكي للمصطلحات المحلية:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                 OutlinedTextField(
                     value = testQuery,
@@ -173,10 +173,10 @@ fun AdminAssistantPanel(
                             onClick = { selectedCategoryFilter = cat },
                             label = { Text(cat, fontSize = 10.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFF10B981),
-                                selectedLabelColor = Color.Black,
+                                selectedContainerColor = com.example.ui.theme.EmeraldGreen,
+                                selectedLabelColor = themeColors.scheme.onPrimary,
                                 containerColor = themeColors.surface,
-                                labelColor = Color.LightGray
+                                labelColor = themeColors.textSecondary
                             )
                         )
                     }
@@ -196,7 +196,7 @@ fun AdminAssistantPanel(
                             },
                             label = { Text(prompt, fontSize = 10.sp, color = themeColors.textSecondary) },
                             colors = AssistChipDefaults.assistChipColors(containerColor = themeColors.surface),
-                            border = BorderStroke(0.5.dp, Color.Gray)
+                            border = BorderStroke(0.5.dp, themeColors.border)
                         )
                     }
                 }
@@ -208,7 +208,7 @@ fun AdminAssistantPanel(
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                border = BorderStroke(1.dp, Color(0xFF10B981)),
+                border = BorderStroke(1.dp, com.example.ui.theme.EmeraldGreen),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,19 +217,19 @@ fun AdminAssistantPanel(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(result.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF10B981))
+                        Text(result.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = com.example.ui.theme.EmeraldGreen)
                         result.estimatedCost?.let { cost ->
-                            Text("💰 $cost", fontSize = 11.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
+                            Text("💰 $cost", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                         }
                     }
 
-                    Text(result.message, fontSize = 12.sp, color = Color.White)
+                    Text(result.message, fontSize = 12.sp, color = themeColors.textPrimary)
 
                     if (result.diySteps.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("📋 خطوات الفحص والإصلاح (DIY):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF))
+                            Text("📋 خطوات الفحص والإصلاح (DIY):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                             result.diySteps.forEachIndexed { idx, step ->
-                                Text("${idx + 1}. $step", fontSize = 11.sp, color = Color(0xFFCBD5E1))
+                                Text("${idx + 1}. $step", fontSize = 11.sp, color = themeColors.textSecondary)
                             }
                         }
                     }
@@ -239,10 +239,10 @@ fun AdminAssistantPanel(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFF59E0B).copy(alpha = 0.12f))
+                                .background(themeColors.accent.copy(alpha = 0.14f))
                                 .padding(8.dp)
                         ) {
-                            Text("💡 نصيحة وقائية: $tip", fontSize = 11.sp, color = Color(0xFFFCD34D), fontWeight = FontWeight.Medium)
+                            Text("💡 نصيحة وقائية: $tip", fontSize = 11.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Medium)
                         }
                     }
 
@@ -258,11 +258,11 @@ fun AdminAssistantPanel(
                                 }
                                 viewModel.navigateToScreen(targetRoute)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.EmeraldGreen, contentColor = Color.White),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Text(chip, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(chip, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -272,7 +272,7 @@ fun AdminAssistantPanel(
 }
 
 @Composable
-private fun StatBox(title: String, count: String, color: Color, modifier: Modifier = Modifier) {
+private fun StatBox(title: String, count: String, color: Color, labelColor: Color, modifier: Modifier = Modifier) {
     Card(
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f)),
@@ -283,7 +283,7 @@ private fun StatBox(title: String, count: String, color: Color, modifier: Modifi
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(count, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = color)
-            Text(title, fontSize = 9.sp, color = Color.LightGray, maxLines = 1, textAlign = TextAlign.Center)
+            Text(title, fontSize = 9.sp, color = labelColor, maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }

@@ -135,7 +135,7 @@ internal class ChatMessageDelegate(
             try {
                 listener.remove()
             } catch (e: Exception) {
-                // Ignore cleanup error
+                com.example.utils.SafeLog.warnHandled("ChatMessageDelegate", e)
             }
         }
     }.flowOn(Dispatchers.IO)
@@ -397,8 +397,11 @@ internal class ChatMessageDelegate(
                 } else {
                     channelRef.update(FieldPath.of("unreadCount", currentUserId), 0).await()
                 }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
             } catch (e: Exception) {
-                // If field doesn't exist yet, ignore
+                // If field doesn't exist yet, log safely and continue
+                com.example.utils.SafeLog.warnHandled("ChatMessageDelegate", e)
             }
 
             // Update status of incoming messages to READ (bounded loop of batches of 30)

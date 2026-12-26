@@ -38,8 +38,11 @@ object HolidayManager {
                 firestoreHolidays.clear()
                 firestoreHolidays.putAll(holidays)
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             // keep default
+            SafeLog.warnHandled("HolidayManager", e)
         }
     }
 
@@ -87,6 +90,7 @@ object HolidayManager {
 
             return Pair(false, null)
         } catch (e: Exception) {
+            SafeLog.warnHandled("HolidayManager", e)
             return Pair(false, null)
         }
     }

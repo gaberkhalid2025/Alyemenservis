@@ -145,8 +145,9 @@ class CatalogDeltaSync(
                 if (e.code == FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED) {
                     QuotaGuard.markExhausted()
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // Keep existing Room catalog intact on transient network failure
+                com.example.utils.SafeLog.warnHandled("CatalogDeltaSync", e)
             }
             read
         }

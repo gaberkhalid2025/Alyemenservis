@@ -23,6 +23,10 @@ import java.util.concurrent.TimeUnit
 @HiltAndroidApp
 class MyApplication : Application(), ImageLoaderFactory {
 
+    private val applicationScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
+
     override fun newImageLoader(): ImageLoader {
         val okHttpClient = OkHttpClient.Builder()
             .dns(com.example.utils.ResilientImageDns)
@@ -74,14 +78,16 @@ class MyApplication : Application(), ImageLoaderFactory {
 
         try {
             com.example.utils.CrashReporter.install(this)
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            com.example.utils.SafeLog.warnHandled("MyApplication", t)
+        }
 
         // ===================== الخطوة 1: تهيئة Firebase بأمان =====================
         try {
             if (FirebaseApp.getApps(this).isEmpty()) {
                 FirebaseApp.initializeApp(this)
             }
-            Log.d("MyApplication", "✅ Firebase initialized successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Firebase initialized successfully")
 
             // H4: تهيئة App Check داخل Application قبل أي وصول إلى Firestore أو WorkManager أو FCM
             try {
@@ -97,7 +103,7 @@ class MyApplication : Application(), ImageLoaderFactory {
                 if (factory != null) {
                     appCheck.installAppCheckProviderFactory(factory)
                     isAppCheckInstalled = true
-                    Log.d("MyApplication", "✅ Firebase App Check installed in Application")
+                    com.example.utils.SafeLog.debug("MyApplication", "✅ Firebase App Check installed in Application")
                 }
             } catch (acEx: Throwable) {
                 Log.w("MyApplication", "⚠️ App Check init warning: ${acEx.message}")
@@ -110,9 +116,9 @@ class MyApplication : Application(), ImageLoaderFactory {
                 if (existingUser != null) {
                     if (existingUser.isAnonymous) {
                         auth.signOut()
-                        Log.d("MyApplication", "Cleared legacy anonymous session")
+                        com.example.utils.SafeLog.debug("MyApplication", "Cleared legacy anonymous session")
                     } else {
-                        Log.d("MyApplication", "✅ Authenticated UID: ${existingUser.uid}")
+                        com.example.utils.SafeLog.debug("MyApplication", "✅ Authenticated session active")
                     }
                 }
             } catch (authEx: Throwable) {
@@ -133,12 +139,14 @@ class MyApplication : Application(), ImageLoaderFactory {
                 )
                 .build()
             firestore.firestoreSettings = settings
-            Log.d("MyApplication", "✅ FirebaseFirestore settings initialized successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ FirebaseFirestore settings initialized successfully")
         } catch (e: Throwable) {
             // تجاهل بأمان — قد تكون إعدادات Firestore مهيأة مسبقاً
             try {
                 Log.w("MyApplication", "⚠️ Firestore settings already initialized: ${e.message}")
-            } catch (_: Throwable) {}
+            } catch (logErr: Throwable) {
+                com.example.utils.SafeLog.warnHandled("MyApplication", logErr)
+            }
         }
 
         // ===================== تهيئة قاعدة البيانات المدمجة (Seed DB) بدون قراءة سحابية =====================
@@ -148,7 +156,7 @@ class MyApplication : Application(), ImageLoaderFactory {
             Log.w("MyApplication", "⚠️ SeedDatabaseManager init skipped: ${e.message}")
         }
         try {
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            applicationScope.launch {
                 try {
                     com.example.data.repositories.CatalogRepository.getInstance(this@MyApplication).seedAllFromAssetsIfEmpty()
                 } catch (e: Throwable) {
@@ -162,7 +170,7 @@ class MyApplication : Application(), ImageLoaderFactory {
         // ===================== الخطوة 2: تهيئة Analytics بأمان =====================
         try {
             firebaseAnalytics = FirebaseAnalytics.getInstance(this)
-            Log.d("MyApplication", "✅ FirebaseAnalytics initialized successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ FirebaseAnalytics initialized successfully")
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ FirebaseAnalytics initialization failed: ${e.message}", e)
         }
@@ -173,21 +181,21 @@ class MyApplication : Application(), ImageLoaderFactory {
         // ===================== الخطوة 4: تهيئة قنوات الإشعارات الموحدة =====================
         try {
             com.example.utils.NotificationChannels.createAll(this)
-            Log.d("MyApplication", "✅ Unified notification channels created successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Unified notification channels created successfully")
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ Failed to create notification channels: ${e.message}")
         }
 
         try {
             com.example.utils.NotificationHelper.createNotificationChannels(this)
-            Log.d("MyApplication", "✅ Admin notification channels created successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Admin notification channels created successfully")
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ Failed to create admin notification channels: ${e.message}")
         }
 
         try {
             com.example.utils.ChatNotificationHelper.createNotificationChannels(this)
-            Log.d("MyApplication", "✅ Chat notification channels created successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Chat notification channels created successfully")
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ Failed to create chat notification channels: ${e.message}")
         }
@@ -195,13 +203,13 @@ class MyApplication : Application(), ImageLoaderFactory {
         // ===================== الخطوة 5: جدولة المزامنة الدورية في الخلفية =====================
         try {
             com.example.sync.PeriodicSyncScheduler(this).schedulePeriodicSync()
-            Log.d("MyApplication", "✅ Background periodic sync scheduled successfully")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Background periodic sync scheduled successfully")
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ Failed to schedule periodic sync: ${e.message}")
         }
 
         // ===================== الخطوة 6: جدولة معالجة طابور الأوفلاين بالخلفية =====================
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+        applicationScope.launch {
             try {
                 val qManager = dagger.hilt.android.EntryPointAccessors.fromApplication(
                     this@MyApplication,
@@ -225,7 +233,7 @@ class MyApplication : Application(), ImageLoaderFactory {
      */
     private fun initializeCrashlyticsSafely() {
         if (isCrashlyticsReady) {
-            Log.d("MyApplication", "✅ Crashlytics already initialized")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Crashlytics already initialized")
             return
         }
 
@@ -237,13 +245,19 @@ class MyApplication : Application(), ImageLoaderFactory {
                     val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
                     val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", false)
                     crashlytics.setCrashlyticsCollectionEnabled(isConsentGranted)
-                    try { firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted) } catch (_: Throwable) {}
+                    try {
+                        firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted)
+                    } catch (t: Throwable) {
+                        com.example.utils.SafeLog.warnHandled("MyApplication", t)
+                    }
                     isCrashlyticsReady = true
-                    Log.d("MyApplication", "✅ Firebase Crashlytics initialized successfully (Consent=$isConsentGranted)")
+                    com.example.utils.SafeLog.debug("MyApplication", "✅ Firebase Crashlytics initialized successfully (Consent=$isConsentGranted)")
 
                     try {
                         crashlytics.log("Crashlytics initialized successfully")
-                    } catch (_: Throwable) { /* تجاهل */ }
+                    } catch (t: Throwable) {
+                        com.example.utils.SafeLog.warnHandled("MyApplication", t)
+                    }
                 } catch (e: Throwable) {
                     Log.e("MyApplication", "❌ Firebase Crashlytics initialization failed: ${e.message}")
                     tryAlternativeCrashlyticsInit()
@@ -263,9 +277,13 @@ class MyApplication : Application(), ImageLoaderFactory {
             val prefs = getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
             val isConsentGranted = prefs.getBoolean("user_diagnostics_consent", false)
             crashlytics.setCrashlyticsCollectionEnabled(isConsentGranted)
-            try { firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted) } catch (_: Throwable) {}
+            try {
+                firebaseAnalytics?.setAnalyticsCollectionEnabled(isConsentGranted)
+            } catch (t: Throwable) {
+                com.example.utils.SafeLog.warnHandled("MyApplication", t)
+            }
             isCrashlyticsReady = true
-            Log.d("MyApplication", "✅ Firebase Crashlytics initialized (alternative method, Consent=$isConsentGranted)")
+            com.example.utils.SafeLog.debug("MyApplication", "✅ Firebase Crashlytics initialized (alternative method, Consent=$isConsentGranted)")
         } catch (e: Throwable) {
             Log.e("MyApplication", "❌ Firebase Crashlytics alternative initialization failed: ${e.message}")
             // التطبيق يستمر في العمل بدون Crashlytics

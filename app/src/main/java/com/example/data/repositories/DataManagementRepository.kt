@@ -25,7 +25,10 @@ class DataManagementRepositoryImpl(
             val targetCol = if (cleanCollection == "restaurants" || cleanCollection == "medical") "stores" else cleanCollection
             val snapshot = db.collection(targetCol).limit(500).get().await()
             filterDocuments(snapshot, cleanCollection, sectionFilter).size
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("DataManagementRepo", e)
             0
         }
     }
@@ -78,8 +81,11 @@ class DataManagementRepositoryImpl(
                     "status" to "SUCCESS"
                 )
                 db.collection("audit_logs").document(logDocId).set(auditLog).await()
-            } catch (_: Exception) {
-                // Ignore audit log failure if main deletion succeeded
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                // Main deletion succeeded; record non-fatal audit log failure
+                com.example.utils.SafeLog.warnHandled("DataManagementRepo", e)
             }
 
             Result.success(deletedCount)

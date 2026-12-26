@@ -167,16 +167,16 @@ fun ArVpsCameraOverlay(
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(16.dp)
-                .background(Color(0xFF0F172A).copy(alpha = 0.8f), CircleShape)
+                .background(com.example.ui.theme.MapUi.SurfaceSolid.copy(alpha = 0.85f), CircleShape)
         ) {
-            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White)
+            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = com.example.ui.theme.MapUi.TextPrimary)
         }
 
         // Truthful Status Banner
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF0F172A).copy(alpha = 0.90f),
-            border = BorderStroke(1.5.dp, Color(0xFF00E5FF)),
+            color = com.example.ui.theme.MapUi.Surface,
+            border = BorderStroke(1.5.dp, com.example.ui.theme.MapUi.Accent),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
@@ -188,7 +188,7 @@ fun ArVpsCameraOverlay(
             ) {
                 Text(
                     "الواقع المعزز (بالموقع والبوصلة)",
-                    color = Color(0xFF00E5FF),
+                    color = com.example.ui.theme.MapUi.Accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -196,7 +196,7 @@ fun ArVpsCameraOverlay(
                 Text(
                     if (hasUserLocation) "تُعرض الأماكن القريبة في اتجاه الكاميرا (${heading.toInt()}°)"
                     else "فعّل GPS لعرض الأماكن حسب الاتجاه",
-                    color = Color.White,
+                    color = com.example.ui.theme.MapUi.TextPrimary,
                     fontSize = 11.sp
                 )
             }
@@ -213,13 +213,13 @@ fun ArVpsCameraOverlay(
                 modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 color = Color.Transparent,
-                border = BorderStroke(1.5.dp, Color(0xFF00E5FF).copy(alpha = 0.5f))
+                border = BorderStroke(1.5.dp, com.example.ui.theme.MapUi.Accent.copy(alpha = 0.55f))
             ) {}
             Box(
                 Modifier
                     .size(6.dp)
                     .align(Alignment.Center)
-                    .background(Color(0xFF00E5FF), CircleShape)
+                    .background(com.example.ui.theme.MapUi.Accent, CircleShape)
             )
         }
 

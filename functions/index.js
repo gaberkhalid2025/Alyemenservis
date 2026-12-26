@@ -1472,15 +1472,23 @@ async function exportProductsBundleGzip() {
     const gzipped = zlib.gzipSync(Buffer.from(JSON.stringify(products), 'utf8'));
     const webhookUrl = process.env.R2_UPLOAD_ENDPOINT || process.env.CDN_WEBHOOK_URL || '';
     if (webhookUrl) {
-        await fetchWithTimeout(webhookUrl, {
+        const cdnToken = process.env.CDN_UPLOAD_TOKEN || process.env.R2_UPLOAD_TOKEN || '';
+        const headers = {
+            'Content-Type': 'application/json',
+            'Content-Encoding': 'gzip',
+            'Cache-Control': 'public, max-age=300'
+        };
+        if (cdnToken) {
+            headers['Authorization'] = `Bearer ${cdnToken}`;
+        }
+        const resp = await fetchWithTimeout(webhookUrl, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Content-Encoding': 'gzip',
-                'Cache-Control': 'public, max-age=300'
-            },
+            headers,
             body: gzipped
         }, 12000);
+        if (!resp || !resp.ok) {
+            throw new Error(`CDN upload failed with status ${resp ? resp.status : 'unknown'}`);
+        }
         return { exported: products.length, destination: 'external_cdn', bytes: gzipped.length };
     }
     const bucket = admin.storage().bucket();

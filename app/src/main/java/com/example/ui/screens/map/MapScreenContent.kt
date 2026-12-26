@@ -112,17 +112,18 @@ fun MapScreenContent(
     val isAdminOrStaff = adminRole.trim().uppercase() in setOf("OWNER", "ADMIN", "SUPERVISOR", "SUPER_ADMIN", "MAIN_ADMIN")
 
     if (!settingsState.isMapFeatureEnabled && !isAdminOrStaff) {
+        val scheme = MaterialTheme.colorScheme
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0B0F19))
+                .background(scheme.background)
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF0F172A),
-                border = BorderStroke(1.dp, Color(0xFF334155))
+                color = scheme.surface,
+                border = BorderStroke(1.dp, scheme.outline)
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -130,16 +131,16 @@ fun MapScreenContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("🗺️", fontSize = 42.sp)
-                    Text("خدمة الخرائط متوقفة مؤقتاً", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("خدمة الخرائط متوقفة مؤقتاً", color = scheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "أوقفت الإدارة ميزة الخرائط والملاحة مؤقتاً للصيانة أو التحديث.",
-                        color = Color(0xFF94A3B8),
+                        color = scheme.onSurfaceVariant,
                         fontSize = 13.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                     Button(
                         onClick = onBackClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.EmeraldGreen, contentColor = Color.White)
                     ) {
                         Text("رجوع", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
@@ -621,7 +622,7 @@ fun MapScreenContent(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = Color(0xFF0B0F19),
+        containerColor = com.example.ui.theme.MapUi.Bg,
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -631,9 +632,9 @@ fun MapScreenContent(
             ) { data ->
                 Snackbar(
                     snackbarData = data,
-                    containerColor = Color(0xFF0F172A),
-                    contentColor = Color.White,
-                    actionColor = Color(0xFF10B981),
+                    containerColor = com.example.ui.theme.MapUi.SurfaceSolid,
+                    contentColor = com.example.ui.theme.MapUi.TextPrimary,
+                    actionColor = com.example.ui.theme.EmeraldGreen,
                     shape = RoundedCornerShape(14.dp)
                 )
             }
@@ -642,7 +643,7 @@ fun MapScreenContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF0B0F19))
+                .background(com.example.ui.theme.MapUi.Bg)
                 .padding(paddingValues)
         ) {
             val activePreview = navPhase as? NavPhase.Preview

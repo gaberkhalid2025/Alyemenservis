@@ -194,6 +194,7 @@ object CrashlyticsDiagnosticLogger {
             recordExceptionMethod.invoke(instance, error.cause ?: Exception(error.messageArabic))
         } catch (e: Throwable) {
             // Fallback if Crashlytics not available in runtime
+            com.example.utils.SafeLog.warnHandled("AppErrorHandling", e)
         }
 
         if (error is AppError.NetworkError || error is AppError.UnauthorizedError) {
@@ -220,14 +221,15 @@ fun AppErrorDialog(
     onDismiss: () -> Unit,
     onRetry: (() -> Unit)? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(16.dp),
-        containerColor = Color(0xFF1F2937),
+        containerColor = scheme.surface,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⚠️ ", fontSize = 20.sp)
-                Text("تنبيه النظام", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
+                Text("تنبيه النظام", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.error)
             }
         },
         text = {
@@ -235,13 +237,13 @@ fun AppErrorDialog(
                 Text(
                     text = error.messageArabic,
                     fontSize = 13.sp,
-                    color = Color.White,
+                    color = scheme.onSurface,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = "💡 النصيحة: ${error.userActionArabic}",
                     fontSize = 11.sp,
-                    color = Color(0xFF9CA3AF)
+                    color = scheme.onSurfaceVariant
                 )
             }
         },
@@ -252,16 +254,16 @@ fun AppErrorDialog(
                         onDismiss()
                         onRetry()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("إعادة المحاولة 🔄", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("إعادة المحاولة 🔄", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("حسناً إغلاق", color = Color.LightGray, fontSize = 12.sp)
+                Text("حسناً إغلاق", color = scheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
     )

@@ -234,8 +234,11 @@ object AdminSecurityManager {
                     }
                 }
             }
-        } catch (_: Exception) {
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
+        } catch (e: Exception) {
             // الاستمرار في طبقات التحقق التالية عند عدم تطابق Firebase Auth أو عدم توفر اتصال
+            com.example.utils.SafeLog.warnHandled("AdminSecurityManager", e)
         }
 
         // 2. التحقق من الإعدادات السحابية المصرح بها (settings/main_settings) أو المحلية

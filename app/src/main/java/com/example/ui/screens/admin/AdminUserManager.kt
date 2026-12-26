@@ -108,15 +108,15 @@ fun AdminUserManager(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("بحث باسم المستخدم أو رقم الهاتف...", color = Color.Gray, fontSize = 11.5.sp) },
+                placeholder = { Text("بحث باسم المستخدم أو رقم الهاتف...", color = themeColors.textSecondary, fontSize = 11.5.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = themeColors.accent) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = themeColors.accent,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.12f),
-                    focusedContainerColor = Color(0xFF1E293B),
-                    unfocusedContainerColor = Color(0xFF1E293B),
+                    unfocusedBorderColor = themeColors.border.copy(alpha = 0.35f),
+                    focusedContainerColor = themeColors.surface,
+                    unfocusedContainerColor = themeColors.surface,
                     focusedTextColor = themeColors.textPrimary,
                     unfocusedTextColor = themeColors.textPrimary
                 ),
@@ -137,7 +137,7 @@ fun AdminUserManager(
                         .padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("لا يوجد مستخدمون يطابقون خيارات البحث", color = Color.Gray, fontSize = 13.sp)
+                    Text("لا يوجد مستخدمون يطابقون خيارات البحث", color = themeColors.textSecondary, fontSize = 13.sp)
                 }
             } else {
                 // Safely render list based on mode to prevent nested scrollable crashes & ANRs on 10k+ users

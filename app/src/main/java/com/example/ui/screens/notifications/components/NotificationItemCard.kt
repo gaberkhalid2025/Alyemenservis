@@ -59,11 +59,11 @@ fun NotificationItemCard(
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isUnread) Color(0xFF1E293B) else Color(0xFF0F172A).copy(alpha = 0.8f)
+            containerColor = if (isUnread) themeColors.surface else themeColors.surface.copy(alpha = 0.85f)
         ),
         border = BorderStroke(
             1.dp,
-            if (isUnread) badgeColor.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.08f)
+            if (isUnread) badgeColor.copy(alpha = 0.6f) else themeColors.border.copy(alpha = 0.35f)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isUnread) 4.dp else 1.dp),
         modifier = modifier
@@ -79,8 +79,8 @@ fun NotificationItemCard(
             // Icon Badge
             Surface(
                 shape = CircleShape,
-                color = if (isUnread) badgeColor.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.08f),
-                border = BorderStroke(0.8.dp, if (isUnread) badgeColor else Color.White.copy(alpha = 0.15f)),
+                color = if (isUnread) badgeColor.copy(alpha = 0.2f) else themeColors.secondary,
+                border = BorderStroke(0.8.dp, if (isUnread) badgeColor else themeColors.border.copy(alpha = 0.45f)),
                 modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -99,7 +99,7 @@ fun NotificationItemCard(
                         text = notification.title,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isUnread) Color.White else Color(0xFFE2E8F0),
+                        color = themeColors.textPrimary,
                         modifier = Modifier.weight(1f, fill = false),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -117,7 +117,7 @@ fun NotificationItemCard(
                 Text(
                     text = notification.message,
                     fontSize = 12.sp,
-                    color = if (isUnread) Color(0xFFF1F5F9) else Color(0xFF94A3B8),
+                    color = if (isUnread) themeColors.textPrimary else themeColors.textSecondary,
                     lineHeight = 17.sp
                 )
 
@@ -130,7 +130,7 @@ fun NotificationItemCard(
                     Text(
                         text = "🕒 ${NotificationDateFormatter.format(notification.timestamp)}",
                         fontSize = 10.5.sp,
-                        color = Color(0xFF64748B)
+                        color = themeColors.textSecondary
                     )
 
                     IconButton(
