@@ -160,10 +160,10 @@ internal fun BookingCreatedSuccessDialog(
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onConfirm,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981))
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(tr("تم إنشاء الحجز بنجاح 🎉", "Booking Created Successfully 🎉"), fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
@@ -200,7 +200,7 @@ internal fun BookingCreatedSuccessDialog(
                         ) {
                             Text(tr("كلمة السر الخاصة بالحجز:", "Booking PIN:"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             SelectionContainer {
-                                Text(rawPin, fontWeight = FontWeight.Bold, color = Color(0xFFD97706), fontSize = 14.sp)
+                                Text(rawPin, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary, fontSize = 14.sp)
                             }
                         }
                     }

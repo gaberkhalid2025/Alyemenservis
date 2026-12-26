@@ -190,13 +190,15 @@ object ChatNotificationHelper {
                 }
                 try {
                     NotificationManagerCompat.from(appContext).notify(notificationId, builder.build())
-                } catch (_: SecurityException) {
+                } catch (e: SecurityException) {
+                    SafeLog.warnHandled("ChatNotificationHelper", e)
                 }
             }
         } else {
             try {
                 NotificationManagerCompat.from(appContext).notify(notificationId, builder.build())
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                SafeLog.warnHandled("ChatNotificationHelper", e)
             }
         }
     }
@@ -244,7 +246,9 @@ object ChatNotificationHelper {
 
         try {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
-        } catch (ignored: Exception) {}
+        } catch (e: Exception) {
+            SafeLog.warnHandled("ChatNotificationHelper", e)
+        }
     }
 
     private fun downloadBitmap(urlStr: String): Bitmap? {

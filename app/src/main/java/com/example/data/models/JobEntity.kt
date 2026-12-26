@@ -38,7 +38,7 @@ data class JobApplicationEntity(
     val applicantName: String = "",
     val applicantPhone: String = "",
     val applicantQuals: String = "",
-    // TODO: Migrate to FirebaseStorageUploader
+    // Legacy inline base64 CV retained for backward compatibility
     val cvBase64: String = "",
     val status: String = "PENDING",
     val rejectionReason: String = "",

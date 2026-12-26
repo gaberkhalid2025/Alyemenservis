@@ -259,9 +259,11 @@ class JoinStatusUseCase {
         }
 
         // 7. Check Rejection Notifications or Pending Provider Rejection Status
-        val hasActivePending = matchingPending != null &&
-            (matchingPending.status.equals("PENDING", ignoreCase = true) || matchingPending.status.isBlank())
-        val activePendingTs = if (hasActivePending) pendingDocTimestamp(matchingPending!!) else 0L
+        val activePending = matchingPending?.takeIf {
+            it.status.equals("PENDING", ignoreCase = true) || it.status.isBlank()
+        }
+        val hasActivePending = activePending != null
+        val activePendingTs = activePending?.let { pendingDocTimestamp(it) } ?: 0L
 
         if (matchingPending != null && (matchingPending.status.equals("REJECTED", ignoreCase = true) || (matchingPending.reason.isNotBlank() && !hasActivePending))) {
             return JoinStatus.Rejected(matchingPending.reason.ifBlank { "تم رفض طلب الانضمام من قبل الإدارة لعدم استيفاء الشروط." })

@@ -61,6 +61,13 @@ class MainActivity : ComponentActivity() {
     private var fallbackSpeechRecognizer: android.speech.SpeechRecognizer? = null
     private val pendingNavigationIntent = kotlinx.coroutines.flow.MutableStateFlow<Intent?>(null)
     private var lastBackPressTime = 0L
+    private data class PermissionRationaleState(
+        val title: String,
+        val message: String,
+        val onConfirm: () -> Unit,
+        val onCancel: () -> Unit
+    )
+    private val pendingPermissionRationale = mutableStateOf<PermissionRationaleState?>(null)
     
     private var voiceResultCallback: ((String) -> Unit)? = null
     private var pendingVoicePermissionCallback: ((String) -> Unit)? = null
@@ -137,19 +144,19 @@ class MainActivity : ComponentActivity() {
         if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             pendingVoicePermissionCallback = onResult
             if (shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO)) {
-                android.app.AlertDialog.Builder(this)
-                    .setTitle("🎙️ إذن الميكروفون")
-                    .setMessage("نحتاج إلى إذن الميكروفون لتمكين ميزة البحث الصوتي والأوامر الصوتية الذكية مع المساعد الذكي لمساعدتك بسرعة وسهولة.")
-                    .setPositiveButton("منح الإذن 👍") { _, _ ->
+                pendingPermissionRationale.value = PermissionRationaleState(
+                    title = "🎙️ إذن الميكروفون",
+                    message = "نحتاج إلى إذن الميكروفون لتمكين ميزة البحث الصوتي والأوامر الصوتية الذكية مع المساعد الذكي لمساعدتك بسرعة وسهولة.",
+                    onConfirm = {
+                        pendingPermissionRationale.value = null
                         recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
-                    }
-                    .setNegativeButton("إلغاء ❌") { dialog, _ ->
+                    },
+                    onCancel = {
+                        pendingPermissionRationale.value = null
                         pendingVoicePermissionCallback = null
-                        dialog.dismiss()
                         Toast.makeText(this, getString(R.string.toast_mic_cancelled), Toast.LENGTH_SHORT).show()
                     }
-                    .create()
-                    .show()
+                )
             } else {
                 recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                 Toast.makeText(this, getString(R.string.toast_mic_prompt), Toast.LENGTH_LONG).show()
@@ -336,18 +343,18 @@ class MainActivity : ComponentActivity() {
                     ) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 ) {
                     if (shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
-                        android.app.AlertDialog.Builder(this)
-                            .setTitle("🔔 إذن الإشعارات")
-                            .setMessage("نحتاج إلى إذن الإشعارات لإرسال التحديثات الهامة حول حجوزاتك، العروض الجديدة، ورسائل الدردشة الفورية.")
-                            .setPositiveButton("منح الإذن 👍") { _, _ ->
+                        pendingPermissionRationale.value = PermissionRationaleState(
+                            title = "🔔 إذن الإشعارات",
+                            message = "نحتاج إلى إذن الإشعارات لإرسال التحديثات الهامة حول حجوزاتك، العروض الجديدة، ورسائل الدردشة الفورية.",
+                            onConfirm = {
+                                pendingPermissionRationale.value = null
                                 postNotificationsPermissionLauncher.launch("android.permission.POST_NOTIFICATIONS")
-                            }
-                            .setNegativeButton("إلغاء ❌") { dialog, _ ->
-                                dialog.dismiss()
+                            },
+                            onCancel = {
+                                pendingPermissionRationale.value = null
                                 Toast.makeText(this, getString(R.string.toast_notifications_cancelled), Toast.LENGTH_SHORT).show()
                             }
-                            .create()
-                            .show()
+                        )
                     } else {
                         postNotificationsPermissionLauncher.launch("android.permission.POST_NOTIFICATIONS")
                     }
@@ -426,6 +433,29 @@ class MainActivity : ComponentActivity() {
                 } else {
                     viewModel.triggerNotification("⚠️ تم رفض إذن الموقع، يمكنك تحديد مدينتك يدوياً")
                 }
+            }
+
+            val activeRationale = pendingPermissionRationale.value
+            if (activeRationale != null) {
+                AlertDialog(
+                    onDismissRequest = { activeRationale.onCancel() },
+                    title = {
+                        Text(activeRationale.title, fontWeight = FontWeight.Bold)
+                    },
+                    text = {
+                        Text(activeRationale.message)
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { activeRationale.onConfirm() }) {
+                            Text("منح الإذن", fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { activeRationale.onCancel() }) {
+                            Text("إلغاء")
+                        }
+                    }
+                )
             }
 
             if (showLocationDisclosureDialog) {

@@ -203,7 +203,7 @@ object CategorySeeder {
 
         try {
             batch.commit().await()
-            Log.i(TAG, "Successfully synced 170 categories to Firestore.")
+            com.example.utils.SafeLog.debug(TAG, "Successfully synced 170 categories to Firestore.")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to sync categories: ${e.message}", e)
             throw e

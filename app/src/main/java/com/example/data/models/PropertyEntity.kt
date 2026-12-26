@@ -31,7 +31,7 @@ data class PropertyEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val passwordHash: String = "", // Secure salted PBKDF2 hash of the password
     val pdfFileUri: String = "",
-    // TODO: Migrate to FirebaseStorageUploader
+    // Legacy inline base64 PDF retained for backward compatibility
     val pdfFileBase64: String = "",
     val pdfStatus: String = "",
     val isApproved: Boolean = false,

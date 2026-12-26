@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -27,8 +28,10 @@ import kotlinx.coroutines.*
  */
 class TypingPresenceController(
     private val onTypingStateChanged: (Boolean) -> Unit,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    scope: CoroutineScope? = null
 ) {
+    private val ownsScope: Boolean = scope == null
+    private val effectiveScope: CoroutineScope = scope ?: CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var debounceJob: Job? = null
     private var timeoutJob: Job? = null
     private var isCurrentlyTyping = false
@@ -36,7 +39,7 @@ class TypingPresenceController(
     fun onUserTyped() {
         if (!isCurrentlyTyping) {
             debounceJob?.cancel()
-            debounceJob = scope.launch {
+            debounceJob = effectiveScope.launch {
                 delay(500)
                 isCurrentlyTyping = true
                 onTypingStateChanged(true)
@@ -44,7 +47,7 @@ class TypingPresenceController(
         }
 
         timeoutJob?.cancel()
-        timeoutJob = scope.launch {
+        timeoutJob = effectiveScope.launch {
             delay(4000)
             if (isCurrentlyTyping) {
                 isCurrentlyTyping = false
@@ -61,6 +64,22 @@ class TypingPresenceController(
             onTypingStateChanged(false)
         }
     }
+
+    fun dispose() {
+        debounceJob?.cancel()
+        timeoutJob?.cancel()
+        debounceJob = null
+        timeoutJob = null
+        if (isCurrentlyTyping) {
+            isCurrentlyTyping = false
+            onTypingStateChanged(false)
+        }
+        if (ownsScope) {
+            effectiveScope.cancel()
+        }
+    }
+
+    fun cancel() = dispose()
 }
 
 /**
@@ -71,14 +90,14 @@ class TypingPresenceController(
 fun ChatTypingIndicator(
     isTyping: Boolean,
     userName: String? = null,
-    dotColor: Color = Color(0xFF00E5FF),
+    dotColor: Color = MaterialTheme.colorScheme.primary,
     dotSize: Dp = 6.dp,
     modifier: Modifier = Modifier,
     themeColors: VisualThemePalette? = null
 ) {
     val activeDotColor = themeColors?.accent ?: dotColor
-    val activeSurfaceColor = themeColors?.surface ?: Color(0xFF1E293B).copy(alpha = 0.95f)
-    val textSecondary = themeColors?.textSecondary ?: Color(0xFF94A3B8)
+    val activeSurfaceColor = themeColors?.surface ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f)
+    val textSecondary = themeColors?.textSecondary ?: MaterialTheme.colorScheme.onSurfaceVariant
 
     AnimatedVisibility(
         visible = isTyping,
@@ -112,7 +131,7 @@ fun ChatTypingIndicator(
 
 @Composable
 fun PulsingDotsWave(
-    dotColor: Color = Color(0xFF00E5FF),
+    dotColor: Color = MaterialTheme.colorScheme.primary,
     dotSize: Dp = 6.dp
 ) {
     val transition = rememberInfiniteTransition(label = "dots_wave")

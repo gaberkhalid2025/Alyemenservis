@@ -89,7 +89,7 @@ fun BackdoorLoginDialog(
                     text = "تسجيل دخول الإدارة العليا",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = themeColors.textPrimary
                 )
 
                 Text(
@@ -99,14 +99,14 @@ fun BackdoorLoginDialog(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                HorizontalDivider(color = themeColors.textSecondary.copy(alpha = 0.2f))
 
                 // Email field
                 OutlinedTextField(
                     value = emailInput,
                     onValueChange = { emailInput = it },
                     label = { Text("البريد الإلكتروني للإدارة", fontSize = 12.sp) },
-                    placeholder = { Text("admin@example.com", fontSize = 12.sp, color = Color.Gray) },
+                    placeholder = { Text("البريد الإلكتروني المعتمد", fontSize = 12.sp, color = themeColors.textSecondary) },
                     leadingIcon = {
                         Icon(Icons.Default.Email, contentDescription = null, tint = themeColors.accent)
                     },
@@ -117,7 +117,7 @@ fun BackdoorLoginDialog(
                         focusedTextColor = themeColors.textPrimary,
                         unfocusedTextColor = themeColors.textPrimary,
                         focusedBorderColor = themeColors.accent,
-                        unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
+                        unfocusedBorderColor = themeColors.textSecondary.copy(alpha = 0.4f),
                         focusedLabelColor = themeColors.accent,
                         unfocusedLabelColor = themeColors.textSecondary
                     )

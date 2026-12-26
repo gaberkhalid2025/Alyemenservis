@@ -117,7 +117,7 @@ class SettingsSyncDiagnosticRunner(context: Context) {
                 maxSearchRadiusKm = 35,
                 isBookingEnabled = true,
                 routingMode = "auto_nearest",
-                isPaymentEnabled = true,
+                isPaymentEnabled = false,
                 paymentCommissionRate = 0.12f,
                 enableProvidersRegistration = true,
                 enableStoresRegistration = true,

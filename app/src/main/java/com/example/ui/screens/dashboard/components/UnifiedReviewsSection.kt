@@ -31,7 +31,7 @@ fun UnifiedReviewsSection(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, themeColors.textSecondary.copy(alpha = 0.16f))
     ) {
         Column(
             modifier = Modifier
@@ -46,10 +46,10 @@ fun UnifiedReviewsSection(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(text = "👤 ${userName.ifBlank { "عميل" }}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
-                    Text(text = "⭐ %.1f".format(rating), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFA000))
+                    Text(text = "⭐ ${String.format(java.util.Locale.US, "%.1f", rating)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                 }
                 if (dateString.isNotBlank()) {
-                    Text(text = dateString, fontSize = 10.sp, color = Color.Gray)
+                    Text(text = dateString, fontSize = 10.sp, color = themeColors.textSecondary)
                 }
             }
 

@@ -153,7 +153,7 @@ fun OwnerDashboardScreen(
                 // Card 3: Ratings
                 StatCard(
                     title = "التقييم العام",
-                    value = "%.1f".format(ratingVal),
+                    value = String.format(java.util.Locale.US, "%.1f", ratingVal),
                     unit = "/ 5 ($ratingCount تقييم)",
                     icon = "⭐",
                     color = Color(0xFFF59E0B),
@@ -163,7 +163,7 @@ fun OwnerDashboardScreen(
                 // Card 4: Revenue
                 StatCard(
                     title = "الإيرادات التقديرية",
-                    value = "%,.0f".format(revenueYer),
+                    value = String.format(java.util.Locale.US, "%,.0f", revenueYer),
                     unit = "YER",
                     icon = "💰",
                     color = Color(0xFF8B5CF6),
@@ -171,7 +171,7 @@ fun OwnerDashboardScreen(
                 )
             }
 
-            HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
+            HorizontalDivider(color = themeColors.textSecondary.copy(alpha = 0.2f))
 
             // 4 Quick Actions Grid
             Text("⚡ الأعمال والعمليات السريعة:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
@@ -212,7 +212,7 @@ fun OwnerDashboardScreen(
                 )
             }
 
-            HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
+            HorizontalDivider(color = themeColors.textSecondary.copy(alpha = 0.2f))
 
             // Management Navigation Banner
             Card(
@@ -289,7 +289,7 @@ fun StatCard(
                 Text(icon, fontSize = 16.sp)
             }
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = color)
-            Text(unit, fontSize = 9.sp, color = Color.Gray)
+            Text(unit, fontSize = 9.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

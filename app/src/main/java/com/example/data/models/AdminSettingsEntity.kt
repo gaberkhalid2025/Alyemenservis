@@ -145,7 +145,7 @@ data class AdminSettingsEntity(
     // About App customization fields
     val aboutCoverType: String = "IMAGE", // IMAGE, VIDEO, TEXT
     val aboutCoverContent: String = "https://images.unsplash.com/photo-1542435503-956c469947f6?auto=format&fit=crop&w=600&q=80",
-    // TODO: Migrate to FirebaseStorageUploader
+    // Legacy inline base64 cover retained for backward compatibility with older records
     val aboutCoverBase64: String = "",
     val aboutCustomInfo: String = "تطبيق دليل خدمات اليمن الذكي هو منصة متكاملة مخصصة لربط المستخدمين والعملاء بأمهر الفنيين، المهندسين، ومقدمي الخدمات في شتى المجالات والصيانة في مختلف محافظات الجمهورية اليمنية بسهولة وسرعة فائقة.",
 
@@ -153,12 +153,12 @@ data class AdminSettingsEntity(
     val bannerEnabled: Boolean = false,
     val bannerType: String = "TEXT", // "TEXT", "IMAGE", "VIDEO"
     val bannerContent: String = "",
-    // TODO: Migrate to FirebaseStorageUploader
+    // Legacy inline base64 banner retained for backward compatibility with older records
     val bannerBase64: String = "",
     val bannerLocation: String = "TOP", // "TOP", "BOTTOM"
     val bannerDurationSeconds: Int = 10, // 0 for persistent, otherwise duration in seconds
     val bannerDisplayStyle: String = "SLIDE", // "SLIDE", "FADE", "BLINK", "SCROLL"
-    val appDownloadUrl: String = "https://example.com/download_app",
+    val appDownloadUrl: String = "",
     val showRefreshIcon: Boolean = false,
     val showSettingsIcon: Boolean = false,
     val headerIconsOrder: String = "MENU,NOTIF,CHAT",

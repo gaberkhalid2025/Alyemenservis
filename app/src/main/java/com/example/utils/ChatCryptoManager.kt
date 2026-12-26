@@ -16,7 +16,9 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * 🔐 ChatCryptoManager
- * تشفير وفك تشفير الرسائل بتقنية AES-256-GCM الموثقة لتأمين الرسائل محلياً على الجهاز.
+ * تشفير وفك تشفير الرسائل بتقنية AES-256-GCM الموثقة لحماية الرسائل أثناء التخزين المحلي وفي السحابة.
+ * ملاحظة معمارية: التشفير المعتمد على معرف القناة (`enc::gcm3:`) هو تشفير متماثل لحماية التخزين/النقل
+ * وليس تشفيراً طرفياً غير متماثل (Asymmetric E2EE) بمفاتيح عامة/خاصة للمستخدمين.
  */
 object ChatCryptoManager {
 
@@ -85,8 +87,12 @@ object ChatCryptoManager {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
             val spec = PBEKeySpec(passphrase.toCharArray(), salt, LEGACY_PBKDF2_ITERATIONS, KEY_SIZE_BITS)
             try {
-                val tmp = factory.generateSecret(spec)
-                SecretKeySpec(tmp.encoded, "AES")
+                val encoded = factory.generateSecret(spec).encoded
+                try {
+                    SecretKeySpec(encoded, "AES")
+                } finally {
+                    encoded.fill(0)
+                }
             } finally {
                 spec.clearPassword()
             }
@@ -164,8 +170,12 @@ object ChatCryptoManager {
             val salt = passphrase.toByteArray(Charsets.UTF_8)
             val spec = PBEKeySpec(passphrase.toCharArray(), salt, LEGACY_PBKDF2_ITERATIONS, KEY_SIZE_BITS)
             try {
-                val tmp = factory.generateSecret(spec)
-                SecretKeySpec(tmp.encoded, "AES")
+                val encoded = factory.generateSecret(spec).encoded
+                try {
+                    SecretKeySpec(encoded, "AES")
+                } finally {
+                    encoded.fill(0)
+                }
             } finally {
                 spec.clearPassword()
             }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import java.io.File
 import java.util.Date
 
@@ -55,7 +56,7 @@ object CrashReporter {
 }
 
 /**
- * نافذة حوارية تظهر عند وجود تقرير انهيار سابق مع زر نسخ فوري
+ * نافذة حوارية تظهر عند وجود تقرير انهيار سابق مع إخفاء التفاصيل التقنية في نسخ الإصدار
  */
 @Composable
 fun CrashReportDialog() {
@@ -64,22 +65,47 @@ fun CrashReportDialog() {
     val text = report ?: return
 
     AlertDialog(
-        onDismissRequest = { },
+        onDismissRequest = { report = null },
         containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
-        title = { Text("تقرير آخر انهيار", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface) },
+        title = {
+            Text(
+                if (BuildConfig.DEBUG) "تقرير آخر انهيار" else "تنبيه من جلسة سابقة",
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(text.take(6500), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                if (BuildConfig.DEBUG) {
+                    Text(
+                        text.take(6500),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp
+                    )
+                } else {
+                    Text(
+                        "حدث خطأ غير متوقع في جلسة سابقة وتم حفظه تلقائياً للمراجعة.",
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("crash", text))
-            }) { Text("نسخ", color = androidx.compose.material3.MaterialTheme.colorScheme.primary) }
+            if (BuildConfig.DEBUG) {
+                TextButton(onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("crash", text))
+                }) { Text("نسخ", color = androidx.compose.material3.MaterialTheme.colorScheme.primary) }
+            } else {
+                TextButton(onClick = { report = null }) {
+                    Text("إغلاق", color = androidx.compose.material3.MaterialTheme.colorScheme.primary)
+                }
+            }
         },
         dismissButton = {
-            TextButton(onClick = { CrashReporter.clear(context); report = null }) { Text("حذف", color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { CrashReporter.clear(context); report = null }) {
+                Text("مسح التقرير", color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+            }
         }
     )
 }

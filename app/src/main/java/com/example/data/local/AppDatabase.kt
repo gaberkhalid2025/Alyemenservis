@@ -15,7 +15,7 @@ import androidx.room.RoomDatabase
         CatalogItemEntity::class
     ],
     version = 5,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
@@ -28,28 +28,43 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        private fun tableExists(
+            db: androidx.sqlite.db.SupportSQLiteDatabase,
+            tableName: String
+        ): Boolean {
+            return db.query(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                arrayOf(tableName)
+            ).use { cursor -> cursor.moveToFirst() }
+        }
+
         private fun ensureColumnExists(
             db: androidx.sqlite.db.SupportSQLiteDatabase,
             tableName: String,
             columnName: String,
             columnDefinition: String
         ) {
-            try {
-                var exists = false
-                db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
-                    val nameIdx = cursor.getColumnIndex("name")
-                    while (cursor.moveToNext()) {
-                        if (nameIdx >= 0 && cursor.getString(nameIdx) == columnName) {
-                            exists = true
-                            break
-                        }
+            if (!tableExists(db, tableName)) return
+            var exists = false
+            db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
+                val nameIdx = cursor.getColumnIndex("name")
+                while (cursor.moveToNext()) {
+                    if (nameIdx >= 0 && cursor.getString(nameIdx) == columnName) {
+                        exists = true
+                        break
                     }
                 }
-                if (!exists) {
+            }
+            if (!exists) {
+                try {
                     db.execSQL("ALTER TABLE `$tableName` ADD COLUMN `$columnName` $columnDefinition")
+                } catch (e: Exception) {
+                    com.example.utils.SafeLog.warnHandled("AppDatabase", e)
+                    runCatching {
+                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e)
+                    }
+                    throw e
                 }
-            } catch (e: Exception) {
-                android.util.Log.e("AppDatabase", "Column migration failed for $tableName.$columnName", e)
             }
         }
 
@@ -166,7 +181,10 @@ abstract class AppDatabase : RoomDatabase() {
                 try {
                     db.execSQL(sql)
                 } catch (e: Exception) {
-                    android.util.Log.e("AppDatabase", "Index creation failed: $sql", e)
+                    com.example.utils.SafeLog.warnHandled("AppDatabase", e)
+                    runCatching {
+                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e)
+                    }
                 }
             }
         }
@@ -228,7 +246,10 @@ abstract class AppDatabase : RoomDatabase() {
                     try {
                         db.execSQL(sql)
                     } catch (e: Exception) {
-                        android.util.Log.e("AppDatabase", "Catalog index creation failed: $sql", e)
+                        com.example.utils.SafeLog.warnHandled("AppDatabase", e)
+                        runCatching {
+                            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e)
+                        }
                     }
                 }
             }

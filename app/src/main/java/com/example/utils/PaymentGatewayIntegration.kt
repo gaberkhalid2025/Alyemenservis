@@ -109,7 +109,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         try {
             val sharedPrefs = safeCtx.getSharedPreferences("yemen_gateway_secure_vault", Context.MODE_PRIVATE)
             val raw = sharedPrefs.getString("active_txs_v1", null) ?: return
-            val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("gcm2:")) {
+            val json = if (SecurityCryptoUtils.isEncryptedPayload(raw)) {
                 SecurityCryptoUtils.decrypt(raw)
             } else raw
             if (json.isBlank()) return
@@ -118,7 +118,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
             val list = adapter.fromJson(json) ?: return
             list.forEach { p -> activeTransactions[p.id] = p }
         } catch (e: Exception) {
-            android.util.Log.w("PaymentGateway", "loadCachedTransactions warning: ${e.message}")
+            SafeLog.warnHandled("PaymentGateway", e)
         }
     }
 
@@ -137,7 +137,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 .putString("active_txs_v1", encrypted)
                 .apply()
         } catch (e: Exception) {
-            android.util.Log.w("PaymentGateway", "saveCachedTransactions warning: ${e.message}")
+            SafeLog.warnHandled("PaymentGateway", e)
         }
     }
 
@@ -149,7 +149,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         val sharedPrefs = safeCtx.getSharedPreferences("yemen_gateway_secure_vault", Context.MODE_PRIVATE)
         val raw = sharedPrefs.getString("gateways_list_v1", null) ?: return getDefaultGateways()
         return try {
-            val json = if (raw.startsWith("gcm:") || raw.startsWith("gcmx:") || raw.startsWith("gcm2:")) {
+            val json = if (SecurityCryptoUtils.isEncryptedPayload(raw)) {
                 SecurityCryptoUtils.decrypt(raw)
             } else {
                 raw
@@ -171,12 +171,11 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         val list = getGateways(safeCtx).toMutableList()
         list.removeAll { it.id == config.id }
 
-        fun isEncryptedPrefixed(v: String) = v.startsWith("gcm:") || v.startsWith("gcm2:") || v.startsWith("gcmx:")
-        // Encrypt sensitive fields securely with cross-device key matching getDecryptedConfig
+        // Encrypt sensitive local-vault fields strictly with device-bound AndroidKeyStore AES-GCM key
         val secureConfig = config.copy(
-            apiKey = if (config.apiKey.isNotBlank() && !isEncryptedPrefixed(config.apiKey)) SecurityCryptoUtils.encryptCrossDevice(config.apiKey) else config.apiKey,
-            secret = if (config.secret.isNotBlank() && !isEncryptedPrefixed(config.secret)) SecurityCryptoUtils.encryptCrossDevice(config.secret) else config.secret,
-            merchantId = if (config.merchantId.isNotBlank() && !isEncryptedPrefixed(config.merchantId)) SecurityCryptoUtils.encryptCrossDevice(config.merchantId) else config.merchantId
+            apiKey = if (config.apiKey.isNotBlank() && !SecurityCryptoUtils.isEncryptedPayload(config.apiKey)) SecurityCryptoUtils.encrypt(config.apiKey) else config.apiKey,
+            secret = if (config.secret.isNotBlank() && !SecurityCryptoUtils.isEncryptedPayload(config.secret)) SecurityCryptoUtils.encrypt(config.secret) else config.secret,
+            merchantId = if (config.merchantId.isNotBlank() && !SecurityCryptoUtils.isEncryptedPayload(config.merchantId)) SecurityCryptoUtils.encrypt(config.merchantId) else config.merchantId
         )
 
         list.add(secureConfig)
@@ -277,8 +276,15 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
      * Decrypts configurations securely on-the-fly when performing live financial operations
      */
     fun getDecryptedConfig(config: GatewayConfig): GatewayConfig {
-        fun decIfNeeded(v: String): String =
-            if (v.startsWith("gcm:") || v.startsWith("gcm2:") || v.startsWith("gcm3:") || v.startsWith("gcmx:")) SecurityCryptoUtils.decryptCrossDevice(v) else v
+        fun decIfNeeded(v: String): String {
+            if (!SecurityCryptoUtils.isEncryptedPayload(v)) return v
+            val trimmed = v.trim().removePrefix("enc::").trim()
+            return if (trimmed.startsWith("gcm3:") || trimmed.startsWith("gcm2:")) {
+                SecurityCryptoUtils.decryptCrossDevice(v)
+            } else {
+                SecurityCryptoUtils.decrypt(v).ifEmpty { SecurityCryptoUtils.decryptCrossDevice(v) }
+            }
+        }
         return config.copy(
             apiKey = decIfNeeded(config.apiKey),
             secret = decIfNeeded(config.secret),
@@ -286,11 +292,27 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         )
     }
 
+    private fun isSafeHttpsEndpoint(endpointUrl: String): Boolean {
+        val uri = runCatching { java.net.URI(endpointUrl) }.getOrNull() ?: return false
+        if (!"https".equals(uri.scheme, ignoreCase = true)) return false
+        val host = uri.host?.lowercase(java.util.Locale.US)?.trim().orEmpty()
+        if (host.isBlank() || host == "localhost" || host.endsWith(".local")) return false
+        if (host == "127.0.0.1" || host == "0.0.0.0" || host == "::1" || host == "169.254.169.254") return false
+        if (host.startsWith("10.") || host.startsWith("192.168.")) return false
+        val octets = host.split(".")
+        if (octets.size == 4) {
+            val a = octets[0].toIntOrNull()
+            val b = octets[1].toIntOrNull()
+            if (a == 172 && b != null && b in 16..31) return false
+        }
+        return true
+    }
+
     private fun computeHmacSha256Hex(secret: String, payload: String): String {
         return try {
             val mac = javax.crypto.Mac.getInstance("HmacSHA256")
             mac.init(javax.crypto.spec.SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
-            mac.doFinal(payload.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            mac.doFinal(payload.toByteArray(Charsets.UTF_8)).joinToString("") { String.format(java.util.Locale.US, "%02x", it) }
         } catch (e: Exception) {
             com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", e)
             ""
@@ -339,8 +361,17 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 val decConfig = getDecryptedConfig(matchedGateway)
                 val txId = "TXN-LIVE-${UUID.randomUUID().toString().take(12).uppercase()}"
                 val endpointUrl = decConfig.endpoint.trim()
-                if (!endpointUrl.startsWith("https://", ignoreCase = true)) {
-                    return Result.failure(IllegalStateException("رابط بوابة الدفع يجب أن يستخدم HTTPS الآمن."))
+                if (!isSafeHttpsEndpoint(endpointUrl)) {
+                    return Result.failure(IllegalStateException("رابط بوابة الدفع غير صالح أو غير آمن (يجب أن يكون HTTPS عام)."))
+                }
+                val trustedProxyHost = runCatching {
+                    java.net.URI(BuildConfig.APPWRITE_FUNCTION_URL).host?.lowercase(java.util.Locale.US)
+                }.getOrNull()
+                val targetHost = runCatching { java.net.URI(endpointUrl).host?.lowercase(java.util.Locale.US) }.getOrNull()
+                if (trustedProxyHost.isNullOrBlank() || targetHost != trustedProxyHost) {
+                    return Result.failure(
+                        IllegalStateException("تم حجب إرسال مفاتيح بوابة الدفع مباشرة من الهاتف. يجب توجيه عمليات الدفع عبر الخادم الوسيط الموثق.")
+                    )
                 }
                 val payloadJson = org.json.JSONObject().apply {
                     put("transactionId", txId)

@@ -32,7 +32,7 @@ android {
     }
     val sigHash = agoraProps.getProperty("SIGNATURE_HASH") ?: System.getenv("SIGNATURE_HASH") ?: ""
     buildConfigField("String", "SIGNATURE_HASH", "\"$sigHash\"")
-    buildConfigField("boolean", "IS_PAYMENT_ENABLED", "true")
+    buildConfigField("boolean", "IS_PAYMENT_ENABLED", "false")
     val agoraId = agoraProps.getProperty("AGORA_APP_ID") ?: System.getenv("AGORA_APP_ID") ?: ""
     buildConfigField("String", "AGORA_APP_ID", "\"$agoraId\"")
     val cdnProductsUrl = agoraProps.getProperty("CDN_PRODUCTS_URL") ?: System.getenv("CDN_PRODUCTS_URL") ?: ""
@@ -144,6 +144,10 @@ android {
       }
     }
   }
+}
+
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 

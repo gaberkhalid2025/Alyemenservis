@@ -92,7 +92,7 @@ object SecurityCryptoUtils {
 
     fun getSecretKey(): SecretKey {
         if (!isAndroidKeyStoreAvailable()) {
-            android.util.Log.w("SecurityCryptoUtils", "AndroidKeyStore unavailable; using install-scoped fallback vault key")
+            SafeLog.debug("SecurityCryptoUtils", "AndroidKeyStore unavailable; using install-scoped fallback vault key")
             return getOrCreateLocalFallbackKey()
         }
         return try {
@@ -159,8 +159,12 @@ object SecurityCryptoUtils {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
             val spec = PBEKeySpec(CROSS_DEVICE_DOMAIN.toCharArray(), salt, iterations, KEY_SIZE_BITS)
             try {
-                val secret = factory.generateSecret(spec)
-                SecretKeySpec(secret.encoded, "AES")
+                val encoded = factory.generateSecret(spec).encoded
+                try {
+                    SecretKeySpec(encoded, "AES")
+                } finally {
+                    encoded.fill(0)
+                }
             } finally {
                 spec.clearPassword()
             }
@@ -184,7 +188,12 @@ object SecurityCryptoUtils {
                 val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
                 val spec = PBEKeySpec(legacyTag.toCharArray(), salt, LEGACY_PBKDF2_ITERATIONS, KEY_SIZE_BITS)
                 try {
-                    SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+                    val encoded = factory.generateSecret(spec).encoded
+                    try {
+                        SecretKeySpec(encoded, "AES")
+                    } finally {
+                        encoded.fill(0)
+                    }
                 } finally {
                     spec.clearPassword()
                 }
@@ -255,7 +264,9 @@ object SecurityCryptoUtils {
     }
 
     /**
-     * تشفير AES-GCM مشترك عبر الأجهزة مع ملح عشوائي مستقل 16 بايت و 100,000 دورة PBKDF2 (gcm3:)
+     * تشفير AES-GCM مشترك عبر الأجهزة بملح عشوائي 16 بايت و 100,000 دورة PBKDF2 (gcm3:).
+     * تنبيه أمني: مخصّص فقط لتذاكر الاستعادة المؤقتة بين الأجهزة، ويُمنع استخدامه لتخزين أسرار الدفع أو مفاتيح الخادم
+     * (استخدم [encrypt] المرتبط بـ AndroidKeyStore للبيانات المحلية أو خادم Backend للأسرار التجارية).
      */
     fun encryptCrossDevice(plainText: String?): String {
         if (plainText.isNullOrEmpty()) return ""

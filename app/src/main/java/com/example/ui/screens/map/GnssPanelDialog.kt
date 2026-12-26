@@ -42,7 +42,7 @@ fun GnssPanelDialog(accuracyM: Float?, onOpenLandmarkAddress: () -> Unit, onDism
                     progress = { (snap.avgCn0 / 45f).coerceIn(0f, 1f) },
                     color = color, trackColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().height(8.dp)
                 )
-                Text("قوة الإشارة (متوسط): ${"%.0f".format(snap.avgCn0)} dB-Hz", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text("قوة الإشارة (متوسط): ${String.format(java.util.Locale.US, "%.0f", snap.avgCn0)} dB-Hz", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(
                     accuracyM?.takeIf { it < Float.MAX_VALUE }?.let { "دقة الموقع الحالية: ±${it.toInt()} م" } ?: "دقة الموقع: غير متاحة بعد",
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
@@ -57,7 +57,7 @@ fun GnssPanelDialog(accuracyM: Float?, onOpenLandmarkAddress: () -> Unit, onDism
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق", color = Color(0xFF00E5FF)) } },
-        dismissButton = { TextButton(onClick = { onDismiss(); onOpenLandmarkAddress() }) { Text("عنواني بالمعلم", color = Color(0xFF10B981)) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق", color = androidx.compose.material3.MaterialTheme.colorScheme.primary) } },
+        dismissButton = { TextButton(onClick = { onDismiss(); onOpenLandmarkAddress() }) { Text("عنواني بالمعلم", color = androidx.compose.material3.MaterialTheme.colorScheme.tertiary) } }
     )
 }

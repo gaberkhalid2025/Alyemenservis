@@ -308,7 +308,7 @@ class ArabicNavigationVoiceEngine(
 
             val nextEngine = candidates.firstOrNull()
             if (nextEngine != null) {
-                Log.i(TAG, "Default TTS ($currentPkg) lacks Arabic; trying fallback engine: $nextEngine")
+                SafeLog.debug(TAG, "Default TTS ($currentPkg) lacks Arabic; trying fallback engine: $nextEngine")
                 bindEngine(nextEngine)
             } else {
                 // لم يتوفر أي محرك TTS عربي مثبت -> تفعيل نغمات التوجيه المدمجة فوراً

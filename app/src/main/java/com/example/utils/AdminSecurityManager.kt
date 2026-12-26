@@ -8,11 +8,9 @@ import com.example.data.models.AdminRole
 
 object AdminSecurityManager {
 
-    // TODO: مراجعة وإعادة هيكلة إدارة الصلاحيات الإدارية في مرحلة لاحقة دون كسر التوافقية
     /**
-     * // ✨ إصلاح المرحلة 1.5: التحقق الآمن عبر Cloud Functions و Firebase Auth
      * يتحقق من صحة بيانات الدخول (المالك، المدير، أو المشرف)
-     * باستخدام التشفير الآمن والتحقق السحابي عبر Cloud Functions / Firestore
+     * باستخدام التجزئة المعتمدة (PBKDF2) والتحقق السحابي عبر Firebase Auth / Cloud Functions / Firestore
      */
     /**
      * يتحقق من Claims حساب Firebase Auth ويعيد الدور الإداري الموثق فقط إذا كانت الصلاحية ممنوحة صراحة.
@@ -77,7 +75,7 @@ object AdminSecurityManager {
     }
 
     private fun logWarning(message: String) {
-        runCatching { android.util.Log.w("AdminSecurity", message) }
+        runCatching { SafeLog.debug("AdminSecurity", message) }
     }
 
     private suspend fun ensureStaffEmailVerifiedOrNotify(user: com.google.firebase.auth.FirebaseUser?, email: String) {
@@ -129,23 +127,17 @@ object AdminSecurityManager {
                         }
                     }
                     if (signInResult == null || signInResult.isFailure) {
-                        logWarning("Staff signIn failed/timed out for $username: ${signInResult?.exceptionOrNull()?.message}")
-                        if (signInResult != null) {
-                            val createResult = kotlinx.coroutines.withTimeoutOrNull(3_000L) {
-                                runCatching {
-                                    auth.createUserWithEmailAndPassword(username, password).await()
-                                }
-                            }
-                            if (createResult?.isFailure == true) {
-                                logWarning("Staff createUser failed for $username: ${createResult.exceptionOrNull()?.message}")
-                            }
+                        logWarning("Staff cloud sign-in unavailable or rejected.")
+                        if (pendingVerificationNotice == null) {
+                            pendingVerificationNotice = "⚠️ تعذّر تأكيد جلسة Firebase السحابية الآن (قد يكون بسبب انقطاع الشبكة أو اختلاف كلمة مرور Firebase). ستعمل العمليات المحلية فقط حتى يتم تسجيل الدخول السحابي الموثق."
                         }
+                        return@withContext
                     }
                     ensureStaffEmailVerifiedOrNotify(auth.currentUser, username)
                 }
             }
         } catch (e: Exception) {
-            logWarning("ensureFirebaseStaffSession warning: ${e.message}")
+            logWarning("ensureFirebaseStaffSession warning: ${e.javaClass.simpleName}")
         }
     }
 

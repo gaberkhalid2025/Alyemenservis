@@ -140,7 +140,7 @@ fun MapScreenContent(
                     )
                     Button(
                         onClick = onBackClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.EmeraldGreen, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
                     ) {
                         Text("رجوع", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }

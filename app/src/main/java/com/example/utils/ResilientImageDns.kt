@@ -115,7 +115,7 @@ object ResilientImageDns : Dns {
     private fun resolveViaDoh(hostname: String): List<InetAddress> {
         val encoded = URLEncoder.encode(hostname, "UTF-8")
         for (template in DOH_ENDPOINTS) {
-            val url = String.format(template, encoded)
+            val url = String.format(java.util.Locale.US, template, encoded)
             try {
                 val request = Request.Builder()
                     .url(url)

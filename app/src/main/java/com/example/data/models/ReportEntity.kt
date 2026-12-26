@@ -15,7 +15,7 @@ data class ReportEntity(
     val reason: String = "",
     val explanation: String = "",
     val content: String = "",
-    // TODO: Migrate to FirebaseStorageUploader
+    // Legacy inline base64 proof photo retained for backward compatibility
     val proofPhotoBase64: String = "",
     val status: String = "PENDING", // PENDING, INVESTIGATING, RESOLVED, REJECTED
     val adminActionNotes: String = "",
