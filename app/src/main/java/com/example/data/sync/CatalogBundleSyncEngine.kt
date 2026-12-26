@@ -1,6 +1,5 @@
 package com.example.data.sync
 
-import android.util.Log
 import com.example.data.LocalAppCacheManager
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -27,7 +26,7 @@ object CatalogBundleSyncEngine {
             val adapter = moshi.adapter<List<T>>(type)
             adapter.fromJson(rawJson) ?: emptyList()
         } catch (e: Exception) {
-            Log.w(TAG, "parseBundleJson(${clazz.simpleName}) failed: ${e.message}")
+            com.example.utils.SafeLog.warnHandled(TAG, e)
             emptyList()
         }
     }
@@ -54,7 +53,7 @@ object CatalogBundleSyncEngine {
             }
             emptyList()
         } catch (e: Exception) {
-            Log.w(TAG, "parseBundleDocument(${doc.id}) failed: ${e.message}")
+            com.example.utils.SafeLog.warnHandled(TAG, e)
             emptyList()
         }
     }

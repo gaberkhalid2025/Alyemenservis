@@ -1023,3 +1023,151 @@ test('26. لوحات التحكم (الأطباء، المعارض، العرو�
     })
   );
 });
+
+test('27. حماية رسائل chats/{chatId}/messages وحزم catalogs/{bundleId}/chunks', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('chats').doc('chat_pair_1').set({
+      participants: [ALICE_UID, BOB_UID],
+    });
+    await db.collection('chats').doc('chat_pair_1').collection('messages').doc('m_alice').set({
+      senderId: ALICE_UID,
+      text: 'مرحبا',
+      isRead: false,
+    });
+    await db.collection('catalogs').doc('stores').set({
+      version: 2,
+      fullVersion: 1,
+      chunkCount: 2,
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const outsiderDb = testEnv.authenticatedContext(PROVIDER_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_uid_27', { role: 'ADMIN', isAdmin: true }).firestore();
+
+  // المشارك يرسل رسالة بهويته الصحيحة ويُمنع من انتحال هوية الطرف الآخر
+  await assertSucceeds(
+    bobDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_bob').set({
+      senderId: BOB_UID,
+      text: 'أهلاً',
+      isRead: false,
+    })
+  );
+  await assertFails(
+    bobDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_spoof').set({
+      senderId: ALICE_UID,
+      text: 'انتحال',
+    })
+  );
+  // الطرف الآخر يحدّث حالة القراءة فقط ويُمنع من تعديل النص أو حذف رسالة المرسل
+  await assertSucceeds(
+    bobDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_alice').update({
+      isRead: true,
+      status: 'READ',
+    })
+  );
+  await assertFails(
+    bobDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_alice').update({
+      text: 'تعديل خبيث',
+    })
+  );
+  await assertFails(
+    bobDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_alice').delete()
+  );
+  await assertFails(
+    outsiderDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_alice').get()
+  );
+  // المرسل الأصلي يستطيع حذف رسالته
+  await assertSucceeds(
+    aliceDb.collection('chats').doc('chat_pair_1').collection('messages').doc('m_alice').delete()
+  );
+
+  // حزم الكتالوج المجزأة: الكتابة للإدارة فقط والقراءة عامة
+  await assertFails(
+    outsiderDb.collection('catalogs').doc('stores').collection('chunks').doc('0').set({
+      index: 0,
+      payloadJson: '[]',
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection('catalogs').doc('stores').collection('chunks').doc('0').set({
+      index: 0,
+      payloadJson: '[]',
+    })
+  );
+  await assertSucceeds(
+    testEnv.unauthenticatedContext().firestore().collection('catalogs').doc('stores').collection('chunks').doc('0').get()
+  );
+});
+
+test('28. حدود ملخص التقييم (averageRating/reviewsCount) وحقول طلب الاستعادة (accountType/channel)', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection('stores').doc('store_rate_bounds').set({
+      id: 'store_rate_bounds',
+      ownerId: PROVIDER_UID,
+      rating: 4.0,
+      averageRating: 4.0,
+      numReviews: 5,
+      reviewsCount: 5,
+    });
+  });
+
+  const customerDb = testEnv.authenticatedContext(ALICE_UID, {
+    firebase: { sign_in_provider: 'password' },
+  }).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  // تحديث تقييم سليم ضمن النطاق (1..5 و ±1)
+  await assertSucceeds(
+    customerDb.collection('stores').doc('store_rate_bounds').update({
+      rating: 4.2,
+      averageRating: 4.2,
+      numReviews: 6,
+      reviewsCount: 6,
+    })
+  );
+  // رفض averageRating خارج النطاق أو قفز reviewsCount
+  await assertFails(
+    customerDb.collection('stores').doc('store_rate_bounds').update({
+      rating: 4.5,
+      averageRating: 9.0,
+      numReviews: 7,
+      reviewsCount: 7,
+    })
+  );
+  await assertFails(
+    customerDb.collection('stores').doc('store_rate_bounds').update({
+      rating: 4.5,
+      averageRating: 4.5,
+      numReviews: 7,
+      reviewsCount: 99,
+    })
+  );
+
+  // طلب الاستعادة: قبول قيم سليمة ورفض accountType/channel أطول من 40 حرفاً
+  await assertSucceeds(
+    unauthDb.collection('password_recovery_requests').doc('rec_ok_1').set({
+      phone: '770001122',
+      status: 'PENDING',
+      accountType: 'USER',
+      channel: 'WHATSAPP',
+    })
+  );
+  await assertFails(
+    unauthDb.collection('password_recovery_requests').doc('rec_bad_type').set({
+      phone: '770001123',
+      status: 'PENDING',
+      accountType: 'A'.repeat(41),
+    })
+  );
+  await assertFails(
+    unauthDb.collection('password_recovery_requests').doc('rec_bad_chan').set({
+      phone: '770001124',
+      status: 'PENDING',
+      channel: 'C'.repeat(41),
+    })
+  );
+});
+
