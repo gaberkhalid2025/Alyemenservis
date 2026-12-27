@@ -241,7 +241,6 @@ class BookingRepository(
             current.removeAll { it.id == docId }
             current.add(0, finalBooking)
             saveToCache(current)
-            AnalyticsEventsHelper.logBookingCreated(context, docId, finalBooking.serviceType.ifBlank { finalBooking.category }, finalBooking.totalAmount)
 
             // Sync to Firestore directly with .set() to save read costs
             firestore.collection(AppConstants.COL_BOOKINGS).document(docId).set(finalBooking)

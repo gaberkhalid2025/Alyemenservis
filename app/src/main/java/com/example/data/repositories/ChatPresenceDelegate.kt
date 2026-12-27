@@ -1,6 +1,5 @@
 package com.example.data.repositories
 
-import android.util.Log
 import com.example.data.local.ChatLocalDataSource
 import com.example.data.models.UserPresence
 import com.example.utils.AppError
@@ -91,7 +90,7 @@ internal class ChatPresenceDelegate(
                     }
                 }
             } catch (e: Exception) {
-                Log.w("ChatRepository", "Realtime DB presence error: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("ChatPresenceDelegate", e)
             }
 
             // 2. Sync to Firestore presence document

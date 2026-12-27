@@ -458,6 +458,12 @@ class InstantRequestRepository(private val context: Context? = null) {
         onSuccess: () -> Unit = {},
         onError: (String) -> Unit = {}
     ) {
+        val lockKey = "instant_$requestId"
+        if (context != null && BookingSecurityHelper.isBookingLocked(context, lockKey)) {
+            val remainingMin = ((BookingSecurityHelper.getRemainingLockoutSeconds(context, lockKey) + 59L) / 60L).coerceAtLeast(1L)
+            onError("تم قفل إلغاء الطلب مؤقتاً بسبب محاولات خاطئة متكررة. حاول بعد $remainingMin دقيقة.")
+            return
+        }
         val docRef = firestore.collection(AppConstants.COL_INSTANT_REQUESTS).document(requestId)
         firestore.runTransaction { transaction ->
             val doc = transaction.get(docRef)
@@ -488,11 +494,20 @@ class InstantRequestRepository(private val context: Context? = null) {
             transaction.update(docRef, updates)
             Unit
         }.addOnSuccessListener {
+            if (context != null) {
+                BookingSecurityHelper.resetAttempts(context, lockKey)
+            }
             _requests.value = _requests.value.map {
                 if (it.id == requestId) it.copy(status = "CANCELLED", cancelReason = cancelReason) else it
             }
             onSuccess()
         }.addOnFailureListener { error ->
+            if (error is SecurityException && context != null) {
+                val remaining = BookingSecurityHelper.recordFailedAttempt(context, lockKey)
+                val suffix = if (remaining > 0) " (المحاولات المتبقية: $remaining)" else " (تم قفل الإلغاء مؤقتاً لمدة 30 دقيقة)"
+                onError((error.message ?: "رمز PIN للإلغاء غير صحيح") + suffix)
+                return@addOnFailureListener
+            }
             onError(error.message ?: error.localizedMessage ?: "فشل إلغاء الطلب")
         }
     }

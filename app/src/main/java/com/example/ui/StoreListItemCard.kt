@@ -295,7 +295,7 @@ fun StoreListItemCard(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                        modifier = Modifier.weight(1f).height(32.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -322,7 +322,7 @@ fun StoreListItemCard(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary.copy(alpha = 0.2f)),
-                        modifier = Modifier.weight(1f).height(32.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f))
@@ -336,7 +336,7 @@ fun StoreListItemCard(
                     Button(
                         onClick = { viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
-                        modifier = Modifier.weight(0.95f).height(32.dp),
+                        modifier = Modifier.weight(0.95f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -351,7 +351,7 @@ fun StoreListItemCard(
                             viewModel.startVoiceCall(store.name, "مركز تجاري / متجر")
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                        modifier = Modifier.weight(1f).height(32.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -363,7 +363,7 @@ fun StoreListItemCard(
                 Button(
                     onClick = onClick,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                    modifier = Modifier.weight(1f).height(32.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {

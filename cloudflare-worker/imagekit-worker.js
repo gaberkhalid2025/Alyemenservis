@@ -29,7 +29,7 @@
 const DEFAULT_URL_ENDPOINT = "https://ik.imagekit.io/alyemenservices";
 const ALLOWED_MIME = new Set(["image/webp", "image/jpeg", "image/png"]);
 const MAX_UPLOAD_BYTES = 500 * 1024;
-const SENSITIVE_PATTERN = /(id_card|idcard|national_id|selfie|license|passport|\/kyc\/)/i;
+const SENSITIVE_PATTERN = /(id_card|idcard|identity|national_id|selfie|license|passport|kyc)/i;
 const SAFE_FOLDER_PATTERN = /^[a-zA-Z0-9/_-]{1,80}$/;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_UPLOADS_PER_WINDOW = 15;
@@ -107,7 +107,20 @@ async function verifyFirebaseIdToken(request, env) {
   if (!user.email && !user.phoneNumber && (!user.providerUserInfo || user.providerUserInfo.length === 0)) {
     return null;
   }
-  return { uid: user.localId, email: user.email || "" };
+  let customClaims = {};
+  if (typeof user.customAttributes === "string" && user.customAttributes.trim()) {
+    try {
+      customClaims = JSON.parse(user.customAttributes);
+    } catch {
+      customClaims = {};
+    }
+  }
+  return {
+    uid: user.localId,
+    email: user.email || "",
+    emailVerified: user.emailVerified === true,
+    customClaims,
+  };
 }
 
 function basicAuthHeader(privateKey) {
@@ -276,7 +289,16 @@ async function handleDelete(request, env, user, corsOrigin) {
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  const isAdmin = user.email && adminEmails.includes(user.email.toLowerCase());
+  const claims = user.customClaims || {};
+  const isClaimAdmin =
+    claims.admin === true ||
+    claims.isAdmin === true ||
+    claims.isOwner === true ||
+    claims.isSuperAdmin === true ||
+    ["ADMIN", "OWNER", "SUPER_ADMIN", "MAIN_ADMIN", "SUPERVISOR"].includes(String(claims.role || "").toUpperCase());
+  const isAdmin =
+    isClaimAdmin ||
+    Boolean(user.email && user.emailVerified === true && adminEmails.includes(user.email.toLowerCase()));
 
   if (!isOwner && !isAdmin) {
     return jsonResponse({ error: "Forbidden" }, 403, corsOrigin);

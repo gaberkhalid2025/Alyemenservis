@@ -421,3 +421,98 @@ test("POST /admin/reset-password enforces staff role, validates input, updates A
   assert.equal(db.claims.get("pwd:uid_771234567"), "ValidPassword1!");
   assert.ok(db.commits.length >= 1);
 });
+
+test("POST /delete rejects unverified admin email with 403", async () => {
+  const fetchMock = async (url) => {
+    const s = String(url);
+    if (s.includes("identitytoolkit.googleapis.com/v1/accounts:lookup")) {
+      return new Response(
+        JSON.stringify({ users: [{ localId: "unver_adm", email: "owner@example.com", emailVerified: false }] }),
+        { status: 200 }
+      );
+    }
+    if (s.includes("api.imagekit.io/v1/files/") && s.endsWith("/details")) {
+      return new Response(JSON.stringify({ fileId: "file_12345678", tags: ["uid_other_owner"] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  const handler = createHandler({ env: makeEnv(), fetchImpl: fetchMock });
+  const res = mockRes();
+  await handler({
+    req: {
+      method: "DELETE",
+      path: "/delete",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { fileId: "file_12345678" },
+    },
+    res,
+  });
+  assert.equal(res.statusCode, 403);
+});
+
+test("POST /auth blocks identity and national_id sensitive paths", async () => {
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "u_kyc", email: "u@example.com", emailVerified: true } }),
+  });
+  for (const folder of ["docs/identity", "users/national_id"]) {
+    const res = mockRes();
+    await handler({
+      req: {
+        method: "POST",
+        path: "/auth",
+        headers: { Authorization: "Bearer tok" },
+        bodyJson: { folder, fileName: "doc.webp" },
+      },
+      res,
+    });
+    assert.equal(res.statusCode, 403);
+  }
+});
+
+test("POST /wallet/verify-payment preserves terminal booking status and credits multi-currency USD field", async () => {
+  const db = makeFakeDb();
+  db.docs.set("payments/pay_usd", {
+    updateTime: "2026-12-27T00:00:00Z",
+    data: {
+      status: "PROCESSING",
+      amount: 100,
+      currency: "USD",
+      userId: "cust_usd",
+      isLinkedToBooking: true,
+      bookingId: "bk_cancelled",
+    },
+  });
+  db.docs.set("bookings/bk_cancelled", {
+    updateTime: "2026-12-27T00:00:00Z",
+    data: { status: "CANCELLED", paymentStatus: "PENDING" },
+  });
+  db.docs.set("wallets/wallet_cust_usd", {
+    updateTime: "2026-12-27T00:00:00Z",
+    data: { userId: "cust_usd", balance: 5000, balanceYer: 5000, balanceUsd: 25 },
+  });
+
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "adm_1", email: "owner@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const res = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/wallet/verify-payment",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { paymentId: "pay_usd", isVerified: true, creditWallet: true },
+    },
+    res,
+  });
+  assert.equal(res.statusCode, 200);
+  const bookingWrite = db.commits[0][2];
+  assert.equal(bookingWrite.update.fields.paymentStatus.stringValue, "PAID");
+  assert.equal(bookingWrite.update.fields.status, undefined);
+  const walletWrite = db.commits[0][3];
+  assert.equal(walletWrite.update.fields.balanceUsd.integerValue, "125");
+  assert.equal(walletWrite.update.fields.balance, undefined);
+});
+

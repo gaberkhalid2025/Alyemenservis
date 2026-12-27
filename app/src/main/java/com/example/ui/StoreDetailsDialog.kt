@@ -259,6 +259,7 @@ fun StoreDetailsDialog(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
+                                        .minimumInteractiveComponentSize()
                                         .background(themeColors.accent, CircleShape)
                                         .clickable { logoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                                         .padding(4.dp)

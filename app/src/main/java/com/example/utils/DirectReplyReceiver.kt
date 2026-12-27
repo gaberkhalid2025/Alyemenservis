@@ -39,10 +39,13 @@ class DirectReplyReceiver : BroadcastReceiver() {
                 withTimeout(8_500L) {
                     val auth = FirebaseAuth.getInstance()
                     val uid = auth.currentUser?.uid
+                    if (uid.isNullOrBlank()) {
+                        SafeLog.warnHandled("DirectReplyReceiver", IllegalStateException("Unauthenticated direct reply aborted"))
+                        return@withTimeout
+                    }
                     val prefs = appContext.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
                     val rawPhone = prefs.getString("user_phone", "").orEmpty()
                     val rawName = prefs.getString("user_name", "").orEmpty()
-                    val rawId = prefs.getString("user_id", "").orEmpty()
                     fun decryptOrPlain(v: String): String = if (v.isBlank()) "" else {
                         SecurityCryptoUtils.decrypt(v).ifBlank {
                             if (!SecurityCryptoUtils.isEncryptedPayload(v)) v else ""
@@ -50,8 +53,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     }
                     val senderPhone = decryptOrPlain(rawPhone)
                     val senderName = decryptOrPlain(rawName).ifBlank { "مستخدم" }
-                    val senderId = uid ?: decryptOrPlain(rawId).ifBlank { senderPhone }
-                    if (senderId.isBlank()) return@withTimeout
+                    val senderId = uid
 
                     val db = FirebaseFirestore.getInstance()
                     val channelRef = db.collection("chat_channels").document(channelId)
@@ -60,8 +62,8 @@ class DirectReplyReceiver : BroadcastReceiver() {
                     val encryptedReply = try {
                         ChatCryptoManager.encrypt(replyText, channelId)
                     } catch (e: Exception) {
-                        android.util.Log.w("DirectReplyReceiver", "Reply encryption fallback: ${e.message}")
-                        replyText
+                        SafeLog.warnHandled("DirectReplyReceiver", e)
+                        return@withTimeout
                     }
                     val msgPayload = hashMapOf(
                         "id" to msgId,
@@ -101,20 +103,23 @@ class DirectReplyReceiver : BroadcastReceiver() {
                         ).await()
                     }
 
-                    val updatedNotification = NotificationCompat.Builder(appContext, ChatNotificationHelper.CHANNEL_MESSAGES)
-                        .setSmallIcon(com.example.R.drawable.ic_notification)
-                        .setContentTitle("تم إرسال ردك ✅")
-                        .setContentText(replyText)
-                        .setAutoCancel(true)
-                        .build()
-                    try {
-                        NotificationManagerCompat.from(appContext).notify(notificationId, updatedNotification)
-                    } catch (e: SecurityException) {
-                        android.util.Log.w("DirectReplyReceiver", "Notification permission missing", e)
+                    val notifManager = NotificationManagerCompat.from(appContext)
+                    if (notifManager.areNotificationsEnabled()) {
+                        val updatedNotification = NotificationCompat.Builder(appContext, ChatNotificationHelper.CHANNEL_MESSAGES)
+                            .setSmallIcon(com.example.R.drawable.ic_notification)
+                            .setContentTitle("تم إرسال ردك ✅")
+                            .setContentText(replyText)
+                            .setAutoCancel(true)
+                            .build()
+                        try {
+                            notifManager.notify(notificationId, updatedNotification)
+                        } catch (e: SecurityException) {
+                            SafeLog.warnHandled("DirectReplyReceiver", e)
+                        }
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("DirectReplyReceiver", "Direct reply failed", e)
+                SafeLog.warnHandled("DirectReplyReceiver", e)
             } finally {
                 pendingResult.finish()
             }

@@ -301,7 +301,7 @@ fun PropertiesTabContent(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedButton(
-                    onClick = { viewModel.triggerRestoreAccountDialog.value = true },
+                    onClick = { viewModel.setTriggerRestoreAccountDialog(true) },
                     border = BorderStroke(1.dp, themeColors.border),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.heightIn(min = 48.dp)

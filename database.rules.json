@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $userId",
+        ".validate": "newData.hasChildren(['userId', 'isOnline', 'lastSeen']) && newData.child('userId').val() === $userId && newData.child('isOnline').isBoolean() && newData.child('lastSeen').isNumber()"
+      }
+    },
+    "typing": {
+      "$channelId": {
+        "$userId": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $userId",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    }
+  }
+}

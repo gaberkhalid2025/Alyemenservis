@@ -164,7 +164,7 @@ data class AdminSettingsEntity(
     val headerIconsOrder: String = "MENU,NOTIF,CHAT",
     val categoriesLayoutType: String = "GRID_VERTICAL",
     val encryptionType: String = "تشفير آمن سحابي",
-    val splashWelcomeMessage: String = "التطبيق الأول في اليمن والوطن العربي الذي يربط مقدمي الخدمات وأصحاب المهن بالمستخدمين فورياً",
+    val splashWelcomeMessage: String = "منصة شاملة في اليمن تربط مقدمي الخدمات وأصحاب المهن بالمستخدمين فورياً",
     val websiteUrl: String = "https://www.yamandelil.com",
     val telegramUrl: String = "https://t.me/yamandelil",
     val facebookUrl: String = "https://facebook.com/yamandelil",

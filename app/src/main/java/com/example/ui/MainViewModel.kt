@@ -101,7 +101,9 @@ class MainViewModel @Inject constructor(
     internal val _screenBackStack = MutableStateFlow<List<String>>(listOf("USER_BROWSE"))
     val screenBackStack: StateFlow<List<String>> = _screenBackStack.asStateFlow()
 
-    val pendingTrackingToken = MutableStateFlow<String?>(null)
+    private val _pendingTrackingToken = MutableStateFlow<String?>(null)
+    val pendingTrackingToken: StateFlow<String?> = _pendingTrackingToken.asStateFlow()
+    fun setPendingTrackingToken(token: String?) { _pendingTrackingToken.value = token }
 
     val _currentUserId get() = authViewModel._currentUserId
     val currentUserId get() = authViewModel.currentUserId
@@ -328,7 +330,9 @@ class MainViewModel @Inject constructor(
     var targetChatRelatedEntityType by mutableStateOf<String?>(null)
     var pendingMapFocusPoint by mutableStateOf<NavWaypoint?>(null)
     var pendingMapAutoNavigate by mutableStateOf(false)
-    val triggerRestoreAccountDialog = MutableStateFlow(false)
+    private val _triggerRestoreAccountDialog = MutableStateFlow(false)
+    val triggerRestoreAccountDialog: StateFlow<Boolean> = _triggerRestoreAccountDialog.asStateFlow()
+    fun setTriggerRestoreAccountDialog(show: Boolean) { _triggerRestoreAccountDialog.value = show }
 
     fun openInAppMap(latitude: Double, longitude: Double, label: String = "موقع مشارك", startNavigation: Boolean = false) =
         openInAppMapHelper(latitude, longitude, label, startNavigation)

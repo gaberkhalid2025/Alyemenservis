@@ -77,3 +77,20 @@ test('Catalog bundle chunking enforces 450 KB limit and cleans stale chunks', ()
   assert.match(src, /chunkCount:\s*chunks\.length/);
   assert.match(src, /collection\('chunks'\)/);
 });
+
+test('setAdminClaim classifies auth/user-not-found separately from internal errors', () => {
+  assert.match(src, /error\.code\s*===\s*'auth\/user-not-found'/);
+  assert.match(src, /HttpsError\('internal',\s*'Failed to assign admin claim'\)/);
+});
+
+test('onPasswordRecoveryRequest sanitizes control chars and caps lengths before FCM body', () => {
+  assert.match(src, /const sanitizeText\s*=/);
+  assert.match(src, /\\r\\n\\t\\u0000-\\u001F\\u007F/);
+  assert.match(src, /body:\s*safeBody/);
+});
+
+test('deleteChatChannel authorizes participantUids and normalized Yemeni phone matches', () => {
+  assert.match(src, /channelData\.participantUids/);
+  assert.match(src, /matchesParticipantByPhone/);
+});
+

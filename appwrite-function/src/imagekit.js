@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 const DEFAULT_URL_ENDPOINT = "https://ik.imagekit.io/alyemenservices";
 const ALLOWED_MIME = new Set(["image/webp", "image/jpeg", "image/png"]);
 const MAX_UPLOAD_BYTES = 500 * 1024;
-const SENSITIVE_PATTERN = /(id_card|idcard|national_id|selfie|license|passport|\/kyc\/)/i;
+const SENSITIVE_PATTERN = /(id_card|idcard|identity|national_id|selfie|license|passport|kyc)/i;
 const SAFE_FOLDER_PATTERN = /^[a-zA-Z0-9/_-]{1,80}$/;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_UPLOADS_PER_WINDOW = 15;
@@ -174,7 +174,16 @@ export async function handleImageDelete(body, env, user, fetchImpl = fetch) {
   const tags = Array.isArray(info.tags) ? info.tags : [];
   const ownerTag = `uid_${user.uid.slice(0, 20)}`;
   const isOwner = tags.includes(ownerTag);
-  const isAdmin = Boolean(user.email && parseAdminEmails(env).includes(user.email.toLowerCase()));
+  const claims = user.customClaims || {};
+  const isClaimAdmin =
+    claims.admin === true ||
+    claims.isAdmin === true ||
+    claims.isOwner === true ||
+    claims.isSuperAdmin === true ||
+    ["ADMIN", "OWNER", "SUPER_ADMIN", "MAIN_ADMIN", "SUPERVISOR"].includes(String(claims.role || "").toUpperCase());
+  const isAdmin =
+    isClaimAdmin ||
+    Boolean(user.email && user.emailVerified === true && parseAdminEmails(env).includes(user.email.toLowerCase()));
 
   if (!isOwner && !isAdmin) {
     return { status: 403, body: { error: "Forbidden" } };

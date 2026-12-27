@@ -307,6 +307,7 @@ internal fun LazyListScope.adminBannersTab(
                         contentDescription = "سحب لنقل الترتيب",
                         tint = themeColors.accent,
                         modifier = Modifier
+                            .minimumInteractiveComponentSize()
                             .size(22.dp)
                             .clickable {
                                 if (index > 0) {

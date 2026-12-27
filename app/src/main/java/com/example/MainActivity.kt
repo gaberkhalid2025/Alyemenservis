@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         if (data.scheme == "alyemen" && data.host == "track") {
             val token = data.pathSegments.firstOrNull().orEmpty()
             if (com.example.utils.TrackingShareManager.TOKEN_REGEX.matches(token)) {
-                viewModel.pendingTrackingToken.value = token
+                viewModel.setPendingTrackingToken(token)
             }
         }
     }
@@ -673,7 +673,7 @@ class MainActivity : ComponentActivity() {
                                     } else if (isEn) {
                                         "Connecting service providers and businesses with customers across Yemen"
                                     } else {
-                                        "التطبيق الأول في اليمن والوطن العربي الذي يربط مقدمي الخدمات وأصحاب المهن بالمستخدمين فورياً"
+                                        "منصة شاملة في اليمن تربط مقدمي الخدمات وأصحاب المهن بالمستخدمين فورياً"
                                     }
                                     Text(
                                         text = splashMessage,
@@ -693,7 +693,7 @@ class MainActivity : ComponentActivity() {
                                 trackingToken?.let { token ->
                                     TrackingViewerScreen(
                                         token = token,
-                                        onClose = { viewModel.pendingTrackingToken.value = null }
+                                        onClose = { viewModel.setPendingTrackingToken(null) }
                                     )
                                 }
                             }

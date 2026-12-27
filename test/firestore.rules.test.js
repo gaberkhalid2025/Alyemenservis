@@ -1171,3 +1171,32 @@ test('28. حدود ملخص التقييم (averageRating/reviewsCount) وحقو
   );
 });
 
+test('29. منع الاستيلاء المسبق على معرّفات registered_users و devices عبر حمولة مزيفة', async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    firebase: { sign_in_provider: 'password' },
+  }).firestore();
+
+  // ممنوع إنشاء مستند بمعرّف شخص آخر حتى مع تمرير ownerId/uid للمستخدم نفسه
+  await assertFails(
+    aliceDb.collection('registered_users').doc(BOB_UID).set({
+      uid: ALICE_UID,
+      ownerId: ALICE_UID,
+      role: 'USER',
+      name: 'Spoofed',
+    })
+  );
+  await assertFails(
+    aliceDb.collection('devices').doc(BOB_UID).set({
+      ownerId: ALICE_UID,
+      fcmToken: 'spoofed_token',
+    })
+  );
+
+  // إنشاء المستخدم لمستند devices الخاص بمعرّفه ينجح
+  await assertSucceeds(
+    aliceDb.collection('devices').doc(ALICE_UID).set({
+      ownerId: ALICE_UID,
+      fcmToken: 'valid_token',
+    })
+  );
+});

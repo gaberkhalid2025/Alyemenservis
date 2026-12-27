@@ -379,10 +379,10 @@ fun StoresTabContent(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
-                    onClick = { viewModel.triggerRestoreAccountDialog.value = true },
+                    onClick = { viewModel.setTriggerRestoreAccountDialog(true) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(if (isEn) "Restore 🔓" else "استرجاع 🔓", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
@@ -390,7 +390,7 @@ fun StoresTabContent(
                     onClick = onAddStoreClick,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = Color.Black, modifier = Modifier.size(12.dp))
                     Spacer(modifier = Modifier.width(2.dp))

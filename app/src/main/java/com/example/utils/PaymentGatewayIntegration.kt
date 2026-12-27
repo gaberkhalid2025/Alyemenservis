@@ -192,7 +192,9 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                 "hasCredentials" to (config.apiKey.isNotBlank() && config.secret.isNotBlank()),
                 "updatedAt" to System.currentTimeMillis()
             )
-            firestore.collection("payment_gateways").document(config.id).set(publicCloudMetadata)
+            firestore.collection("payment_gateways").document(config.id)
+                .set(publicCloudMetadata)
+                .addOnFailureListener { err -> SafeLog.warnHandled("PaymentGatewayIntegration", err) }
         } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", ignoredErr) }
     }
 
@@ -206,7 +208,9 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
         saveGatewaysList(safeCtx, list)
 
         try {
-            firestore.collection("payment_gateways").document(id).delete()
+            firestore.collection("payment_gateways").document(id)
+                .delete()
+                .addOnFailureListener { err -> SafeLog.warnHandled("PaymentGatewayIntegration", err) }
         } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("PaymentGatewayIntegration", ignoredErr) }
     }
 
@@ -420,7 +424,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                         )
                     )
                 } catch (e: Exception) {
-                    android.util.Log.w("PaymentGateway", "Failed saving payment transaction metadata: ${e.message}")
+                    SafeLog.warnHandled("PaymentGatewayIntegration", e)
                 }
 
                 val result = PaymentResult(
@@ -511,7 +515,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                                 com.google.firebase.firestore.SetOptions.merge()
                             )
                             .addOnFailureListener { err ->
-                                android.util.Log.w("PaymentGateway", "Confirm Firestore sync failed: ${err.message}")
+                                SafeLog.warnHandled("PaymentGatewayIntegration", err)
                             }
                     }
                 }
@@ -554,7 +558,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                                 com.google.firebase.firestore.SetOptions.merge()
                             )
                             .addOnFailureListener { err ->
-                                android.util.Log.w("PaymentGateway", "Cancel Firestore sync failed: ${err.message}")
+                                SafeLog.warnHandled("PaymentGatewayIntegration", err)
                             }
                     }
                 }
@@ -598,7 +602,7 @@ class PaymentGatewayIntegration(private val context: Context? = null) {
                                 com.google.firebase.firestore.SetOptions.merge()
                             )
                             .addOnFailureListener { err ->
-                                android.util.Log.w("PaymentGateway", "Refund Firestore sync failed: ${err.message}")
+                                SafeLog.warnHandled("PaymentGatewayIntegration", err)
                             }
                     }
                 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -128,7 +129,7 @@ fun ErrorLogsViewerDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val logs by AppErrorLogManager.logs.collectAsState()
+    val logs by AppErrorLogManager.logs.collectAsStateWithLifecycle()
     var selectedFilter by remember { mutableStateOf("ALL") }
 
     val filteredLogs = remember(logs, selectedFilter) {

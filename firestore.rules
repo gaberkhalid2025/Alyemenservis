@@ -485,7 +485,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (request.auth.uid == userId || emailMatchesPhoneOrId(userId) || (resource != null && matchesOwner(resource.data)) || isStaff());
       allow create: if isSignedIn() && isValidId(userId) && (
         isStaff() || (
-          (request.auth.uid == userId || emailMatchesPhoneOrId(userId) || matchesOwner(request.resource.data)) &&
+          (request.auth.uid == userId || emailMatchesPhoneOrId(userId)) &&
           hasNoPrivilegedUserFieldsOnCreate(request.resource.data)
         )
       );
@@ -1167,7 +1167,8 @@ service cloud.firestore {
     }
     match /devices/{d} {
       allow read: if isSignedIn() && (isStaff() || d == request.auth.uid || (resource != null && matchesOwner(resource.data)));
-      allow create, update: if isSignedIn() && (isStaff() || d == request.auth.uid || matchesOwner(request.resource.data));
+      allow create: if isSignedIn() && isValidId(d) && (isStaff() || d == request.auth.uid || emailMatchesPhoneOrId(d));
+      allow update: if isSignedIn() && (isStaff() || d == request.auth.uid || (resource != null && matchesOwner(resource.data)));
       allow delete: if isStaff() || (isSignedIn() && d == request.auth.uid);
     }
 

@@ -124,6 +124,7 @@ fun MapFilterBar(
                     contentDescription = "بحث",
                     tint = themeColors.accent,
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(19.dp)
                         .clickable {
                             keyboardController?.hide()

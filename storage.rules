@@ -150,7 +150,7 @@ service firebase.storage {
     // 2. وسائط المحادثات والشات — مقيّدة فقط لأطراف القناة أو الإدارة (لا يُسمح بالقراءة/الكتابة لبقية المستخدمين)
     match /chat/{channelId}/{allPaths=**} {
       allow read: if isAdmin() || isChatParticipant(channelId) || isMetadataOwner();
-      allow create: if isAuthenticated() &&
+      allow create: if isRealUser() &&
                        (isAdmin() || isChatParticipant(channelId)) &&
                        isValidChatMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$') &&
@@ -160,12 +160,15 @@ service firebase.storage {
                         isAllowedDocType() ||
                         request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel)') ||
                         request.resource.contentType.matches('text/plain'));
-      allow update, delete: if isAdmin() || isMetadataOwner();
+      allow update: if isRealUser() && (isAdmin() || isMetadataOwner()) &&
+                       isValidChatMediaSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$');
+      allow delete: if isAdmin() || isMetadataOwner();
     }
 
     match /chats/{channelId}/{allPaths=**} {
       allow read: if isAdmin() || isChatParticipant(channelId) || isMetadataOwner();
-      allow create: if isAuthenticated() &&
+      allow create: if isRealUser() &&
                        (isAdmin() || isChatParticipant(channelId)) &&
                        isValidChatMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$') &&
@@ -175,7 +178,10 @@ service firebase.storage {
                         isAllowedDocType() ||
                         request.resource.contentType.matches('application/(msword|vnd\\.openxmlformats-officedocument.*|vnd\\.ms-excel)') ||
                         request.resource.contentType.matches('text/plain'));
-      allow update, delete: if isAdmin() || isMetadataOwner();
+      allow update: if isRealUser() && (isAdmin() || isMetadataOwner()) &&
+                       isValidChatMediaSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar|zip|rar)$');
+      allow delete: if isAdmin() || isMetadataOwner();
     }
 
     // 3. وثائق الهوية للمزودين محمية بالكامل عن العموم
@@ -202,8 +208,11 @@ service firebase.storage {
                        isValidMediaSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        (isAllowedImageType() || isAllowedDocType());
-      allow update: if (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isFirestoreEntityOwner('providers', providerId) || isMetadataOwner()) &&
+      allow update: if isRealUser() &&
+                       (isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isFirestoreEntityOwner('providers', providerId) || isMetadataOwner()) &&
                        isValidMediaSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
+                       (isAdmin() || resource.metadata == null || !('ownerUid' in resource.metadata) || request.resource.metadata.ownerUid == resource.metadata.ownerUid) &&
                        (isAllowedImageType() || isAllowedDocType());
       allow delete: if isAdmin() || isOwner(providerId) || emailMatchesId(providerId) || isFirestoreEntityOwner('providers', providerId) || isMetadataOwner();
     }
@@ -218,8 +227,11 @@ service firebase.storage {
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
-      allow update: if (isAdmin() || isOwner(storeId) || emailMatchesId(storeId) || isFirestoreEntityOwner('stores', storeId) || isMetadataOwner()) &&
+      allow update: if isRealUser() &&
+                       (isAdmin() || isOwner(storeId) || emailMatchesId(storeId) || isFirestoreEntityOwner('stores', storeId) || isMetadataOwner()) &&
                        isValidImageSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
+                       (isAdmin() || resource.metadata == null || !('ownerUid' in resource.metadata) || request.resource.metadata.ownerUid == resource.metadata.ownerUid) &&
                        isAllowedImageType();
       allow delete: if isAdmin() || isOwner(storeId) || emailMatchesId(storeId) || isFirestoreEntityOwner('stores', storeId) || isMetadataOwner();
     }
@@ -234,8 +246,11 @@ service firebase.storage {
                        isValidImageSize() &&
                        !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
                        isAllowedImageType();
-      allow update: if (isAdmin() || isOwner(propertyId) || emailMatchesId(propertyId) || isFirestoreEntityOwner('properties', propertyId) || isMetadataOwner()) &&
+      allow update: if isRealUser() &&
+                       (isAdmin() || isOwner(propertyId) || emailMatchesId(propertyId) || isFirestoreEntityOwner('properties', propertyId) || isMetadataOwner()) &&
                        isValidImageSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
+                       (isAdmin() || resource.metadata == null || !('ownerUid' in resource.metadata) || request.resource.metadata.ownerUid == resource.metadata.ownerUid) &&
                        isAllowedImageType();
       allow delete: if isAdmin() || isOwner(propertyId) || emailMatchesId(propertyId) || isFirestoreEntityOwner('properties', propertyId) || isMetadataOwner();
     }
@@ -243,20 +258,33 @@ service firebase.storage {
     // 6. صور المعارض العامة المرفوعة من لوحة الفني
     match /galleries/{ownerId}/{allPaths=**} {
       allow read: if true;
-      allow create, update: if (isAdmin() || isOwner(ownerId) || emailMatchesId(ownerId) || setsOwnerMetadata()) &&
-                               isRealUser() &&
-                               isValidImageSize() &&
-                               isAllowedImageType();
+      allow create: if (isAdmin() || isOwner(ownerId) || emailMatchesId(ownerId) || setsOwnerMetadata()) &&
+                       isRealUser() &&
+                       isValidImageSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
+                       isAllowedImageType();
+      allow update: if (isAdmin() || isOwner(ownerId) || emailMatchesId(ownerId) || isMetadataOwner()) &&
+                       isRealUser() &&
+                       isValidImageSize() &&
+                       !request.resource.name.matches('.*\\.(exe|bat|sh|apk|dll|so|vbs|cmd|msi|bin|jar)$') &&
+                       (isAdmin() || resource.metadata == null || !('ownerUid' in resource.metadata) || request.resource.metadata.ownerUid == resource.metadata.ownerUid) &&
+                       isAllowedImageType();
       allow delete: if isAdmin() || isOwner(ownerId) || emailMatchesId(ownerId) || isMetadataOwner();
     }
 
     match /galleries/{fileName} {
       allow read: if true;
-      allow create, update: if (isAdmin() || isOwner(fileName) || emailMatchesId(fileName) || setsOwnerMetadata()) &&
-                               isRealUser() &&
-                               isValidImageSize() &&
-                               isSafeFileName(fileName) &&
-                               isAllowedImageType();
+      allow create: if (isAdmin() || isOwner(fileName) || emailMatchesId(fileName) || setsOwnerMetadata()) &&
+                       isRealUser() &&
+                       isValidImageSize() &&
+                       isSafeFileName(fileName) &&
+                       isAllowedImageType();
+      allow update: if (isAdmin() || isOwner(fileName) || emailMatchesId(fileName) || isMetadataOwner()) &&
+                       isRealUser() &&
+                       isValidImageSize() &&
+                       isSafeFileName(fileName) &&
+                       (isAdmin() || resource.metadata == null || !('ownerUid' in resource.metadata) || request.resource.metadata.ownerUid == resource.metadata.ownerUid) &&
+                       isAllowedImageType();
       allow delete: if isAdmin() || isOwner(fileName) || emailMatchesId(fileName) || isMetadataOwner();
     }
 

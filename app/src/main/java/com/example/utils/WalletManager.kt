@@ -134,7 +134,7 @@ class WalletManager(private val context: Context? = null) {
                             ),
                             SetOptions.merge()
                         ).addOnFailureListener { e ->
-                            android.util.Log.w("WalletManager", "Wallet ensure sync skipped: ${e.message}")
+                            SafeLog.warnHandled("WalletManager", e)
                         }
                     }
                 }

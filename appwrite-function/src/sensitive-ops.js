@@ -50,6 +50,14 @@ function sanitizeNote(raw) {
   return String(raw || "").trim().slice(0, 400);
 }
 
+function normalizeYemeniPhone(raw) {
+  const cleaned = String(raw || "").trim().replace(/^user_/, "").replace(/^usr_/, "").replace(/\s+/g, "");
+  if (cleaned.length > 7) {
+    return cleaned.replace(/^(\+?00967|\+?967|0)/, "");
+  }
+  return cleaned;
+}
+
 function docMatchesOwner(data, user) {
   if (!data || !user?.uid) return false;
   const uid = user.uid;
@@ -59,10 +67,13 @@ function docMatchesOwner(data, user) {
   }
   if (email.endsWith("@yemen-services.app")) {
     const local = email.split("@")[0];
+    const normLocal = normalizeYemeniPhone(local);
     const candidates = [data.customerPhone, data.userPhone, data.clientId, data.userId].filter(Boolean);
     for (const c of candidates) {
       const s = String(c);
       if (local === s || local === `user_${s}` || local === `usr_${s}`) return true;
+      const normCand = normalizeYemeniPhone(s);
+      if (normLocal && normCand && normLocal === normCand) return true;
     }
   }
   return false;
@@ -166,11 +177,13 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
     ];
 
     if (bookingDoc) {
+      const curBookingStatus = String(bookingDoc.data?.status || "").toUpperCase();
+      const isTerminalStatus = ["CANCELLED", "CANCELED", "COMPLETED", "REJECTED", "FAILED"].includes(curBookingStatus);
       const bookingFields = {
         paymentStatus: isVerified ? "PAID" : "FAILED",
         updatedAt: now,
       };
-      if (isVerified) {
+      if (isVerified && !isTerminalStatus) {
         bookingFields.status = "ACCEPTED";
       }
       writes.push({
@@ -184,18 +197,28 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
     }
 
     if (shouldCredit) {
-      const currentBalance = Number(walletDoc?.data?.balance || 0);
+      const cur = String(payment.currency || "YER").toUpperCase();
+      const currencyField = cur === "USD" ? "balanceUsd" : cur === "SAR" ? "balanceSar" : "balanceYer";
+      const rawCurrent = Number(walletDoc?.data?.[currencyField] ?? (cur === "YER" ? walletDoc?.data?.balance : 0) ?? 0);
+      const currentBalance = Number.isFinite(rawCurrent) ? rawCurrent : 0;
       const nextBalance = currentBalance + amount;
+      if (!Number.isFinite(nextBalance) || nextBalance < 0) {
+        throw new Error("Invalid resulting wallet balance");
+      }
+      const walletFields = {
+        userId: targetUserId,
+        [currencyField]: nextBalance,
+        updatedAt: now,
+      };
+      if (cur === "YER") {
+        walletFields.balance = nextBalance;
+      }
       const walletWrite = {
         update: {
           name: fullDocResourceName(projectId, `wallets/wallet_${targetUserId}`),
-          fields: encodeFields({
-            userId: targetUserId,
-            balance: nextBalance,
-            updatedAt: now,
-          }),
+          fields: encodeFields(walletFields),
         },
-        updateMask: { fieldPaths: ["userId", "balance", "updatedAt"] },
+        updateMask: { fieldPaths: Object.keys(walletFields) },
       };
       walletWrite.currentDocument = walletDoc?.updateTime
         ? { updateTime: walletDoc.updateTime }

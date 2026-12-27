@@ -3,13 +3,13 @@ package com.example.utils
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import com.example.data.local.AppDatabase
 import com.example.data.local.toEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import java.util.Locale
 
 /**
  * 🔄 BookingBootReceiver
@@ -33,19 +33,19 @@ class BookingBootReceiver : BroadcastReceiver() {
                         .bookingDao()
                         .getAllBookingsList()
                         .map { it.toEntity() }
-                        .filter { it.status.uppercase() in activeStatuses }
+                        .filter { it.status.uppercase(Locale.ROOT) in activeStatuses }
 
                     bookings.forEach { booking ->
                         try {
                             BookingReminderService.scheduleBookingReminders(appContext, booking)
                         } catch (e: Exception) {
-                            Log.w("BookingBootReceiver", "Failed rescheduling booking ${booking.id}: ${e.message}")
+                            SafeLog.warnHandled("BookingBootReceiver", e)
                         }
                     }
-                    com.example.utils.SafeLog.debug("BookingBootReceiver", "Rescheduled ${bookings.size} active booking reminders after $action")
+                    SafeLog.debug("BookingBootReceiver", "Rescheduled ${bookings.size} active booking reminders after $action")
                 }
             } catch (e: Exception) {
-                Log.e("BookingBootReceiver", "Error restoring booking reminders", e)
+                SafeLog.warnHandled("BookingBootReceiver", e)
             } finally {
                 pendingResult.finish()
             }

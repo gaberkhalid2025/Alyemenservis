@@ -186,7 +186,8 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   ksp(libs.androidx.room.compiler)
   implementation(libs.coil.compose)
-  implementation(libs.converter.moshi)
+  // Unused Retrofit converter commented out to keep APK lean
+  // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.appcheck)
@@ -206,7 +207,8 @@ dependencies {
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
   implementation(libs.play.services.location)
-  implementation(libs.retrofit)
+  // Unused Retrofit dependency commented out to keep APK lean
+  // implementation(libs.retrofit)
   
   // 🗺️ Valhalla Offline Navigation Engine
   implementation("io.github.rallista:valhalla-mobile:0.6.4")

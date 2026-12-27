@@ -122,7 +122,11 @@ exports.setAdminClaim = functions.https.onCall(async (data, context) => {
             lastSignInTime: user.metadata.lastSignInTime
         };
     } catch (error) {
-        throw new functions.https.HttpsError('not-found', `User not found for email: ${email}`);
+        if (error && error.code === 'auth/user-not-found') {
+            throw new functions.https.HttpsError('not-found', `User not found for email: ${email}`);
+        }
+        console.error('Error in setAdminClaim:', error);
+        throw new functions.https.HttpsError('internal', 'Failed to assign admin claim');
     }
 });
 
@@ -388,19 +392,31 @@ exports.onPasswordRecoveryRequest = functions.firestore
                 return { success: false, reason: 'no_tokens' };
             }
             
-            // 2. إرسال FCM للأدمن
+            // 2. إرسال FCM للأدمن (مع تنظيف النصوص من المحارف التحكمية وأسطر التزوير)
+            const sanitizeText = (val, fallback, maxLen) => {
+                const cleaned = String(val ?? '')
+                    .replace(/[\r\n\t\u0000-\u001F\u007F]+/g, ' ')
+                    .trim()
+                    .slice(0, maxLen);
+                return cleaned || fallback;
+            };
+            const safePhone = sanitizeText(phone, '', 20);
+            const safeName = sanitizeText(name, 'مستخدم', 120);
+            const safeAccountType = sanitizeText(accountType, 'حساب', 40);
+            const safeBody = `${safeAccountType} - ${safeName} (${safePhone || 'غير محدد'})`;
+
             const message = {
                 tokens: adminTokens,
                 notification: {
                     title: '🔑 طلب استعادة كلمة مرور',
-                    body: `${accountType} - ${name} (${phone})`
+                    body: safeBody
                 },
                 data: {
                     type: 'PASSWORD_RECOVERY',
                     requestId: requestId,
-                    phone: phone || '',
-                    name: name || '',
-                    accountType: accountType || 'حساب',
+                    phone: safePhone,
+                    name: safeName,
+                    accountType: safeAccountType,
                     priority: 'HIGH',
                     clickAction: 'OPEN_PASSWORD_RECOVERY_PANEL'
                 },
@@ -440,12 +456,12 @@ exports.onPasswordRecoveryRequest = functions.firestore
             // 4. إضافة In-App Notification للأدمن
             await db.collection('admin_notifications').add({
                 title: '🔑 طلب استعادة كلمة مرور',
-                body: `${accountType} - ${name} (${phone})`,
+                body: safeBody,
                 type: 'PASSWORD_RECOVERY',
                 requestId: requestId,
-                phone: phone,
-                userName: name,
-                accountType: accountType,
+                phone: safePhone,
+                userName: safeName,
+                accountType: safeAccountType,
                 createdAt: admin.firestore.FieldValue.serverTimestamp(),
                 read: false,
                 priority: 'HIGH',
@@ -790,8 +806,23 @@ exports.deleteChatChannel = functions.https.onCall(async (data, context) => {
         }
         const channelData = channelDoc.data() || {};
         const participants = Array.isArray(channelData.participants) ? channelData.participants : [];
+        const participantUids = Array.isArray(channelData.participantUids) ? channelData.participantUids : [];
         const ownerId = channelData.ownerId || '';
-        if (!isStaff && !participants.includes(currentUid) && ownerId !== currentUid) {
+        const tokenEmail = String(context.auth.token?.email || '').toLowerCase();
+        const emailLocal = /^[^@]+@yemen-services\.app$/.test(tokenEmail)
+            ? tokenEmail.split('@')[0].replace(/^user_/, '').replace(/^usr_/, '')
+            : '';
+        const normalizePhone = (v) => String(v || '').replace(/[^\d+]/g, '').replace(/^(\+?00967|\+?967|0)/, '');
+        const normalizedLocal = emailLocal ? normalizePhone(emailLocal) : '';
+        const matchesParticipantByPhone = normalizedLocal.length >= 7 &&
+            participants.some((p) => normalizePhone(p) === normalizedLocal);
+        const isAuthorizedParticipant =
+            participants.includes(currentUid) ||
+            participantUids.includes(currentUid) ||
+            ownerId === currentUid ||
+            (ownerId && normalizedLocal.length >= 7 && normalizePhone(ownerId) === normalizedLocal) ||
+            matchesParticipantByPhone;
+        if (!isStaff && !isAuthorizedParticipant) {
             throw new functions.https.HttpsError('permission-denied', 'غير مصرح لك بحذف هذه المحادثة.');
         }
         await db.collection('audit_logs').add({
