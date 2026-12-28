@@ -38,20 +38,22 @@ import java.util.UUID
  * Enforces security validations, 8-hour countdown rule, and SHA-256 PIN hashing.
  */
 class BookingRepository(
-    private val context: Context,
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    internal val context: Context,
+    internal val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) : IBookingRepository {
 
     companion object {
         private const val ENABLE_CLOUD_BOOKING_FUNCTIONS = false
     }
 
+    internal val enableCloudBookingFunctions: Boolean get() = ENABLE_CLOUD_BOOKING_FUNCTIONS
+
     private val repositoryScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     private val cacheManager = LocalAppCacheManager(context)
     private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
 
-    private val _cachedBookings = MutableStateFlow<List<BookingEntity>>(emptyList())
+    internal val _cachedBookings = MutableStateFlow<List<BookingEntity>>(emptyList())
     override val cachedBookings: StateFlow<List<BookingEntity>> = _cachedBookings.asStateFlow()
 
     init {
@@ -95,7 +97,7 @@ class BookingRepository(
 
     private val cacheMutex = kotlinx.coroutines.sync.Mutex()
 
-    private fun saveToCache(list: List<BookingEntity>) {
+    internal fun saveToCache(list: List<BookingEntity>) {
         _cachedBookings.value = list
         try {
             val bookingDao = com.example.data.local.AppDatabase.getInstance(context).bookingDao()
@@ -401,46 +403,12 @@ class BookingRepository(
         }
     }
 
-    private fun dispatchBookingActionToCloud(
+    internal fun dispatchBookingActionToCloud(
         payload: Map<String, Any?>,
         onSuccess: () -> Unit,
         onFallbackDirect: () -> Unit,
         onServerRejected: (String) -> Unit
-    ) {
-        // خطة Firebase المجانية (Spark): التنفيذ المباشر عبر Firestore والقواعد الأمنية بدون استدعاء Cloud Functions مدفوعة
-        if (!ENABLE_CLOUD_BOOKING_FUNCTIONS) {
-            onFallbackDirect()
-            return
-        }
-        val authUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
-        if (authUser == null) {
-            onFallbackDirect()
-            return
-        }
-        try {
-            com.google.firebase.functions.FirebaseFunctions.getInstance()
-                .getHttpsCallable("manageBookingAction")
-                .call(payload)
-                .addOnSuccessListener { onSuccess() }
-                .addOnFailureListener { ex ->
-                    val fnEx = ex as? com.google.firebase.functions.FirebaseFunctionsException
-                    val isBusinessRejection = fnEx != null && fnEx.code in listOf(
-                        com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
-                        com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION,
-                        com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT
-                    )
-                    if (isBusinessRejection) {
-                        onServerRejected(fnEx?.localizedMessage ?: "تعذر تنفيذ العملية من الخادم")
-                    } else {
-                        com.example.utils.SafeLog.warnHandled("BookingRepository", ex)
-                        onFallbackDirect()
-                    }
-                }
-        } catch (e: Exception) {
-            com.example.utils.SafeLog.warnHandled("BookingRepository", e)
-            onFallbackDirect()
-        }
-    }
+    ) = dispatchBookingActionToCloudImpl(payload, onSuccess, onFallbackDirect, onServerRejected)
 
     /**
      * Updates status of a booking (e.g. APPROVED, IN_PROGRESS, COMPLETED).
@@ -450,63 +418,7 @@ class BookingRepository(
         newStatus: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
-    ) {
-        val now = System.currentTimeMillis()
-        val updates = mutableMapOf<String, Any>(
-            "status" to newStatus,
-            "updatedAt" to now
-        )
-
-        val existingBooking = _cachedBookings.value.find { it.id == bookingId }
-        if (existingBooking != null && existingBooking.status.isNotBlank()) {
-            if (!com.example.utils.BookingStateMachine.canTransition(existingBooking.status, newStatus)) {
-                onError("انتقال غير مسموح من الحالة (${existingBooking.status}) إلى ($newStatus)")
-                return
-            }
-        }
-        if (newStatus == "COMPLETED" && (existingBooking == null || existingBooking.completedAt == 0L)) {
-            updates["completedAt"] = now
-        }
-
-        if (newStatus == "APPROVED" || newStatus == "ACCEPTED") {
-            AnalyticsEventsHelper.logBookingAccepted(context, bookingId)
-        }
-
-        val previousBookings = _cachedBookings.value
-        // Optimistic local update
-        val current = previousBookings.map {
-            if (it.id == bookingId) {
-                it.copy(
-                    status = newStatus,
-                    updatedAt = now,
-                    completedAt = if (newStatus == "COMPLETED" && it.completedAt == 0L) now else it.completedAt
-                )
-            } else it
-        }
-        saveToCache(current)
-
-        dispatchBookingActionToCloud(
-            payload = mapOf(
-                "action" to "UPDATE_STATUS",
-                "bookingId" to bookingId,
-                "newStatus" to newStatus
-            ),
-            onSuccess = onSuccess,
-            onFallbackDirect = {
-                firestore.collection(AppConstants.COL_BOOKINGS).document(bookingId)
-                    .update(updates)
-                    .addOnSuccessListener { onSuccess() }
-                    .addOnFailureListener {
-                        saveToCache(previousBookings)
-                        onError(it.localizedMessage ?: "فشل تحديث حالة الحجز")
-                    }
-            },
-            onServerRejected = { msg ->
-                saveToCache(previousBookings)
-                onError(msg)
-            }
-        )
-    }
+    ) = updateBookingStatusImpl(bookingId, newStatus, onSuccess, onError)
 
     /**
      * Cancels booking enforcing 8-hour rule and PIN verification.
@@ -518,161 +430,7 @@ class BookingRepository(
         cancelledBy: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
-    ) {
-        // 1. Check if locked out (after 3 failed attempts)
-        if (BookingSecurityHelper.isBookingLocked(context, booking.id)) {
-            val remainingSec = BookingSecurityHelper.getRemainingLockoutSeconds(context, booking.id)
-            onError("تم قفل هذا الحجز مؤقتاً بسبب 3 محاولات خاطئة. يرجى المحاولة بعد ${remainingSec / 60} دقيقة و ${remainingSec % 60} ثانية.")
-            return
-        }
-
-        // 2. Check 8-hour rule
-        val canCancel = BookingUtils.canModifyOrCancelBooking(
-            scheduledAtTimestamp = booking.scheduledAt,
-            dateString = booking.date.ifBlank { booking.dateString },
-            timeString = booking.time.ifBlank { booking.timeString }
-        )
-        if (!canCancel) {
-            onError("عذراً، تنص سياسة الخدمة على عدم إمكانية تعديل أو إلغاء الحجز إذا تبقى أقل من 8 ساعات على الموعد المحدد.")
-            return
-        }
-
-        // 3. Verify Password / PIN
-        val expectedTarget = booking.effectivePinCode
-        val isVerified = BookingSecurityHelper.verifyPassword(inputPinOrPassword, expectedTarget)
-
-        if (!isVerified) {
-            val attemptsLeft = BookingSecurityHelper.recordFailedAttempt(context, booking.id)
-            if (attemptsLeft == 0) {
-                onError("رمز التحقق غير صحيح. تم استنفاد 3 محاولات وقفل الحجز لمدة ثلاثين دقيقة لأسباب أمنية.")
-            } else {
-                onError("رمز التحقق غير صحيح. متبقي لديك $attemptsLeft محاولة فقط قبل القفل المؤقت.")
-            }
-            return
-        }
-
-        // Verification successful -> reset attempts and perform cancellation
-        BookingSecurityHelper.resetAttempts(context, booking.id)
-
-        val updates = mapOf(
-            "status" to "CANCELLED",
-            "cancellationReason" to cancellationReason,
-            "cancelledAt" to System.currentTimeMillis(),
-            "cancelledBy" to cancelledBy,
-            "updatedAt" to System.currentTimeMillis()
-        )
-
-        val previousBookings = _cachedBookings.value
-        // Optimistic local update
-        val current = previousBookings.map {
-            if (it.id == booking.id) it.copy(
-                status = com.example.utils.BookingStatus.CANCELLED.code,
-                cancellationReason = cancellationReason,
-                cancelledAt = System.currentTimeMillis(),
-                cancelledBy = cancelledBy,
-                updatedAt = System.currentTimeMillis()
-            ) else it
-        }
-        saveToCache(current)
-
-        val dispatchCancelNotifications = {
-            AnalyticsEventsHelper.logBookingCancelled(context, booking.id, cancellationReason)
-            val notifTime = System.currentTimeMillis()
-
-            val userTitle = when(cancelledBy) {
-                "USER" -> "تم إلغاء حجزك بنجاح"
-                "PROVIDER" -> "اعتذر الفني عن الحجز"
-                else -> "تم إلغاء حجزك من قبل الإدارة"
-            }
-            val userMsg = when(cancelledBy) {
-                "USER" -> "تم إلغاء طلب الحجز #${booking.bookingNumber} بناءً على طلبك. السبب: $cancellationReason"
-                "PROVIDER" -> "قام الفني بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-                else -> "قامت الإدارة بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-            }
-
-            val cleanUserPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.effectiveCustomerPhone)
-            if (cleanUserPhone.isNotBlank()) {
-                val uDedup = "CANCEL_BOOKING_USER_${booking.id}"
-                val uId = "notif_$uDedup"
-                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(uId).set(mapOf(
-                    "id" to uId,
-                    "dedupKey" to uDedup,
-                    "title" to userTitle,
-                    "message" to userMsg,
-                    "targetType" to "USER",
-                    "targetValue" to cleanUserPhone,
-                    "bookingId" to booking.id,
-                    "timestamp" to notifTime
-                )).addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
-            }
-
-            val providerTitle = when(cancelledBy) {
-                "USER" -> "قام العميل بإلغاء الحجز"
-                "PROVIDER" -> "تم إلغاء الحجز بنجاح"
-                else -> "قامت الإدارة بإلغاء الحجز"
-            }
-            val providerMsg = when(cancelledBy) {
-                "USER" -> "قام العميل بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-                "PROVIDER" -> "تم إلغاء الحجز #${booking.bookingNumber} بناءً على طلبك. السبب: $cancellationReason"
-                else -> "قامت الإدارة بإلغاء الحجز #${booking.bookingNumber}. السبب: $cancellationReason"
-            }
-
-            val pTarget = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(booking.providerPhone)
-                .ifBlank { booking.providerId.trim() }
-            if (pTarget.isNotBlank()) {
-                val pDedup = "CANCEL_BOOKING_PROVIDER_${booking.id}"
-                val pId = "notif_$pDedup"
-                firestore.collection(AppConstants.COL_NOTIFICATIONS).document(pId).set(mapOf(
-                    "id" to pId,
-                    "dedupKey" to pDedup,
-                    "title" to providerTitle,
-                    "message" to providerMsg,
-                    "targetType" to "PROVIDER",
-                    "targetValue" to pTarget,
-                    "bookingId" to booking.id,
-                    "timestamp" to notifTime
-                )).addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
-            }
-
-            val aDedup = "CANCEL_BOOKING_ADMIN_${booking.id}"
-            val aId = "notif_$aDedup"
-            firestore.collection(AppConstants.COL_NOTIFICATIONS).document(aId).set(mapOf(
-                "id" to aId,
-                "dedupKey" to aDedup,
-                "title" to "إشعار إداري: إلغاء حجز",
-                "message" to "تم إلغاء الحجز #${booking.bookingNumber} من قبل $cancelledBy. السبب: $cancellationReason",
-                "targetType" to "ADMIN_ONLY",
-                "targetValue" to "ADMIN",
-                "bookingId" to booking.id,
-                "timestamp" to notifTime
-            )).addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
-            onSuccess()
-        }
-
-        dispatchBookingActionToCloud(
-            payload = mapOf(
-                "action" to "CANCEL",
-                "bookingId" to booking.id,
-                "pin" to inputPinOrPassword,
-                "reason" to cancellationReason,
-                "cancelledBy" to cancelledBy
-            ),
-            onSuccess = { dispatchCancelNotifications() },
-            onFallbackDirect = {
-                firestore.collection(AppConstants.COL_BOOKINGS).document(booking.id)
-                    .update(updates)
-                    .addOnSuccessListener { dispatchCancelNotifications() }
-                    .addOnFailureListener {
-                        saveToCache(previousBookings)
-                        onError(it.localizedMessage ?: "فشل إلغاء الحجز")
-                    }
-            },
-            onServerRejected = { msg ->
-                saveToCache(previousBookings)
-                onError(msg)
-            }
-        )
-    }
+    ) = cancelBookingWithSecurityImpl(booking, inputPinOrPassword, cancellationReason, cancelledBy, onSuccess, onError)
 
     /**
      * Direct cancellation of a booking by ID (Deprecated: enforces security checks via cancelBookingWithSecurity).
@@ -694,14 +452,7 @@ class BookingRepository(
             onError("لم يتم العثور على الحجز المطلوب")
             return
         }
-        cancelBookingWithSecurity(
-            booking = booking,
-            inputPinOrPassword = inputPinOrPassword,
-            cancellationReason = cancellationReason,
-            cancelledBy = cancelledBy,
-            onSuccess = onSuccess,
-            onError = onError
-        )
+        cancelBookingWithSecurity(booking, inputPinOrPassword, cancellationReason, cancelledBy, onSuccess, onError)
     }
 
     /**
@@ -712,117 +463,16 @@ class BookingRepository(
         inputPin: String,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
-    ) {
-        if (BookingSecurityHelper.isBookingLocked(context, updatedBooking.id)) {
-            val remainingSec = BookingSecurityHelper.getRemainingLockoutSeconds(context, updatedBooking.id)
-            onError("الحجز مقفل مؤقتاً. انتظر ${remainingSec / 60} دقيقة.")
-            return
-        }
-
-        val existingBooking = _cachedBookings.value.find { it.id == updatedBooking.id } ?: updatedBooking
-        val canModify = BookingUtils.canModifyOrCancelBooking(
-            scheduledAtTimestamp = existingBooking.scheduledAt,
-            dateString = existingBooking.date.ifBlank { existingBooking.dateString },
-            timeString = existingBooking.time.ifBlank { existingBooking.timeString }
-        )
-        if (!canModify) {
-            onError("لا يمكن تعديل الحجز عند بقاء أقل من 8 ساعات على الموعد.")
-            return
-        }
-
-        val expectedTarget = existingBooking.effectivePinCode
-        val isVerified = BookingSecurityHelper.verifyPassword(inputPin, expectedTarget)
-
-        if (!isVerified) {
-            val left = BookingSecurityHelper.recordFailedAttempt(context, updatedBooking.id)
-            onError("رمز التحقق غير صحيح. متبقي $left محاولات.")
-            return
-        }
-
-        BookingSecurityHelper.resetAttempts(context, updatedBooking.id)
-
-        val newDate = updatedBooking.date.ifBlank { updatedBooking.dateString }
-        val newTime = updatedBooking.time.ifBlank { updatedBooking.timeString }
-        val recomputedScheduledAt = BookingUtils.parseScheduledTimestamp(newDate, newTime)
-            .takeIf { it > 0L } ?: updatedBooking.scheduledAt
-        val resolvedPinHash = when {
-            updatedBooking.pinCode.isNotBlank() && BookingSecurityHelper.isSha256Hash(updatedBooking.pinCode) -> updatedBooking.pinCode
-            existingBooking.pinCode.isNotBlank() && BookingSecurityHelper.isSha256Hash(existingBooking.pinCode) -> existingBooking.pinCode
-            inputPin.isNotBlank() -> BookingSecurityHelper.hashPin(inputPin)
-            else -> updatedBooking.pinCode
-        }
-
-        val itemToSave = updatedBooking.copy(
-            scheduledAt = recomputedScheduledAt,
-            pinCode = resolvedPinHash,
-            updatedAt = System.currentTimeMillis()
-        )
-        val previousBookings = _cachedBookings.value
-        val current = previousBookings.map { if (it.id == itemToSave.id) itemToSave else it }
-        saveToCache(current)
-
-        dispatchBookingActionToCloud(
-            payload = mapOf(
-                "action" to "RESCHEDULE",
-                "bookingId" to itemToSave.id,
-                "pin" to inputPin,
-                "date" to newDate,
-                "time" to newTime,
-                "scheduledAt" to recomputedScheduledAt,
-                "customerArea" to itemToSave.customerArea,
-                "serviceDetails" to itemToSave.serviceDetails.ifBlank { itemToSave.serviceType }
-            ),
-            onSuccess = {
-                firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-                    .set(itemToSave, com.google.firebase.firestore.SetOptions.merge())
-                    .addOnSuccessListener { onSuccess() }
-                    .addOnFailureListener { onSuccess() }
-            },
-            onFallbackDirect = {
-                firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-                    .set(itemToSave)
-                    .addOnSuccessListener { onSuccess() }
-                    .addOnFailureListener {
-                        saveToCache(previousBookings)
-                        onError(it.localizedMessage ?: "فشل تحديث البيانات")
-                    }
-            },
-            onServerRejected = { msg ->
-                saveToCache(previousBookings)
-                onError(msg)
-            }
-        )
-    }
+    ) = updateBookingDetailsImpl(updatedBooking, inputPin, onSuccess, onError)
 
     /**
      * Deletes booking from database.
      */
-    override fun deleteBooking(bookingId: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        val previousBookings = _cachedBookings.value
-        val current = previousBookings.filter { it.id != bookingId }
-        saveToCache(current)
+    override fun deleteBooking(bookingId: String, onSuccess: () -> Unit, onError: (String) -> Unit) =
+        deleteBookingImpl(bookingId, onSuccess, onError)
 
-        firestore.collection(AppConstants.COL_BOOKINGS).document(bookingId)
-            .delete()
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener {
-                saveToCache(previousBookings)
-                onError(it.localizedMessage ?: "فشل حذف الحجز")
-            }
-    }
-
-    suspend fun lockBooking(bookingId: String, lockDurationMs: Long): Result<Unit> {
-        return try {
-            val updateData = mapOf(
-                "isLocked" to true,
-                "lockedUntil" to System.currentTimeMillis() + lockDurationMs
-            )
-            firestore.collection(AppConstants.COL_BOOKINGS).document(bookingId).update(updateData).await()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    suspend fun lockBooking(bookingId: String, lockDurationMs: Long): Result<Unit> =
+        lockBookingImpl(bookingId, lockDurationMs)
 
     fun removeBookingsFromLocalCache(ids: Set<String>) {
         if (ids.isEmpty()) return

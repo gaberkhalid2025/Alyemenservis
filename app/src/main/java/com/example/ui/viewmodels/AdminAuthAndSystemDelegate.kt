@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.security.AdminPermissionResolver
 import com.example.ui.screens.admin.permissions.AdminPermissionsViewModel
 import com.example.utils.AdminSecurityManager
-import com.example.utils.AdminSession
-import com.example.utils.EntityIdGenerator
 import com.example.utils.SecureAdminStorage
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -21,20 +19,20 @@ import java.util.UUID
  * إحصائيات النظام والأرباح، سجلات التدقيق، ومستمع طلبات استعادة كلمات المرور.
  */
 internal class AdminAuthAndSystemDelegate(
-    private val vm: AdminViewModel
+    internal val vm: AdminViewModel
 ) {
     private var passwordRecoveryListenerRegistration: ListenerRegistration? = null
 
-    private val fullAccessRoles = setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")
+    internal val fullAccessRoles = setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN")
     private val staffRoles = setOf("OWNER", "SUPER_ADMIN", "MAIN_ADMIN", "ADMIN", "SUPERVISOR", "AUDITOR", "SUPPORT", "OPERATIONS")
 
-    private fun checkLockoutRemainingSec(): Long =
+    internal fun checkLockoutRemainingSec(): Long =
         SecureAdminStorage.getLockoutRemainingSec(vm.application)
 
-    private fun recordLoginFailure(): Long =
+    internal fun recordLoginFailure(): Long =
         SecureAdminStorage.recordLoginFailure(vm.application)
 
-    private fun resetLoginLockout() =
+    internal fun resetLoginLockout() =
         SecureAdminStorage.resetLoginLockout(vm.application)
 
     fun initSessionAndRecoveryListener() {
@@ -78,11 +76,11 @@ internal class AdminAuthAndSystemDelegate(
         }
     }
 
-    private fun refreshStaffRealtimeListeners() {
+    internal fun refreshStaffRealtimeListeners() {
         runCatching { vm.loadPendingTechnicians() }
     }
 
-    private fun ensurePasswordRecoveryListenerIfStaff(role: String = vm._adminRole.value) {
+    internal fun ensurePasswordRecoveryListenerIfStaff(role: String = vm._adminRole.value) {
         val cleanRole = role.trim().uppercase()
         if (cleanRole in staffRoles) {
             if (passwordRecoveryListenerRegistration == null) {
@@ -93,7 +91,7 @@ internal class AdminAuthAndSystemDelegate(
         }
     }
 
-    private fun resolveCachedRolePermissions(role: String, sessionPerms: List<String>): List<String> {
+    internal fun resolveCachedRolePermissions(role: String, sessionPerms: List<String>): List<String> {
         val cleanRole = role.trim().uppercase()
         if (cleanRole in fullAccessRoles) return listOf("ALL")
         return try {
@@ -112,7 +110,7 @@ internal class AdminAuthAndSystemDelegate(
         }
     }
 
-    private fun refreshAdminMatrixPermissionsFromFirestore(
+    internal fun refreshAdminMatrixPermissionsFromFirestore(
         targetRole: String = vm._adminRole.value,
         explicitPerms: List<String> = emptyList()
     ) {
@@ -161,240 +159,21 @@ internal class AdminAuthAndSystemDelegate(
         password: String,
         rememberMe: Boolean = true,
         onResult: (success: Boolean, errorMessage: String?) -> Unit
-    ) {
-        vm.viewModelScope.launch {
-            val preLockRemaining = checkLockoutRemainingSec()
-            if (preLockRemaining > 0L) {
-                onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $preLockRemaining ثانية")
-                return@launch
-            }
-            try {
-                vm._isLoadingState.value = true
-                val trimmedEmail = email.trim()
-                val trimmedPass = password.trim()
-
-                val verifiedRole = AdminSecurityManager.verifyCredentials(
-                    username = trimmedEmail,
-                    passwordAttempt = trimmedPass,
-                    settings = vm.appState._settings.value,
-                    context = vm.application,
-                    supervisors = vm.appState._supervisors.value,
-                    preferredRole = "ADMIN"
-                )
-
-                if (verifiedRole != null && (verifiedRole == "ADMIN" || verifiedRole in fullAccessRoles)) {
-                    resetLoginLockout()
-                    val assignedRole: String = verifiedRole
-                    val perms = resolveCachedRolePermissions(assignedRole, emptyList())
-
-                    SecureAdminStorage.storeCredentials(
-                        context = vm.application,
-                        ownerEmail = if (assignedRole in fullAccessRoles) trimmedEmail else null,
-                        ownerPassword = if (assignedRole in fullAccessRoles) trimmedPass else null,
-                        adminEmail = if (assignedRole == "ADMIN") trimmedEmail else null,
-                        adminPassword = if (assignedRole == "ADMIN") trimmedPass else null
-                    )
-
-                    if (rememberMe) {
-                        vm.secureStorage.saveAdminSession(
-                            AdminSession(
-                                uid = EntityIdGenerator.generate("ADM"),
-                                email = trimmedEmail,
-                                loginTime = System.currentTimeMillis(),
-                                refreshToken = "ADMIN_SESSION",
-                                role = assignedRole,
-                                permissions = perms
-                            )
-                        )
-                    }
-                    if (!com.example.BuildConfig.DEBUG && com.example.security.SecurityManager.isDeviceCompromised()) {
-                        recordAuditLog("SECURITY_WARNING", "Admin sign-in from rooted or hooked environment")
-                    }
-                    vm._adminRole.value = assignedRole
-                    vm._supervisorPermissions.value = perms
-                    ensurePasswordRecoveryListenerIfStaff(assignedRole)
-                    refreshStaffRealtimeListeners()
-                    if (assignedRole !in fullAccessRoles) {
-                        refreshAdminMatrixPermissionsFromFirestore(assignedRole, emptyList())
-                    }
-                    vm._isLoadingState.value = false
-                    AdminSecurityManager.consumePendingVerificationNotice()?.let { notice ->
-                        vm.mainViewModel.triggerNotification(notice)
-                    }
-                    onResult(true, null)
-                    return@launch
-                }
-
-                val remaining = checkLockoutRemainingSec()
-                if (remaining > 0L) {
-                    vm._isLoadingState.value = false
-                    onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $remaining ثانية")
-                    return@launch
-                }
-
-                val lockSec = recordLoginFailure()
-                vm._isLoadingState.value = false
-                val msg = if (lockSec > 0L) "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية" else "بيانات الدخول غير صحيحة"
-                onResult(false, msg)
-            } catch (e: Exception) {
-                vm._isLoadingState.value = false
-                onResult(false, e.message ?: "فشل تسجيل الدخول")
-            }
-        }
-    }
+    ) = loginAdminSecureImpl(email, password, rememberMe, onResult)
 
     fun loginOwnerSecure(
         email: String,
         password: String,
         rememberMe: Boolean = true,
         onResult: (success: Boolean, errorMessage: String?) -> Unit
-    ) {
-        vm.viewModelScope.launch {
-            val preLockRemaining = checkLockoutRemainingSec()
-            if (preLockRemaining > 0L) {
-                onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $preLockRemaining ثانية")
-                return@launch
-            }
-            try {
-                vm._isLoadingState.value = true
-                val trimmedEmail = email.trim()
-                val trimmedPass = password.trim()
-
-                val verifiedRole = AdminSecurityManager.verifyCredentials(
-                    username = trimmedEmail,
-                    passwordAttempt = trimmedPass,
-                    settings = vm.appState._settings.value,
-                    context = vm.application,
-                    supervisors = vm.appState._supervisors.value,
-                    preferredRole = "OWNER"
-                )
-
-                if (verifiedRole == "OWNER") {
-                    resetLoginLockout()
-                    SecureAdminStorage.storeCredentials(
-                        context = vm.application,
-                        ownerEmail = trimmedEmail,
-                        ownerPassword = trimmedPass
-                    )
-
-                    if (rememberMe) {
-                        vm.secureStorage.saveAdminSession(
-                            AdminSession(
-                                uid = EntityIdGenerator.generate("OWN"),
-                                email = trimmedEmail,
-                                loginTime = System.currentTimeMillis(),
-                                refreshToken = "OWNER_SESSION",
-                                role = "OWNER",
-                                permissions = listOf("ALL")
-                            )
-                        )
-                    }
-                    if (!com.example.BuildConfig.DEBUG && com.example.security.SecurityManager.isDeviceCompromised()) {
-                        recordAuditLog("SECURITY_WARNING", "Owner sign-in from rooted or hooked environment")
-                    }
-                    vm._adminRole.value = "OWNER"
-                    vm._supervisorPermissions.value = listOf("ALL")
-                    ensurePasswordRecoveryListenerIfStaff("OWNER")
-                    refreshStaffRealtimeListeners()
-                    vm._isLoadingState.value = false
-                    AdminSecurityManager.consumePendingVerificationNotice()?.let { notice ->
-                        vm.mainViewModel.triggerNotification(notice)
-                    }
-                    onResult(true, null)
-                    return@launch
-                }
-
-                val remaining = checkLockoutRemainingSec()
-                if (remaining > 0L) {
-                    vm._isLoadingState.value = false
-                    onResult(false, "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $remaining ثانية")
-                    return@launch
-                }
-
-                val lockSec = recordLoginFailure()
-                vm._isLoadingState.value = false
-                val msg = if (lockSec > 0L) "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية" else "بيانات دخول المالك غير صحيحة"
-                onResult(false, msg)
-            } catch (e: Exception) {
-                vm._isLoadingState.value = false
-                onResult(false, e.message ?: "فشل تسجيل الدخول")
-            }
-        }
-    }
+    ) = loginOwnerSecureImpl(email, password, rememberMe, onResult)
 
     fun loginSupervisorSecure(
         usernameOrEmail: String,
         passcode: String,
         rememberMe: Boolean = true,
         onResult: (success: Boolean, errorMessage: String?) -> Unit
-    ) {
-        vm.viewModelScope.launch {
-            val remaining = checkLockoutRemainingSec()
-            if (remaining > 0L) {
-                onResult(false, "تم تقييد المحاولات مؤقتاً لأمان الحساب. انتظر $remaining ثانية")
-                return@launch
-            }
-            try {
-                vm._isLoadingState.value = true
-                val trimmedUser = usernameOrEmail.trim()
-                val trimmedPass = passcode.trim()
-
-                val supervisorsList = vm.appState._supervisors.value
-                val verifiedRole = AdminSecurityManager.verifyCredentials(
-                    username = trimmedUser,
-                    passwordAttempt = trimmedPass,
-                    settings = vm.appState._settings.value,
-                    context = vm.application,
-                    supervisors = supervisorsList,
-                    preferredRole = "SUPERVISOR"
-                )
-
-                if (verifiedRole != null && verifiedRole != "GUEST") {
-                    resetLoginLockout()
-                    val matchingSup = supervisorsList.find {
-                        it.id.equals(trimmedUser, ignoreCase = true) ||
-                            it.name.trim().equals(trimmedUser, ignoreCase = true)
-                    }
-                    val perms = resolveCachedRolePermissions(
-                        role = verifiedRole,
-                        sessionPerms = matchingSup?.permissions.orEmpty()
-                    )
-
-                    if (rememberMe) {
-                        vm.secureStorage.saveAdminSession(
-                            AdminSession(
-                                uid = matchingSup?.id ?: EntityIdGenerator.generate("SUP"),
-                                email = trimmedUser,
-                                loginTime = System.currentTimeMillis(),
-                                refreshToken = "SUPERVISOR_SESSION",
-                                role = verifiedRole,
-                                permissions = perms
-                            )
-                        )
-                    }
-
-                    vm._adminRole.value = verifiedRole
-                    vm._supervisorPermissions.value = perms
-                    ensurePasswordRecoveryListenerIfStaff(verifiedRole)
-                    refreshStaffRealtimeListeners()
-                    if (verifiedRole.uppercase() !in fullAccessRoles) {
-                        refreshAdminMatrixPermissionsFromFirestore(verifiedRole, matchingSup?.permissions.orEmpty())
-                    }
-                    vm._isLoadingState.value = false
-                    onResult(true, null)
-                    return@launch
-                }
-
-                val lockSec = recordLoginFailure()
-                vm._isLoadingState.value = false
-                val msg = if (lockSec > 0L) "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية" else "بيانات دخول المشرف غير صحيحة"
-                onResult(false, msg)
-            } catch (e: Exception) {
-                vm._isLoadingState.value = false
-                onResult(false, e.message ?: "فشل تسجيل الدخول")
-            }
-        }
-    }
+    ) = loginSupervisorSecureImpl(usernameOrEmail, passcode, rememberMe, onResult)
 
     fun logoutAdmin() {
         vm.viewModelScope.launch {

@@ -16,12 +16,12 @@
     @androidx.annotation.Keep *;
 }
 
-# ===== App Models (data classes) =====
--keep class com.example.data.** { *; }
+# ===== App Models (data classes & Firestore DTOs) =====
+# Keep exact com.example.data package (models stored in data/models/ that declare package com.example.data)
+-keep class com.example.data.* { *; }
+-keep class com.example.data.*$* { *; }
 -keep class com.example.data.models.** { *; }
 -keep class com.example.domain.entities.** { *; }
--keep class com.example.model.** { *; }
--keep class com.example.entity.** { *; }
 
 # ===== Moshi =====
 -keep class com.squareup.moshi.** { *; }
@@ -89,8 +89,6 @@
 -keep class com.example.ui.screens.map.MapZone { *; }
 -keep class com.example.ui.screens.map.components.RouteStreetItem { *; }
 -keep class com.example.ui.screens.map.utils.OfflineMapManager$CityCoordinates { *; }
--keep class com.example.domain.models.** { *; }
--keep class com.example.data.sources.** { *; }
 
 # ===== MapLibre GL JavaScript Bridge & JNI =====
 -keepattributes JavascriptInterface

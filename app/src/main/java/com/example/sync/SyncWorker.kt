@@ -79,7 +79,7 @@ class SyncWorker(
                     val syncedIds = mutableSetOf<String>()
                     for (i in 0 until arr.length()) {
                         val item = arr.optJSONObject(i) ?: continue
-                        val itemId = item.optString("id").ifBlank { "idx_$i" }
+                        val itemId = com.example.data.LocalAppCacheManager.deterministicOfflineActionId(item)
                         if (item.optString("type") != "CREATE_BOOKING") {
                             // إبقاء الأنواع الأخرى غير المعالجة في الطابور وعدم مسحها
                             continue

@@ -714,7 +714,14 @@ class AdminViewModelSplitTest {
         val csv = vm.exportAuditLogs()
         assertTrue(csv.contains("APPROVE"))
         assertTrue(vm.exportReport("FINANCIAL").contains("تقرير شامل للـ FINANCIAL"))
-        assertEquals("HEALTHY", vm.getSystemHealth().status)
+        val health = vm.getSystemHealth()
+        val expectedHealthStatus = when {
+            health.memoryUsage >= 90.0 -> "CRITICAL"
+            health.memoryUsage >= 75.0 -> "WARNING"
+            else -> "HEALTHY"
+        }
+        assertEquals(expectedHealthStatus, health.status)
+        assertTrue(health.memoryUsage in 0.0..100.0)
         assertTrue(vm.getStorageUsage().totalBytes > 0L)
 
         vm.clearSystemLogs()

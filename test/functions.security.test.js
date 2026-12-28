@@ -94,3 +94,10 @@ test('deleteChatChannel authorizes participantUids and normalized Yemeni phone m
   assert.match(src, /matchesParticipantByPhone/);
 });
 
+test('admin claim setup requires env emails without hardcoded personal Gmail fallbacks', () => {
+  assert.doesNotMatch(src, /mah73646@gmail\.com/);
+  assert.doesNotMatch(src, /meh777644@gmail\.com/);
+  assert.match(src, /OWNER_EMAIL or ADMIN_EMAIL must be configured in environment/);
+});
+
+

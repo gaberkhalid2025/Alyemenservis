@@ -81,8 +81,8 @@ exports.setAdminClaim = functions.https.onCall(async (data, context) => {
         throw new functions.https.HttpsError('invalid-argument', 'Email is required');
     }
 
-    const OWNER_EMAIL = (process.env.OWNER_EMAIL || 'mah73646@gmail.com').trim().toLowerCase();
-    const requestedRole = (data.role || (email === OWNER_EMAIL ? 'owner' : 'admin')).toLowerCase();
+    const OWNER_EMAIL = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
+    const requestedRole = (data.role || (OWNER_EMAIL && email === OWNER_EMAIL ? 'owner' : 'admin')).toLowerCase();
     const isOwnerRole = requestedRole === 'owner' || requestedRole === 'super_admin';
 
     try {
@@ -135,11 +135,11 @@ exports.setAdminClaim = functions.https.onCall(async (data, context) => {
  */
 exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) => {
     const SUPER_ADMIN_SECRET = process.env.SUPER_ADMIN_SECRET;
-    const OWNER_EMAIL = (process.env.OWNER_EMAIL || 'mah73646@gmail.com').trim().toLowerCase();
-    const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'meh777644@gmail.com').trim().toLowerCase();
+    const OWNER_EMAIL = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
+    const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
     const callerEmail = (context.auth?.token?.email || '').toLowerCase();
-    const isAuthorizedCaller = callerEmail === OWNER_EMAIL ||
-                               callerEmail === ADMIN_EMAIL ||
+    const isAuthorizedCaller = Boolean(OWNER_EMAIL && callerEmail === OWNER_EMAIL) ||
+                               Boolean(ADMIN_EMAIL && callerEmail === ADMIN_EMAIL) ||
                                context.auth?.token?.isSuperAdmin === true ||
                                context.auth?.token?.admin === true ||
                                safeEqualSecret(data?.secret, SUPER_ADMIN_SECRET);
@@ -148,8 +148,12 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
         throw new functions.https.HttpsError('permission-denied', 'Unauthorized to setup initial admin claims');
     }
 
+    if (!OWNER_EMAIL && !ADMIN_EMAIL) {
+        throw new functions.https.HttpsError('failed-precondition', 'OWNER_EMAIL or ADMIN_EMAIL must be configured in environment');
+    }
+
     const targets = [
-        {
+        OWNER_EMAIL ? {
             email: OWNER_EMAIL,
             role: 'owner',
             claims: {
@@ -159,8 +163,8 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
                 isSuperAdmin: true,
                 role: 'owner'
             }
-        },
-        {
+        } : null,
+        ADMIN_EMAIL ? {
             email: ADMIN_EMAIL,
             role: 'admin',
             claims: {
@@ -170,8 +174,8 @@ exports.setupInitialAdminClaims = functions.https.onCall(async (data, context) =
                 isSuperAdmin: false,
                 role: 'admin'
             }
-        }
-    ];
+        } : null
+    ].filter(Boolean);
 
     const results = [];
     for (const target of targets) {

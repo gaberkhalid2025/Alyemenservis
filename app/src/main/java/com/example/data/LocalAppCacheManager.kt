@@ -33,6 +33,16 @@ class LocalAppCacheManager @Inject constructor(
     companion object {
         private const val CACHE_TTL_MS = 12L * 60L * 60L * 1000L // 12 hours TTL for legacy time-based caches
         private const val META_PREFIX = "DELTA_META_"
+
+        fun deterministicOfflineActionId(item: JSONObject): String {
+            val rawId = item.optString("id").trim()
+            if (rawId.isNotEmpty()) return rawId
+            val fingerprint = "${item.optString("type")}|${item.optString("createdAt")}|${item.optString("payloadJson")}"
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(fingerprint.toByteArray(Charsets.UTF_8))
+            val hex = digest.take(8).joinToString("") { String.format(java.util.Locale.US, "%02x", it) }
+            return "h_$hex"
+        }
         private const val DATA_PREFIX = "DELTA_DATA_"
 
         @Volatile
@@ -318,8 +328,8 @@ class LocalAppCacheManager @Inject constructor(
             val remaining = JSONArray()
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
-                val id = obj.optString("id")
-                val fallbackId = "idx_$i"
+                val id = obj.optString("id").trim()
+                val fallbackId = deterministicOfflineActionId(obj)
                 if (id !in processedIds && fallbackId !in processedIds) {
                     remaining.put(obj)
                 }

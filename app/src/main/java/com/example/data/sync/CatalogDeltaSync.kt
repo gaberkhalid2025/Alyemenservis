@@ -117,7 +117,11 @@ class CatalogDeltaSync(
                             ?: continue
                         if (ms > maxMs) maxMs = ms
                         val key = "${section.name}:${doc.id}"
-                        if (doc.getBoolean("isActive") == false || doc.getBoolean("isVerified") == false) {
+                        if (doc.getBoolean("isActive") == false ||
+                            doc.getBoolean("isVerified") == false ||
+                            doc.getBoolean("isDeleted") == true ||
+                            doc.getBoolean("deleted") == true
+                        ) {
                             deletes.add(key)
                         } else {
                             CatalogMapper.fromDoc(section, doc)?.let { upserts.add(it) }

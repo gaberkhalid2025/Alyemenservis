@@ -1200,3 +1200,81 @@ test('29. منع الاستيلاء المسبق على معرّفات registere
     })
   );
 });
+
+test('30. تشديد طلبات الاستعادة وإشعاراتها بلا تسجيل دخول: رفض id/senderId/dedupKey/timestamp المزيفة', async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const now = Date.now();
+
+  await assertFails(
+    unauthDb.collection('password_recovery_requests').doc('771112223').set({
+      id: 'different_doc_id',
+      phone: '771112223',
+      status: 'PENDING',
+      createdAt: now,
+    })
+  );
+
+  await assertFails(
+    unauthDb.collection('password_recovery_requests').doc('771112224').set({
+      id: '771112224',
+      phone: '771112224',
+      status: 'PENDING',
+      createdAt: 'not-a-number',
+    })
+  );
+
+  await assertFails(
+    unauthDb.collection('notifications').doc('reset_bad_sender').set({
+      id: 'reset_bad_sender',
+      title: '🔑 طلب إعادة تعيين',
+      message: 'اختبار رفض senderId المزيف دون هوية',
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      targetAudience: 'ADMIN_ONLY',
+      notificationType: 'PASSWORD_RECOVERY',
+      senderId: 'spoofed_uid',
+      isRead: false,
+      fcmSent: false,
+      timestamp: now,
+      createdAt: now,
+      dedupKey: 'PWD_RESET_771112224',
+    })
+  );
+
+  await assertFails(
+    unauthDb.collection('notifications').doc('reset_bad_dedup').set({
+      id: 'reset_bad_dedup',
+      title: '🔑 طلب إعادة تعيين',
+      message: 'اختبار رفض dedupKey غير مطابق',
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      targetAudience: 'ADMIN_ONLY',
+      notificationType: 'PASSWORD_RECOVERY',
+      senderId: '',
+      isRead: false,
+      fcmSent: false,
+      timestamp: now,
+      createdAt: now,
+      dedupKey: 'RANDOM_SPAM_KEY',
+    })
+  );
+
+  await assertFails(
+    unauthDb.collection('notifications').doc('reset_bad_ts').set({
+      id: 'reset_bad_ts',
+      title: '🔑 طلب إعادة تعيين',
+      message: 'اختبار رفض timestamp غير رقمي',
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      targetAudience: 'ADMIN_ONLY',
+      notificationType: 'PASSWORD_RECOVERY',
+      senderId: '',
+      isRead: false,
+      fcmSent: false,
+      timestamp: 'invalid',
+      createdAt: now,
+      dedupKey: 'PWD_RESET_771112224',
+    })
+  );
+});
+
