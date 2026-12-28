@@ -64,7 +64,7 @@ object RoutePdfBuilder {
             val contentW = (PAGE_W - MARGIN * 2).toInt()
 
             y = drawRtlText(canvas, title.ifBlank { "خطة مسار — خدمات اليمن" }, titlePaint, MARGIN, y, contentW) + 6f
-            val dateStr = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale("ar")).format(Date())
+            val dateStr = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag("ar")).format(Date())
             val summary = "التاريخ: $dateStr  |  المسافة: ${MapDistanceCalculator.formatDistance(totalDistanceMeters)}  |  المدة التقديرية: ${MapDistanceCalculator.formatDuration(totalDurationSeconds)}  |  المحطات: ${waypoints.size}"
             y = drawRtlText(canvas, summary, subPaint, MARGIN, y, contentW) + 12f
 

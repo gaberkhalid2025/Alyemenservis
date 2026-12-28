@@ -54,7 +54,7 @@ class OfflineQueueManager @Inject constructor(
                 androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
         } catch (t: Throwable) {
-            Log.w(TAG, "EncryptedSharedPreferences unavailable, using AES-GCM fallback: ${t.message}")
+            SafeLog.warnHandled(TAG, t)
             SecurityCryptoUtils.createEncryptedFallbackPrefs(appCtx, encName)
         }
         try {
@@ -67,7 +67,7 @@ class OfflineQueueManager @Inject constructor(
                 legacy.edit().clear().apply()
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Legacy offline queue migration warning: ${e.message}")
+            SafeLog.warnHandled(TAG, e)
         }
         return encrypted
     }
@@ -130,7 +130,7 @@ class OfflineQueueManager @Inject constructor(
             }
             _pendingRequests.value = list
         } catch (e: Exception) {
-            Log.e(TAG, "Failed parsing saved offline queue: ${e.message}")
+            SafeLog.warnHandled(TAG, e)
         }
     }
 
@@ -155,7 +155,7 @@ class OfflineQueueManager @Inject constructor(
             }
             prefs.edit().putString(KEY_QUEUE, arr.toString()).apply()
         } catch (e: Exception) {
-            Log.e(TAG, "Failed saving queue: ${e.message}")
+            SafeLog.warnHandled(TAG, e)
         }
     }
 
@@ -197,7 +197,7 @@ class OfflineQueueManager @Inject constructor(
             androidx.work.WorkManager.getInstance(context)
                 .enqueueUniqueWork(workName, androidx.work.ExistingWorkPolicy.KEEP, builder.build())
         } catch (e: Exception) {
-            Log.e(TAG, "Failed scheduling offline queue work: ${e.message}")
+            SafeLog.warnHandled(TAG, e)
         }
     }
 
@@ -251,7 +251,7 @@ class OfflineQueueManager @Inject constructor(
                     val success = try {
                         executeRequest(req)
                     } catch (e: Exception) {
-                        Log.e(TAG, "Execution error for request ${req.id}: ${e.message}")
+                        SafeLog.warnHandled(TAG, e)
                         false
                     }
 
@@ -266,13 +266,13 @@ class OfflineQueueManager @Inject constructor(
                             val backoffDelayMs = BASE_RETRY_DELAY_MS * (1L shl (nextRetry - 1).coerceIn(0, 4))
                             delay(backoffDelayMs)
                         } else {
-                            Log.w(TAG, "Request ${req.id} exceeded max retries and will be dropped.")
+                            SafeLog.debug(TAG, "Request ${req.id} exceeded max retries and will be dropped.")
                             completedOrDroppedIds.add(req.id)
                         }
                         onItemProcessed?.invoke(req, false)
                     }
                 } catch (itemEx: Exception) {
-                    Log.e(TAG, "Unexpected queue item error for ${req.id}: ${itemEx.message}")
+                    SafeLog.warnHandled(TAG, itemEx)
                 }
             }
 
@@ -296,7 +296,7 @@ class OfflineQueueManager @Inject constructor(
             val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
             val chId = req.data["channelId"] as? String
             if (req.type == "MESSAGE" && chId.isNullOrBlank()) {
-                Log.w(TAG, "Dropping unrouted MESSAGE offline request without channelId: ${req.id}")
+                SafeLog.debug(TAG, "Dropping unrouted MESSAGE offline request without channelId: ${req.id}")
                 return@withContext true
             }
 
@@ -340,7 +340,7 @@ class OfflineQueueManager @Inject constructor(
                 }
             } ?: false
         } catch (e: Exception) {
-            Log.w(TAG, "executeRequest failed for ${req.id}: ${e.message}")
+            SafeLog.warnHandled(TAG, e)
             false
         }
     }

@@ -160,8 +160,8 @@ class LocalizationTestRunner(private val context: Context) {
 
             onProgress("↔️ [10/10] فحص LocalLayoutDirection والنظام...")
             delay(30)
-            val arSysDir = android.text.TextUtils.getLayoutDirectionFromLocale(Locale("ar"))
-            val enSysDir = android.text.TextUtils.getLayoutDirectionFromLocale(Locale("en"))
+            val arSysDir = android.text.TextUtils.getLayoutDirectionFromLocale(Locale.forLanguageTag("ar"))
+            val enSysDir = android.text.TextUtils.getLayoutDirectionFromLocale(Locale.forLanguageTag("en"))
             if (arSysDir == View.LAYOUT_DIRECTION_RTL && enSysDir == View.LAYOUT_DIRECTION_LTR) {
                 step10.status = "SUCCESS"; step10.verified = true
                 step10.notes = "LocalLayoutDirection يطابق RTL للعربية و LTR للإنجليزية"

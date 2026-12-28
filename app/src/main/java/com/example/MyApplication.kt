@@ -4,7 +4,6 @@ import android.app.Application
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
@@ -67,7 +66,7 @@ class MyApplication : Application(), ImageLoaderFactory {
             try {
                 firebaseAnalytics?.logEvent(name, params)
             } catch (e: Exception) {
-                Log.w("MyApplication", "logFirebaseEvent warning: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("MyApplication", e)
             }
         }
     }
@@ -106,7 +105,7 @@ class MyApplication : Application(), ImageLoaderFactory {
                     com.example.utils.SafeLog.debug("MyApplication", "✅ Firebase App Check installed in Application")
                 }
             } catch (acEx: Throwable) {
-                Log.w("MyApplication", "⚠️ App Check init warning: ${acEx.message}")
+                com.example.utils.SafeLog.warnHandled("MyApplication", acEx)
             }
 
             // القراءة العامة متاحة عبر قواعد الأمان، وتسجيل الدخول يتم عبر الحسابات الموثقة فقط (بدون جلسات مجهولة)
@@ -122,10 +121,10 @@ class MyApplication : Application(), ImageLoaderFactory {
                     }
                 }
             } catch (authEx: Throwable) {
-                Log.w("MyApplication", "⚠️ Auth session check skipped: ${authEx.message}")
+                com.example.utils.SafeLog.warnHandled("MyApplication", authEx)
             }
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Firebase initialization failed: ${e.message}", e)
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         // ===================== تهيئة Firestore الموحدة =====================
@@ -143,7 +142,7 @@ class MyApplication : Application(), ImageLoaderFactory {
         } catch (e: Throwable) {
             // تجاهل بأمان — قد تكون إعدادات Firestore مهيأة مسبقاً
             try {
-                Log.w("MyApplication", "⚠️ Firestore settings already initialized: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("MyApplication", e)
             } catch (logErr: Throwable) {
                 com.example.utils.SafeLog.warnHandled("MyApplication", logErr)
             }
@@ -153,18 +152,18 @@ class MyApplication : Application(), ImageLoaderFactory {
         try {
             com.example.data.sync.SeedDatabaseManager.seedIfEmptyAsync(this)
         } catch (e: Throwable) {
-            Log.w("MyApplication", "⚠️ SeedDatabaseManager init skipped: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
         try {
             applicationScope.launch {
                 try {
                     com.example.data.repositories.CatalogRepository.getInstance(this@MyApplication).seedAllFromAssetsIfEmpty()
                 } catch (e: Throwable) {
-                    Log.w("MyApplication", "⚠️ CatalogRepository seed skipped: ${e.message}")
+                    com.example.utils.SafeLog.warnHandled("MyApplication", e)
                 }
             }
         } catch (e: Throwable) {
-            Log.w("MyApplication", "⚠️ CatalogRepository seed launch skipped: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         // ===================== الخطوة 2: تهيئة Analytics بأمان =====================
@@ -172,7 +171,7 @@ class MyApplication : Application(), ImageLoaderFactory {
             firebaseAnalytics = FirebaseAnalytics.getInstance(this)
             com.example.utils.SafeLog.debug("MyApplication", "✅ FirebaseAnalytics initialized successfully")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ FirebaseAnalytics initialization failed: ${e.message}", e)
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         // ===================== الخطوة 3: تهيئة Crashlytics بأمان (مع تأخير) =====================
@@ -183,21 +182,21 @@ class MyApplication : Application(), ImageLoaderFactory {
             com.example.utils.NotificationChannels.createAll(this)
             com.example.utils.SafeLog.debug("MyApplication", "✅ Unified notification channels created successfully")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Failed to create notification channels: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         try {
             com.example.utils.NotificationHelper.createNotificationChannels(this)
             com.example.utils.SafeLog.debug("MyApplication", "✅ Admin notification channels created successfully")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Failed to create admin notification channels: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         try {
             com.example.utils.ChatNotificationHelper.createNotificationChannels(this)
             com.example.utils.SafeLog.debug("MyApplication", "✅ Chat notification channels created successfully")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Failed to create chat notification channels: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         // ===================== الخطوة 5: جدولة المزامنة الدورية في الخلفية =====================
@@ -205,7 +204,7 @@ class MyApplication : Application(), ImageLoaderFactory {
             com.example.sync.PeriodicSyncScheduler(this).schedulePeriodicSync()
             com.example.utils.SafeLog.debug("MyApplication", "✅ Background periodic sync scheduled successfully")
         } catch (e: Throwable) {
-            Log.e("MyApplication", "❌ Failed to schedule periodic sync: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("MyApplication", e)
         }
 
         // ===================== الخطوة 6: جدولة معالجة طابور الأوفلاين بالخلفية =====================
@@ -220,7 +219,7 @@ class MyApplication : Application(), ImageLoaderFactory {
                     qManager.scheduleSyncWhenOnline(hasSos)
                 }
             } catch (e: Throwable) {
-                Log.e("MyApplication", "❌ Failed to schedule offline queue sync: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("MyApplication", e)
             }
         }
     }

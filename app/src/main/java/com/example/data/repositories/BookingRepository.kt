@@ -77,7 +77,7 @@ class BookingRepository(
             }
             normalizedList
         } catch (e: Exception) {
-            Log.e("BookingRepository", "Error reading Room cache", e)
+            com.example.utils.SafeLog.warnHandled("BookingRepository", e)
             _cachedBookings.value
         }
     }
@@ -105,12 +105,12 @@ class BookingRepository(
                     try {
                         bookingDao.replaceAllBookings(roomList)
                     } catch (e: Exception) {
-                        Log.e("BookingRepository", "Error persisting bookings to Room", e)
+                        com.example.utils.SafeLog.warnHandled("BookingRepository", e)
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.e("BookingRepository", "Error accessing Room database", e)
+            com.example.utils.SafeLog.warnHandled("BookingRepository", e)
         }
     }
 
@@ -171,7 +171,7 @@ class BookingRepository(
 
         val listener: ListenerRegistration = query.addSnapshotListener { snapshot, error ->
             if (error != null) {
-                Log.w("BookingRepository", "Firestore listener failed: ${error.message}")
+                com.example.utils.SafeLog.warnHandled("BookingRepository", error)
                 trySend(filterLocal(loadFromCache()))
                 return@addSnapshotListener
             }
@@ -260,7 +260,7 @@ class BookingRepository(
                         "timestamp" to System.currentTimeMillis()
                     )
                     firestore.collection(AppConstants.COL_NOTIFICATIONS).document(userNotifId).set(userNotif)
-                        .addOnFailureListener { e -> Log.w("BookingRepository", "User booking notif failed", e) }
+                        .addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
 
                     fun dispatchProviderNotif(phone: String) {
                         val normalizedPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phone)
@@ -280,7 +280,7 @@ class BookingRepository(
                                 "timestamp" to System.currentTimeMillis()
                             )
                             firestore.collection(AppConstants.COL_NOTIFICATIONS).document(providerNotifId).set(providerNotif)
-                                .addOnFailureListener { e -> Log.w("BookingRepository", "Provider booking notif failed", e) }
+                                .addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
                         }
                     }
 
@@ -306,7 +306,7 @@ class BookingRepository(
                     try {
                         BookingNotificationManager(context, firestore).notifyBookingCreated(finalBooking)
                     } catch (e: Exception) {
-                        Log.w("BookingRepository", "BookingNotificationManager notify warning: ${e.message}")
+                        com.example.utils.SafeLog.warnHandled("BookingRepository", e)
                     }
 
                     AnalyticsEventsHelper.logBookingCreated(context, finalBooking.id, finalBooking.serviceType, finalBooking.totalAmount)
@@ -432,12 +432,12 @@ class BookingRepository(
                     if (isBusinessRejection) {
                         onServerRejected(fnEx?.localizedMessage ?: "تعذر تنفيذ العملية من الخادم")
                     } else {
-                        Log.w("BookingRepository", "manageBookingAction fallback to Firestore: ${ex.message}")
+                        com.example.utils.SafeLog.warnHandled("BookingRepository", ex)
                         onFallbackDirect()
                     }
                 }
         } catch (e: Exception) {
-            Log.w("BookingRepository", "manageBookingAction unavailable, falling back: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("BookingRepository", e)
             onFallbackDirect()
         }
     }
@@ -603,7 +603,7 @@ class BookingRepository(
                     "targetValue" to cleanUserPhone,
                     "bookingId" to booking.id,
                     "timestamp" to notifTime
-                )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel user notif failed", e) }
+                )).addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
             }
 
             val providerTitle = when(cancelledBy) {
@@ -631,7 +631,7 @@ class BookingRepository(
                     "targetValue" to pTarget,
                     "bookingId" to booking.id,
                     "timestamp" to notifTime
-                )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel provider notif failed", e) }
+                )).addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
             }
 
             val aDedup = "CANCEL_BOOKING_ADMIN_${booking.id}"
@@ -645,7 +645,7 @@ class BookingRepository(
                 "targetValue" to "ADMIN",
                 "bookingId" to booking.id,
                 "timestamp" to notifTime
-            )).addOnFailureListener { e -> Log.w("BookingRepository", "Cancel admin notif failed", e) }
+            )).addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingRepository", e) }
             onSuccess()
         }
 

@@ -1,7 +1,7 @@
 package com.example.data.repositories
 
 import android.content.Context
-import android.util.Log
+import com.example.utils.SafeLog
 import com.example.data.local.toEntity
 import com.example.data.local.toRoomEntity
 import com.example.data.models.InstantRequestEntity
@@ -86,14 +86,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                     current.removeAll { it.id == docId }
                     current.add(0, newEntity)
                     _requests.value = current
-                    context?.let { ctx ->
-                        repositoryScope.launch {
-                            try {
-                                com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
-                                    .insertRequest(newEntity.toRoomEntity())
-                            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
-                        }
-                    }
+                    cacheInstantRequestLocal(context, repositoryScope, newEntity)
                     AnalyticsEventsHelper.logUrgentRequestCreated(context, docId, newEntity.categoryName.ifBlank { newEntity.serviceTitle })
                     onSuccess(newEntity)
                 }
@@ -101,7 +94,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                     onError(it.localizedMessage ?: "فشل إنشاء الطلب الفوري")
                 }
         } catch (e: Exception) {
-            Log.e("InstantRequestRepo", "Error creating instant request", e)
+            SafeLog.warnHandled("InstantRequestRepo", e)
             onError(e.localizedMessage ?: "خطأ غير متوقع أثناء معالجة الطلب")
         }
     }
@@ -141,14 +134,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                     }
                 }
                 _requests.value = list
-                context?.let { ctx ->
-                    repositoryScope.launch {
-                        try {
-                            com.example.data.local.AppDatabase.getInstance(ctx).requestDao()
-                                .insertRequests(list.map { it.toRoomEntity() })
-                        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
-                    }
-                }
+                cacheInstantRequestsLocal(context, repositoryScope, list)
                 trySend(list)
             }
 
@@ -267,14 +253,7 @@ class InstantRequestRepository(private val context: Context? = null) {
             _requests.value = _requests.value.map { req ->
                 if (req.id == offer.requestId) req.copy(offersCount = req.offersCount + 1) else req
             }
-            context?.let { ctx ->
-                repositoryScope.launch {
-                    try {
-                        com.example.data.local.AppDatabase.getInstance(ctx).offerDao()
-                            .insertOffer(finalOffer.toRoomEntity())
-                    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("InstantRequestRepository", ignoredErr) }
-                }
-            }
+            cacheOfferLocal(context, repositoryScope, finalOffer)
             AnalyticsEventsHelper.logOfferSubmitted(context, offer.requestId, offer.technicianId, offer.price)
             onSuccess()
         }.addOnFailureListener {
@@ -396,35 +375,7 @@ class InstantRequestRepository(private val context: Context? = null) {
         onSuccess: () -> Unit
     ) {
         // رفض العروض المنافسة المعلقة في Batch واحد محدود لتوفير استهلاك الكوتا
-        requestRef.collection("offers")
-            .whereEqualTo("status", "PENDING")
-            .limit(FirebaseOptimizationManager.URGENT_REQUEST_PAGE_SIZE.toLong())
-            .get()
-            .addOnSuccessListener { snap ->
-                if (!snap.isEmpty) {
-                    val rejectBatch = firestore.batch()
-                    var hasRejects = false
-                    snap.documents.forEach { doc ->
-                        if (doc.id != offerId) {
-                            rejectBatch.update(doc.reference, "status", "REJECTED")
-                            rejectBatch.set(
-                                firestore.collection("request_offers").document(doc.id),
-                                mapOf("status" to "REJECTED"),
-                                com.google.firebase.firestore.SetOptions.merge()
-                            )
-                            hasRejects = true
-                        }
-                    }
-                    if (hasRejects) {
-                        rejectBatch.commit().addOnFailureListener { err ->
-                            android.util.Log.w("InstantRequestRepo", "Failed rejecting competing offers batch: ${err.message}")
-                        }
-                    }
-                }
-            }
-            .addOnFailureListener { err ->
-                android.util.Log.w("InstantRequestRepo", "Failed fetching competing offers for $requestId: ${err.message}")
-            }
+        rejectCompetingOffersBatch(firestore, requestRef, requestId, offerId)
 
         _requests.value = _requests.value.map {
             if (it.id == requestId) it.copy(

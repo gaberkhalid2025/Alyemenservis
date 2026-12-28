@@ -8,7 +8,10 @@ import java.util.TimeZone
 class PeakPredictorTest {
     private val tz = TimeZone.getTimeZone("Asia/Aden")
     private fun ms(y: Int, m: Int, d: Int, h: Int): Long =
-        GregorianCalendar(tz).apply { set(y, m - 1, d, h, 30, 0) }.timeInMillis
+        GregorianCalendar(tz).apply {
+            clear()
+            set(y, m - 1, d, h, 30, 0)
+        }.timeInMillis
 
     @Test
     fun insufficientDataIsUnknown() {

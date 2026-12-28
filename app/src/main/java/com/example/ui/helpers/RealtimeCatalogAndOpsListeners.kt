@@ -37,7 +37,7 @@ internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
         )
     } else null
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeCatalog", "Store parse fallback for ${doc.id}: ${e.message}")
+    com.example.utils.SafeLog.warnHandled("RealtimeCatalog", e)
     try {
         StoreEntity(
             id = doc.id,
@@ -68,7 +68,7 @@ internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
             updatedAt = doc.getLong("updatedAt") ?: 0L
         )
     } catch (ex: Exception) {
-        android.util.Log.w("RealtimeCatalog", "Store fallback parse failed for ${doc.id}: ${ex.message}")
+        com.example.utils.SafeLog.warnHandled("RealtimeCatalog", ex)
         null
     }
 }
@@ -98,7 +98,7 @@ internal fun parsePropertySnapshot(doc: DocumentSnapshot): PropertyEntity? = try
         )
     } else null
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeCatalog", "Property parse fallback for ${doc.id}: ${e.message}")
+    com.example.utils.SafeLog.warnHandled("RealtimeCatalog", e)
     try {
         PropertyEntity(
             id = doc.id,
@@ -127,7 +127,7 @@ internal fun parsePropertySnapshot(doc: DocumentSnapshot): PropertyEntity? = try
             updatedAt = doc.getLong("updatedAt") ?: 0L
         )
     } catch (ex: Exception) {
-        android.util.Log.w("RealtimeCatalog", "Property fallback parse failed for ${doc.id}: ${ex.message}")
+        com.example.utils.SafeLog.warnHandled("RealtimeCatalog", ex)
         null
     }
 }
@@ -189,7 +189,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 val finalObj = if (obj != null && obj.id.isEmpty()) obj.copy(id = doc.id) else obj
                 if (finalObj != null && finalObj.isValid()) finalObj else null
             } catch (e: Exception) {
-                android.util.Log.w("RealtimeCatalog", "Notification parse error: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", e)
                 null
             }
         }
@@ -201,7 +201,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         ) { snapshot, error ->
             if (error != null) {
-                android.util.Log.w("RealtimeCatalog", "Staff notifications listener error: ${error.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
                 return@registerQueryListener
             }
             if (snapshot != null) {
@@ -287,7 +287,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                     } else ch
                 }
             } catch (e: Exception) {
-                android.util.Log.w("RealtimeCatalog", "ChatChannel parse error: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", e)
                 null
             }
         }
@@ -300,7 +300,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         ) { snapshot, error ->
             appState._isChatChannelsLoading.value = false
             if (error != null) {
-                android.util.Log.w("RealtimeCatalog", "Staff chat_channels listener error: ${error.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
                 return@registerQueryListener
             }
             if (snapshot != null) {
@@ -387,7 +387,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     if (pendingQuery != null) {
         registerQueryListener(pendingQuery) { snapshot, error ->
             if (error != null) {
-                android.util.Log.e("RealtimeCatalog", "pending_providers listener error: ${error.code} ${error.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
                 return@registerQueryListener
             }
             if (snapshot != null) {
@@ -441,7 +441,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     if (isStaffAuth) {
         registerQueryListener(db.collection("registered_users").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)) { snapshot, error ->
             if (error != null) {
-                android.util.Log.e("RealtimeCatalog", "registered_users listener error: ${error.code} ${error.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
                 return@registerQueryListener
             }
             if (snapshot != null) {
@@ -465,7 +465,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     if (joinReqQuery != null) {
         registerQueryListener(joinReqQuery) { snapshot, error ->
             if (error != null) {
-                android.util.Log.e("RealtimeCatalog", "join_requests listener error: ${error.code} ${error.message}")
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
                 return@registerQueryListener
             }
             if (snapshot != null) {

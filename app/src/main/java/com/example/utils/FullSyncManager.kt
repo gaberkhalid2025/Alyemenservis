@@ -45,7 +45,7 @@ class FullSyncManager @Inject constructor(
                 androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
         } catch (t: Throwable) {
-            Log.w(TAG, "EncryptedSharedPreferences unavailable, using AES-GCM fallback: ${t.message}")
+            SafeLog.warnHandled(TAG, t)
             SecurityCryptoUtils.createEncryptedFallbackPrefs(appCtx, encName)
         }
         try {
@@ -61,7 +61,7 @@ class FullSyncManager @Inject constructor(
                 legacy.edit().clear().apply()
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Legacy sync prefs migration warning: ${e.message}")
+            SafeLog.warnHandled(TAG, e)
         }
         return encrypted
     }
@@ -122,10 +122,10 @@ class FullSyncManager @Inject constructor(
             if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED) {
                 QuotaGuard.markExhausted()
             }
-            Log.e(TAG, "pull firestore error: ${e.message}", e)
+            SafeLog.warnHandled(TAG, e)
             false
         } catch (e: Exception) {
-            Log.e(TAG, "pull failed: ${e.message}", e)
+            SafeLog.warnHandled(TAG, e)
             false
         }
     }
@@ -182,7 +182,7 @@ class FullSyncManager @Inject constructor(
             }
             success
         } catch (e: Exception) {
-            Log.e(TAG, "Error in syncAllSettings: ${e.message}", e)
+            SafeLog.warnHandled(TAG, e)
             false
         } finally {
             _isSyncing.value = false
@@ -197,7 +197,7 @@ class FullSyncManager @Inject constructor(
         try {
             syncAdminSettingsInternal(settings)
         } catch (e: Exception) {
-            Log.e(TAG, "Error syncing admin settings: ${e.message}", e)
+            SafeLog.warnHandled(TAG, e)
             false
         }
     }
@@ -241,7 +241,7 @@ class FullSyncManager @Inject constructor(
                 if (continuation.isActive) continuation.resume(true) {}
             }
             .addOnFailureListener { err ->
-                Log.w(TAG, "Failed admin settings sync: ${err.message}")
+                SafeLog.warnHandled(TAG, err)
                 if (continuation.isActive) continuation.resume(false) {}
             }
     }
@@ -254,7 +254,7 @@ class FullSyncManager @Inject constructor(
         try {
             syncThemeSettingsInternal(themeId, primaryHex, secondaryHex)
         } catch (e: Exception) {
-            Log.e(TAG, "Error in syncThemeSettings: ${e.message}", e)
+            SafeLog.warnHandled(TAG, e)
             false
         }
     }
@@ -286,7 +286,7 @@ class FullSyncManager @Inject constructor(
         try {
             syncFormSettingsInternal(formsData)
         } catch (e: Exception) {
-            Log.e(TAG, "Error in syncFormSettings: ${e.message}", e)
+            SafeLog.warnHandled(TAG, e)
             false
         }
     }
@@ -349,7 +349,7 @@ class FullSyncManager @Inject constructor(
                     }
                 }
                 .addOnFailureListener { err ->
-                    Log.e(TAG, "Failed to restore settings: ${err.message}")
+                    SafeLog.warnHandled(TAG, err)
                     if (continuation.isActive) continuation.resume(null) {}
                 }
         }

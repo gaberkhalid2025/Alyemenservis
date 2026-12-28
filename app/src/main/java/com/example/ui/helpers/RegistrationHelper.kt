@@ -59,7 +59,7 @@ class RegistrationHelper(
                 }.orEmpty()
             }
         } catch (e: Exception) {
-            android.util.Log.w("RegistrationHelper", "Image upload failed: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("RegistrationHelper", e)
             ""
         }
     }
@@ -119,7 +119,7 @@ class RegistrationHelper(
                     return@launch
                 }
             } catch (e: Exception) {
-                android.util.Log.w("RegistrationHelper", "Join request duplicate check skipped: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("RegistrationHelper", e)
             }
 
             try {
@@ -145,7 +145,7 @@ class RegistrationHelper(
                                 authErrorDetail = "انتهت مهلة الاتصال بخادم التحقق. تحقق من الإنترنت وأعد المحاولة."
                             } else if (createRes.isFailure) {
                                 val createErr = createRes.exceptionOrNull()
-                                android.util.Log.w("RegistrationHelper", "createUser failed for $authEmail: ${createErr?.message}")
+                                if (createErr != null) com.example.utils.SafeLog.warnHandled("RegistrationHelper", createErr)
                                 val signInRes = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
                                     runCatching {
                                         auth.signInWithEmailAndPassword(authEmail, password.trim()).await()
@@ -155,7 +155,7 @@ class RegistrationHelper(
                                     authErrorDetail = "انتهت مهلة الاتصال بخادم التحقق. تحقق من الإنترنت وأعد المحاولة."
                                 } else if (signInRes.isFailure) {
                                     val signInErr = signInRes.exceptionOrNull()
-                                    android.util.Log.w("RegistrationHelper", "signIn failed for $authEmail: ${signInErr?.message}")
+                                    if (signInErr != null) com.example.utils.SafeLog.warnHandled("RegistrationHelper", signInErr)
                                     val rawMsg = (signInErr?.message ?: createErr?.message).orEmpty().lowercase()
                                     authErrorDetail = when {
                                         "password" in rawMsg || "credential" in rawMsg || "invalid" in rawMsg ->
@@ -281,7 +281,7 @@ class RegistrationHelper(
                 } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
                     if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         val retryDocId = "${cleanPhone}_${System.currentTimeMillis()}"
-                        android.util.Log.w("RegistrationHelper", "Doc ID $savedDocId rejected (likely exists); retrying as $retryDocId")
+                        com.example.utils.SafeLog.debug("RegistrationHelper", "Doc ID $savedDocId rejected (likely exists); retrying as $retryDocId")
                         writeBothDocs(retryDocId)
                         savedDocId = retryDocId
                         savedPending = newRequest.copy(id = retryDocId)
@@ -299,7 +299,7 @@ class RegistrationHelper(
                     db.collection("notifications").document(adminNotifId).set(adminNotif).await()
                 }
             } catch (notifErr: Exception) {
-                android.util.Log.w("RegistrationHelper", "Admin join notification failed: ${notifErr.message}")
+                com.example.utils.SafeLog.warnHandled("RegistrationHelper", notifErr)
             }
 
             onPendingAdded(savedPending)
@@ -318,7 +318,7 @@ class RegistrationHelper(
             onSubmissionResult?.invoke(true)
             onNavigateToScreen("JOIN_REQUEST_STATUS")
             } catch (e: Exception) {
-                android.util.Log.e("RegistrationHelper", "submitJoinForm error: ${e.message}", e)
+                com.example.utils.SafeLog.warnHandled("RegistrationHelper", e)
                 com.example.utils.AppErrorLogManager.logFirestoreError("RegistrationHelper", "Error in submitJoinForm", e)
                 triggerNotification("❌ حدث خطأ أثناء إرسال الطلب: ${e.localizedMessage ?: "يرجى المحاولة مجدداً"}")
                 onSubmissionResult?.invoke(false)
@@ -349,20 +349,20 @@ class RegistrationHelper(
             "createdAt" to System.currentTimeMillis()
         )
         if (currentAuthUid.isBlank()) {
-            android.util.Log.w("RegistrationHelper", "registerClientUser skipped cloud write: no authenticated UID")
+            com.example.utils.SafeLog.debug("RegistrationHelper", "registerClientUser skipped cloud write: no authenticated UID")
             return
         }
         try {
             db.collection("registered_users").document(cleanPhone).set(userMap)
                 .addOnFailureListener { e ->
-                    android.util.Log.w("RegistrationHelper", "registered_users write failed: ${e.message}")
+                    com.example.utils.SafeLog.warnHandled("RegistrationHelper", e)
                 }
             db.collection("users").document(cleanPhone).set(userMap)
                 .addOnFailureListener { e ->
-                    android.util.Log.w("RegistrationHelper", "users write failed: ${e.message}")
+                    com.example.utils.SafeLog.warnHandled("RegistrationHelper", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.w("RegistrationHelper", "registerClientUser exception: ${e.message}")
+            com.example.utils.SafeLog.warnHandled("RegistrationHelper", e)
         }
         onClientAdded(userMap)
     }

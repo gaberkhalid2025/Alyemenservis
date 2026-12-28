@@ -18,7 +18,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
         }
         val listener = query.addSnapshotListener { snap, err ->
             if (err != null) {
-                android.util.Log.w("DashboardExtRepo", "getSpecialOffers error: ${err.message}")
+                com.example.utils.SafeLog.warnHandled("DashboardExtRepo", err)
                 trySend(emptyList())
                 return@addSnapshotListener
             }
@@ -38,10 +38,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(offerId)
                 .update("isEnabled", isEnabled)
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to update offer status", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to update offer status", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -52,10 +52,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(offerId)
                 .delete()
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to delete offer", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to delete offer", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -66,10 +66,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(docId)
                 .set(offer.copy(id = docId))
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to add offer", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to add offer", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -82,7 +82,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
         }
         val listener = query.addSnapshotListener { snap, err ->
             if (err != null) {
-                android.util.Log.w("DashboardExtRepo", "getCoupons error: ${err.message}")
+                com.example.utils.SafeLog.warnHandled("DashboardExtRepo", err)
                 trySend(emptyList())
                 return@addSnapshotListener
             }
@@ -116,10 +116,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(couponId)
                 .update(mapOf("isEnabled" to isEnabled, "isActive" to isEnabled))
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to update coupon status", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to update coupon status", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -130,10 +130,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(couponId)
                 .delete()
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to delete coupon", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to delete coupon", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -144,10 +144,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(docId)
                 .set(coupon.copy(id = docId))
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to add coupon", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to add coupon", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -163,7 +163,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
             .limit(60)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
-                    android.util.Log.w("DashboardExtRepo", "getInventory error: ${err.message}")
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", err)
                     trySend(emptyList())
                     return@addSnapshotListener
                 }
@@ -183,10 +183,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(itemId)
                 .update("quantity", newQty, "inStock", inStock)
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to update inventory", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to update inventory", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -197,10 +197,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(itemId)
                 .delete()
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to delete inventory", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to delete inventory", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -211,10 +211,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(docId)
                 .set(item.copy(id = docId))
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to add inventory", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to add inventory", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -230,7 +230,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
             .limit(60)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
-                    android.util.Log.w("DashboardExtRepo", "getLoyaltyPrograms error: ${err.message}")
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", err)
                     trySend(emptyList())
                     return@addSnapshotListener
                 }
@@ -250,10 +250,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(programId)
                 .update("isEnabled", isEnabled)
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to update loyalty program", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to update loyalty program", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -264,10 +264,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(programId)
                 .delete()
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to delete loyalty program", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to delete loyalty program", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -278,10 +278,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(docId)
                 .set(program.copy(id = docId))
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to add loyalty program", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to add loyalty program", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -297,7 +297,7 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
             .limit(60)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
-                    android.util.Log.w("DashboardExtRepo", "getStaff error: ${err.message}")
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", err)
                     trySend(emptyList())
                     return@addSnapshotListener
                 }
@@ -317,10 +317,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(staffId)
                 .delete()
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to delete staff", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to delete staff", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 
@@ -331,10 +331,10 @@ class DashboardExtensionsRepositoryImpl : IDashboardExtensionsRepository {
                 .document(docId)
                 .set(staffMember.copy(id = docId))
                 .addOnFailureListener { e ->
-                    android.util.Log.e("DashboardExtRepo", "Failed to add staff", e)
+                    com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
                 }
         } catch (e: Exception) {
-            android.util.Log.e("DashboardExtRepo", "Failed to add staff", e)
+            com.example.utils.SafeLog.warnHandled("DashboardExtRepo", e)
         }
     }
 }

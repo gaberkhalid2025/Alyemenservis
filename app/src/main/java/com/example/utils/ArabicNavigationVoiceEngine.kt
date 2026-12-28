@@ -48,7 +48,7 @@ class ArabicNavigationVoiceEngine(
             Locale.forLanguageTag("ar-AE"),
             Locale.forLanguageTag("ar-JO"),
             Locale.forLanguageTag("ar-XA"),
-            Locale("ar")
+            Locale.forLanguageTag("ar")
         )
 
         fun isPackageInstalled(context: Context, packageName: String): Boolean {

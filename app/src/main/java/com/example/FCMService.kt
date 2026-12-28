@@ -102,7 +102,7 @@ class FCMService : FirebaseMessagingService() {
                     notificationManager.notify(notificationId, notification)
                 }
             } catch (se: SecurityException) {
-                android.util.Log.w("FCMService", "Missing notification permission: ${se.message}")
+                SafeLog.warnHandled("FCMService", se)
             }
             return
         }
@@ -164,7 +164,7 @@ class FCMService : FirebaseMessagingService() {
             val secureStorage = com.example.utils.SecureStorage(this)
             secureStorage.saveSecureString("fcm_token_backup", token)
         } catch (e: Exception) {
-            android.util.Log.w("FCMService", "SecureStorage token save fallback: ${e.message}")
+            SafeLog.warnHandled("FCMService", e)
         }
         
         // 🔄 الخطوة 2: مزامنة مع Firestore باستخدام serviceScope المدار لمنع تسريب الخيوط
@@ -175,7 +175,7 @@ class FCMService : FirebaseMessagingService() {
                     try {
                         FirebaseApp.initializeApp(this@FCMService)
                     } catch (e: Exception) {
-                        android.util.Log.e("FCMService", "FirebaseApp init failed: ${e.message}")
+                        SafeLog.warnHandled("FCMService", e)
                         return@launch
                     }
                 }
@@ -196,18 +196,18 @@ class FCMService : FirebaseMessagingService() {
                         try {
                             val dec = SecurityCryptoUtils.decrypt(rawUserId)
                             if (dec.isEmpty() || SecurityCryptoUtils.isEncryptedPayload(dec)) {
-                                android.util.Log.e("FCMService", "Failed to decrypt user_id from SharedPreferences")
+                                SafeLog.debug("FCMService", "Failed to decrypt user_id from SharedPreferences")
                                 ""
                             } else dec
                         } catch (e: Exception) {
-                            android.util.Log.e("FCMService", "Exception decrypting user_id", e)
+                            SafeLog.warnHandled("FCMService", e)
                             ""
                         }
                     } else {
                         try {
                             SecurityCryptoUtils.decrypt(rawUserId).ifEmpty { rawUserId }
                         } catch (e: Exception) {
-                            android.util.Log.e("FCMService", "Failed to decrypt legacy user_id", e)
+                            SafeLog.warnHandled("FCMService", e)
                             ""
                         }
                     }
@@ -225,18 +225,18 @@ class FCMService : FirebaseMessagingService() {
                         try {
                             val dec = SecurityCryptoUtils.decrypt(rawPhone)
                             if (dec.isEmpty() || SecurityCryptoUtils.isEncryptedPayload(dec)) {
-                                android.util.Log.e("FCMService", "Failed to decrypt user_phone from SharedPreferences")
+                                SafeLog.debug("FCMService", "Failed to decrypt user_phone from SharedPreferences")
                                 ""
                             } else dec
                         } catch (e: Exception) {
-                            android.util.Log.e("FCMService", "Exception decrypting user_phone", e)
+                            SafeLog.warnHandled("FCMService", e)
                             ""
                         }
                     } else {
                         try {
                             SecurityCryptoUtils.decrypt(rawPhone).ifEmpty { rawPhone }
                         } catch (e: Exception) {
-                            android.util.Log.e("FCMService", "Failed to decrypt legacy user_phone", e)
+                            SafeLog.warnHandled("FCMService", e)
                             ""
                         }
                     }
@@ -249,11 +249,11 @@ class FCMService : FirebaseMessagingService() {
                         try {
                             val dec = SecurityCryptoUtils.decrypt(rawRole)
                             if (dec.isBlank() || SecurityCryptoUtils.isEncryptedPayload(dec)) {
-                                android.util.Log.e("FCMService", "Failed to decrypt user_role from SharedPreferences")
+                                SafeLog.debug("FCMService", "Failed to decrypt user_role from SharedPreferences")
                                 "CLIENT"
                             } else dec
                         } catch (e: Exception) {
-                            android.util.Log.e("FCMService", "Exception decrypting user_role", e)
+                            SafeLog.warnHandled("FCMService", e)
                             "CLIENT"
                         }
                     } else {
@@ -285,7 +285,7 @@ class FCMService : FirebaseMessagingService() {
                 db.collection("fcm_tokens").document(userId)
                     .set(tokenData, SetOptions.merge())
                     .addOnFailureListener { e ->
-                        android.util.Log.w("FCMService", "Failed to sync main fcm_tokens document: ${e.message}")
+                        SafeLog.warnHandled("FCMService", e)
                     }
                     .addOnSuccessListener {
                         runCatching { secureStorageSync.saveSecureString("last_synced_fcm_key", syncFingerprint) }
@@ -303,13 +303,13 @@ class FCMService : FirebaseMessagingService() {
                         .collection("devices").document(tokenHash)
                         .set(tokenData, SetOptions.merge())
                         .addOnFailureListener { e ->
-                            android.util.Log.w("FCMService", "Failed to sync fcm_tokens device document: ${e.message}")
+                            SafeLog.warnHandled("FCMService", e)
                         }
                         .addOnSuccessListener {
                             com.example.utils.SafeLog.debug("FCMService", "FCM token device document synced successfully ($tokenHash).")
                         }
                 } catch (hashEx: Exception) {
-                    android.util.Log.w("FCMService", "SHA-256 token hashing skipped: ${hashEx.message}")
+                    SafeLog.warnHandled("FCMService", hashEx)
                 }
 
                 // 2. تحديث registered_users باستخدام cleanPhone أو userId مع SetOptions.merge لتفادي فشل التحديث
@@ -317,7 +317,7 @@ class FCMService : FirebaseMessagingService() {
                 db.collection("registered_users").document(targetUserDocId)
                     .set(mapOf("fcmToken" to token), SetOptions.merge())
                     .addOnFailureListener { e ->
-                        android.util.Log.w("FCMService", "Skipped registered_users token update: ${e.message}")
+                        SafeLog.warnHandled("FCMService", e)
                     }
                     .addOnSuccessListener {
                         com.example.utils.SafeLog.debug("FCMService", "registered_users token updated successfully ($targetUserDocId).")
@@ -326,7 +326,7 @@ class FCMService : FirebaseMessagingService() {
                 // H6: الإبقاء على رمز FCM في fcm_tokens/{uid} المحمية فقط وعدم كتابته في المجموعات العامة (providers/stores/properties)
 
             } catch (e: Exception) {
-                android.util.Log.e("FCMService", "Error during FCM token sync", e)
+                SafeLog.warnHandled("FCMService", e)
             }
         }
     }
@@ -375,7 +375,7 @@ class FCMService : FirebaseMessagingService() {
                 notificationManager.notify(notificationId, builder.build())
             }
         } catch (se: SecurityException) {
-            android.util.Log.w("FCMService", "Missing notification permission: ${se.message}")
+            SafeLog.warnHandled("FCMService", se)
         }
     }
 }

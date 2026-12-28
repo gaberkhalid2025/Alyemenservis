@@ -271,14 +271,14 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                                     auth.createUserWithEmailAndPassword(primaryEmail, cleanPassword).await()
                                     true
                                 }.onFailure { err ->
-                                    android.util.Log.w("AuthLoginHelper", "Virtual Firebase Auth sync skipped: ${err.message}")
+                                    com.example.utils.SafeLog.warnHandled("AuthLoginHelper", err)
                                 }.getOrDefault(false)
                             } else false
                             signedInPrimary || signedInLegacy || signedInAlt || createdPrimary
                         }
                     }.getOrDefault(false)
                     if (!fbAuthSynced) {
-                        android.util.Log.w("AuthLoginHelper", "Firebase Auth session not established for $finalPhone")
+                        com.example.utils.SafeLog.debug("AuthLoginHelper", "Firebase Auth session not established for $finalPhone")
                         triggerToast("⚠️ تم الدخول محلياً، لكن تعذر توثيق جلسة الخادم — قد يفشل رفع الصور وحفظ التعديلات حتى تتطابق كلمة المرور مع الخادم")
                     }
                     if (_adminRole.value !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
@@ -364,7 +364,7 @@ internal fun AuthViewModel.submitPasswordRecoveryRequestHelper(
         )
         db.collection("notifications").document(adminNotifId).set(adminNotif)
             .addOnFailureListener { ne ->
-                android.util.Log.w("AuthRecoveryHelper", "Admin recovery notif warning: ${ne.message}")
+                com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", ne)
             }
     }
 
@@ -396,7 +396,7 @@ internal fun AuthViewModel.submitPasswordRecoveryRequestHelper(
         }
         .addOnFailureListener { firstErr ->
             val retryId = "${cleanPhone}_$currentTime"
-            android.util.Log.w("AuthRecoveryHelper", "Recovery doc create retry ($retryId): ${firstErr.message}")
+            com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", firstErr)
             db.collection("password_recovery_requests").document(retryId)
                 .set(adminRecoveryRequest + ("id" to retryId))
                 .addOnSuccessListener {
@@ -404,7 +404,7 @@ internal fun AuthViewModel.submitPasswordRecoveryRequestHelper(
                     onComplete(true)
                 }
                 .addOnFailureListener { secondErr ->
-                    android.util.Log.e("AuthRecoveryHelper", "Recovery request failed: ${secondErr.message}")
+                    com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", secondErr)
                     onComplete(false)
                 }
         }
@@ -419,7 +419,7 @@ internal fun AuthViewModel.listenToPasswordRecoveryStatusHelper(phone: String) {
         .limit(10)
         .addSnapshotListener { snapshot, e ->
             if (e != null) {
-                android.util.Log.w("AuthRecoveryHelper", "Status listener error: ${e.message}")
+                com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", e)
                 return@addSnapshotListener
             }
             if (snapshot != null && !snapshot.isEmpty) {
@@ -459,7 +459,7 @@ internal fun AuthViewModel.observePasswordRecoveryStatusHelper(
             .limit(10)
             .addSnapshotListener { snapshot, e ->
                 if (e != null) {
-                    android.util.Log.w("AuthRecoveryHelper", "Observe recovery listener error: ${e.message}")
+                    com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", e)
                     return@addSnapshotListener
                 }
                 if (snapshot != null && !snapshot.isEmpty) {
@@ -487,7 +487,7 @@ internal fun AuthViewModel.observePasswordRecoveryStatusHelper(
                 }
             }
     } catch (e: Exception) {
-        android.util.Log.w("AuthRecoveryHelper", "listenToPasswordRecoveryStatus error: ${e.message}")
+        com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", e)
         null
     }
 }
@@ -532,7 +532,7 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
                 cleanPhone
             } catch (firstErr: Exception) {
                 val retryId = "${cleanPhone}_$currentTime"
-                android.util.Log.w("AuthRecoveryHelper", "Retrying recovery doc as $retryId: ${firstErr.message}")
+                com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", firstErr)
                 withTimeoutOrNull(10_000L) {
                     db.collection("password_recovery_requests")
                         .document(retryId)
@@ -579,7 +579,7 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
             )
             db.collection("notifications").document(notifDocId).set(adminNotif)
                 .addOnFailureListener { ne ->
-                    android.util.Log.w("AuthRecoveryHelper", "Recovery admin notif warning: ${ne.message}")
+                    com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", ne)
                 }
 
             if (currentUid.isNotBlank()) {
@@ -591,7 +591,7 @@ internal fun AuthViewModel.requestPasswordRecoveryHelper(
                 )
                 db.collection("activity_logs").document(logId).set(log)
                     .addOnFailureListener { le ->
-                        android.util.Log.w("AuthRecoveryHelper", "Recovery log warning: ${le.message}")
+                        com.example.utils.SafeLog.warnHandled("AuthRecoveryHelper", le)
                     }
             }
 

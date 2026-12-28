@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.data.models.*
 import com.example.utils.ChatCryptoManager
+import com.example.utils.SafeLog
 import com.example.utils.SecurityCryptoUtils
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
@@ -83,7 +84,7 @@ class ChatLocalDataSource(
                 legacyPrefs.edit().clear().apply()
             }
         } catch (e: Exception) {
-            android.util.Log.e("ChatLocalDataSource", "Error in migrateLegacyChatData: ${e.message}", e)
+            SafeLog.warnHandled("ChatLocalDataSource", e)
         }
     }
 
@@ -129,24 +130,10 @@ class ChatLocalDataSource(
         try {
             val strListAdapter = moshi.adapter<List<String>>(Types.newParameterizedType(List::class.java, String::class.java))
             val mapAdapter = moshi.adapter<Map<String, Int>>(Types.newParameterizedType(Map::class.java, String::class.java, Int::class.javaObjectType))
-            val roomChannels = channels.map { ch ->
-                val encLastMsg = if (ch.lastMessage.isNotBlank()) SecurityCryptoUtils.encrypt(ch.lastMessage) else ""
-                ChatChannelRoomEntity(
-                    id = ch.id,
-                    title = ch.title,
-                    type = ch.type.name,
-                    participantsJson = strListAdapter.toJson(ch.participants),
-                    lastMessage = if (encLastMsg.isNotEmpty()) encLastMsg else ch.lastMessage,
-                    lastMessageTime = ch.lastMessageTime,
-                    lastMessageSenderId = ch.lastMessageSenderId,
-                    unreadCountJson = mapAdapter.toJson(ch.unreadCount),
-                    syncStatus = ch.syncStatus.name,
-                    updatedAt = ch.updatedAt
-                )
-            }
+            val roomChannels = channels.map { it.toEncryptedRoomEntity(strListAdapter, mapAdapter) }
             chatDao.replaceAllChannelsAtomic(roomChannels)
         } catch (e: Exception) {
-            android.util.Log.e("ChatLocalDataSource", "Error in saveChannels: ${e.message}", e)
+            SafeLog.warnHandled("ChatLocalDataSource", e)
         }
         channelsMemoryCache.value = channels
     }
@@ -172,7 +159,7 @@ class ChatLocalDataSource(
                     chatDao.deleteChannel(channelId)
                     chatDao.deleteMessagesByChannel(channelId)
                 } catch (e: Exception) {
-                    android.util.Log.e("ChatLocalDataSource", "Error in deleteChannel: ${e.message}", e)
+                    SafeLog.warnHandled("ChatLocalDataSource", e)
                 }
                 val current = getCachedChannelsInternal().filter { it.id != channelId }
                 channelsMemoryCache.value = current
@@ -192,7 +179,7 @@ class ChatLocalDataSource(
                     chatDao.deleteAllChannels()
                     chatDao.deleteAllMessages()
                 } catch (e: Exception) {
-                    android.util.Log.e("ChatLocalDataSource", "Error in clearAllChannels: ${e.message}", e)
+                    SafeLog.warnHandled("ChatLocalDataSource", e)
                 }
                 prefs.edit().clear().apply()
                 channelsMemoryCache.value = emptyList()
@@ -208,23 +195,7 @@ class ChatLocalDataSource(
             if (roomChannels.isNotEmpty()) {
                 val strListAdapter = moshi.adapter<List<String>>(Types.newParameterizedType(List::class.java, String::class.java))
                 val mapAdapter = moshi.adapter<Map<String, Int>>(Types.newParameterizedType(Map::class.java, String::class.java, Int::class.javaObjectType))
-                roomChannels.map { entity ->
-                    val decLastMsg = if (entity.lastMessage.isNotBlank()) {
-                        try { SecurityCryptoUtils.decrypt(entity.lastMessage) } catch (_: Exception) { entity.lastMessage }
-                    } else ""
-                    ChatChannel(
-                        id = entity.id,
-                        title = entity.title,
-                        type = try { ChannelType.valueOf(entity.type) } catch (_: Exception) { ChannelType.PRIVATE },
-                        participants = try { strListAdapter.fromJson(entity.participantsJson) ?: emptyList() } catch (_: Exception) { emptyList() },
-                        lastMessage = decLastMsg,
-                        lastMessageTime = entity.lastMessageTime,
-                        lastMessageSenderId = entity.lastMessageSenderId,
-                        unreadCount = try { mapAdapter.fromJson(entity.unreadCountJson) ?: emptyMap() } catch (_: Exception) { emptyMap() },
-                        syncStatus = try { SyncStatus.valueOf(entity.syncStatus) } catch (_: Exception) { SyncStatus.SYNCED },
-                        updatedAt = entity.updatedAt
-                    )
-                }
+                roomChannels.map { it.toDecryptedDomainModel(strListAdapter, mapAdapter) }
             } else {
                 emptyList()
             }
@@ -259,27 +230,10 @@ class ChatLocalDataSource(
         messagesMutex.withLock {
             val sorted = messages.sortedBy { it.timestamp }
             try {
-                val roomMessages = sorted.map { msg ->
-                    val encText = if (msg.message.isNotBlank()) SecurityCryptoUtils.encrypt(msg.message) else ""
-                    val hasCipher = encText.isNotEmpty()
-                    ChatMessageRoomEntity(
-                        id = msg.id,
-                        channelId = msg.channelId.ifBlank { channelId },
-                        senderId = msg.senderId,
-                        senderName = msg.senderName,
-                        senderPhoto = msg.senderPhoto,
-                        message = if (hasCipher) encText else msg.message,
-                        mediaType = msg.mediaType.name,
-                        mediaUrl = msg.mediaUrl,
-                        status = msg.status.name,
-                        isEncrypted = hasCipher,
-                        timestamp = msg.timestamp,
-                        syncStatus = msg.syncStatus.name
-                    )
-                }
+                val roomMessages = sorted.map { it.toEncryptedRoomEntity(channelId) }
                 chatDao.replaceMessagesForChannel(channelId, roomMessages)
             } catch (e: Exception) {
-                android.util.Log.e("ChatLocalDataSource", "Error in saveMessages: ${e.message}", e)
+                SafeLog.warnHandled("ChatLocalDataSource", e)
             }
 
             // Persist full message metadata (replies, attachments, reactions, pins, edits)
@@ -302,7 +256,7 @@ class ChatLocalDataSource(
                     .apply()
             }
         } catch (e: Exception) {
-            android.util.Log.e("ChatLocalDataSource", "Error persisting messages snapshot: ${e.message}")
+            SafeLog.warnHandled("ChatLocalDataSource", e)
         }
     }
 
@@ -315,26 +269,10 @@ class ChatLocalDataSource(
     private suspend fun insertOrUpdateMessageInternal(message: ChatMessage) {
         var roomSucceeded = false
         try {
-            val encText = if (message.message.isNotBlank()) SecurityCryptoUtils.encrypt(message.message) else ""
-            val hasCipher = encText.isNotEmpty()
-            val roomEntity = ChatMessageRoomEntity(
-                id = message.id,
-                channelId = message.channelId,
-                senderId = message.senderId,
-                senderName = message.senderName,
-                senderPhoto = message.senderPhoto,
-                message = if (hasCipher) encText else message.message,
-                mediaType = message.mediaType.name,
-                mediaUrl = message.mediaUrl,
-                status = message.status.name,
-                isEncrypted = hasCipher,
-                timestamp = message.timestamp,
-                syncStatus = message.syncStatus.name
-            )
-            chatDao.insertMessage(roomEntity)
+            chatDao.insertMessage(message.toEncryptedRoomEntity())
             roomSucceeded = true
         } catch (e: Exception) {
-            android.util.Log.e("ChatLocalDataSource", "Error in insertOrUpdateMessage: ${e.message}", e)
+            SafeLog.warnHandled("ChatLocalDataSource", e)
         }
         if (!roomSucceeded) return
         val current = (messagesMemoryCache[message.channelId]?.value ?: getCachedMessagesInternal(message.channelId)).toMutableList()
@@ -355,7 +293,7 @@ class ChatLocalDataSource(
             try {
                 chatDao.updateMessageStatus(messageId, status.name)
             } catch (e: Exception) {
-                android.util.Log.e("ChatLocalDataSource", "Error in updateMessageStatus: ${e.message}", e)
+                SafeLog.warnHandled("ChatLocalDataSource", e)
             }
             val current = (messagesMemoryCache[channelId]?.value ?: getCachedMessagesInternal(channelId)).toMutableList()
             val index = current.indexOfFirst { it.id == messageId }
@@ -381,7 +319,7 @@ class ChatLocalDataSource(
                 try {
                     insertOrUpdateMessageInternal(updatedMsg)
                 } catch (e: Exception) {
-                    android.util.Log.e("ChatLocalDataSource", "Error updating mediaUrl in Room: ${e.message}")
+                    SafeLog.warnHandled("ChatLocalDataSource", e)
                 }
             }
         }
@@ -394,7 +332,7 @@ class ChatLocalDataSource(
                 chatDao.deleteMessage(messageId)
                 roomSucceeded = true
             } catch (e: Exception) {
-                android.util.Log.e("ChatLocalDataSource", "Error in deleteMessage: ${e.message}", e)
+                SafeLog.warnHandled("ChatLocalDataSource", e)
             }
             if (!roomSucceeded) return@withContext
             val current = (messagesMemoryCache[channelId]?.value ?: getCachedMessagesInternal(channelId)).filter { it.id != messageId }
@@ -450,27 +388,7 @@ class ChatLocalDataSource(
             }
             val roomList = chatDao.getMessagesList(channelId)
             if (roomList.isNotEmpty()) {
-                roomList.map { entity ->
-                    val decText = if (entity.isEncrypted && entity.message.isNotBlank()) {
-                        try { SecurityCryptoUtils.decrypt(entity.message) } catch (_: Exception) { entity.message }
-                    } else {
-                        entity.message
-                    }
-                    ChatMessage(
-                        id = entity.id,
-                        channelId = entity.channelId,
-                        senderId = entity.senderId,
-                        senderName = entity.senderName,
-                        senderPhoto = entity.senderPhoto,
-                        message = decText,
-                        mediaType = try { MediaType.valueOf(entity.mediaType) } catch (_: Exception) { MediaType.TEXT },
-                        mediaUrl = entity.mediaUrl,
-                        status = try { MessageStatus.valueOf(entity.status) } catch (_: Exception) { MessageStatus.SENT },
-                        isEncrypted = entity.isEncrypted,
-                        timestamp = entity.timestamp,
-                        syncStatus = try { SyncStatus.valueOf(entity.syncStatus) } catch (_: Exception) { SyncStatus.SYNCED }
-                    )
-                }
+                roomList.map { it.toDecryptedDomainModel(MessageStatus.SENT, SyncStatus.SYNCED) }
             } else {
                 emptyList()
             }
@@ -510,7 +428,7 @@ class ChatLocalDataSource(
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("ChatLocalDataSource", "Error in removePendingMessage: ${e.message}", e)
+                SafeLog.warnHandled("ChatLocalDataSource", e)
             }
         }
     }
@@ -518,27 +436,7 @@ class ChatLocalDataSource(
     private suspend fun getPendingMessagesInternal(): List<ChatMessage> {
         return try {
             val roomPending = chatDao.getPendingMessagesList(SyncStatus.PENDING_UPLOAD.name, MessageStatus.PENDING.name)
-            roomPending.map { entity ->
-                val decText = if (entity.isEncrypted && entity.message.isNotBlank()) {
-                    try { SecurityCryptoUtils.decrypt(entity.message) } catch (_: Exception) { entity.message }
-                } else {
-                    entity.message
-                }
-                ChatMessage(
-                    id = entity.id,
-                    channelId = entity.channelId,
-                    senderId = entity.senderId,
-                    senderName = entity.senderName,
-                    senderPhoto = entity.senderPhoto,
-                    message = decText,
-                    mediaType = try { MediaType.valueOf(entity.mediaType) } catch (_: Exception) { MediaType.TEXT },
-                    mediaUrl = entity.mediaUrl,
-                    status = try { MessageStatus.valueOf(entity.status) } catch (_: Exception) { MessageStatus.PENDING },
-                    isEncrypted = entity.isEncrypted,
-                    timestamp = entity.timestamp,
-                    syncStatus = try { SyncStatus.valueOf(entity.syncStatus) } catch (_: Exception) { SyncStatus.PENDING_UPLOAD }
-                )
-            }
+            roomPending.map { it.toDecryptedDomainModel(MessageStatus.PENDING, SyncStatus.PENDING_UPLOAD) }
         } catch (e: Exception) {
             emptyList()
         }
@@ -615,7 +513,7 @@ class ChatLocalDataSource(
             }
             chatDao.deleteStaleMessages(now - MAX_CACHE_AGE_MILLIS)
         } catch (e: Exception) {
-            android.util.Log.e("ChatLocalDataSource", "Error in pruneStaleCache: ${e.message}", e)
+            SafeLog.warnHandled("ChatLocalDataSource", e)
         }
     }
 
