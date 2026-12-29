@@ -1,5 +1,29 @@
 # CHANGELOG - سجل التغييرات الهندسية
 
+## [التقسيم الآمن عالي الموثوقية وتحديث ملفات الجذر والتحقق الشامل] - 2026-12-29
+
+### 1. تقسيم 5 ملفات كبيرة منخفضة المخاطر دون أي كسر:
+- **`AppNavigator.kt` (`1002 → 383` سطر)**: استخراج مسارات المالك والشريط الجانبي والتنقل الثانوي إلى `AppNavigatorOwnerRoutes.kt` و`AppNavigatorChromeAndHelpers.kt` و`AppNavigatorSecondaryRoutes.kt`.
+- **`AdminSectionPasswordResetAndRoles.kt` (`533 → 379` سطر)**: فصل بطاقة استعادة كلمة المرور `PasswordRecoveryRequestCard` إلى `AdminPasswordRecoveryRequestCard.kt` مع الإبقاء على `PasswordEntityCard` متوافقاً مع عقد `verify_contracts.mjs`.
+- **`ChatLocalDataSource.kt` (`527 → 483` سطر)**: فصل الترحيل المحلي وتتبع التواجد وتنظيف الكاش إلى `ChatLocalCacheMaintenance.kt`.
+- **`NavigationScreen.kt` (`1307 → 993` سطر)**: استخراج دوال الخريطة الساكنة وعناصر العرض والقوائم إلى `NavigationPoiAndGeoHelpers.kt` و`NavigationViewportAndSheets.kt` و`NavigationGuidanceOverlaysAndMenu.kt` دون المساس بحلقات الحالة أو `LaunchedEffect`.
+- **`MapScreenContent.kt` (`1267 → 981` سطر)**: فصل القوائم الثانوية ومحتوى التصفح ومعاينة المسار إلى `MapScreenMenusAndOverlays.kt` و`MapScreenBrowseAndPreviewHost.kt`.
+- **الحصيلة المعمارية**: تقليص الملفات `>= 500` سطر في `app/src/main/java` إلى **13** ملفاً فقط (`>= 800`: **9**، `>= 1000`: **1** فقط هو `RealValhallaNavigator.kt`) دون المساس بأي ملف محمي بعقود المشروع أو عالي الخطورة.
+
+### 2. إصلاح وتحديث ملفات الجذر ومراجعة الإعدادات:
+- **`package.json`**: إضافة أوامر `test:contracts` و`test:appwrite` و`test:functions` و`test:all` بجانب `test:rules`.
+- **`.github/workflows/verify_before_apk.yml`**: تصحيح عنوان اختبارات محاكي Firestore من 29 إلى **30** سيناريو.
+- **الوثائق التقنية والتدقيق (`PROJECT_100_STAGE_AUDIT.md`, `README.md`, `AUDIT_REPORT.md`, `DEVELOPER_GUIDE.md`, `RELEASE_CHECKLIST.md`, `SYNC_AUDIT_REPORT.md`, `TESTING_GUIDE.md`, `TESTING_PLAN.md`, `REGISTRATION_TEST_SCENARIOS.md`, `AGENTS.md`, `docs/FUTURE_IMPROVEMENTS.md`)**: تصحيح الادعاء غير الدقيق بشأن `IS_PAYMENT_ENABLED=true` (القيمة الفعلية `"false"` في `app/build.gradle.kts:35`)، وتحديث إحصائيات الكود (**774** ملف Kotlin / **187,907** سطر) وجميع نتائج الاختبارات الفعلية.
+
+### 3. التحقق المؤتمت الكامل بعد التعديلات:
+- **`node scripts/verify_contracts.mjs`**: **`9/9`** ناجح (`0` فشل).
+- **`node --test appwrite-function/test/main.test.js`**: **`11/11`** ناجح (`0` فشل).
+- **`node --test test/functions.security.test.js`**: **`8/8`** ناجح (`0` فشل).
+- **`firebase emulators:exec --only firestore "node --test test/firestore.rules.test.js"`**: **`30/30`** ناجح (`0` فشل).
+- **`./gradlew :app:testDebugUnitTest --no-daemon`**: **`456/456`** ناجح عبر **`78`** ملف `TEST-*.xml` (`0` فشل، `0` أخطاء، `0` متخطى).
+
+---
+
 ## [الإصلاحات الشاملة للأمان والاستقرار والثيمات وإعادة الفحص على 100 مرحلة] - 2026-12-25
 
 ### 1. الحماية وسلاسل CI والاتساق البرمجي (صفر تسريبات أو أعطال `!!` في ملفات العمل):

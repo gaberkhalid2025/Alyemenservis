@@ -5,6 +5,8 @@
 - **التوزيع:** **100 مرحلة** (من **9** إلى **10** ملفات لكل مرحلة، ولا تتجاوز أي مرحلة 10 ملفات).
 - **ملخص النتائج:** حرج برمجي: **0** | حرج تشغيلي/إصدار: **2** | متوسط (شامل الدلالي والمعماري): **75** | بسيط: **1571**.
 
+- **تحديث مرجعي (2026-12-29):** تم تقسيم 5 ملفات آمنة إضافية ليصل `app/src/main/java` إلى **774** ملف Kotlin (**187,907** سطر) مع **13** ملفاً فقط `>= 500` سطر (**1** فقط `>= 1000`)، ونجاح **9/9** عقود و**11/11** Appwrite و**8/8** Cloud Functions و**30/30** محاكي Firestore و**456/456** اختبار Android عبر **78** ملف `TEST-*.xml`.
+
 ## تفاصيل المراحل الـ 100 (اسم الملف، عدد الأسطر، الحجم، ونتيجة الفحص)
 
 ### المرحلة 1/100 (10 ملفات — 1,015 سطر — 52.3 KB)
@@ -32,9 +34,9 @@
 - `USER_GUIDE.md` — **42** سطر | **2.8 KB** — ✅ سليم
 
 ### المرحلة 3/100 (10 ملفات — 4,302 سطر — 195.7 KB)
-- `app/build.gradle.kts` — **230** سطر | **9.0 KB** — 🟡 IS_PAYMENT_ENABLED=true مفعّل؛ تحذير R8 مع play-services-location؛ احتياط debug.keystore
+- `app/build.gradle.kts` — **237** سطر | **9.4 KB** — ✅ `IS_PAYMENT_ENABLED=false` معطّل افتراضياً؛ R8 + `shrinkResources` مفعّلان؛ يتبقى توقيع `releaseConfig` بـ Keystore فعلي عند النشر
 - `app/google-services.json` — **29** سطر | **0.7 KB** — ℹ️ ملف محلي غير متتبّع في git؛ يتم توليده في CI من سر FIREBASE_API_KEY
-- `app/proguard-rules.pro` — **139** سطر | **4.5 KB** — 🔵 إضافة -dontwarn دقيقة لـ gms.internal.location لصفاء مخرجات R8
+- `app/proguard-rules.pro` — **143** سطر | **4.6 KB** — ✅ سليم (قواعد R8/Valhalla/JavascriptInterface محدّثة)
 - `app/src/androidTest/java/com/example/auth/UserAuthIntegrationTest.kt` — **133** سطر | **5.5 KB** — ✅ سليم
 - `app/src/main/AndroidManifest.xml` — **147** سطر | **6.1 KB** — ✅ سليم
 - `app/src/main/assets/MAPLIBRE_LICENSE.txt` — **7** سطر | **0.3 KB** — ✅ سليم
@@ -70,7 +72,7 @@
 ### المرحلة 6/100 (10 ملفات — 2,906 سطر — 182.9 KB)
 - `app/src/main/java/com/example/data/local/AppDatabase.kt` — **252** سطر | **13.0 KB** — ✅ سليم
 - `app/src/main/java/com/example/data/local/CatalogEntitiesAndDao.kt` — **314** سطر | **11.7 KB** — ✅ سليم
-- `app/src/main/java/com/example/data/local/ChatLocalDataSource.kt` — **628** سطر | **27.8 KB** — 🔵 LARGE_FILE (628L >= 500)
+- `app/src/main/java/com/example/data/local/ChatLocalDataSource.kt` — **483** سطر — ✅ مقسّم (< 500 بعد استخراج `ChatLocalCacheMaintenance.kt`)
 - `app/src/main/java/com/example/data/local/Daos.kt` — **180** سطر | **7.2 KB** — ✅ سليم
 - `app/src/main/java/com/example/data/local/MapDatabase.kt` — **127** سطر | **4.8 KB** — ✅ سليم
 - `app/src/main/java/com/example/data/local/RoomEntities.kt` — **256** سطر | **7.2 KB** — ✅ سليم
@@ -189,7 +191,7 @@
 
 ### المرحلة 16/100 (10 ملفات — 3,461 سطر — 173.1 KB)
 - `app/src/main/java/com/example/ui/AppLocalization.kt` — **373** سطر | **15.5 KB** — ✅ سليم
-- `app/src/main/java/com/example/ui/AppNavigator.kt` — **1001** سطر | **52.9 KB** — 🔵 STATIC_HEX_COLOR (L554)، 🔵 STATIC_HEX_COLOR (L802)، 🟡 OVERSIZED_FILE (1001L >= 1000)، 🟡 ملف توجيه ضخم (1001 سطر) + ألوان تنبيه صلبة (L554,L802)
+- `app/src/main/java/com/example/ui/AppNavigator.kt` — **383** سطر — ✅ مقسّم (< 500 عبر `AppNavigatorOwnerRoutes.kt` و`AppNavigatorChromeAndHelpers.kt` و`AppNavigatorSecondaryRoutes.kt`)
 - `app/src/main/java/com/example/ui/AppScreens.kt` — **49** سطر | **2.2 KB** — ✅ سليم
 - `app/src/main/java/com/example/ui/CreateBookingHelpers.kt` — **233** سطر | **12.7 KB** — 🔵 STATIC_HEX_COLOR (L224)، 🔵 STATIC_HEX_COLOR (L227)، 🔵 STATIC_HEX_COLOR (L229)
 - `app/src/main/java/com/example/ui/CreateBookingScreen.kt` — **448** سطر | **20.6 KB** — ✅ سليم
@@ -374,7 +376,7 @@
 - `app/src/main/java/com/example/ui/screens/admin/AdminSectionEntitiesAndCreation.kt` — **18** سطر | **0.6 KB** — ✅ سليم
 - `app/src/main/java/com/example/ui/screens/admin/AdminSectionModerationAndControl.kt` — **307** سطر | **14.3 KB** — 🔵 STATIC_HEX_COLOR (L147)، 🔵 STATIC_HEX_COLOR (L206)
 - `app/src/main/java/com/example/ui/screens/admin/AdminSectionOperations.kt` — **18** سطر | **0.6 KB** — ✅ سليم
-- `app/src/main/java/com/example/ui/screens/admin/AdminSectionPasswordResetAndRoles.kt` — **531** سطر | **33.2 KB** — 🔵 STATIC_HEX_COLOR (L126)، 🔵 STATIC_HEX_COLOR (L128)، 🔵 STATIC_HEX_COLOR (L134)، 🔵 STATIC_HEX_COLOR (L163)، 🔵 STATIC_HEX_COLOR (L183)، (+13 أخرى)
+- `app/src/main/java/com/example/ui/screens/admin/AdminSectionPasswordResetAndRoles.kt` — **379** سطر — ✅ مقسّم (< 500 بعد استخراج `AdminPasswordRecoveryRequestCard.kt`)
 
 ### المرحلة 33/100 (9 ملفات — 2,824 سطر — 157.0 KB)
 - `app/src/main/java/com/example/ui/screens/admin/AdminSectionPaymentsAndWallets.kt` — **417** سطر | **25.6 KB** — 🔵 STATIC_HEX_COLOR (L179)
@@ -592,7 +594,7 @@
 - `app/src/main/java/com/example/ui/screens/map/MapLibreMapView.kt` — **880** سطر | **38.3 KB** — 🔵 STATIC_HEX_COLOR (L273)، 🔵 STATIC_HEX_COLOR (L274)، 🔵 STATIC_HEX_COLOR (L275)، 🔵 STATIC_HEX_COLOR (L533)، 🔵 LARGE_FILE (880L >= 500)
 - `app/src/main/java/com/example/ui/screens/map/MapRoutePreviewOverlay.kt` — **200** سطر | **9.2 KB** — 🔵 STATIC_HEX_COLOR (L78)، 🔵 STATIC_HEX_COLOR (L83)، 🔵 STATIC_HEX_COLOR (L121)، 🔵 STATIC_HEX_COLOR (L138)، 🔵 STATIC_HEX_COLOR (L147)، (+6 أخرى)
 - `app/src/main/java/com/example/ui/screens/map/MapScreen.kt` — **49** سطر | **1.9 KB** — ✅ سليم
-- `app/src/main/java/com/example/ui/screens/map/MapScreenContent.kt` — **1265** سطر | **60.4 KB** — 🟡 HARDCODED_DARK_BG (L118)، 🔵 STATIC_HEX_COLOR (L124)، 🔵 STATIC_HEX_COLOR (L125)، 🔵 STATIC_HEX_COLOR (L136)، 🔵 STATIC_HEX_COLOR (L142)، (+9 أخرى)
+- `app/src/main/java/com/example/ui/screens/map/MapScreenContent.kt` — **981** سطر — 🟡 مقلّص (< 1000 بعد فصل `MapScreenMenusAndOverlays.kt` و`MapScreenBrowseAndPreviewHost.kt`)
 - `app/src/main/java/com/example/ui/screens/map/MapScreenControlsHandler.kt` — **224** سطر | **9.8 KB** — 🔵 STATIC_HEX_COLOR (L187)، 🔵 STATIC_HEX_COLOR (L205)، 🔵 STATIC_HEX_COLOR (L206)، 🔵 STATIC_HEX_COLOR (L216)
 - `app/src/main/java/com/example/ui/screens/map/MapScreenDestinationPickerDialog.kt` — **232** سطر | **11.4 KB** — ✅ سليم
 
@@ -613,7 +615,7 @@
 - `app/src/main/java/com/example/ui/screens/map/NavigationDialogsHost.kt` — **362** سطر | **18.9 KB** — ✅ سليم
 - `app/src/main/java/com/example/ui/screens/map/NavigationHudOverlays.kt` — **300** سطر | **13.3 KB** — ✅ سليم
 - `app/src/main/java/com/example/ui/screens/map/NavigationRouteHelpers.kt` — **97** سطر | **3.7 KB** — ✅ سليم
-- `app/src/main/java/com/example/ui/screens/map/NavigationScreen.kt` — **1306** سطر | **62.8 KB** — 🔵 STATIC_HEX_COLOR (L657)، 🔵 STATIC_HEX_COLOR (L658)، 🔵 STATIC_HEX_COLOR (L659)، 🟡 OVERSIZED_FILE (1306L >= 1000)، 🟡 أكبر ملف Kotlin (1306 سطر) يدير الملاحة والصوت والمحاكاة والـ HUD
+- `app/src/main/java/com/example/ui/screens/map/NavigationScreen.kt` — **993** سطر — 🟡 مقلّص (< 1000 بعد فصل `NavigationPoiAndGeoHelpers.kt` و`NavigationViewportAndSheets.kt` و`NavigationGuidanceOverlaysAndMenu.kt`)
 - `app/src/main/java/com/example/ui/screens/map/SimpleNavOverlay.kt` — **471** سطر | **19.2 KB** — 🔵 STATIC_HEX_COLOR (L316)، 🔵 STATIC_HEX_COLOR (L450)
 - `app/src/main/java/com/example/ui/screens/map/SimpleNavZoomControls.kt` — **171** سطر | **5.7 KB** — 🔵 STATIC_HEX_COLOR (L43)، 🔵 STATIC_HEX_COLOR (L44)، 🔵 STATIC_HEX_COLOR (L76)، 🔵 STATIC_HEX_COLOR (L143)، 🔵 STATIC_HEX_COLOR (L145)
 - `app/src/main/java/com/example/ui/screens/map/TrackingViewerScreen.kt` — **151** سطر | **6.8 KB** — 🟡 HARDCODED_DARK_BG (L54)، 🔵 STATIC_HEX_COLOR (L85)، 🔵 STATIC_HEX_COLOR (L93)، 🔵 STATIC_HEX_COLOR (L101)، 🔵 STATIC_HEX_COLOR (L111)، (+5 أخرى)
@@ -1098,7 +1100,7 @@
 - `appwrite-function/test/main.test.js` — **423** سطر | **13.3 KB** — ✅ سليم
 - `build.gradle.kts` — **8** سطر | **0.3 KB** — ✅ سليم
 - `cloudflare-worker/README.md` — **40** سطر | **1.8 KB** — ✅ سليم
-- `cloudflare-worker/imagekit-worker.js` — **357** سطر | **12.8 KB** — ✅ سليم
+- `cloudflare-worker/imagekit-worker.js` — **379** سطر — ✅ سليم
 - `cloudflare-worker/wrangler.toml` — **13** سطر | **0.5 KB** — ✅ سليم
 - `debug.keystore` — ملف ثنائي | **2.6 KB** — ✅ سليم
 
@@ -1109,8 +1111,8 @@
 - `docs/TEST_PLAN.md` — **70** سطر | **7.5 KB** — ✅ سليم
 - `firebase.json` — **21** سطر | **0.3 KB** — ✅ سليم
 - `firestore.indexes.json` — **620** سطر | **18.1 KB** — ✅ سليم
-- `firestore.rules` — **1372** سطر | **73.1 KB** — 🟡 1372 سطر؛ السماح بإنشاء إشعار RECOVERY بدون مصادقة (L853-868) + تحديث تقييم Spark مباشرة
-- `functions/index.js` — **1557** سطر | **66.2 KB** — 🟡 1557 سطر؛ يجمع كل الدوال السحابية بملف واحد + exportProductsBundleGzip بدون ترويسة مصادقة للـ webhook (L1475)
+- `firestore.rules` — **1463** سطر — ✅ مشدّد ومختبر (**30/30** سيناريو محاكي: قائمة مفاتيح محددة لـ `PASSWORD_RECOVERY`، ملكية `ownerUid/ownerId`، وسقف المفاتيح)
+- `functions/index.js` — **1698** سطر — ℹ️ يتطلب نشره باقة Blaze؛ يدعم ترويسة `Authorization: Bearer` في `exportProductsBundleGzip` وتختبره `test/functions.security.test.js` (**8/8**)
 - `functions/package.json` — **21** سطر | **0.5 KB** — ✅ سليم
 
 ### المرحلة 100/100 (9 ملفات — 1,875 سطر — 72.2 KB)
@@ -1121,5 +1123,5 @@
 - `package.json` — **12** سطر | **0.3 KB** — ✅ سليم
 - `scripts/verify_contracts.mjs` — **113** سطر | **6.3 KB** — ✅ سليم
 - `settings.gradle.kts` — **24** سطر | **0.6 KB** — ✅ سليم
-- `storage.rules` — **326** سطر | **15.8 KB** — ✅ سليم
+- `storage.rules` — **354** سطر — ✅ سليم
 - `test/firestore.rules.test.js` — **1025** سطر | **36.2 KB** — ✅ سليم

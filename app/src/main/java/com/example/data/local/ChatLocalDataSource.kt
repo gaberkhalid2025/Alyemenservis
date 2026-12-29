@@ -66,26 +66,8 @@ class ChatLocalDataSource(
         }
     }
 
-    /**
-     * سكربت ترحيل البيانات القديمة وتوحيدها مع Room والكاش المشفر
-     */
     private fun migrateLegacyChatData() {
-        try {
-            val legacyPrefs = appContext.getSharedPreferences("YS_Chat_Cache_Legacy", Context.MODE_PRIVATE)
-            val legacyKeys = legacyPrefs.all
-            if (legacyKeys.isNotEmpty()) {
-                val editor = prefs.edit()
-                for ((key, value) in legacyKeys) {
-                    if (value is String && !prefs.contains(key)) {
-                        editor.putString(key, value)
-                    }
-                }
-                editor.apply()
-                legacyPrefs.edit().clear().apply()
-            }
-        } catch (e: Exception) {
-            SafeLog.warnHandled("ChatLocalDataSource", e)
-        }
+        ChatLocalCacheMaintenance.migrateLegacyChatData(appContext, prefs)
     }
 
     companion object {
@@ -446,28 +428,23 @@ class ChatLocalDataSource(
     // 4. PRESENCE LOCAL OPERATIONS
     // ==========================================
 
-    fun observeUserPresence(userId: String): Flow<UserPresence?> {
-        val flow = presenceMemoryCache.getOrPut(userId) {
-            val cached = getCachedPresenceInternal(userId)
-            MutableStateFlow(cached)
-        }
-        return flow.asStateFlow()
-    }
+    fun observeUserPresence(userId: String): Flow<UserPresence?> =
+        ChatLocalCacheMaintenance.observeUserPresence(
+            userId = userId,
+            prefs = prefs,
+            keyPrefixPresence = KEY_PREFIX_PRESENCE,
+            presenceAdapter = presenceAdapter,
+            presenceMemoryCache = presenceMemoryCache
+        )
 
     suspend fun saveUserPresence(presence: UserPresence) = withContext(ioDispatcher) {
-        val json = presenceAdapter.toJson(presence)
-        prefs.edit().putString(KEY_PREFIX_PRESENCE + presence.userId, json).apply()
-        val flow = presenceMemoryCache.getOrPut(presence.userId) { MutableStateFlow(null) }
-        flow.value = presence
-    }
-
-    private fun getCachedPresenceInternal(userId: String): UserPresence? {
-        val raw = prefs.getString(KEY_PREFIX_PRESENCE + userId, null) ?: return null
-        return try {
-            presenceAdapter.fromJson(raw)
-        } catch (e: Exception) {
-            null
-        }
+        ChatLocalCacheMaintenance.saveUserPresence(
+            presence = presence,
+            prefs = prefs,
+            keyPrefixPresence = KEY_PREFIX_PRESENCE,
+            presenceAdapter = presenceAdapter,
+            presenceMemoryCache = presenceMemoryCache
+        )
     }
 
     // ==========================================
@@ -486,35 +463,15 @@ class ChatLocalDataSource(
      * تنظيف الكاش القديم (أقدم من 30 يوماً) لتوفير الذاكرة والمساحة
      */
     suspend fun pruneStaleCache() = withContext(ioDispatcher) {
-        try {
-            val now = System.currentTimeMillis()
-            val channels = getCachedChannelsInternal()
-            val activeChannelIds = channels.map { it.id }.toSet()
-
-            val allKeys = prefs.all.keys
-            val editor = prefs.edit()
-            var modified = false
-
-            for (key in allKeys) {
-                if (key.startsWith(KEY_PREFIX_SYNC_TIME)) {
-                    val channelId = key.removePrefix(KEY_PREFIX_SYNC_TIME)
-                    val lastSync = prefs.getLong(key, 0L)
-                    if (!activeChannelIds.contains(channelId) && (now - lastSync > MAX_CACHE_AGE_MILLIS)) {
-                        editor.remove(key)
-                        editor.remove(KEY_PREFIX_MESSAGES + channelId)
-                        messagesMemoryCache.remove(channelId)
-                        modified = true
-                    }
-                }
-            }
-
-            if (modified) {
-                editor.apply()
-            }
-            chatDao.deleteStaleMessages(now - MAX_CACHE_AGE_MILLIS)
-        } catch (e: Exception) {
-            SafeLog.warnHandled("ChatLocalDataSource", e)
-        }
+        ChatLocalCacheMaintenance.pruneStaleCache(
+            prefs = prefs,
+            chatDao = chatDao,
+            channels = getCachedChannelsInternal(),
+            messagesMemoryCache = messagesMemoryCache,
+            keyPrefixSyncTime = KEY_PREFIX_SYNC_TIME,
+            keyPrefixMessages = KEY_PREFIX_MESSAGES,
+            maxCacheAgeMillis = MAX_CACHE_AGE_MILLIS
+        )
     }
 
     /**

@@ -252,29 +252,23 @@
 - **الدفعة الآمنة 3 (`>=500`: 79 → 75):** `BookingCardItem.kt` (343) + `BookingCardActions.kt` (356)، `ProfileTabContent.kt` (279) + `ProfileTabBusinessAndMedical.kt` (305) + `ProfileTabPropertyAndJob.kt` (232)، `StoreCreateEditDialog.kt` (488) + `StoreCreateEditMediaAndCategories.kt` (207)، `AdminPaymentPanel.kt` (443) + `AdminPaymentDialogs.kt` (311).
 - **الدفعة الآمنة 4 (`>=500`: 75 → 71):** `AdminStoresPropertiesPanel.kt` (478) + `AdminStoresPropertiesDialogs.kt` (176)، `MapScreenDialogsHost.kt` (282) + `MapScreenSosAndDownloadDialogs.kt` (220) + `MapScreenDestinationPickerDialog.kt` (229)، `AdminOperationsAndBookingDialogs.kt` (420) + `AdminBookingRedirectDialog.kt` (195)، `MedicalCentersScreen.kt` (278) + `MedicalCenterCard.kt` (345).
 
-**الملخص الحالي (`app/src/main`):** **700** ملف Kotlin (**183,860 سطر**) | `>=500`: **71** | `>=800`: **15** | `>=1000`: **4**.
+**الملخص الحالي (`app/src/main/java` — تحديث 2026-12-29):** **774** ملف Kotlin (**187,907 سطر**) | `>=500`: **13** | `>=800`: **9** | `>=1000`: **1**.
+- **الدفعة الآمنة الأخيرة (2026-12-29):** تقسيم `AppNavigator.kt` (383L) و`AdminSectionPasswordResetAndRoles.kt` (379L) و`ChatLocalDataSource.kt` (483L) و`NavigationScreen.kt` (993L) و`MapScreenContent.kt` (981L) عبر ملفات مرافقة منفصلة دون المساس بالملفات المحمية أو عالية المخاطر.
 
-**أكبر 20 ملفاً حالياً التي يُمنع تضخيمها وتحتاج تجزئة مستقبلية:**
-1. `NavigationScreen.kt` — 1301 سطر
-2. `MapScreenContent.kt` — 1266 سطر
-3. `RealValhallaNavigator.kt` — 1044 سطر
-4. `AppNavigator.kt` — 1001 سطر
-5. `RegistrationTestScreen.kt` — 989 سطر
-6. `MainViewModelAuthDelegates.kt` — 898 سطر
-7. `UnifiedRegistrationForm.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
-8. `AdminRequestsPanel.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
-9. `ValhallaTileDownloader.kt` — 881 سطر
-10. `MapLibreMapView.kt` — 880 سطر
-11. `AdminViewModel.kt` — 858 سطر
-12. `AdminProvidersAndCatalogDelegate.kt` — 858 سطر
-13. `BookingRepository.kt` — 841 سطر
-14. `OfflineTileInterceptor.kt` — 825 سطر
-15. `ChatScreen.kt` — 801 سطر
-16. `RegistrationRepositoryImpl.kt` — 794 سطر
-17. `AdminPanelAuthAndHeader.kt` — 754 سطر
-18. `PlaceSearchV2.kt` — 746 سطر
-19. `MainActivity.kt` — 735 سطر
-20. `SettingsPasswordRecoveryAndCleanupDelegate.kt` — 720 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+**الملفات `>= 500` سطر المتبقية حالياً (13 ملفاً يُمنع تضخيمها):**
+1. `RealValhallaNavigator.kt` — 1045 سطر
+2. `NavigationScreen.kt` — 993 سطر
+3. `MapScreenContent.kt` — 981 سطر
+4. `AdminRequestsPanel.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+5. `UnifiedRegistrationForm.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+6. `MapLibreMapView.kt` — 886 سطر
+7. `ValhallaTileDownloader.kt` — 881 سطر
+8. `AdminViewModel.kt` — 859 سطر
+9. `OfflineTileInterceptor.kt` — 824 سطر
+10. `MainActivity.kt` — 768 سطر
+11. `SettingsPasswordRecoveryAndCleanupDelegate.kt` — 720 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+12. `SecurityCryptoUtils.kt` — 599 سطر
+13. `MainViewModel.kt` — 502 سطر
 
 **القاعدة:**
 - هذه الملفات **ممنوع أن تنمو أكثر**.
@@ -346,13 +340,14 @@
 
 ### 1️⃣4️⃣ حالة اختبارات الوحدة والتحقق متعدد الطبقات
 
-**الوضع الحالي (تحديث 2026-12-24):**
-- يوجد **71** ملف اختبار `*Test.kt` (إجمالي **75** ملف Kotlin في `app/src/test/`، **452** حالة `@Test`) تغطي الوحدات الحرجة، الأمان، Room، Compose/Robolectric، والـ ViewModels.
+**الوضع الحالي (تحديث 2026-12-29):**
+- يوجد **72** ملف اختبار `*Test.kt` (إجمالي **76** ملف Kotlin في `app/src/test/`، **456** اختباراً ناجحاً عبر **78** ملف `TEST-*.xml`) تغطي الوحدات الحرجة، الأمان، Room، Compose/Robolectric، والـ ViewModels.
 - مساعدة الاختبارات جاهزة في `app/src/test/java/com/example/utils/` (`CoroutineTestRule`, `TestMockFactory`).
 - طبقات التحقق الإضافية (مفعّلة في `.github/workflows/verify_before_apk.yml`):
-  - **العقود بين الطبقات:** `node scripts/verify_contracts.mjs` (`9/9` ناجح).
-  - **اختبارات خادم Appwrite:** `node --test appwrite-function/test/main.test.js` (`8/8` ناجح).
-  - **اختبارات قواعد Firestore على المحاكي الفعلي:** `firebase emulators:exec --only firestore "node --test test/firestore.rules.test.js"` (`26/26` ناجح).
+  - **العقود بين الطبقات:** `npm run test:contracts` (`9/9` ناجح).
+  - **اختبارات خادم Appwrite:** `npm run test:appwrite` (`11/11` ناجح).
+  - **اختبارات أمان Cloud Functions:** `npm run test:functions` (`8/8` ناجح).
+  - **اختبارات قواعد Firestore على المحاكي الفعلي:** `npm run test:rules` (`30/30` ناجح).
 
 **الخطة الكاملة:** راجع `TESTING_PLAN.md` و `TESTING_GUIDE.md` في جذر المشروع.
 

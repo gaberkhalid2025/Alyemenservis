@@ -47,12 +47,13 @@
 
 ---
 
-## 🆕 ملحق تحديث البنية والتحقق — 24 ديسمبر 2026
+## 🆕 ملحق تحديث البنية والتحقق — 29 ديسمبر 2026
 - **خادم خلفي ورفع وسائط**: تمت إضافة خادم **Appwrite Cloud Function** (`appwrite-function/src/main.js` — `alyemen-backend`، `node 22`) ورفع الوسائط عبر **ImageKit** (`https://ik.imagekit.io/alyemenservices`) من خلال `ImageUploadClient.kt` و `ImageKitUrl.kt`.
-- **توسيع قواعد حماية Firestore (`firestore.rules` — 1372 سطر)**: تغطي المجموعات الفرعية `galleries` (سطر 223)، `doctors` (سطر 229)، `special_offers` (سطر 234)، `malls` (سطر 775)، و `ratings` (سطر 1136).
+- **توسيع قواعد حماية Firestore (`firestore.rules` — 1463 سطر)**: تغطي المجموعات الفرعية `galleries` و `doctors` و `special_offers` و `malls` و `ratings` مع فحوصات محاكي فعلي (`test/firestore.rules.test.js` — **30/30** ناجح).
 - **تحقق مؤتمت فعلي**:
-  - اختبارات العقود (`node scripts/verify_contracts.mjs`): **9/9** ناجح.
-  - اختبارات خادم Appwrite (`node --test appwrite-function/test/main.test.js`): **8/8** ناجح (خط الأساس).
-  - اختبارات محاكي قواعد Firestore (`npm run test:rules`): **26/26** ناجح (خط الأساس).
+  - اختبارات العقود (`npm run test:contracts`): **9/9** ناجح.
+  - اختبارات خادم Appwrite (`npm run test:appwrite`): **11/11** ناجح.
+  - اختبارات أمان Cloud Functions (`npm run test:functions`): **8/8** ناجح.
+  - اختبارات محاكي قواعد Firestore (`npm run test:rules`): **30/30** ناجح.
   - جميع الفحوصات مدمجة في مسار GitHub Actions: `.github/workflows/verify_before_apk.yml`.
 - **ملاحظة صدق**: الفحوصات المؤتمتة لا تغني عن التحقق اليدوي على هاتف أندرويد فعلي لتدفقات رفع الصور وحفظ إعدادات المتاجر والعيادات والمطاعم واستلام الإشعارات.

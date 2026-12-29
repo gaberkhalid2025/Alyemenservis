@@ -1,12 +1,12 @@
 # 🚀 قائمة التحقق وضبط الجودة والإطلاق النهائي (Release Checklist)
 
-تاريخ التحديث: **26 ديسمبر 2026**
+تاريخ التحديث: **29 ديسمبر 2026**
 
 ## 1. ✅ الجاهزية البرمجية والأمان والتحقق المؤتمت (مكتملة)
 - [x] محرك خرائط متوافق مع اليمن: **MapLibre GL** + مزودو خرائط متعددون (OSM / Esri / OpenFreeMap) + مسارات **Valhalla Offline** بدون الاعتماد على Leaflet، مع فرض `HTTPS` فقط لخوادم البلاطات المخصصة.
 - [x] إصلاح الملاحة والاتجاهات: استبدال أيقونات الأسهم المتأثرة بـ RTL بمتجهات `maneuverVector` ثابتة، تحديث `BearingTracker` (`hasBearing`/`seed`)، إعادة تعيين محاور `CompassSensor` عبر `DisplayManager`، حساب `currentRouteBearing` في `NavigationScreen.kt`، ضبط `bearing: 0` في `map3d.html`، وعزل `#map { direction: ltr; }` في `nav3d.html` و`map.html`.
 - [x] الثيم الافتراضي **الزيتوني الذهبي الفاخر (`OLIVE_GOLD_LUXURY`)** ضمن **29** ثيماً ديناميكياً مع إصلاح تباين `isBright` (`7.49:1` للنص فوق الذهبي)، وتحويل حوارات الأذونات (`MainActivity`) والمراجعات ولوحة المالك والتقييم والكتابة ومؤشر GNSS إلى `MaterialTheme.colorScheme` / `themeColors` مع أهداف لمس `48.dp`.
-- [x] قواعد الأمان محدّثة وموسّعة (`firestore.rules` — **1372 سطر** و `storage.rules` — **326 سطر**).
+- [x] قواعد الأمان محدّثة وموسّعة (`firestore.rules` — **1463 سطر** و `storage.rules` — **354 سطر**).
 - [x] خادم خلفي على **Appwrite Cloud Function** (`appwrite-function/src/main.js` — `alyemen-backend`، `node 22`) ورفع الوسائط عبر **ImageKit**.
 - [x] تحصين بوابة الدفع والأمان المحلي:
   - تعطيل الدفع افتراضياً على مستوى البناء (`IS_PAYMENT_ENABLED = false`) وفي نماذج الإعدادات والتشخيص.
@@ -36,7 +36,7 @@
 ---
 
 ## 3. ⏸️ ملاحظات وخطوات اختيارية لاحقة
-- [ ] **مواصلة تقسيم الملفات الكبيرة** (مؤجلة بناءً على طلب المالك في هذه المرحلة).
+- [x] **تقسيم الملفات الكبيرة الآمنة فقط**: تم تقسيم `AppNavigator.kt` (`383` سطر) و`AdminSectionPasswordResetAndRoles.kt` (`379` سطر) و`ChatLocalDataSource.kt` (`483` سطر) و`NavigationScreen.kt` (`993` سطر) و`MapScreenContent.kt` (`981` سطر)؛ يتبقى **13** ملفاً `>= 500` سطر (منها **1** فقط `>= 1000` وهو `RealValhallaNavigator.kt`) تركت دون مساس لتفادي أي خطر كسر.
 - [ ] **نقل معالجة الدفع الإلكتروني إلى وسيط خادمي (Cloud Function / Appwrite)** قبل تفعيل `IS_PAYMENT_ENABLED = true` أو باقة Blaze أو مكالمات Agora SDK.
 - [ ] **ترقية `functions/index.js` من v1 إلى v2** عند تنسيق إعادة نشر Firebase Functions.
 - [ ] **حسم مصير ملف الاختبار المكرر `app/src/androidTest/java/com/example/auth/UserAuthIntegrationTest.kt`** واستكمال ترحيل بقية الألوان الثابتة تدريجياً إلى توكنات `MaterialTheme`.

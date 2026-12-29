@@ -112,41 +112,7 @@ fun MapScreenContent(
     val isAdminOrStaff = adminRole.trim().uppercase() in setOf("OWNER", "ADMIN", "SUPERVISOR", "SUPER_ADMIN", "MAIN_ADMIN")
 
     if (!settingsState.isMapFeatureEnabled && !isAdminOrStaff) {
-        val scheme = MaterialTheme.colorScheme
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(scheme.background)
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = scheme.surface,
-                border = BorderStroke(1.dp, scheme.outline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("🗺️", fontSize = 42.sp)
-                    Text("خدمة الخرائط متوقفة مؤقتاً", color = scheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "أوقفت الإدارة ميزة الخرائط والملاحة مؤقتاً للصيانة أو التحديث.",
-                        color = scheme.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Button(
-                        onClick = onBackClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary)
-                    ) {
-                        Text("رجوع", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
-        }
+        MapFeatureDisabledScreen(onBackClick = onBackClick)
         return
     }
 
@@ -711,38 +677,17 @@ fun MapScreenContent(
                     state.selectedEntity = null
                     val preview = navPhase as? NavPhase.Preview
                     if (preview != null && preview.activeRoute.coordinates.size >= 2) {
-                        val coords = preview.activeRoute.coordinates
-                        val steps = preview.activeRoute.getAllSteps()
-                        val hits = buildList {
-                            filteredProviders.filter { LandmarkAddress.isValid(it.latitude, it.longitude) }.forEach {
-                                add(PlaceHit(it.id, it.name, it.area, it.profession, it.latitude, it.longitude, "provider", null))
-                            }
-                            filteredStores.filter { LandmarkAddress.isValid(it.latitude, it.longitude) }.forEach {
-                                add(PlaceHit(it.id, it.name, it.localNeighborhood, it.categoryId, it.latitude, it.longitude, "store", null))
-                            }
-                        }
                         coroutineScope.launch {
-                            val resolved = ReverseGeocoder.resolve(
+                            val built = resolveMapPreviewTapPointInfo(
                                 context = context,
-                                lat = tapLat,
-                                lng = tapLng,
-                                routeSteps = steps,
-                                routeCoords = coords,
-                                knownHits = hits
-                            )
-                            val catText = listOfNotNull(resolved.category, resolved.subtitle)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" • ")
-                                .ifBlank { null }
-                            val built = PointInfoBuilder.build(
-                                lat = tapLat,
-                                lng = tapLng,
-                                name = resolved.title,
-                                category = catText,
-                                route = coords,
-                                userLat = if (hasRealLocation) safeUserLat else null,
-                                userLng = if (hasRealLocation) safeUserLng else null,
-                                steps = steps
+                                tapLat = tapLat,
+                                tapLng = tapLng,
+                                preview = preview,
+                                filteredProviders = filteredProviders,
+                                filteredStores = filteredStores,
+                                hasRealLocation = hasRealLocation,
+                                safeUserLat = safeUserLat,
+                                safeUserLng = safeUserLng
                             )
                             previewTapPointInfo = built
                             if (built.onRoute) {
@@ -822,19 +767,7 @@ fun MapScreenContent(
                 isNavigating = state.isNavigating,
                 locateActive = hasRealLocation,
                 onNavigate = {
-                    val entityWp = when (val ent = state.selectedEntity) {
-                        is ProviderEntity -> NavWaypoint(name = ent.name, latitude = ent.latitude, longitude = ent.longitude)
-                        is StoreEntity -> NavWaypoint(name = ent.name, latitude = ent.latitude, longitude = ent.longitude)
-                        is PropertyEntity -> NavWaypoint(name = ent.title, latitude = ent.latitude, longitude = ent.longitude)
-                        else -> null
-                    }
-                    val searchedWp = searchedPlace?.let {
-                        NavWaypoint(name = it.shortName, latitude = it.latitude, longitude = it.longitude)
-                    }
-                    val pinnedWp = pinnedPoint?.let {
-                        NavWaypoint(name = "نقطة محددة", latitude = it.first, longitude = it.second)
-                    }
-                    launchRoutePreview(entityWp ?: searchedWp ?: pinnedWp)
+                    launchRoutePreview(resolveSelectedMapWaypoint(state.selectedEntity, searchedPlace, pinnedPoint))
                 },
                 onLayers = { state.showLayerDialog = true },
                 onZoomIn = {
@@ -880,235 +813,68 @@ fun MapScreenContent(
                     .padding(end = 12.dp, bottom = 90.dp)
             )
 
-            if (showToolsMenu) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 72.dp, bottom = 140.dp)
-                ) {
-                    // [نظام خرائط وملاحة عالمي - ملكنا]
-                    DropdownMenu(
-                        expanded = showToolsMenu,
-                        onDismissRequest = { showToolsMenu = false },
-                        containerColor = MapUi.SurfaceSolid,
-                        modifier = Modifier.border(1.dp, MapUi.Border, RoundedCornerShape(MapUi.RadiusS))
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("فزعة طوارئ", color = MapUi.Danger, fontWeight = FontWeight.Bold) },
-                            leadingIcon = { Icon(Icons.Default.Emergency, null, tint = MapUi.Danger) },
-                            onClick = { showToolsMenu = false; showSosDialog = true }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("خدمات الطريق", color = MapUi.Ok) },
-                            leadingIcon = { Icon(Icons.Default.LocalShipping, null, tint = MapUi.Ok) },
-                            onClick = { showToolsMenu = false; showServicesSheet = true }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("بلاغات الطرق", color = MapUi.Warn) },
-                            leadingIcon = { Icon(Icons.Default.Warning, null, tint = MapUi.Warn) },
-                            onClick = { showToolsMenu = false; showRoadReportDialog = true }
-                        )
-                        HorizontalDivider(color = MapUi.Border)
-                        DropdownMenuItem(
-                            text = { Text(if (state.nightMode) "وضع النهار" else "الوضع الليلي", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(if (state.nightMode) Icons.Default.LightMode else Icons.Default.Bedtime, null, tint = MapUi.RoyalTop) },
-                            onClick = { showToolsMenu = false; state.nightMode = !state.nightMode }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("إدخال إحداثيات", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.EditLocationAlt, null, tint = MapUi.RoyalTop) },
-                            onClick = { showToolsMenu = false; showCoordinateDialog = true }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("تشخيص GPS", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.SatelliteAlt, null, tint = MapUi.Accent) },
-                            onClick = { showToolsMenu = false; showGnss = true }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("تتبع المجموعة", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.Group, null, tint = MapUi.Ok) },
-                            onClick = { showToolsMenu = false; showGroupTracking = true }
-                        )
-                        HorizontalDivider(color = MapUi.Border)
-                        DropdownMenuItem(
-                            text = { Text("كاميرا الواقع المعزز (AR)", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.CameraAlt, null, tint = Color(0xFF38BDF8)) },
-                            onClick = {
-                                showToolsMenu = false
-                                state.isRadarMode = false
-                                state.isHeatmapActive = false
-                                state.currentMapMode = MapMode.AR_VPS
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (state.isRadarMode) "إغلاق الرادار المباشر" else "رادار الخدمات المباشر", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.TrackChanges, null, tint = Color(0xFF00E5FF)) },
-                            onClick = {
-                                showToolsMenu = false
-                                val nextRadar = !state.isRadarMode
-                                state.isRadarMode = nextRadar
-                                if (!nextRadar) state.isHeatmapActive = false
-                                else if (state.currentMapMode == MapMode.AR_VPS) state.currentMapMode = MapMode.SATELLITE
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("خريطة الحرارة بالرادار", color = MapUi.TextPrimary) },
-                            leadingIcon = { Icon(Icons.Default.Whatshot, null, tint = Color(0xFFF59E0B)) },
-                            onClick = {
-                                showToolsMenu = false
-                                if (state.currentMapMode == MapMode.AR_VPS) state.currentMapMode = MapMode.SATELLITE
-                                state.isRadarMode = true
-                                state.isHeatmapActive = !state.isHeatmapActive
-                            }
-                        )
-                    }
-                }
-            }
-
-            MapContextBanner(
-                text = when {
-                    areTilesFailing -> "الخريطة تحتاج إنترنت أو حزمة عرض"
-                    locationStatus is LocationStatus.NoPermission -> "اسمح بإذن الموقع لعرض مكانك"
-                    locationStatus is LocationStatus.ProviderOff -> "الموقع متوقف — يرجى تفعيل GPS"
-                    locationStatus is LocationStatus.Searching -> "جارٍ البحث عن الأقمار الصناعية (GPS)…"
-                    locationStatus is LocationStatus.Weak -> "إشارة ضعيفة (±${locationStatus.accuracyM} م) — اضغط «عنواني بالمعلم»"
-                    else -> null
-                },
-                color = when {
-                    areTilesFailing -> MapUi.Warn
-                    locationStatus is LocationStatus.NoPermission || locationStatus is LocationStatus.ProviderOff -> MapUi.Danger
-                    locationStatus is LocationStatus.Searching -> MapUi.Warn
-                    locationStatus is LocationStatus.Weak -> MapUi.RoyalTop
-                    else -> MapUi.RoyalTop
-                },
-                icon = when {
-                    areTilesFailing -> Icons.Default.CloudOff
-                    locationStatus is LocationStatus.NoPermission || locationStatus is LocationStatus.ProviderOff -> Icons.Default.LocationDisabled
-                    locationStatus is LocationStatus.Searching -> Icons.Default.GpsNotFixed
-                    else -> Icons.Default.LocationSearching
-                },
-                onClick = {
-                    when {
-                        areTilesFailing -> showDownloadDialog = true
-                        locationStatus is LocationStatus.NoPermission -> locationPermissionLauncher.launch(
-                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                        )
-                        locationStatus is LocationStatus.ProviderOff -> {
-                            try {
-                                val settingsIntent = android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                context.startActivity(settingsIntent)
-                            } catch (_: Exception) {
-                                coroutineScope.launch {
-                                    snackbarHostState.showSnackbar("تعذر فتح إعدادات الموقع — افتح إعدادات GPS يدوياً")
-                                }
-                            }
-                        }
-                        locationStatus is LocationStatus.Weak -> showLandmarkAddress = true
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 78.dp, start = 14.dp, end = 70.dp)
+            MapToolsDropdownMenu(
+                showToolsMenu = showToolsMenu,
+                onDismiss = { showToolsMenu = false },
+                state = state,
+                onShowSos = { showSosDialog = true },
+                onShowServicesSheet = { showServicesSheet = true },
+                onShowRoadReport = { showRoadReportDialog = true },
+                onShowCoordinateDialog = { showCoordinateDialog = true },
+                onShowGnss = { showGnss = true },
+                onShowGroupTracking = { showGroupTracking = true }
             )
 
-            if (navPhase is NavPhase.Browse) {
-                MapWaypointsAndBottomCards(
-                    context = context,
-                    coroutineScope = coroutineScope,
-                    snackbarHostState = snackbarHostState,
-                    viewModel = viewModel,
-                    state = state,
-                    themeColors = themeColors,
-                    hasRealLocation = hasRealLocation,
-                    safeUserLat = safeUserLat,
-                    safeUserLng = safeUserLng,
-                    isTilesDownloaded = isTilesDownloaded,
-                    searchedPlace = searchedPlace,
-                    onDismissSearchedPlace = { searchedPlace = null },
-                    pinnedPoint = pinnedPoint,
-                    onDismissPinnedPoint = { pinnedPoint = null },
-                    onAddLandmarkForPin = { showAddLandmarkForPin = it },
-                    onOpenLandmarkForPin = {
-                        pinnedLandmarkTarget = it
-                        showLandmarkAddress = true
-                    },
-                    onOpenProviderDetails = onOpenProviderDetails,
-                    onOpenStoreDetails = onOpenStoreDetails,
-                    onOpenPropertyDetails = onOpenPropertyDetails,
-                    onRequestBooking = onRequestBooking,
-                    onStartRoutePreview = { wp -> launchRoutePreview(wp, null) },
-                    onViewOnMapOnly = { lat, lng, name ->
-                        mapController.flyTo(lat, lng, 17)
-                        mapController.showSearchPin(name, lat, lng)
-                    }
-                )
-            } else {
-                MapRoutePreviewOverlay(
-                    phase = navPhase,
-                    onSelectTravelMode = { mode ->
-                        val wps = (navPhase as? NavPhase.Preview)?.waypoints ?: (navPhase as? NavPhase.Failed)?.waypoints
-                        launchRoutePreview(wps?.lastOrNull(), mode)
-                    },
-                    onSelectAlternative = { idx ->
-                        val p = navPhase as? NavPhase.Preview ?: return@MapRoutePreviewOverlay
-                        val chosen = p.alternatives.getOrNull(idx)?.route ?: return@MapRoutePreviewOverlay
-                        navPhase = p.copy(selectedAltIndex = idx, activeRoute = chosen)
-                    },
-                    onScrubPreviewCursor = { coord ->
-                        if (coord != null) {
-                            mapController.setPreviewCursorFollow(coord.first, coord.second, true)
-                        } else {
-                            mapController.clearPreviewCursor()
-                        }
-                    },
-                    onFocusLandmark = { lat, lng, _ ->
-                        mapController.flyTo(lat, lng, 16)
-                    },
-                    onStartTrip = { p, use3D ->
-                        mapController.clearPreviewCursor()
-                        navPhase = NavPhase.Navigating(
-                            waypoints = p.waypoints,
-                            initialRoute = p.activeRoute,
-                            driving = p.travelMode.isDriving,
-                            travelMode = p.travelMode,
-                            use3D = use3D
-                        )
-                    },
-                    onCancel = {
-                        previewRouteJob?.cancel()
-                        previewRouteJob = null
-                        navPhase = NavPhase.Browse
-                        mapController.clearRoute()
-                        mapController.clearPreviewCursor()
-                    },
-                    onRetry = { failed ->
-                        launchRoutePreview(failed.waypoints.lastOrNull(), failed.travelMode)
-                    },
-                    onUseApproximate = { failed ->
-                        mapController.clearPreviewCursor()
-                        val approx = RouteRepository.buildApproximateRoute(
-                            originLat = safeUserLat,
-                            originLng = safeUserLng,
-                            waypoints = failed.waypoints,
-                            driving = failed.travelMode.isDriving
-                        )
-                        navPhase = NavPhase.Navigating(
-                            waypoints = failed.waypoints,
-                            initialRoute = approx,
-                            driving = failed.travelMode.isDriving,
-                            travelMode = failed.travelMode
-                        )
-                    },
-                    onOpenDownloadPack = { showDownloadDialog = true },
-                    tapPointInfo = previewTapPointInfo,
-                    onDismissTapPoint = {
-                        previewTapPointInfo = null
-                        mapController.clearPreviewCursor()
-                    }
-                )
-            }
+            MapLocationStatusBanner(
+                context = context,
+                coroutineScope = coroutineScope,
+                snackbarHostState = snackbarHostState,
+                areTilesFailing = areTilesFailing,
+                locationStatus = locationStatus,
+                locationPermissionLauncher = locationPermissionLauncher,
+                onOpenDownloadDialog = { showDownloadDialog = true },
+                onOpenLandmarkAddress = { showLandmarkAddress = true }
+            )
+
+            MapBrowseOrPreviewOverlay(
+                navPhase = navPhase,
+                onNavPhaseChange = { navPhase = it },
+                context = context,
+                coroutineScope = coroutineScope,
+                snackbarHostState = snackbarHostState,
+                viewModel = viewModel,
+                state = state,
+                themeColors = themeColors,
+                hasRealLocation = hasRealLocation,
+                safeUserLat = safeUserLat,
+                safeUserLng = safeUserLng,
+                isTilesDownloaded = isTilesDownloaded,
+                searchedPlace = searchedPlace,
+                onDismissSearchedPlace = { searchedPlace = null },
+                pinnedPoint = pinnedPoint,
+                onDismissPinnedPoint = { pinnedPoint = null },
+                onAddLandmarkForPin = { showAddLandmarkForPin = it },
+                onOpenLandmarkForPin = {
+                    pinnedLandmarkTarget = it
+                    showLandmarkAddress = true
+                },
+                onOpenProviderDetails = onOpenProviderDetails,
+                onOpenStoreDetails = onOpenStoreDetails,
+                onOpenPropertyDetails = onOpenPropertyDetails,
+                onRequestBooking = onRequestBooking,
+                onLaunchRoutePreview = { wp, mode -> launchRoutePreview(wp, mode) },
+                onCancelPreview = {
+                    previewRouteJob?.cancel()
+                    previewRouteJob = null
+                    navPhase = NavPhase.Browse
+                    mapController.clearRoute()
+                    mapController.clearPreviewCursor()
+                },
+                onOpenDownloadPack = { showDownloadDialog = true },
+                previewTapPointInfo = previewTapPointInfo,
+                onDismissTapPoint = { previewTapPointInfo = null },
+                mapController = mapController
+            )
 
             MapLayersAndServicesSheetsHost(
                 coroutineScope = coroutineScope,
@@ -1140,35 +906,7 @@ fun MapScreenContent(
         }
     }
 
-    if (state.showLandmarkFilterSheet) {
-        com.example.ui.screens.map.components.MapLandmarkFilterSheet(
-            showLabelsOnMap = state.showLabelsOnMap,
-            onToggleLabelsOnMap = { enabled ->
-                state.showLabelsOnMap = enabled
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(
-                        if (enabled) "👁️ تم إظهار أسماء الشوارع والمعالم"
-                        else "🙈 تم إخفاء أسماء الشوارع والمعالم لتخفيف الازدحام"
-                    )
-                }
-            },
-            visibleFilters = state.visibleLandmarkFilters,
-            onToggleFilter = { filter ->
-                val current = state.visibleLandmarkFilters.toMutableSet()
-                if (current.contains(filter)) current.remove(filter) else current.add(filter)
-                state.visibleLandmarkFilters = current
-            },
-            onSelectAll = {
-                state.visibleLandmarkFilters = com.example.ui.screens.map.components.MapLandmarkFilter.entries.toSet()
-            },
-            onClearAll = {
-                state.visibleLandmarkFilters = emptySet()
-            },
-            onDismiss = { state.showLandmarkFilterSheet = false }
-        )
-    }
-
-    MapScreenDialogsHost(
+    MapSecondaryOverlaysHost(
         context = context,
         coroutineScope = coroutineScope,
         snackbarHostState = snackbarHostState,
@@ -1225,42 +963,19 @@ fun MapScreenContent(
             state.selectedEntity = null
         },
         showAddLandmarkForPin = showAddLandmarkForPin,
-        onDismissAddLandmarkForPin = { showAddLandmarkForPin = null }
+        onDismissAddLandmarkForPin = { showAddLandmarkForPin = null },
+        map3dMessage = map3dMessage,
+        onClearMap3dMessage = { map3dMessage = null },
+        voiceState = voiceState,
+        voiceHelper = voiceHelper,
+        onVoiceUseKeyboard = {
+            voiceHelper.cancel()
+            searchFocusTick++
+        },
+        showRoadReportDialog = showRoadReportDialog,
+        centerCoords = centerCoords,
+        roadReports = roadReports,
+        onRoadReportsUpdated = { roadReports = it },
+        onDismissRoadReport = { showRoadReportDialog = false }
     )
-
-    LaunchedEffect(map3dMessage) {
-        map3dMessage?.let {
-            snackbarHostState.showSnackbar(it)
-            map3dMessage = null
-        }
-    }
-
-    if (voiceState.status != VoiceStatus.IDLE) {
-        VoiceSearchDialog(
-            state = voiceState,
-            onCancel = { voiceHelper.cancel() },
-            onRetry = { voiceHelper.start() },
-            onUseKeyboard = {
-                voiceHelper.cancel()
-                searchFocusTick++
-            },
-            onOpenSettings = {
-                VoiceSearchHelper.openVoiceSettings(context)
-            }
-        )
-    }
-
-    if (showRoadReportDialog) {
-        val reportLat = pinnedPoint?.first ?: centerCoords?.first ?: safeUserLat
-        val reportLng = pinnedPoint?.second ?: centerCoords?.second ?: safeUserLng
-        RoadReportDialog(
-            targetLat = reportLat,
-            targetLng = reportLng,
-            hasValidLocation = LandmarkAddress.isValid(reportLat, reportLng),
-            reports = roadReports,
-            onReportsUpdated = { roadReports = it },
-            onFeedback = { msg -> coroutineScope.launch { snackbarHostState.showSnackbar(msg) } },
-            onDismiss = { showRoadReportDialog = false }
-        )
-    }
 }

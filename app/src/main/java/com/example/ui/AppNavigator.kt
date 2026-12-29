@@ -1,61 +1,56 @@
 package com.example.ui
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import com.example.BuildConfig
-import com.example.ui.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.data.*
-import com.example.ui.CreateBookingScreen
-import com.example.ui.MainViewModel
-import com.example.ui.components.*
-import com.example.ui.dialogs.*
-import com.example.ui.helpers.AppPreferenceHelper
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.PropertyEntity
+import com.example.data.ProviderEntity
+import com.example.data.StoreEntity
+import com.example.ui.components.AppFooterBar
+import com.example.ui.components.AppHeaderBar
+import com.example.ui.components.MaintenanceSplashView
 import com.example.ui.screens.admin.AdminPanelLayout
-import com.example.ui.screens.assistant.SmartAssistantDialogView
 import com.example.ui.screens.bookings.BookingsScreenLayout
 import com.example.ui.screens.bookings.InstantRequestsScreen
 import com.example.ui.screens.bookings.OrdersScreenLayout
 import com.example.ui.screens.chat.ChatListScreen
 import com.example.ui.screens.chat.ChatScreen
-import com.example.ui.screens.entities.*
+import com.example.ui.screens.entities.CategoriesScreen
+import com.example.ui.screens.entities.DynamicPolymorphicProfileScreen
+import com.example.ui.screens.entities.MedicalCentersScreen
+import com.example.ui.screens.entities.PropertiesScreen
+import com.example.ui.screens.entities.RestaurantsScreen
+import com.example.ui.screens.entities.StoresScreen
 import com.example.ui.screens.home.FavoritesScreenLayout
 import com.example.ui.screens.home.ServicesBrowserLayout
-import com.example.ui.screens.home.UnifiedGlobalSearchScreen
 import com.example.ui.screens.map.MapScreen
-import com.example.ui.screens.notifications.UserNotificationsDialogView
-import com.example.ui.screens.owner.*
 import com.example.ui.screens.register.RegisterScreen
 import com.example.ui.screens.status.StatusScreen
-import com.example.ui.screens.urgent.UrgentOffersList
-import com.example.ui.screens.urgent.UrgentRequestDetailsScreen
+import com.example.utils.AdminSecurityManager
 import com.example.utils.ChatTypeResolver
 import com.example.utils.VisualThemePalette
 
@@ -81,13 +76,11 @@ fun AppNavigator(
     val stores by viewModel.stores.collectAsStateWithLifecycle()
     val properties by viewModel.properties.collectAsStateWithLifecycle()
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
-    val categories by viewModel.categories.collectAsStateWithLifecycle()
-    val selectedCategory by viewModel.selectedCategoryId.collectAsStateWithLifecycle()
     val requestOffers by viewModel.requestOffers.collectAsStateWithLifecycle()
     val joinRequestPhone by viewModel.joinRequestPhone.collectAsStateWithLifecycle()
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
-    val isAllowedDuringMaintenance = settingsState.adminBypassActive && com.example.utils.AdminSecurityManager.isStaffRole(adminRole)
+    val isAllowedDuringMaintenance = settingsState.adminBypassActive && AdminSecurityManager.isStaffRole(adminRole)
     if (settingsState.isMaintenanceActive && !isAllowedDuringMaintenance) {
         MaintenanceSplashView(settingsState = settingsState, themeColors = themeColors, viewModel = viewModel)
         return
@@ -133,59 +126,13 @@ fun AppNavigator(
                     .padding(if (isFullBleedScreen) PaddingValues(0.dp) else innerPadding)
             ) {
                 if (showBottomBar && isWideLayout) {
-                    val strings = appStrings
-                    NavigationRail(
-                        containerColor = themeColors.surface,
-                        contentColor = themeColors.textPrimary
-                    ) {
-                        Spacer(Modifier.height(12.dp))
-                        NavigationRailItem(
-                            selected = currentScreen == AppScreens.USER_BROWSE || currentScreen == AppScreens.HOME,
-                            onClick = { viewModel.navigateToScreen(AppScreens.USER_BROWSE) },
-                            icon = { Icon(Icons.Default.Home, contentDescription = strings.home) },
-                            label = { Text(strings.home, fontSize = 11.sp) }
-                        )
-                        if (settingsState.isMapFeatureEnabled && (settingsState.isMapsIconVisible || com.example.utils.AdminSecurityManager.isStaffRole(adminRole))) {
-                            NavigationRailItem(
-                                selected = currentScreen == AppScreens.MAP_VIEW,
-                                onClick = { viewModel.navigateToScreen(AppScreens.MAP_VIEW) },
-                                icon = { Icon(Icons.Default.Map, contentDescription = strings.maps) },
-                                label = { Text(strings.maps, fontSize = 11.sp) }
-                            )
-                        }
-                        if (settingsState.showBookingsIcon && settingsState.isBookingsIconVisible) {
-                            NavigationRailItem(
-                                selected = currentScreen == AppScreens.BOOKINGS_VIEW,
-                                onClick = { viewModel.navigateTo("BOOKINGS_VIEW") },
-                                icon = { Icon(Icons.Default.DateRange, contentDescription = strings.bookings) },
-                                label = { Text(strings.bookings, fontSize = 11.sp) }
-                            )
-                        }
-                        if (settingsState.showInfoIcon) {
-                            NavigationRailItem(
-                                selected = currentScreen == AppScreens.ABOUT_APP,
-                                onClick = { viewModel.navigateToScreen(AppScreens.ABOUT_APP) },
-                                icon = { Icon(Icons.Default.Info, contentDescription = strings.aboutApp) },
-                                label = { Text(strings.aboutApp, fontSize = 11.sp) }
-                            )
-                        }
-                        if (settingsState.showLangIcon) {
-                            NavigationRailItem(
-                                selected = false,
-                                onClick = { viewModel.switchLanguage() },
-                                icon = { Icon(Icons.Default.Public, contentDescription = strings.changeLanguage) },
-                                label = { Text(strings.languageName, fontSize = 11.sp) }
-                            )
-                        }
-                        if (settingsState.showAdminIcon) {
-                            NavigationRailItem(
-                                selected = currentScreen == AppScreens.ADMIN_PANEL,
-                                onClick = { viewModel.navigateTo("ADMIN_PANEL") },
-                                icon = { Icon(Icons.Default.Lock, contentDescription = strings.adminPanel) },
-                                label = { Text(strings.adminPanel, fontSize = 11.sp) }
-                            )
-                        }
-                    }
+                    AppNavigationRail(
+                        currentScreen = currentScreen,
+                        adminRole = adminRole,
+                        settingsState = settingsState,
+                        themeColors = themeColors,
+                        viewModel = viewModel
+                    )
                 }
                 Box(
                     modifier = Modifier
@@ -200,802 +147,237 @@ fun AppNavigator(
                             Modifier.fillMaxSize()
                         }
                     ) {
-            AnimatedContent(
-                targetState = currentScreen,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
-                },
-                label = "main_nav_transition"
-            ) { activeScreen ->
-            when (activeScreen) {
-                AppScreens.USER_BROWSE, AppScreens.HOME -> {
-                    var activeSectionIdForCreation by remember { mutableStateOf("") }
-                    var preselectedRegistrationType by remember { mutableStateOf("") }
-
-                    ServicesBrowserLayout(
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        activeSectionIdForCreation = activeSectionIdForCreation,
-                        onActiveSectionIdForCreationChange = { activeSectionIdForCreation = it },
-                        preselectedRegistrationType = preselectedRegistrationType,
-                        onPreselectedRegistrationTypeChange = { preselectedRegistrationType = it },
-                        onChatOpen = { targetId ->
-                            val foundProvider = viewModel.providers.value.find { it.id == targetId || it.phone == targetId }
-                            if (foundProvider != null) {
-                                viewModel.openDirectChat(
-                                    targetUserId = foundProvider.id.ifBlank { foundProvider.phone },
-                                    targetUserName = foundProvider.name,
-                                    targetUserPhoto = foundProvider.profileImage,
-                                    relatedEntityId = foundProvider.id,
-                                    relatedEntityType = "PROVIDER"
+                        AnimatedContent(
+                            targetState = currentScreen,
+                            transitionSpec = {
+                                fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
+                            },
+                            label = "main_nav_transition"
+                        ) { activeScreen ->
+                            when (activeScreen) {
+                                AppScreens.USER_BROWSE, AppScreens.HOME -> {
+                                    var activeSectionIdForCreation by remember { mutableStateOf("") }
+                                    var preselectedRegistrationType by remember { mutableStateOf("") }
+                                    ServicesBrowserLayout(
+                                        viewModel = viewModel,
+                                        themeColors = themeColors,
+                                        activeSectionIdForCreation = activeSectionIdForCreation,
+                                        onActiveSectionIdForCreationChange = { activeSectionIdForCreation = it },
+                                        preselectedRegistrationType = preselectedRegistrationType,
+                                        onPreselectedRegistrationTypeChange = { preselectedRegistrationType = it },
+                                        onChatOpen = { targetId -> resolveHomeChatOpen(viewModel, targetId, isEn) }
+                                    )
+                                }
+                                AppScreens.ADMIN_PANEL -> AdminPanelLayout(viewModel = viewModel, themeColors = themeColors)
+                                AppScreens.OWNER_PANEL, AppScreens.PRODUCTS_MGMT_VIEW, AppScreens.PRICE_MGMT_VIEW, AppScreens.OFFERS_MGMT_VIEW, AppScreens.GALLERY_MGMT_VIEW -> {
+                                    OwnerRoutesHost(
+                                        activeScreen = activeScreen,
+                                        viewModel = viewModel,
+                                        stores = stores,
+                                        providers = providers,
+                                        properties = properties,
+                                        jobs = jobs,
+                                        joinRequestPhone = joinRequestPhone,
+                                        currentUserPhone = currentUserPhone,
+                                        currentUserId = currentUserId,
+                                        currentUserName = currentUserName,
+                                        themeColors = themeColors
+                                    )
+                                }
+                                AppScreens.STATUS_VIEW -> StatusScreen(viewModel = viewModel, themeColors = themeColors)
+                                AppScreens.CATEGORIES_VIEW -> CategoriesScreen(
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onCategoryClick = { cat -> viewModel.selectCategory(cat); viewModel.navigateToScreen(AppScreens.USER_BROWSE) }
                                 )
-                            } else {
-                                val foundStore = viewModel.stores.value.find { it.id == targetId }
-                                if (foundStore != null) {
-                                    val entityType = ChatTypeResolver.forStore(
-                                        sectionId = foundStore.sectionId,
-                                        categoryId = foundStore.categoryId,
-                                        name = foundStore.name
-                                    )
-                                    viewModel.openDirectChat(
-                                        targetUserId = foundStore.id,
-                                        targetUserName = foundStore.name,
-                                        targetUserPhoto = foundStore.logoImage.ifBlank { foundStore.coverImage },
-                                        relatedEntityId = foundStore.id,
-                                        relatedEntityType = entityType
-                                    )
-                                } else {
-                                    val foundProp = viewModel.properties.value.find { it.id == targetId }
-                                    if (foundProp != null) {
+                                AppScreens.STORES_VIEW -> StoresScreen(
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onStoreClick = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) },
+                                    onChatClick = { store ->
                                         viewModel.openDirectChat(
-                                            targetUserId = foundProp.id.ifBlank { foundProp.phone },
-                                            targetUserName = foundProp.title.ifBlank { foundProp.ownerName },
-                                            targetUserPhoto = foundProp.images.firstOrNull() ?: "",
-                                            relatedEntityId = foundProp.id,
+                                            targetUserId = store.id,
+                                            targetUserName = store.name,
+                                            targetUserPhoto = store.logoImage.ifBlank { store.coverImage },
+                                            relatedEntityId = store.id,
+                                            relatedEntityType = ChatTypeResolver.forStore(
+                                                sectionId = store.sectionId,
+                                                categoryId = store.categoryId,
+                                                name = store.name
+                                            )
+                                        )
+                                    },
+                                    onRequestServiceClick = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) }
+                                )
+                                AppScreens.MEDICAL_VIEW -> MedicalCentersScreen(
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onMedicalCenterClick = { viewModel.openProviderScreen(it, AppScreens.PROVIDER_DETAILS) },
+                                    onChatClick = { med ->
+                                        viewModel.openDirectChat(
+                                            targetUserId = med.id.ifBlank { med.phone },
+                                            targetUserName = med.name,
+                                            targetUserPhoto = med.profileImage,
+                                            relatedEntityId = med.id,
+                                            relatedEntityType = "MEDICAL"
+                                        )
+                                    },
+                                    onBookAppointmentClick = { viewModel.openProviderScreen(it, AppScreens.CREATE_BOOKING) },
+                                    onMedicalStoreClick = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) },
+                                    onMedicalStoreChatClick = { medStore ->
+                                        viewModel.openDirectChat(
+                                            targetUserId = medStore.id,
+                                            targetUserName = medStore.name,
+                                            targetUserPhoto = medStore.logoImage.ifBlank { medStore.coverImage },
+                                            relatedEntityId = medStore.id,
+                                            relatedEntityType = "MEDICAL"
+                                        )
+                                    }
+                                )
+                                AppScreens.RESTAURANTS_VIEW -> RestaurantsScreen(
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onRestaurantClick = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) },
+                                    onChatClick = { rest ->
+                                        viewModel.openDirectChat(
+                                            targetUserId = rest.id,
+                                            targetUserName = rest.name,
+                                            targetUserPhoto = rest.logoImage.ifBlank { rest.coverImage },
+                                            relatedEntityId = rest.id,
+                                            relatedEntityType = "RESTAURANT"
+                                        )
+                                    },
+                                    onOrderMealClick = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) }
+                                )
+                                AppScreens.PROPERTIES_VIEW -> PropertiesScreen(
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onPropertyClick = { viewModel.openPropertyScreen(it, AppScreens.PROPERTY_DETAILS) },
+                                    onChatClick = { prop ->
+                                        viewModel.openDirectChat(
+                                            targetUserId = prop.id.ifBlank { prop.phone },
+                                            targetUserName = prop.title.ifBlank { prop.ownerName },
+                                            targetUserPhoto = prop.images.firstOrNull() ?: "",
+                                            relatedEntityId = prop.id,
                                             relatedEntityType = "PROPERTY"
                                         )
-                                    } else if (targetId == "support_channel_id" || targetId == "admin_support") {
-                                        viewModel.openSupportChat()
-                                    } else {
-                                        viewModel.openDirectChat(
-                                            targetUserId = targetId,
-                                            targetUserName = trText("مقدم الخدمة", "Service Provider", isEn),
-                                            relatedEntityId = targetId,
-                                            relatedEntityType = "PROVIDER"
-                                        )
+                                    },
+                                    onRequestInspectionClick = { viewModel.openPropertyScreen(it, AppScreens.CREATE_BOOKING) }
+                                )
+                                AppScreens.CHAT_LIST -> ChatListScreen(
+                                    currentUserId = currentUserId,
+                                    currentUserName = currentUserName,
+                                    themeColors = themeColors,
+                                    onChannelClick = { ch ->
+                                        viewModel.targetChatChannelId = ch.id
+                                        val otherId = ch.participants.firstOrNull { it != currentUserId } ?: ch.targetPhone
+                                        viewModel.targetChatUserId = otherId
+                                        viewModel.targetChatUserName = ch.participantNames[otherId] ?: ch.title.ifBlank { trText("محادثة", "Chat", isEn) }
+                                        viewModel.targetChatUserPhoto = ch.participantPhotos[otherId] ?: ch.groupAvatarUrl
+                                        viewModel.targetChatRelatedEntityId = ch.relatedEntityId
+                                        viewModel.targetChatRelatedEntityType = ch.relatedEntityType
+                                        viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
+                                    },
+                                    onBackClick = { viewModel.goBack() },
+                                    onStartSupportChat = { viewModel.openSupportChat() }
+                                )
+                                AppScreens.CHAT_DIRECT -> ChatScreen(
+                                    currentUserId = currentUserId,
+                                    currentUserName = currentUserName,
+                                    themeColors = themeColors,
+                                    channelId = viewModel.targetChatChannelId,
+                                    targetUserId = viewModel.targetChatUserId,
+                                    targetUserName = viewModel.targetChatUserName,
+                                    targetUserPhoto = viewModel.targetChatUserPhoto,
+                                    relatedEntityId = viewModel.targetChatRelatedEntityId,
+                                    relatedEntityType = viewModel.targetChatRelatedEntityType,
+                                    showClientIdentityToProviders = viewModel.settings.value.showClientIdentityToProviders,
+                                    onOpenLocationInApp = { lat, lng, label, startNav ->
+                                        viewModel.openInAppMap(latitude = lat, longitude = lng, label = label, startNavigation = startNav)
+                                    },
+                                    onBackClick = {
+                                        viewModel.targetChatChannelId = null
+                                        viewModel.targetChatUserId = null
+                                        viewModel.targetChatUserName = null
+                                        viewModel.targetChatUserPhoto = null
+                                        viewModel.targetChatRelatedEntityId = null
+                                        viewModel.targetChatRelatedEntityType = null
+                                        viewModel.goBack()
                                     }
+                                )
+                                AppScreens.DYNAMIC_PROFILE, AppScreens.OWNER_PROFILE_VIEW, AppScreens.PROVIDER_DETAILS, AppScreens.STORE_DETAILS, AppScreens.PROPERTY_DETAILS -> DynamicPolymorphicProfileScreen(
+                                    provider = viewModel.selectedProvider,
+                                    store = viewModel.selectedStore,
+                                    property = viewModel.selectedProperty,
+                                    job = viewModel.selectedJob,
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onBackClick = { viewModel.goBack() },
+                                    onOpenChat = { channelId ->
+                                        viewModel.targetChatChannelId = channelId
+                                        viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
+                                    },
+                                    onRequestBooking = { viewModel.navigateToScreen(AppScreens.CREATE_BOOKING) },
+                                    onOrderProduct = { viewModel.navigateToScreen(AppScreens.CREATE_BOOKING) }
+                                )
+                                AppScreens.BOOKINGS_VIEW -> BookingsScreenLayout(viewModel = viewModel, themeColors = themeColors)
+                                AppScreens.INSTANT_REQUESTS_VIEW -> InstantRequestsScreen(viewModel = viewModel, themeColors = themeColors)
+                                AppScreens.ORDERS_VIEW -> OrdersScreenLayout(viewModel = viewModel, themeColors = themeColors, onRequestQuickService = { viewModel.navigateToScreen(AppScreens.QUICK_SERVICE_REQUEST) })
+                                AppScreens.MAP_VIEW -> MapScreen(
+                                    viewModel = viewModel,
+                                    onBackClick = { viewModel.goBack() },
+                                    onOpenProviderDetails = { viewModel.openProviderScreen(it, AppScreens.PROVIDER_DETAILS) },
+                                    onOpenStoreDetails = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) },
+                                    onOpenPropertyDetails = { viewModel.openPropertyScreen(it, AppScreens.PROPERTY_DETAILS) },
+                                    onRequestBooking = { entity ->
+                                        when (entity) {
+                                            is ProviderEntity -> viewModel.openProviderScreen(entity, AppScreens.CREATE_BOOKING)
+                                            is StoreEntity -> viewModel.openStoreScreen(entity, AppScreens.CREATE_BOOKING)
+                                            is PropertyEntity -> viewModel.openPropertyScreen(entity, AppScreens.CREATE_BOOKING)
+                                        }
+                                    }
+                                )
+                                AppScreens.FAVORITES_VIEW -> FavoritesScreenLayout(
+                                    viewModel = viewModel,
+                                    themeColors = themeColors,
+                                    onBackClick = { viewModel.goBack() },
+                                    onOpenProviderDetails = { viewModel.openProviderScreen(it, AppScreens.PROVIDER_DETAILS) },
+                                    onOpenStoreDetails = { viewModel.openStoreScreen(it, AppScreens.STORE_DETAILS) },
+                                    onOpenPropertyDetails = { viewModel.openPropertyScreen(it, AppScreens.PROPERTY_DETAILS) }
+                                )
+                                AppScreens.REGISTER_FORM, AppScreens.JOIN_REQUEST_STATUS, "TECHNICIAN_DASHBOARD", "STORE_DASHBOARD", "MALL_DASHBOARD", "RESTAURANT_DASHBOARD", "MEDICAL_DASHBOARD", "PROPERTY_DASHBOARD", "JOB_POSTER_DASHBOARD", "CLIENT_DASHBOARD", "DASHBOARD" -> {
+                                    val roleFromRoute = if (activeScreen.endsWith("_DASHBOARD")) activeScreen else null
+                                    RegisterScreen(
+                                        viewModel = viewModel,
+                                        themeColors = themeColors,
+                                        onBackClick = { viewModel.goBack() },
+                                        preferredRole = roleFromRoute
+                                    )
                                 }
-                            }
-                        }
-                    )
-                }
-                AppScreens.ADMIN_PANEL -> AdminPanelLayout(viewModel = viewModel, themeColors = themeColors)
-                AppScreens.OWNER_PANEL, AppScreens.PRODUCTS_MGMT_VIEW, AppScreens.PRICE_MGMT_VIEW, AppScreens.OFFERS_MGMT_VIEW, AppScreens.GALLERY_MGMT_VIEW -> {
-                    val resolvedOwnerAccount = remember(
-                        viewModel.selectedStore,
-                        viewModel.selectedProvider,
-                        viewModel.selectedProperty,
-                        viewModel.selectedJob,
-                        stores,
-                        providers,
-                        properties,
-                        jobs,
-                        joinRequestPhone,
-                        currentUserPhone,
-                        currentUserId,
-                        currentUserName
-                    ) {
-                        resolveActiveOwnerAccount(
-                            viewModel = viewModel,
-                            stores = stores,
-                            providers = providers,
-                            properties = properties,
-                            jobs = jobs,
-                            joinPhone = joinRequestPhone,
-                            currentUserPhone = currentUserPhone,
-                            currentUserId = currentUserId,
-                            currentUserName = currentUserName
-                        )
-                    }
-                    BackHandler { viewModel.goBack() }
-                    when (activeScreen) {
-                        AppScreens.PRODUCTS_MGMT_VIEW -> {
-                            OwnerSubScreenScaffold(
-                                title = tr("إدارة المنتجات والخدمات", "Manage Products & Services"),
-                                themeColors = themeColors,
-                                onBack = { viewModel.goBack() }
-                            ) {
-                                ProductServiceManagementScreen(
-                                    account = resolvedOwnerAccount,
+                                else -> AppNavigatorSecondaryRoutesHost(
+                                    activeScreen = activeScreen,
                                     viewModel = viewModel,
+                                    settingsState = settingsState,
+                                    adminRole = adminRole,
+                                    currentUserId = currentUserId,
+                                    requestOffers = requestOffers,
+                                    isEn = isEn,
                                     themeColors = themeColors
                                 )
                             }
                         }
-                        AppScreens.PRICE_MGMT_VIEW -> {
-                            OwnerSubScreenScaffold(
-                                title = tr("إدارة وتحديث الأسعار", "Manage & Update Prices"),
-                                themeColors = themeColors,
-                                onBack = { viewModel.goBack() }
-                            ) {
-                                PriceManagementScreen(
-                                    account = resolvedOwnerAccount,
-                                    viewModel = viewModel,
-                                    themeColors = themeColors
-                                )
-                            }
-                        }
-                        AppScreens.OFFERS_MGMT_VIEW -> {
-                            OwnerSubScreenScaffold(
-                                title = tr("إدارة العروض والكوبونات", "Manage Offers & Coupons"),
-                                themeColors = themeColors,
-                                onBack = { viewModel.goBack() }
-                            ) {
-                                OffersManagementScreen(
-                                    account = resolvedOwnerAccount,
-                                    viewModel = viewModel,
-                                    themeColors = themeColors
-                                )
-                            }
-                        }
-                        AppScreens.GALLERY_MGMT_VIEW -> {
-                            OwnerSubScreenScaffold(
-                                title = tr("إدارة معرض الصور", "Manage Photo Gallery"),
-                                themeColors = themeColors,
-                                onBack = { viewModel.goBack() }
-                            ) {
-                                GalleryManagementScreen(
-                                    account = resolvedOwnerAccount,
-                                    viewModel = viewModel,
-                                    themeColors = themeColors
-                                )
-                            }
-                        }
-                        else -> {
-                            OwnerDashboardScreen(
-                                account = resolvedOwnerAccount,
-                                viewModel = viewModel,
-                                themeColors = themeColors,
-                                onNavigateTab = { tab ->
-                                    when (tab) {
-                                        1 -> viewModel.navigateToScreen(AppScreens.PRODUCTS_MGMT_VIEW)
-                                        2 -> viewModel.navigateToScreen(AppScreens.OFFERS_MGMT_VIEW)
-                                        3 -> viewModel.navigateToScreen(AppScreens.PRICE_MGMT_VIEW)
-                                        5 -> viewModel.navigateToScreen(AppScreens.GALLERY_MGMT_VIEW)
-                                        4, 6 -> viewModel.navigateToScreen(AppScreens.OWNER_PROFILE_VIEW)
-                                    }
-                                },
-                                onBackClick = { viewModel.goBack() }
-                            )
-                        }
-                    }
-                }
-                AppScreens.STATUS_VIEW -> StatusScreen(viewModel = viewModel, themeColors = themeColors)
-                AppScreens.CATEGORIES_VIEW -> CategoriesScreen(viewModel = viewModel, themeColors = themeColors, onCategoryClick = { cat -> viewModel.selectCategory(cat); viewModel.navigateToScreen(AppScreens.USER_BROWSE) })
-                AppScreens.STORES_VIEW -> StoresScreen(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onStoreClick = { store ->
-                        viewModel.selectedStore = store
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    },
-                    onChatClick = { store ->
-                        viewModel.openDirectChat(
-                            targetUserId = store.id,
-                            targetUserName = store.name,
-                            targetUserPhoto = store.logoImage.ifBlank { store.coverImage },
-                            relatedEntityId = store.id,
-                            relatedEntityType = ChatTypeResolver.forStore(
-                                sectionId = store.sectionId,
-                                categoryId = store.categoryId,
-                                name = store.name
-                            )
-                        )
-                    },
-                    onRequestServiceClick = { store ->
-                        viewModel.selectedStore = store
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    }
-                )
-                AppScreens.MEDICAL_VIEW -> MedicalCentersScreen(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onMedicalCenterClick = { med ->
-                        viewModel.selectedProvider = med
-                        viewModel.selectedStore = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.PROVIDER_DETAILS)
-                    },
-                    onChatClick = { med ->
-                        viewModel.openDirectChat(
-                            targetUserId = med.id.ifBlank { med.phone },
-                            targetUserName = med.name,
-                            targetUserPhoto = med.profileImage,
-                            relatedEntityId = med.id,
-                            relatedEntityType = "MEDICAL"
-                        )
-                    },
-                    onBookAppointmentClick = { med ->
-                        viewModel.selectedProvider = med
-                        viewModel.selectedStore = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                    },
-                    onMedicalStoreClick = { medStore ->
-                        viewModel.selectedStore = medStore
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    },
-                    onMedicalStoreChatClick = { medStore ->
-                        viewModel.openDirectChat(
-                            targetUserId = medStore.id,
-                            targetUserName = medStore.name,
-                            targetUserPhoto = medStore.logoImage.ifBlank { medStore.coverImage },
-                            relatedEntityId = medStore.id,
-                            relatedEntityType = "MEDICAL"
-                        )
-                    }
-                )
-                AppScreens.RESTAURANTS_VIEW -> RestaurantsScreen(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onRestaurantClick = { rest ->
-                        viewModel.selectedStore = rest
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    },
-                    onChatClick = { rest ->
-                        viewModel.openDirectChat(
-                            targetUserId = rest.id,
-                            targetUserName = rest.name,
-                            targetUserPhoto = rest.logoImage.ifBlank { rest.coverImage },
-                            relatedEntityId = rest.id,
-                            relatedEntityType = "RESTAURANT"
-                        )
-                    },
-                    onOrderMealClick = { rest ->
-                        viewModel.selectedStore = rest
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    }
-                )
-                AppScreens.PROPERTIES_VIEW -> PropertiesScreen(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onPropertyClick = { prop ->
-                        viewModel.selectedProperty = prop
-                        viewModel.selectedProvider = null
-                        viewModel.selectedStore = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.PROPERTY_DETAILS)
-                    },
-                    onChatClick = { prop ->
-                        viewModel.openDirectChat(
-                            targetUserId = prop.id.ifBlank { prop.phone },
-                            targetUserName = prop.title.ifBlank { prop.ownerName },
-                            targetUserPhoto = prop.images.firstOrNull() ?: "",
-                            relatedEntityId = prop.id,
-                            relatedEntityType = "PROPERTY"
-                        )
-                    },
-                    onRequestInspectionClick = { prop ->
-                        viewModel.selectedProperty = prop
-                        viewModel.selectedProvider = null
-                        viewModel.selectedStore = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                    }
-                )
-                AppScreens.CHAT_LIST -> ChatListScreen(
-                    currentUserId = currentUserId,
-                    currentUserName = currentUserName,
-                    themeColors = themeColors,
-                    onChannelClick = { ch ->
-                        viewModel.targetChatChannelId = ch.id
-                        val otherId = ch.participants.firstOrNull { it != currentUserId } ?: ch.targetPhone
-                        viewModel.targetChatUserId = otherId
-                        viewModel.targetChatUserName = ch.participantNames[otherId] ?: ch.title.ifBlank { trText("محادثة", "Chat", isEn) }
-                        viewModel.targetChatUserPhoto = ch.participantPhotos[otherId] ?: ch.groupAvatarUrl
-                        viewModel.targetChatRelatedEntityId = ch.relatedEntityId
-                        viewModel.targetChatRelatedEntityType = ch.relatedEntityType
-                        viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
-                    },
-                    onBackClick = { viewModel.goBack() },
-                    onStartSupportChat = { viewModel.openSupportChat() }
-                )
-                AppScreens.CHAT_DIRECT -> ChatScreen(
-                    currentUserId = currentUserId,
-                    currentUserName = currentUserName,
-                    themeColors = themeColors,
-                    channelId = viewModel.targetChatChannelId,
-                    targetUserId = viewModel.targetChatUserId,
-                    targetUserName = viewModel.targetChatUserName,
-                    targetUserPhoto = viewModel.targetChatUserPhoto,
-                    relatedEntityId = viewModel.targetChatRelatedEntityId,
-                    relatedEntityType = viewModel.targetChatRelatedEntityType,
-                    showClientIdentityToProviders = viewModel.settings.value.showClientIdentityToProviders,
-                    onOpenLocationInApp = { lat, lng, label, startNav ->
-                        viewModel.openInAppMap(
-                            latitude = lat,
-                            longitude = lng,
-                            label = label,
-                            startNavigation = startNav
-                        )
-                    },
-                    onBackClick = {
-                        viewModel.targetChatChannelId = null
-                        viewModel.targetChatUserId = null
-                        viewModel.targetChatUserName = null
-                        viewModel.targetChatUserPhoto = null
-                        viewModel.targetChatRelatedEntityId = null
-                        viewModel.targetChatRelatedEntityType = null
-                        viewModel.goBack()
-                    }
-                )
-                AppScreens.CREATE_BOOKING -> {
-                    BackHandler { viewModel.goBack() }
-                    if (settingsState.emergencyFreezeOrders && adminRole !in listOf("OWNER", "ADMIN", "SUPERVISOR")) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                                Text(tr("⛔ تم تجميد استقبال الحجوزات الجديدة مؤقتاً", "⛔ New bookings are temporarily paused"), color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Text(settingsState.chatDisabledAnnouncement, color = themeColors.textSecondary, fontSize = 12.sp)
-                                Spacer(Modifier.height(16.dp))
-                                Button(onClick = { viewModel.goBack() }) { Text(appStrings.back) }
-                            }
-                        }
-                    } else {
-                        val pId = viewModel.selectedProvider?.id
-                            ?: viewModel.selectedStore?.id
-                            ?: viewModel.selectedProperty?.id
-                            ?: ""
-                        val pName = viewModel.selectedProvider?.name
-                            ?: viewModel.selectedStore?.name
-                            ?: viewModel.selectedProperty?.title
-                            ?: ""
-                        val pService = viewModel.selectedProvider?.specialization?.ifBlank { viewModel.selectedProvider?.profession }
-                            ?: viewModel.selectedStore?.categoryId
-                            ?: viewModel.selectedProperty?.title
-                            ?: ""
-                        CreateBookingScreen(
-                            providerId = pId,
-                            providerName = pName,
-                            preselectedService = pService,
-                            onBack = { viewModel.goBack() },
-                            onBookingCreated = { booking ->
-                                viewModel.createBooking(booking)
-                                viewModel.navigateToScreen(AppScreens.BOOKINGS_VIEW)
-                            }
-                        )
-                    }
-                }
-                AppScreens.DYNAMIC_PROFILE, AppScreens.OWNER_PROFILE_VIEW, AppScreens.PROVIDER_DETAILS, AppScreens.STORE_DETAILS, AppScreens.PROPERTY_DETAILS -> DynamicPolymorphicProfileScreen(
-                    provider = viewModel.selectedProvider,
-                    store = viewModel.selectedStore,
-                    property = viewModel.selectedProperty,
-                    job = viewModel.selectedJob,
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onBackClick = { viewModel.goBack() },
-                    onOpenChat = { channelId ->
-                        viewModel.targetChatChannelId = channelId
-                        viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
-                    },
-                    onRequestBooking = {
-                        viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                    },
-                    onOrderProduct = {
-                        viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                    }
-                )
-                AppScreens.BOOKINGS_VIEW -> BookingsScreenLayout(viewModel = viewModel, themeColors = themeColors)
-                AppScreens.INSTANT_REQUESTS_VIEW -> InstantRequestsScreen(viewModel = viewModel, themeColors = themeColors)
-                AppScreens.ORDERS_VIEW -> OrdersScreenLayout(viewModel = viewModel, themeColors = themeColors, onRequestQuickService = { viewModel.navigateToScreen(AppScreens.QUICK_SERVICE_REQUEST) })
-                AppScreens.MAP_VIEW -> MapScreen(
-                    viewModel = viewModel,
-                    onBackClick = { viewModel.goBack() },
-                    onOpenProviderDetails = { provider ->
-                        viewModel.selectedProvider = provider
-                        viewModel.selectedStore = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.PROVIDER_DETAILS)
-                    },
-                    onOpenStoreDetails = { store ->
-                        viewModel.selectedStore = store
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    },
-                    onOpenPropertyDetails = { prop ->
-                        viewModel.selectedProperty = prop
-                        viewModel.selectedProvider = null
-                        viewModel.selectedStore = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.PROPERTY_DETAILS)
-                    },
-                    onRequestBooking = { entity ->
-                        when (entity) {
-                            is ProviderEntity -> {
-                                viewModel.selectedProvider = entity
-                                viewModel.selectedStore = null
-                                viewModel.selectedProperty = null
-                                viewModel.selectedJob = null
-                                viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                            }
-                            is StoreEntity -> {
-                                viewModel.selectedStore = entity
-                                viewModel.selectedProvider = null
-                                viewModel.selectedProperty = null
-                                viewModel.selectedJob = null
-                                viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                            }
-                            is PropertyEntity -> {
-                                viewModel.selectedProperty = entity
-                                viewModel.selectedProvider = null
-                                viewModel.selectedStore = null
-                                viewModel.selectedJob = null
-                                viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
-                            }
-                        }
-                    }
-                )
-                AppScreens.FAVORITES_VIEW -> FavoritesScreenLayout(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onBackClick = { viewModel.goBack() },
-                    onOpenProviderDetails = { provider ->
-                        viewModel.selectedProvider = provider
-                        viewModel.selectedStore = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.PROVIDER_DETAILS)
-                    },
-                    onOpenStoreDetails = { store ->
-                        viewModel.selectedStore = store
-                        viewModel.selectedProvider = null
-                        viewModel.selectedProperty = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.STORE_DETAILS)
-                    },
-                    onOpenPropertyDetails = { prop ->
-                        viewModel.selectedProperty = prop
-                        viewModel.selectedProvider = null
-                        viewModel.selectedStore = null
-                        viewModel.selectedJob = null
-                        viewModel.navigateToScreen(AppScreens.PROPERTY_DETAILS)
-                    }
-                )
-                AppScreens.URGENT_REQUEST_DETAILS -> UrgentRequestDetailsScreen(
-                    requestId = viewModel.selectedRequestId,
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onNavigateBack = { viewModel.goBack() },
-                    onNavigateToChat = { phoneOrId, name ->
-                        viewModel.openDirectChat(
-                            targetUserId = phoneOrId,
-                            targetUserName = name,
-                            relatedEntityId = viewModel.selectedRequestId,
-                            relatedEntityType = "URGENT_PROVIDER"
-                        )
-                    }
-                )
-                AppScreens.OFFERS_LIST -> {
-                    val instantRequestsList by viewModel.instantRequests.collectAsStateWithLifecycle()
-                    val targetRequestId = requestOffers.firstOrNull()?.requestId ?: viewModel.selectedRequestId
-                    val targetRequest = instantRequestsList.find { it.id == targetRequestId }
-                    val isRequestOwner = targetRequest != null && currentUserId.isNotBlank() && targetRequest.userId == currentUserId
 
-                    UrgentOffersList(
-                        offers = requestOffers,
-                        isOwner = isRequestOwner,
-                        themeColors = themeColors,
-                        modifier = Modifier.padding(14.dp),
-                        onAcceptOffer = { offer ->
-                            val matchingReq = instantRequestsList.find { it.id == offer.requestId }
-                            if (matchingReq != null) {
-                                viewModel.instantRequestViewModel.acceptRequestOffer(matchingReq, offer)
-                            } else {
-                                viewModel.instantRequestViewModel.acceptOffer(
-                                    requestId = offer.requestId,
-                                    offerId = offer.id,
-                                    providerPhone = offer.technicianPhone
-                                ) { success, msg ->
-                                    if (!msg.isNullOrBlank()) {
-                                        viewModel.triggerNotification(msg)
-                                    } else if (success) {
-                                        viewModel.triggerNotification(trText("✅ تم قبول العرض بنجاح", "✅ Offer accepted successfully", isEn))
-                                    }
-                                }
-                            }
-                        },
-                        onContactProvider = { offer ->
-                            viewModel.openOrCreateChatChannel(
-                                targetId = offer.technicianId.ifBlank { offer.technicianPhone },
-                                targetType = "URGENT_PROVIDER",
-                                targetName = offer.technicianName,
-                                targetPhone = offer.technicianPhone,
-                                relatedEntityId = offer.requestId,
-                                relatedEntityType = "URGENT_PROVIDER"
-                            ) {
-                                viewModel.navigateToScreen(AppScreens.CHAT_DIRECT)
-                            }
-                        }
-                    )
-                }
-                AppScreens.REGISTER_FORM, AppScreens.JOIN_REQUEST_STATUS, "TECHNICIAN_DASHBOARD", "STORE_DASHBOARD", "MALL_DASHBOARD", "RESTAURANT_DASHBOARD", "MEDICAL_DASHBOARD", "PROPERTY_DASHBOARD", "JOB_POSTER_DASHBOARD", "CLIENT_DASHBOARD", "DASHBOARD" -> {
-                    val roleFromRoute = if (activeScreen.endsWith("_DASHBOARD")) activeScreen else null
-                    RegisterScreen(
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        onBackClick = { viewModel.goBack() },
-                        preferredRole = roleFromRoute
-                    )
-                }
-                AppScreens.PASSWORD_RESET_WAITING -> {
-                    com.example.ui.screens.register.PasswordResetWaitingScreen(
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        onBackClick = { viewModel.navigateToScreen(AppScreens.USER_BROWSE) }
-                    )
-                }
-                AppScreens.ABOUT_APP -> {
-                    com.example.ui.screens.about.AboutAppScreenContent(
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        onBackClick = { viewModel.goBack() }
-                    )
-                }
-                AppScreens.PRIVACY_POLICY -> {
-                    com.example.ui.screens.PrivacyPolicyScreen(
-                        onBack = { viewModel.goBack() },
-                        themeColors = themeColors
-                    )
-                }
-                AppScreens.TERMS_OF_SERVICE -> {
-                    com.example.ui.screens.TermsOfServiceScreen(
-                        onBack = { viewModel.goBack() },
-                        themeColors = themeColors
-                    )
-                }
-                AppScreens.NOTIFICATIONS_VIEW -> {
-                    com.example.ui.screens.notifications.UserNotificationsScreen(
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        onBack = { viewModel.goBack() }
-                    )
-                }
-                AppScreens.SMART_ASSISTANT -> {
-                    SmartAssistantDialogView(
-                        viewModel = viewModel,
-                        settings = settingsState,
-                        themeColors = themeColors,
-                        onDismiss = { viewModel.goBack() },
-                        onChatOpen = { viewModel.openSupportChat() },
-                        onRequestQuickService = {
-                            viewModel.navigateToScreen(AppScreens.QUICK_SERVICE_REQUEST)
-                        },
-                        onNavigateToMap = {
-                            viewModel.navigateToScreen(AppScreens.MAP_VIEW)
-                        }
-                    )
-                }
-                AppScreens.QUICK_SERVICE_REQUEST -> {
-                    if (settingsState.emergencyFreezeOrders && !com.example.utils.AdminSecurityManager.isStaffRole(adminRole)) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                                Text(tr("⛔ تم تجميد استقبال الطلبات الجديدة مؤقتاً", "⛔ New requests are temporarily paused"), color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Spacer(Modifier.height(8.dp))
-                                Text(settingsState.chatDisabledAnnouncement, color = themeColors.textSecondary, fontSize = 12.sp)
-                                Spacer(Modifier.height(14.dp))
-                                Button(onClick = { viewModel.goBack() }) { Text(appStrings.back) }
-                            }
-                        }
-                    } else {
-                        QuickServiceRequestDialog(
-                            viewModel = viewModel,
+                        AppNavigatorOverlays(
+                            currentScreen = currentScreen,
+                            settingsState = settingsState,
                             themeColors = themeColors,
-                            onDismiss = { viewModel.goBack() },
-                            onRequestCreated = { viewModel.navigateToScreen(AppScreens.ORDERS_VIEW) }
+                            showRestoreAccountDialog = showRestoreAccountDialog,
+                            showNotificationsDialog = showNotificationsDialog,
+                            viewModel = viewModel
                         )
                     }
                 }
-                AppScreens.UNIFIED_SEARCH -> {
-                    UnifiedGlobalSearchScreen(
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        onBackClick = { viewModel.goBack() }
-                    )
-                }
-                AppScreens.COMING_SOON_SERVICES -> {
-                    com.example.ui.screens.home.ComingSoonServiceScreen(
-                        serviceName = viewModel.comingSoonServiceName,
-                        viewModel = viewModel,
-                        themeColors = themeColors,
-                        onBackClick = { viewModel.goBack() }
-                    )
-                }
-                else -> {
-                    androidx.compose.runtime.LaunchedEffect(activeScreen) {
-                        android.util.Log.w("AppNavigator", "Unhandled screen route: $activeScreen")
-                    }
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("الشاشة المعروضة: $activeScreen", color = Color.White, fontSize = 14.sp)
-                    }
-                }
-            }
-            }
-
-            // ⚠️ SECURITY NOTICE: Backdoor dialog for debugging only.
-            // Strictly disabled in production builds via BuildConfig.DEBUG check.
-            val showBackdoorDialog by viewModel.showBackdoorDialog.collectAsStateWithLifecycle()
-            if (BuildConfig.DEBUG && showBackdoorDialog) {
-                BackdoorLoginDialog(
-                    viewModel = viewModel,
-                    themeColors = themeColors,
-                    onDismiss = { viewModel.dismissBackdoorDialog() }
-                )
-            }
-
-            if (currentScreen == AppScreens.USER_BROWSE || currentScreen == AppScreens.HOME || currentScreen == AppScreens.FAVORITES_VIEW) {
-                FloatingIconsOverlay(
-                    settings = settingsState,
-                    themeColors = themeColors,
-                    onAssistantClick = { viewModel.navigateToScreen(AppScreens.SMART_ASSISTANT) },
-                    onRequestServiceClick = { viewModel.navigateToScreen(AppScreens.QUICK_SERVICE_REQUEST) }
-                )
-            }
-
-            if (showRestoreAccountDialog) {
-                RestoreAccountDialog(viewModel = viewModel, themeColors = themeColors, onDismiss = { viewModel.toggleRestoreAccountDialog(false) })
-            }
-                    if (showNotificationsDialog) {
-                        UserNotificationsDialogView(viewModel = viewModel, themeColors = themeColors, onDismiss = { viewModel.toggleNotificationsDialog(false) })
-                    }
-                    }
-                }
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun OwnerSubScreenScaffold(
-    title: String,
-    themeColors: VisualThemePalette,
-    onBack: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                title = {
-                    Text(
-                        text = title,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = themeColors.textPrimary
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "رجوع",
-                            tint = themeColors.textPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = themeColors.surface)
-            )
-        },
-        containerColor = themeColors.background
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(themeColors.background)
-        ) {
-            content()
-        }
-    }
-}
-
-private fun resolveActiveOwnerAccount(
-    viewModel: MainViewModel,
-    stores: List<StoreEntity>,
-    providers: List<ProviderEntity>,
-    properties: List<PropertyEntity>,
-    jobs: List<JobEntity> = emptyList(),
-    joinPhone: String,
-    currentUserPhone: String,
-    currentUserId: String,
-    currentUserName: String
-): UnifiedBusinessAccount {
-    val cleanPhone = AppPreferenceHelper.normalizePhoneNumber(joinPhone.ifBlank { currentUserPhone })
-
-    val selStore = viewModel.selectedStore ?: stores.find {
-        !it.isDeleted && (
-            (cleanPhone.isNotBlank() && (AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone || AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone)) ||
-                (currentUserId.isNotBlank() && (it.ownerId == currentUserId || it.id == currentUserId))
-            )
-    }
-    if (selStore != null) {
-        val sec = selStore.sectionId.lowercase()
-        val resolvedSec = when {
-            sec.contains("restaurant") || selStore.name.contains("مطعم") -> "restaurants"
-            sec.contains("medical") || selStore.medicalLicenseNo.isNotBlank() || selStore.name.contains("طبي") || selStore.name.contains("عيادة") -> "medical"
-            else -> "stores"
-        }
-        return UnifiedBusinessAccount.fromStore(selStore, resolvedSec).let { acc ->
-            acc.copy(ownerName = acc.ownerName.ifBlank { currentUserName })
-        }
-    }
-
-    val selProvider = viewModel.selectedProvider ?: providers.find {
-        !it.isDeleted && (
-            (cleanPhone.isNotBlank() && AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone) ||
-                (currentUserId.isNotBlank() && it.id == currentUserId)
-            )
-    }
-    if (selProvider != null) {
-        val isMed = selProvider.providerType.contains("medical", ignoreCase = true) ||
-            selProvider.categoryId.contains("medical", ignoreCase = true) ||
-            selProvider.profession.contains("طبي", ignoreCase = true) ||
-            selProvider.profession.contains("عياد", ignoreCase = true) ||
-            selProvider.profession.contains("مستشفى", ignoreCase = true)
-        return UnifiedBusinessAccount.fromProvider(selProvider).copy(
-            businessType = if (isMed) BusinessType.MEDICAL else BusinessType.TECHNICIAN
-        )
-    }
-
-    val selProperty = viewModel.selectedProperty ?: properties.find {
-        !it.isDeleted && (
-            (cleanPhone.isNotBlank() && (AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone || AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone)) ||
-                (currentUserId.isNotBlank() && (it.ownerId == currentUserId || it.id == currentUserId))
-            )
-    }
-    if (selProperty != null) {
-        return UnifiedBusinessAccount.fromProperty(selProperty).let { acc ->
-            acc.copy(ownerName = acc.ownerName.ifBlank { currentUserName })
-        }
-    }
-
-    val selJob = viewModel.selectedJob ?: jobs.find {
-        !it.isDeleted && (
-            (cleanPhone.isNotBlank() && (AppPreferenceHelper.normalizePhoneNumber(it.phone) == cleanPhone || AppPreferenceHelper.normalizePhoneNumber(it.ownerId) == cleanPhone)) ||
-                (currentUserId.isNotBlank() && (it.ownerId == currentUserId || it.id == currentUserId))
-            )
-    }
-    if (selJob != null) {
-        return UnifiedBusinessAccount.fromJob(selJob).let { acc ->
-            acc.copy(ownerName = acc.ownerName.ifBlank { currentUserName })
-        }
-    }
-
-    return UnifiedBusinessAccount(
-        id = currentUserId.ifBlank { cleanPhone.ifBlank { "owner_guest" } },
-        name = currentUserName.ifBlank { "حساب الأعمال" },
-        phone = joinPhone.ifBlank { currentUserPhone },
-        description = "لوحة تحكم الأعمال"
-    )
 }

@@ -112,21 +112,27 @@ fun testFlow() = runTest {
 
 ---
 
-## 🧪 طبقات التحقق الإضافية في المشروع (تحديث 2026-12-24)
+## 🧪 طبقات التحقق الإضافية في المشروع (تحديث 2026-12-29)
 
-إجمالي اختبارات `app/src/test/`: **71 ملف `*Test.kt`** (**75 ملف Kotlin**، **452 حالة `@Test`**).
+إجمالي اختبارات `app/src/test/`: **72 ملف `*Test.kt`** (**76 ملف Kotlin**، **78** ملف `TEST-*.xml`، **456 حالة اختبار**).
 
 ```bash
 # فحص العقود بين الكود والقواعد والخادم (9/9)
-node scripts/verify_contracts.mjs
+npm run test:contracts
 
-# اختبارات خادم Appwrite Cloud Function (8/8)
-node --test appwrite-function/test/main.test.js
+# اختبارات خادم Appwrite Cloud Function (11/11)
+npm run test:appwrite
 
-# اختبارات قواعد حماية Firestore على المحاكي الفعلي (26/26)
+# اختبارات أمان Cloud Functions (8/8)
+npm run test:functions
+
+# اختبارات قواعد حماية Firestore على المحاكي الفعلي (30/30)
 npm run test:rules
 
-# تشغيل الاختبارات المستهدفة لـ Compose/Robolectric (13/13)
+# تشغيل جميع طبقات العقد والخادم والقواعد دفعة واحدة
+npm run test:all
+
+# تشغيل الاختبارات المستهدفة لـ Compose/Robolectric
 ./gradlew :app:testDebugUnitTest \
   --tests com.example.ui.CriticalScreensComposeTest \
   --tests com.example.ui.viewmodels.CriticalFlowsRegressionTest \

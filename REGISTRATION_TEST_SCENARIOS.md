@@ -34,11 +34,12 @@
 ## ⚙️ 2. اختبار التكامل ومحاكي قواعد Firestore الفعلي (Firebase Emulator Suite)
 
 > [!NOTE]
-> **تحديث 24 ديسمبر 2026:** أصبح المشروع يتضمن حزمة اختبارات فعلية لقواعد حماية Firestore تعمل عبر المحاكي الفعلي في المستودع ومسار الـ CI (`.github/workflows/verify_before_apk.yml`):
-> 1. **اختبارات قواعد Firestore على المحاكي الفعلي:** `npm run test:rules` (`test/firestore.rules.test.js` — **26/26** ناجح كخط أساس).
-> 2. **اختبارات العقود بين الطبقات:** `node scripts/verify_contracts.mjs` (**9/9** ناجح).
-> 3. **اختبارات خادم Appwrite:** `node --test appwrite-function/test/main.test.js` (**8/8** ناجح).
-> 4. بالإضافة إلى **`FakeRegistrationRepository`** ولوحة الأدمن الداخلية (`AdminPanelLayout.kt` — **122 سطر** كمنسّق) للاختبار البرمجي السريع.
+> **تحديث 29 ديسمبر 2026:** أصبح المشروع يتضمن حزمة اختبارات فعلية متعددة الطبقات تعمل محلياً وفي مسار الـ CI (`.github/workflows/verify_before_apk.yml`):
+> 1. **اختبارات قواعد Firestore على المحاكي الفعلي:** `npm run test:rules` (`test/firestore.rules.test.js` — **30/30** ناجح).
+> 2. **اختبارات العقود بين الطبقات:** `npm run test:contracts` (**9/9** ناجح).
+> 3. **اختبارات خادم Appwrite:** `npm run test:appwrite` (**11/11** ناجح).
+> 4. **اختبارات أمان Cloud Functions:** `npm run test:functions` (**8/8** ناجح).
+> 5. بالإضافة إلى **`FakeRegistrationRepository`** ولوحة الأدمن الداخلية (`AdminPanelLayout.kt` — **122 سطر** كمنسّق) للاختبار البرمجي السريع.
 
 ---
 
