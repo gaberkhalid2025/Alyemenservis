@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.AlYemenServices" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="ysColorPrimary">#00E5FF</item>
-        <item name="ysColorSecondary">#00B4D8</item>
-        <item name="ysColorAccent">#10B981</item>
-        <item name="ysColorBackground">#0F172A</item>
-        <item name="ysColorSurface">#1E293B</item>
-        <item name="ysColorBorder">#334155</item>
-        <item name="ysColorTextPrimary">#FFFFFF</item>
-        <item name="ysColorTextSecondary">#94A3B8</item>
+        <item name="ysColorPrimary">#D89A34</item>
+        <item name="ysColorSecondary">#2A301F</item>
+        <item name="ysColorAccent">#E5B95C</item>
+        <item name="ysColorBackground">#0B120C</item>
+        <item name="ysColorSurface">#1C2418</item>
+        <item name="ysColorBorder">#C9A44C</item>
+        <item name="ysColorTextPrimary">#F5EBD0</item>
+        <item name="ysColorTextSecondary">#C0B28A</item>
         <item name="ysColorSuccess">#10B981</item>
         <item name="ysColorWarning">#F59E0B</item>
         <item name="ysColorError">#EC4899</item>
     </style>
 
     <style name="Theme.AlYemenServices.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#15273B</item>
+        <item name="windowSplashScreenBackground">#0B120C</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
         <item name="postSplashScreenTheme">@style/Theme.AlYemenServices</item>
     </style>

@@ -223,6 +223,14 @@ fun AdminPaymentPanel(
                             }
                         )
                     }
+                    if (!com.example.BuildConfig.IS_PAYMENT_ENABLED) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "ℹ️ وضع الأمان لباقة Spark المجانية: الدفع الإلكتروني الفعلي موقوف في هذا البناء (IS_PAYMENT_ENABLED = false). أي ربط مستقبلي عبر خادم وسيط (مثل Appwrite) يتطلب تحديثاً جديداً قبل ظهوره للمستخدمين.",
+                            fontSize = 11.sp,
+                            color = Color(0xFFFBBF24)
+                        )
+                    }
                 }
             }
 

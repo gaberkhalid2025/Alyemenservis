@@ -60,6 +60,14 @@ fun LazyListScope.adminSectionPaymentsAndWallets(
                     themeColors = themeColors
                 )
 
+                if (!com.example.BuildConfig.IS_PAYMENT_ENABLED) {
+                    Text(
+                        text = "ℹ️ ملاحظة: الدفع الإلكتروني موقوف افتراضياً في هذه النسخة (متوافق مع باقة Spark المجانية دون حاجة لترقية Blaze). يمكن للإدارة تهيئة الإعدادات والربط لاحقاً، ولن يتفعّل الدفع الفعلي للمستخدمين إلا بعد ربط بوابة دفع خادمية وتفعيل IS_PAYMENT_ENABLED في بناء مستقبلي.",
+                        fontSize = 11.sp,
+                        color = Color(0xFFFBBF24)
+                    )
+                }
+
                 OptionCheckboxCard(
                     title = "ربط الدفع باستمارة الحجز",
                     subtitle = "إلزام المستخدمين بالمرور بصفحة اختيار وسيلة الدفع عند الحجز",

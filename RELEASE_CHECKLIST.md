@@ -5,38 +5,43 @@
 ## 1. ✅ الجاهزية البرمجية والأمان والتحقق المؤتمت (مكتملة)
 - [x] محرك خرائط متوافق مع اليمن: **MapLibre GL** + مزودو خرائط متعددون (OSM / Esri / OpenFreeMap) + مسارات **Valhalla Offline** بدون الاعتماد على Leaflet، مع فرض `HTTPS` فقط لخوادم البلاطات المخصصة.
 - [x] إصلاح الملاحة والاتجاهات: استبدال أيقونات الأسهم المتأثرة بـ RTL بمتجهات `maneuverVector` ثابتة، تحديث `BearingTracker` (`hasBearing`/`seed`)، إعادة تعيين محاور `CompassSensor` عبر `DisplayManager`، حساب `currentRouteBearing` في `NavigationScreen.kt`، ضبط `bearing: 0` في `map3d.html`، وعزل `#map { direction: ltr; }` في `nav3d.html` و`map.html`.
-- [x] الثيم الافتراضي **الزيتوني الذهبي الفاخر (`OLIVE_GOLD_LUXURY`)** ضمن **29** ثيماً ديناميكياً مع إصلاح تباين `isBright` (`7.49:1` للنص فوق الذهبي)، وتحويل حوارات الأذونات (`MainActivity`) والمراجعات ولوحة المالك والتقييم والكتابة ومؤشر GNSS إلى `MaterialTheme.colorScheme` / `themeColors` مع أهداف لمس `48.dp`.
+- [x] الثيم الافتراضي **الزيتوني الذهبي الفاخر (`OLIVE_GOLD_LUXURY`)** ضمن **29** ثيماً ديناميكياً مع إصلاح تباين `isBright` (`7.49:1` للنص فوق الذهبي)، وتحديث ألوان شاشة البداية والثيم الأساسي في `app/src/main/res/values/themes.xml` لتطابق الهوية الزيتونية الذهبية بدلاً من الألوان الزرقاء القديمة، وتحويل حوارات الأذونات (`MainActivity`) والمراجعات ولوحة المالك والتقييم والكتابة ومؤشر GNSS إلى `MaterialTheme.colorScheme` / `themeColors` مع أهداف لمس `48.dp`.
 - [x] قواعد الأمان محدّثة وموسّعة (`firestore.rules` — **1463 سطر** و `storage.rules` — **354 سطر**).
-- [x] خادم خلفي على **Appwrite Cloud Function** (`appwrite-function/src/main.js` — `alyemen-backend`، `node 22`) ورفع الوسائط عبر **ImageKit**.
-- [x] تحصين بوابة الدفع والأمان المحلي:
-  - تعطيل الدفع افتراضياً على مستوى البناء (`IS_PAYMENT_ENABLED = false`) وفي نماذج الإعدادات والتشخيص.
+- [x] معمارية مجانية بالكامل (**Firebase Spark Free** دون الحاجة للترقية إلى Blaze): خادم خلفي على **Appwrite Cloud Function** (`appwrite-function/src/main.js` — `alyemen-backend`، `node 22`) ورفع الوسائط عبر **ImageKit** + **Cloudflare Worker**.
+- [x] تحصين بوابة الدفع والمكالمات الصوتية والأمان المحلي:
+  - تعطيل الدفع افتراضياً على مستوى البناء (`IS_PAYMENT_ENABLED = false`) وفي نماذج الإعدادات والتشخيص، مع إبقاء التحكم والربط لاحقاً في لوحة الإدارة وإضافة تنبيه واضح في `AdminSectionPaymentsAndWallets` و`AdminPaymentPanel`.
+  - إبقاء المكالمات الصوتية (Agora) متوقفة افتراضياً (`voiceCallsEnabled = false`، `disableVoiceCalls = true`، `showVoiceCallButton = false`) وجاهزة للتفعيل من الإدارة فور ربط الحزمة والمفتاح لاحقاً.
   - منع التشفير المزدوج لمفاتيح الدفع، واستخدام التشفير المرتبط بالجهاز داخل الخزنة المحلية.
   - التحقق من أمان روابط الدفع (`HTTPS` فقط وحظر العناوين الداخلية/المحلية)، وتقييد إرسال بيانات التاجر بمضيف الخادم المعتمد.
   - إزالة إنشاء حسابات تلقائياً من طرف العميل في `AdminSecurityManager` وتصفير مصفوفات مفاتيح PBKDF2 المؤقتة بعد الاشتقاق.
   - إخفاء تتبع الأخطاء الخام وزر النسخ في `CrashReportDialog` في نسخ الإصدار.
-- [x] تحسين الاستقرار وقواعد البيانات:
+- [x] تحسين الاستقرار وقواعد البيانات وتقليل حجم APK:
   - تفعيل تصدير مخطط Room (`exportSchema = true`) إلى `app/schemas/` مع التحقق من وجود الجدول قبل `PRAGMA table_info` وإبلاغ Crashlytics بأي فشل ترحيل وإعادة رميه عند تعديل الأعمدة.
+  - تعطيل الاعتماد غير المستخدم `libs.logging.interceptor` في `app/build.gradle.kts`.
   - إضافة `dispose()`/`cancel()` مع `ownsScope` في `TypingPresenceController`.
   - إزالة `matchingPending!!` في `JoinStatusUseCase` واستبدال `AlertDialog.Builder` التقليدي بحوارات Material 3 Compose في `MainActivity`.
-  - توحيد تنسيق الأرقام بـ `Locale.US` وتوجيه السجلات عبر `SafeLog` وإزالة بقايا تعليقات `TODO` القديمة دون تعديل حقول النماذج.
+  - توحيد تنسيق الأرقام بـ `Locale.US` وتوجيه السجلات عبر `SafeLog` داخل الملفات المعدّلة وإزالة بقايا تعليقات `TODO` القديمة دون تعديل حقول النماذج.
 - [x] تنظيف الملفات المؤقتة المتبقية (5 ملفات) من `public/assets/aistudio/` وإزالة رابط `https://example.com/download_app` الافتراضي من `AdminSettingsEntity`.
+- [x] تجهيز صفحة سياسة الخصوصية وحذف الحساب المستقلة للويب (`public/privacy-policy.html`) بهوية التطبيق الزيتونية الذهبية مع دعم RTL العربي الكامل.
+- [x] تحديث مسارات البناء الآلي (`.github/workflows/build.yml` و`build_apk.yml`) لبناء ورفع **AAB (`bundleRelease`)** بجانب APK، وتمرير بوابات العقود والأمان واختبارات الوحدة، وإصدار تحذير صريح (وخيار `require_release_signing`) عند غياب `KEYSTORE_BASE64`.
 - [x] خيار **حذف الحساب والبيانات نهائياً** متاح داخل التطبيق ومتوافق مع متطلبات Google Play.
-- [x] قواعد `.gitignore` للمفاتيح (`*.keystore`, `*.jks`) والأرشيفات والمخلفات المؤقتة.
+- [x] قواعد `.gitignore` للمفاتيح (`*.keystore`, `*.jks`) والأرشيفات والمخلفات المؤقتة مع السماح بتتبع `!.env.example`.
 
 ---
 
 ## 2. 🌐 خطوات النشر السحابي ومتجر Google Play (قبل الرفع مباشرة)
 - [ ] **اختبار QA يدوي على هاتف أندرويد فعلي** (المصادقة، استعادة كلمة المرور، رفع صور الغلاف والمنتجات وحفظ الإعدادات لأصحاب المتاجر/العيادات/المطاعم، الإشعارات، الثيم الزيتوني الذهبي، وتجربة الملاحة والبوصلة والـ GPS ميدانياً).
-- [ ] **التحقق من نشر آخر نسخة من `firestore.rules` و `firestore.indexes.json`** لمشروع `al-yemen-services`.
-- [ ] **تفعيل App Check (Play Integrity)** من Firebase Console وربطه ببصمة `SHA-256` لشهادة التوقيع النهائية.
-- [ ] **نشر رابط سياسة الخصوصية وحذف الحساب على الويب (`https://...`)** استناداً إلى `PRIVACY_POLICY.md` وإدخاله في Google Play Console.
-- [ ] **توقيع نسخة الإصدار النهائي (`Release Signed AAB / APK`)** باستخدام `Release Keystore` خارج المستودع (لم يُلمس التوقيع بناءً على طلب المالك).
-- [ ] **استكمال نموذج أمان البيانات (Data Safety)** وتصريحات الصلاحيات والاختبار المغلق في Google Play Console.
+- [ ] **التحقق من نشر آخر نسخة من `firestore.rules` و `firestore.indexes.json`** لمشروع `al-yemen-services` (مدعوم مجاناً على باقة Spark Free).
+- [ ] **تفعيل App Check (Play Integrity)** من Firebase Console وربطه ببصمة `SHA-1` و`SHA-256` لشهادة التوقيع النهائية وتقييد مفتاح Firebase API في Google Cloud Console.
+- [ ] **استضافة `public/privacy-policy.html` على رابط HTTPS عام** (مثل GitHub Pages أو Cloudflare Pages مجاناً) وإدخاله في Google Play Console.
+- [ ] **توقيع نسخة الإصدار النهائي (`Release Signed AAB`)** باستخدام `Release Keystore` خارج المستودع وإضافة أسرار التوقيع في GitHub Secrets (لم يُلمس التوقيع بناءً على طلب المالك).
+- [ ] **استكمال نموذج أمان البيانات (Data Safety)** وتصريح `FOREGROUND_SERVICE_DATA_SYNC` والاختبار المغلق (Closed Testing) في Google Play Console.
 
 ---
 
 ## 3. ⏸️ ملاحظات وخطوات اختيارية لاحقة
-- [x] **تقسيم الملفات الكبيرة الآمنة فقط**: تم تقسيم `AppNavigator.kt` (`383` سطر) و`AdminSectionPasswordResetAndRoles.kt` (`379` سطر) و`ChatLocalDataSource.kt` (`483` سطر) و`NavigationScreen.kt` (`993` سطر) و`MapScreenContent.kt` (`981` سطر)؛ يتبقى **13** ملفاً `>= 500` سطر (منها **1** فقط `>= 1000` وهو `RealValhallaNavigator.kt`) تركت دون مساس لتفادي أي خطر كسر.
-- [ ] **نقل معالجة الدفع الإلكتروني إلى وسيط خادمي (Cloud Function / Appwrite)** قبل تفعيل `IS_PAYMENT_ENABLED = true` أو باقة Blaze أو مكالمات Agora SDK.
-- [ ] **ترقية `functions/index.js` من v1 إلى v2** عند تنسيق إعادة نشر Firebase Functions.
-- [ ] **حسم مصير ملف الاختبار المكرر `app/src/androidTest/java/com/example/auth/UserAuthIntegrationTest.kt`** واستكمال ترحيل بقية الألوان الثابتة تدريجياً إلى توكنات `MaterialTheme`.
+- [x] **تقسيم الملفات الكبيرة الآمنة فقط**: تم تقسيم `RealValhallaNavigator.kt` (`1045 → 640`) + `ValhallaPlaceSearchHelper.kt` (`455`)، و`ValhallaTileDownloader.kt` (`881 → 477`) + `ValhallaConfigBuilder.kt` (`462`)، و`OfflineTileInterceptor.kt` (`824 → 456`) + `OfflineTileFallbackHelper.kt` (`456`)؛ لينخفض عدد الملفات `>= 1000` سطر إلى **0**، والملفات `>= 800` إلى **6**، والملفات `>= 500` إلى **11** ملفاً تُركت دون مساس لتفادي أي خطر كسر أو مخالفة عقود `verify_contracts.mjs`.
+- [ ] **عند الرغبة مستقبلاً بتفعيل الدفع الإلكتروني أو مكالمات Agora**: اربط بوابة دفع عبر وسيط خادمي (Appwrite Function دون الحاجة لترقية Blaze) أو فعّل مكتبة Agora ومفتاحها ثم فعّل الخيار من لوحة الإدارة مع تحديث `IS_PAYMENT_ENABLED`.
+- [ ] **حسم مصير ملف الاختبار `app/src/androidTest/java/com/example/auth/UserAuthIntegrationTest.kt`** (يستورد `io.mockk` غير المضافة في `androidTestImplementation`) بعد موافقة المالك الصريحة.
+- [ ] **ترحيل تدريجي لنداءات `Log.*` المباشرة المتبقية** إلى `SafeLog` ومراجعة `security-crypto` عند توفر نسخة مستقرة متوافقة.
+- [ ] **ملاحظة**: ملف `functions/index.js` (بصيغة v1) متروك كما هو لعدم استخدام Firebase Cloud Functions / باقة Blaze حالياً.

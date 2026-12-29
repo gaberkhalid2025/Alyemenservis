@@ -252,23 +252,25 @@
 - **الدفعة الآمنة 3 (`>=500`: 79 → 75):** `BookingCardItem.kt` (343) + `BookingCardActions.kt` (356)، `ProfileTabContent.kt` (279) + `ProfileTabBusinessAndMedical.kt` (305) + `ProfileTabPropertyAndJob.kt` (232)، `StoreCreateEditDialog.kt` (488) + `StoreCreateEditMediaAndCategories.kt` (207)، `AdminPaymentPanel.kt` (443) + `AdminPaymentDialogs.kt` (311).
 - **الدفعة الآمنة 4 (`>=500`: 75 → 71):** `AdminStoresPropertiesPanel.kt` (478) + `AdminStoresPropertiesDialogs.kt` (176)، `MapScreenDialogsHost.kt` (282) + `MapScreenSosAndDownloadDialogs.kt` (220) + `MapScreenDestinationPickerDialog.kt` (229)، `AdminOperationsAndBookingDialogs.kt` (420) + `AdminBookingRedirectDialog.kt` (195)، `MedicalCentersScreen.kt` (278) + `MedicalCenterCard.kt` (345).
 
-**الملخص الحالي (`app/src/main/java` — تحديث 2026-12-29):** **774** ملف Kotlin (**187,907 سطر**) | `>=500`: **13** | `>=800`: **9** | `>=1000`: **1**.
-- **الدفعة الآمنة الأخيرة (2026-12-29):** تقسيم `AppNavigator.kt` (383L) و`AdminSectionPasswordResetAndRoles.kt` (379L) و`ChatLocalDataSource.kt` (483L) و`NavigationScreen.kt` (993L) و`MapScreenContent.kt` (981L) عبر ملفات مرافقة منفصلة دون المساس بالملفات المحمية أو عالية المخاطر.
+**الملخص الحالي (`app/src/main/java` — تحديث 2026-12-29):** **777** ملف Kotlin (**188,119 سطر**) | `>=500`: **11** | `>=800`: **6** | `>=1000`: **0**.
+- **الدفعة الآمنة الأخيرة (2026-12-29):** تقسيم آمن مع عزل التوابع إلى ملفات `< 500` سطر:
+  - `RealValhallaNavigator.kt` (`1045 → 640`) + `ValhallaPlaceSearchHelper.kt` (`455`)
+  - `ValhallaTileDownloader.kt` (`881 → 477`) + `ValhallaConfigBuilder.kt` (`462`)
+  - `OfflineTileInterceptor.kt` (`824 → 456`) + `OfflineTileFallbackHelper.kt` (`456`)
+  دون المساس بأي ملف محمي بعقود `verify_contracts.mjs` أو عالي المخاطر.
 
-**الملفات `>= 500` سطر المتبقية حالياً (13 ملفاً يُمنع تضخيمها):**
-1. `RealValhallaNavigator.kt` — 1045 سطر
-2. `NavigationScreen.kt` — 993 سطر
-3. `MapScreenContent.kt` — 981 سطر
+**الملفات `>= 500` سطر المتبقية حالياً (11 ملفاً يُمنع تضخيمها أو لمسها عشوائياً):**
+1. `NavigationScreen.kt` — 993 سطر
+2. `MapScreenContent.kt` — 981 سطر
+3. `UnifiedRegistrationForm.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
 4. `AdminRequestsPanel.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
-5. `UnifiedRegistrationForm.kt` — 896 سطر (ملف محمي بعقود `verify_contracts.mjs`)
-6. `MapLibreMapView.kt` — 886 سطر
-7. `ValhallaTileDownloader.kt` — 881 سطر
-8. `AdminViewModel.kt` — 859 سطر
-9. `OfflineTileInterceptor.kt` — 824 سطر
-10. `MainActivity.kt` — 768 سطر
-11. `SettingsPasswordRecoveryAndCleanupDelegate.kt` — 720 سطر (ملف محمي بعقود `verify_contracts.mjs`)
-12. `SecurityCryptoUtils.kt` — 599 سطر
-13. `MainViewModel.kt` — 502 سطر
+5. `MapLibreMapView.kt` — 886 سطر
+6. `AdminViewModel.kt` — 859 سطر
+7. `MainActivity.kt` — 768 سطر
+8. `SettingsPasswordRecoveryAndCleanupDelegate.kt` — 720 سطر (ملف محمي بعقود `verify_contracts.mjs`)
+9. `RealValhallaNavigator.kt` — 640 سطر (القلب الأصلي للملاحة وـ mutex)
+10. `SecurityCryptoUtils.kt` — 599 سطر
+11. `MainViewModel.kt` — 502 سطر
 
 **القاعدة:**
 - هذه الملفات **ممنوع أن تنمو أكثر**.

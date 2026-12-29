@@ -91,18 +91,18 @@ jobs:
           echo "Decoding user release keystore from secrets..."
           echo "$KEYSTORE_BASE64" | base64 -d > my-release-key.jks
         elif [ -f debug.keystore.base64 ]; then
-          echo "Decoding debug.keystore.base64..."
+          echo "::warning::KEYSTORE_BASE64 secret is missing — falling back to debug.keystore! Google Play will REJECT debug-signed APK/AAB uploads."
           base64 -d debug.keystore.base64 > debug.keystore
         fi
         if [ ! -f debug.keystore ] && [ ! -f my-release-key.jks ]; then
-          echo "Generating fallback keystore..."
+          echo "::warning::No release keystore provided — generating temporary debug.keystore! Do NOT upload this build to Google Play."
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
         fi
 
     - name: Pre-APK Gate (Android Unit & Robolectric Tests)
       run: ./gradlew :app:testDebugUnitTest --no-daemon
 
-    - name: Build Release APK workflow
+    - name: Build Release APK & AAB
       env:
         RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -112,10 +112,16 @@ jobs:
       run: |
         echo "::notice::IMAGE_WORKER_URL=$IMAGE_WORKER_URL"
         echo "::notice::APPWRITE_FUNCTION_URL=$APPWRITE_FUNCTION_URL"
-        ./gradlew :app:assembleRelease --no-daemon
+        ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v6
       with:
         name: app-apk
         path: app/build/outputs/apk/release/*.apk
+
+    - name: Upload AAB Artifact (Google Play)
+      uses: actions/upload-artifact@v6
+      with:
+        name: app-aab
+        path: app/build/outputs/bundle/release/*.aab
