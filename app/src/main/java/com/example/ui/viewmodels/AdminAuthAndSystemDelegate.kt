@@ -180,6 +180,8 @@ internal class AdminAuthAndSystemDelegate(
             try {
                 cleanup()
                 vm.secureStorage.clearAdminSession()
+                // [إصلاح 10/10] مسح مفاتيح التشفير المؤقتة من الذاكرة عند خروج الإدارة
+                com.example.utils.ChatCryptoManager.clearSensitiveKeyCaches()
                 FirebaseAuth.getInstance().signOut()
                 vm._adminRole.value = "GUEST"
                 vm._supervisorPermissions.value = emptyList()

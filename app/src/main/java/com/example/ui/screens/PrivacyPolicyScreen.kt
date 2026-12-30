@@ -145,6 +145,17 @@ fun PrivacyPolicyScreen(
                         textColor = textColor,
                         primaryColor = primaryColor
                     )
+                    // [إصلاح 10/10] وصف دقيق وشفاف لتشفير الرسائل (تشفير متماثل AES-256-GCM وليس E2EE غير متماثل)
+                    PrivacyItem(
+                        icon = Icons.Default.Lock,
+                        title = tr("4. تشفير المحادثات", "4. Chat Encryption"),
+                        desc = tr(
+                            "تُشفَّر رسائل المحادثات بتقنية AES-256-GCM (تشفير القنوات والتخزين المحلي والسحابي)، وليس تشفيراً طرفياً غير متماثل (E2EE) بمفاتيح عامة/خاصة منفصلة لكل جهاز.",
+                            "Chat messages use AES-256-GCM symmetric channel/storage encryption, not asymmetric end-to-end encryption (E2EE) with per-device key pairs."
+                        ),
+                        textColor = textColor,
+                        primaryColor = primaryColor
+                    )
                 }
             }
 

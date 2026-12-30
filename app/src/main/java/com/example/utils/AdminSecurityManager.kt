@@ -42,13 +42,10 @@ object AdminSecurityManager {
         return AdminRole.fromString(clean) != AdminRole.GUEST
     }
 
-    // 🔒 البصمات المشفرة المعتمدة لحسابات المالك والأدمن (PBKDF2WithHmacSHA256 - 12000 Iterations)
-    // لا يتم حفظ أي كلمة مرور كنص صريح في الكود البرمجي لحماية أمان التطبيق
+    // [إصلاح 10/10] إزالة بصمات كلمات المرور المضمنة في الكود (OWNER_PBKDF2_HASH / ADMIN_PBKDF2_HASH)
+    // الاعتماد الأساسي على Firebase Auth + Custom Claims مع خزنة مشفرة بعد أول دخول سحابي موثّق فقط
     const val OWNER_EMAIL = "mah73646@gmail.com"
-    const val OWNER_PBKDF2_HASH = "qd/1q6Ot4oVe/h5Apm6X8Q==:FQKLrTfm6NpzVmIdDvkgiI07EY+bj/hBwuLCJs4l1OU="
-
     const val ADMIN_EMAIL = "meh777644@gmail.com"
-    const val ADMIN_PBKDF2_HASH = "4wqdLA2aK4RDD6CjqPUMig==:+6fMaXUX1rCFmr9HkWDTslVOdrvxFIwAqencAxEkbTs="
 
     private val verificationSentEmails = mutableSetOf<String>()
 
@@ -158,31 +155,7 @@ object AdminSecurityManager {
         pendingVerificationNotice = null
         var fallbackAuthRole: String? = null
 
-        // 0. التحقق الآمن والفوري عبر البصمة المشفرة لحساب المالك والأدمن (PBKDF2)
-        val isOwnerUser = trimmedUser.equals(OWNER_EMAIL, ignoreCase = true)
-        val isOwnerPass = SecureHasher.verifyPassword(trimmedPass, OWNER_PBKDF2_HASH) ||
-                SecurityCryptoUtils.verifyAdminPassword(trimmedPass, OWNER_PBKDF2_HASH)
-        if (isOwnerUser && isOwnerPass) {
-            ensureFirebaseStaffSession(trimmedUser, trimmedPass)
-            if (context != null) {
-                SecureAdminStorage.storeCredentials(context, ownerEmail = trimmedUser, ownerPassword = trimmedPass)
-            }
-            return "OWNER"
-        }
-
-        val isAdminUser = trimmedUser.equals(ADMIN_EMAIL, ignoreCase = true)
-        val isAdminPass = SecureHasher.verifyPassword(trimmedPass, ADMIN_PBKDF2_HASH) ||
-                SecurityCryptoUtils.verifyAdminPassword(trimmedPass, ADMIN_PBKDF2_HASH)
-        if (isAdminUser && isAdminPass) {
-            ensureFirebaseStaffSession(trimmedUser, trimmedPass)
-            if (context != null) {
-                SecureAdminStorage.storeCredentials(context, adminEmail = trimmedUser, adminPassword = trimmedPass)
-            }
-            if (preferredRole != "OWNER") {
-                return "ADMIN"
-            }
-            fallbackAuthRole = "ADMIN"
-        }
+        // [إصلاح 10/10] تم حذف التحقق المحلي المسبق بالبصمات الثابتة؛ تبدأ المصادقة مباشرة عبر Firebase Auth
 
         // 1. المصادقة الآمنة عبر Firebase Auth المباشر والـ Custom Claims
         try {
@@ -257,7 +230,11 @@ object AdminSecurityManager {
                 ?: mainSnap?.getString("admin_username")?.takeIf { it.isNotBlank() }
                 ?: effectiveSettings?.adminUsername.orEmpty()
 
-            if (docOwnerPass.isNotBlank()) {
+            // [إصلاح 10/10] منع تجاوز مصادقة Firebase Auth لحسابات المالك والأدمن الأساسية عبر تجزئة Firestore
+            val isPrimaryStaffEmail = trimmedUser.equals(OWNER_EMAIL, ignoreCase = true) ||
+                trimmedUser.equals(ADMIN_EMAIL, ignoreCase = true)
+
+            if (!isPrimaryStaffEmail && docOwnerPass.isNotBlank()) {
                 val ownerUserMatches = docOwnerEmail.isNotBlank() &&
                         trimmedUser.equals(docOwnerEmail.trim(), ignoreCase = true)
                 if (ownerUserMatches && SecurityCryptoUtils.verifyAdminPassword(trimmedPass, docOwnerPass)) {
@@ -266,7 +243,7 @@ object AdminSecurityManager {
                 }
             }
 
-            if (docAdminPass.isNotBlank()) {
+            if (!isPrimaryStaffEmail && docAdminPass.isNotBlank()) {
                 val adminUserMatches = docAdminUser.isNotBlank() &&
                         trimmedUser.equals(docAdminUser.trim(), ignoreCase = true)
                 if (adminUserMatches && SecurityCryptoUtils.verifyAdminPassword(trimmedPass, docAdminPass)) {
@@ -276,7 +253,7 @@ object AdminSecurityManager {
             }
         } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
 
-        // 3. التحقق من الخزنة المشفرة المحلية (SecureAdminStorage) للوصول الطارئ أو بدون إنترنت
+        // 3. التحقق من الخزنة المشفرة المحلية (SecureAdminStorage) للوصول الطارئ بعد أول دخول موثّق فقط
         if (context != null) {
             try {
                 if (SecureAdminStorage.verifyFallbackCredentials(context, trimmedUser, trimmedPass, "OWNER")) {
@@ -285,7 +262,8 @@ object AdminSecurityManager {
                 }
                 if (SecureAdminStorage.verifyFallbackCredentials(context, trimmedUser, trimmedPass, "ADMIN")) {
                     ensureFirebaseStaffSession(trimmedUser, trimmedPass)
-                    return "ADMIN"
+                    if (preferredRole != "OWNER") return "ADMIN"
+                    fallbackAuthRole = "ADMIN"
                 }
             } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
         }

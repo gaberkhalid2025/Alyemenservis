@@ -106,7 +106,7 @@ fun MedicalDashboard(
         )
     }
 
-    val computedStats = remember(uiState.stats, medicalBookings, uiState.reviews, uiState.products, liveAccount, doctors) {
+    val computedStats = remember(uiState.stats, uiState.isLoading, medicalBookings, uiState.reviews, uiState.products, liveAccount, doctors) {
         val activeCount = medicalBookings.count {
             it.status.uppercase() in listOf(
                 BookingStatus.PENDING.code,
@@ -126,14 +126,18 @@ fun MedicalDashboard(
         } else {
             liveAccount.rating.toDouble()
         }
+        // [إصلاح 10/10] اعتماد القائمة الحية بدلاً من maxOf لمنع بقاء أعداد قديمة منتفخة بعد الحذف أو الإلغاء
+        val bookingsReady = medicalBookings.isNotEmpty() || !uiState.isLoading
+        val liveReviewsCount = maxOf(uiState.reviews.size, liveAccount.numReviews)
+        val liveItemsCount = uiState.products.size + doctors.size
         DashboardStatsEntity(
             totalViews = uiState.stats.totalViews,
-            activeBookingsCount = maxOf(uiState.stats.activeBookingsCount, activeCount),
-            completedBookingsCount = maxOf(uiState.stats.completedBookingsCount, completedCount),
+            activeBookingsCount = if (bookingsReady) activeCount else uiState.stats.activeBookingsCount,
+            completedBookingsCount = if (bookingsReady) completedCount else uiState.stats.completedBookingsCount,
             averageRating = avgRating,
-            totalReviewsCount = maxOf(uiState.stats.totalReviewsCount, maxOf(uiState.reviews.size, liveAccount.numReviews)),
-            totalRevenueYer = maxOf(uiState.stats.totalRevenueYer, revenue),
-            totalProductsCount = maxOf(uiState.stats.totalProductsCount, uiState.products.size + doctors.size),
+            totalReviewsCount = if (liveReviewsCount > 0 || !uiState.isLoading) liveReviewsCount else uiState.stats.totalReviewsCount,
+            totalRevenueYer = if (bookingsReady) revenue else uiState.stats.totalRevenueYer,
+            totalProductsCount = if (liveItemsCount > 0 || !uiState.isLoading) liveItemsCount else uiState.stats.totalProductsCount,
             pendingRequestsCount = medicalBookings.count { it.status.equals(BookingStatus.PENDING.code, ignoreCase = true) }
         )
     }

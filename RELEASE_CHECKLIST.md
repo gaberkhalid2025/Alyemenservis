@@ -1,6 +1,6 @@
 # 🚀 قائمة التحقق وضبط الجودة والإطلاق النهائي (Release Checklist)
 
-تاريخ التحديث: **29 ديسمبر 2026**
+تاريخ التحديث: **30 ديسمبر 2026**
 
 ## 1. ✅ الجاهزية البرمجية والأمان والتحقق المؤتمت (مكتملة)
 - [x] محرك خرائط متوافق مع اليمن: **MapLibre GL** + مزودو خرائط متعددون (OSM / Esri / OpenFreeMap) + مسارات **Valhalla Offline** بدون الاعتماد على Leaflet، مع فرض `HTTPS` فقط لخوادم البلاطات المخصصة.
@@ -15,6 +15,13 @@
   - التحقق من أمان روابط الدفع (`HTTPS` فقط وحظر العناوين الداخلية/المحلية)، وتقييد إرسال بيانات التاجر بمضيف الخادم المعتمد.
   - إزالة إنشاء حسابات تلقائياً من طرف العميل في `AdminSecurityManager` وتصفير مصفوفات مفاتيح PBKDF2 المؤقتة بعد الاشتقاق.
   - إخفاء تتبع الأخطاء الخام وزر النسخ في `CrashReportDialog` في نسخ الإصدار.
+- [x] إصلاحات المراجعة الشاملة (10/10):
+  - إزالة بصمات كلمات المرور الثابتة (`OWNER_PBKDF2_HASH` / `ADMIN_PBKDF2_HASH` / `DEFAULT_*_PBKDF2_HASH`) ومسار الدخول المحلي المسبق من `AdminSecurityManager` و`SecureAdminStorage`، وإلزام إغلاق أمني (`Fail-Closed`) ومنع تجاوز `Firebase Auth` لحسابي المالك والأدمن الأساسيين عبر تجزئة `Firestore`.
+  - إضافة `ChatCryptoManager.clearSensitiveKeyCaches()` وتصفير ومسح مفاتيح التشفير المؤقتة من الذاكرة عند تسجيل الخروج وحذف الحساب وخروج الإدارة (`AuthViewModel` و`AdminAuthAndSystemDelegate`).
+  - منع `ChatViewModel.openChannelById` من اختراع مشارك وهمي باستخدام `channelId` وإظهار خطأ واضح عند غياب الطرف الآخر.
+  - تصحيح إيرادات `OwnerDashboardScreen` لتُحتسب فقط من الحالات المكتملة (`COMPLETED` / `PAID` / `CLOSED` / `DELIVERED`) بدلاً من `ACCEPTED` / `APPROVED` مع تحديث العنوان إلى «الإيرادات المكتملة».
+  - استبدال `maxOf(uiState.stats.X, local)` في لوحات التحكم الست (`Technician`, `Store`, `Property`, `Medical`, `Mall`, `Restaurant`) باعتماد القائمة الحية فور تحميلها أو توفرها مع إضافة `uiState.isLoading` لمفاتيح `remember`.
+  - توضيح نوع تشفير المحادثات بأمانة في `PRIVACY_POLICY.md` و`public/privacy-policy.html` و`PrivacyPolicyScreen.kt` (**AES-256-GCM** متماثل للقنوات والتخزين وليس **Asymmetric E2EE**).
 - [x] تحسين الاستقرار وقواعد البيانات وتقليل حجم APK:
   - تفعيل تصدير مخطط Room (`exportSchema = true`) إلى `app/schemas/` مع التحقق من وجود الجدول قبل `PRAGMA table_info` وإبلاغ Crashlytics بأي فشل ترحيل وإعادة رميه عند تعديل الأعمدة.
   - تعطيل الاعتماد غير المستخدم `libs.logging.interceptor` في `app/build.gradle.kts`.

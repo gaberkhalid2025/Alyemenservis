@@ -182,6 +182,8 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         } catch (e: Exception) {
             com.example.utils.SafeLog.warnHandled("AuthViewModel", e)
         }
+        // [إصلاح 10/10] مسح مفاتيح التشفير المؤقتة من الذاكرة عند تسجيل الخروج
+        com.example.utils.ChatCryptoManager.clearSensitiveKeyCaches()
         triggerToast("🔒 تم تسجيل الخروج بنجاح")
     }
 
@@ -200,6 +202,8 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         } catch (e: Exception) {
             com.example.utils.SafeLog.warnHandled("AuthViewModel", e)
         }
+        // [إصلاح 10/10] مسح مفاتيح التشفير المؤقتة من الذاكرة بعد حذف الحساب
+        com.example.utils.ChatCryptoManager.clearSensitiveKeyCaches()
     }
 
     fun verifyAdminOrOwnerPassword(password: String, adminPass: String = "", ownerPass: String = ""): Boolean {

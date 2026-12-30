@@ -40,6 +40,16 @@ object ChatCryptoManager {
     private val derivedKeyCache = java.util.concurrent.ConcurrentHashMap<String, SecretKeySpec>()
     private val legacyDerivedKeyCache = java.util.concurrent.ConcurrentHashMap<String, SecretKeySpec>()
 
+    // [إصلاح 10/10] تصفير ومسح مفاتيح التشفير المخزنة مؤقتاً في الذاكرة عند تسجيل الخروج أو حذف الحساب
+    fun clearSensitiveKeyCaches() {
+        masterRoomKeyCacheV3.values.forEach { keyBytes ->
+            java.util.Arrays.fill(keyBytes, 0.toByte())
+        }
+        masterRoomKeyCacheV3.clear()
+        derivedKeyCache.clear()
+        legacyDerivedKeyCache.clear()
+    }
+
     /**
      * الحصول على المفتاح الأساسي من Android KeyStore (بوضع GCM) أو توليده بأمان داخل العتاد
      */

@@ -112,9 +112,10 @@ fun OwnerDashboardScreen(
         val bookingsCount = myBookings.size
         val ratingVal = if (account.numReviews > 0) account.rating.toDouble() else 0.0
         val ratingCount = account.numReviews
+        // [إصلاح 10/10] احتساب الإيرادات الفعلية من الطلبات المكتملة/المدفوعة/المغلقة/المسلّمة فقط (وليس المقبولة قيد التنفيذ)
         val revenueYer = myBookings.filter {
             val st = it.status.uppercase()
-            st == "COMPLETED" || st == "ACCEPTED" || st == "APPROVED"
+            st == "COMPLETED" || st == "PAID" || st == "CLOSED" || st == "DELIVERED"
         }.sumOf { if (it.totalAmount > 0.0) it.totalAmount else it.price }
 
         Column(
@@ -162,7 +163,7 @@ fun OwnerDashboardScreen(
 
                 // Card 4: Revenue
                 StatCard(
-                    title = "الإيرادات التقديرية",
+                    title = "الإيرادات المكتملة",
                     value = String.format(java.util.Locale.US, "%,.0f", revenueYer),
                     unit = "YER",
                     icon = "💰",

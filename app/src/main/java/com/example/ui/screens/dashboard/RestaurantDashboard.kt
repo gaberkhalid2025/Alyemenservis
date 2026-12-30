@@ -102,7 +102,7 @@ fun RestaurantDashboard(
         )
     }
 
-    val computedStats = remember(uiState.stats, restaurantOrders, uiState.reviews, uiState.products, liveAccount) {
+    val computedStats = remember(uiState.stats, uiState.isLoading, restaurantOrders, uiState.reviews, uiState.products, liveAccount) {
         val activeCount = restaurantOrders.count {
             it.status.uppercase() in listOf(
                 BookingStatus.PENDING.code,
@@ -124,14 +124,17 @@ fun RestaurantDashboard(
         } else {
             liveAccount.rating.toDouble()
         }
+        // [إصلاح 10/10] اعتماد القائمة الحية بدلاً من maxOf لمنع بقاء أعداد قديمة منتفخة بعد الحذف أو الإلغاء
+        val ordersReady = restaurantOrders.isNotEmpty() || !uiState.isLoading
+        val liveReviewsCount = maxOf(uiState.reviews.size, liveAccount.numReviews)
         DashboardStatsEntity(
             totalViews = uiState.stats.totalViews,
-            activeBookingsCount = maxOf(uiState.stats.activeBookingsCount, activeCount),
-            completedBookingsCount = maxOf(uiState.stats.completedBookingsCount, completedCount),
+            activeBookingsCount = if (ordersReady) activeCount else uiState.stats.activeBookingsCount,
+            completedBookingsCount = if (ordersReady) completedCount else uiState.stats.completedBookingsCount,
             averageRating = avgRating,
-            totalReviewsCount = maxOf(uiState.stats.totalReviewsCount, maxOf(uiState.reviews.size, liveAccount.numReviews)),
-            totalRevenueYer = maxOf(uiState.stats.totalRevenueYer, revenue),
-            totalProductsCount = maxOf(uiState.stats.totalProductsCount, uiState.products.size),
+            totalReviewsCount = if (liveReviewsCount > 0 || !uiState.isLoading) liveReviewsCount else uiState.stats.totalReviewsCount,
+            totalRevenueYer = if (ordersReady) revenue else uiState.stats.totalRevenueYer,
+            totalProductsCount = if (uiState.products.isNotEmpty() || !uiState.isLoading) uiState.products.size else uiState.stats.totalProductsCount,
             pendingRequestsCount = restaurantOrders.count { it.status.equals(BookingStatus.PENDING.code, ignoreCase = true) }
         )
     }

@@ -91,7 +91,11 @@ class ChatViewModel @Inject constructor(
         if (_currentChannel.value?.id != channelId) {
             val provisional = ChatChannel(
                 id = channelId,
-                participants = listOf(currentUserId, fallbackTargetUserId ?: channelId).filter { it.isNotBlank() },
+                // [إصلاح 10/10] عدم استخدام channelId كمعرّف مستخدم وهمي داخل قائمة المشاركين
+                participants = listOfNotNull(
+                    currentUserId.takeIf { it.isNotBlank() },
+                    fallbackTargetUserId?.takeIf { it.isNotBlank() }
+                ),
                 title = fallbackUserName ?: "المحادثة",
                 type = if (relatedEntityType == "PASSWORD_RECOVERY" || relatedEntityType == "SUPPORT") ChannelType.SUPPORT else ChannelType.PRIVATE,
                 relatedEntityId = relatedEntityId,
@@ -109,7 +113,13 @@ class ChatViewModel @Inject constructor(
                 // [تعديل] التأكد من صحة توجيه المحادثة وحفظ relatedEntityId و relatedEntityType بدقة
                 val isPasswordRecovery = relatedEntityType == "PASSWORD_RECOVERY" || relatedEntityType == "SUPPORT"
                 val channelType = if (isPasswordRecovery) ChannelType.SUPPORT else ChannelType.PRIVATE
-                val targetId = if (isPasswordRecovery) ChatRepository.SUPPORT_ADMIN_ID else (fallbackTargetUserId ?: channelId)
+                // [إصلاح 10/10] إيقاف إنشاء قناة وهمية عندما يغيب الطرف الآخر في المحادثات الخاصة
+                val cleanTargetId = fallbackTargetUserId?.trim().orEmpty()
+                if (!isPasswordRecovery && cleanTargetId.isBlank()) {
+                    _eventFlow.emit(ChatEvent.ShowError("تعذّر تحديد الطرف الآخر لبدء المحادثة"))
+                    return@launch
+                }
+                val targetId = if (isPasswordRecovery) ChatRepository.SUPPORT_ADMIN_ID else cleanTargetId
                 val targetName = if (isPasswordRecovery) ChatRepository.SUPPORT_ADMIN_NAME else (fallbackUserName ?: "مقدم الخدمة")
                 val res = repository.getOrCreateChannel(
                     currentUserId = currentUserId,

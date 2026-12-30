@@ -147,7 +147,7 @@ fun MallDashboard(
         }
     }
 
-    val computedStats = remember(uiState.stats, mallOrders, uiState.reviews, tenants, liveAccount) {
+    val computedStats = remember(uiState.stats, uiState.isLoading, mallOrders, uiState.reviews, tenants, liveAccount) {
         val activeCount = mallOrders.count {
             it.status.uppercase() in listOf(
                 BookingStatus.PENDING.code,
@@ -168,14 +168,17 @@ fun MallDashboard(
         } else {
             liveAccount.rating.toDouble().takeIf { it > 0.0 } ?: 5.0
         }
+        // [إصلاح 10/10] اعتماد القائمة الحية بدلاً من maxOf لمنع بقاء أعداد قديمة منتفخة بعد الحذف أو الإلغاء
+        val ordersReady = mallOrders.isNotEmpty() || !uiState.isLoading
+        val liveReviewsCount = maxOf(uiState.reviews.size, liveAccount.numReviews)
         DashboardStatsEntity(
             totalViews = uiState.stats.totalViews,
-            activeBookingsCount = maxOf(uiState.stats.activeBookingsCount, activeCount),
-            completedBookingsCount = maxOf(uiState.stats.completedBookingsCount, completedCount),
+            activeBookingsCount = if (ordersReady) activeCount else uiState.stats.activeBookingsCount,
+            completedBookingsCount = if (ordersReady) completedCount else uiState.stats.completedBookingsCount,
             averageRating = avgRating,
-            totalReviewsCount = maxOf(uiState.stats.totalReviewsCount, maxOf(uiState.reviews.size, liveAccount.numReviews)),
-            totalRevenueYer = maxOf(uiState.stats.totalRevenueYer, revenue),
-            totalProductsCount = maxOf(uiState.stats.totalProductsCount, tenants.size),
+            totalReviewsCount = if (liveReviewsCount > 0 || !uiState.isLoading) liveReviewsCount else uiState.stats.totalReviewsCount,
+            totalRevenueYer = if (ordersReady) revenue else uiState.stats.totalRevenueYer,
+            totalProductsCount = if (tenants.isNotEmpty() || !uiState.isLoading) tenants.size else uiState.stats.totalProductsCount,
             pendingRequestsCount = mallOrders.count { it.status.equals(BookingStatus.PENDING.code, ignoreCase = true) }
         )
     }
