@@ -216,7 +216,7 @@ internal class AdminRequestsAndUsersDelegate(
                 .limit(60)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        android.util.Log.e("AdminRequests", "loadPendingTechnicians listener error: ${error.code} ${error.message}")
+                        com.example.utils.SafeLog.error("AdminRequests", "loadPendingTechnicians listener error: ${error.code} ${error.message}")
                         if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                             val msg = if (AdminSecurityManager.isCurrentStaffEmailUnverified()) {
                                 "🔒 تعذر تحميل طلبات الانضمام لأن بريد الإدارة غير موثّق في Firebase. افتح رابط التوثيق ثم اضغط (تحققت الآن)."
@@ -273,7 +273,7 @@ internal class AdminRequestsAndUsersDelegate(
                     }
                 }
         } catch (e: Exception) {
-            android.util.Log.e("AdminRequests", "loadPendingTechnicians setup failed: ${e.message}")
+            com.example.utils.SafeLog.error("AdminRequests", "loadPendingTechnicians setup failed: ${e.message}")
         }
     }
 

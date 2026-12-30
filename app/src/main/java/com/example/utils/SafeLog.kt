@@ -27,4 +27,30 @@ object SafeLog {
             // Ignored when android.util.Log is unavailable in plain JVM tests
         }
     }
+
+    fun warn(tag: String, message: String, err: Throwable? = null) {
+        try {
+            if (BuildConfig.DEBUG) {
+                if (err != null) Log.w(tag, message, err) else Log.w(tag, message)
+            } else if (err != null && err.javaClass.simpleName != "CancellationException") {
+                Log.w(tag, "Handled ${err.javaClass.simpleName}")
+            }
+        } catch (_: Throwable) {
+            // Ignored when android.util.Log is unavailable in plain JVM tests
+        }
+    }
+
+    fun warn(tag: String, err: Throwable) = warnHandled(tag, err)
+
+    fun error(tag: String, message: String, err: Throwable? = null) {
+        try {
+            if (BuildConfig.DEBUG) {
+                if (err != null) Log.e(tag, message, err) else Log.e(tag, message)
+            } else {
+                Log.e(tag, "Handled ${err?.javaClass?.simpleName ?: "error"}")
+            }
+        } catch (_: Throwable) {
+            // Ignored when android.util.Log is unavailable in plain JVM tests
+        }
+    }
 }

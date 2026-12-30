@@ -121,7 +121,7 @@ object NotificationHelper {
 
             manager.notify(notificationId, builder.build())
         } catch (e: Exception) {
-            android.util.Log.w("NotificationHelper", "Failed to show notification: ${e.message}")
+            com.example.utils.SafeLog.warn("NotificationHelper", "Failed to show notification: ${e.message}")
         }
     }
 }

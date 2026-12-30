@@ -9,7 +9,6 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.Keep
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -129,7 +128,7 @@ class AgoraVoiceManager(private val context: Context) {
                 SafeLog.debug("AgoraVoiceManager", "RtcEngine class available for initialization.")
             }
         } catch (e: Exception) {
-            Log.w("AgoraVoiceManager", "Agora RTC SDK check failed: ${e.message}")
+            com.example.utils.SafeLog.warn("AgoraVoiceManager", "Agora RTC SDK check failed: ${e.message}")
         }
     }
 
@@ -145,7 +144,7 @@ class AgoraVoiceManager(private val context: Context) {
         maxDurationSec: Int = 600
     ) {
         if (!isConfigured()) {
-            Log.w("AgoraVoiceManager", "Cannot start call: Agora App ID or RTC SDK is missing.")
+            com.example.utils.SafeLog.warn("AgoraVoiceManager", "Cannot start call: Agora App ID or RTC SDK is missing.")
             _errorMessage.value = "خدمة المكالمات الصوتية غير مهيأة حالياً (مفقود معرف Agora أو حزمة الصوت)."
             _callState.value = CallState.ERROR
             return
@@ -196,7 +195,7 @@ class AgoraVoiceManager(private val context: Context) {
         try {
             audioManager?.isMicrophoneMute = newMute
         } catch (e: Exception) {
-            android.util.Log.w("AgoraVoiceManager", "toggleMute failed: ${e.message}")
+            com.example.utils.SafeLog.warn("AgoraVoiceManager", "toggleMute failed: ${e.message}")
         }
     }
 
@@ -227,7 +226,7 @@ class AgoraVoiceManager(private val context: Context) {
                 audioManager?.isSpeakerphoneOn = speakerOn
             }
         } catch (e: Exception) {
-            android.util.Log.w("AgoraVoiceManager", "configureAudioRouting failed: ${e.message}")
+            com.example.utils.SafeLog.warn("AgoraVoiceManager", "configureAudioRouting failed: ${e.message}")
         }
     }
 
@@ -275,7 +274,7 @@ class AgoraVoiceManager(private val context: Context) {
             audioManager?.mode = AudioManager.MODE_NORMAL
             audioManager?.isMicrophoneMute = false
         } catch (e: Exception) {
-            android.util.Log.w("AgoraVoiceManager", "endCall audio cleanup failed: ${e.message}")
+            com.example.utils.SafeLog.warn("AgoraVoiceManager", "endCall audio cleanup failed: ${e.message}")
         }
 
         handler.postDelayed({

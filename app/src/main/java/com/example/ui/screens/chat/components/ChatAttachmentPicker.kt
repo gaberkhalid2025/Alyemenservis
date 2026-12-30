@@ -362,7 +362,7 @@ internal fun sendCurrentLocation(
             onFallbackToPicker()
         }
     } catch (e: Exception) {
-        android.util.Log.w("ChatAttachmentPicker", "Auto location share failed: ${e.message}")
+        com.example.utils.SafeLog.warn("ChatAttachmentPicker", "Auto location share failed: ${e.message}")
         Toast.makeText(context, "تعذر تحديد الموقع تلقائياً، اختره من الخريطة", Toast.LENGTH_SHORT).show()
         onFallbackToPicker()
     }

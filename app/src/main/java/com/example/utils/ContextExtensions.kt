@@ -19,15 +19,15 @@ fun Context.safeStartActivity(
         startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) {
-        android.util.Log.w("SafeStartActivity", "ActivityNotFoundException: ${e.message}")
+        com.example.utils.SafeLog.warn("SafeStartActivity", "ActivityNotFoundException: ${e.message}")
         Toast.makeText(this, fallbackMessage, Toast.LENGTH_SHORT).show()
         false
     } catch (e: SecurityException) {
-        android.util.Log.w("SafeStartActivity", "SecurityException: ${e.message}")
+        com.example.utils.SafeLog.warn("SafeStartActivity", "SecurityException: ${e.message}")
         Toast.makeText(this, "لا تتوفر صلاحية لفتح هذا التطبيق", Toast.LENGTH_SHORT).show()
         false
     } catch (e: Exception) {
-        android.util.Log.w("SafeStartActivity", "Failed to start activity: ${e.message}")
+        com.example.utils.SafeLog.warn("SafeStartActivity", "Failed to start activity: ${e.message}")
         Toast.makeText(this, fallbackMessage, Toast.LENGTH_SHORT).show()
         false
     }

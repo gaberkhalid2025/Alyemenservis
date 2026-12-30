@@ -105,7 +105,7 @@ fun UrgentTimerComponent(
         label = "ColorTransition"
     )
 
-    val timeFormatted = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
+    val timeFormatted = String.format(Locale.US, "%02d:%02d", minutes, seconds)
 
     if (isCompact) {
         Row(

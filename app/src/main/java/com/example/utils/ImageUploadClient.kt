@@ -2,7 +2,6 @@ package com.example.utils
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -162,7 +161,7 @@ object ImageUploadClient {
                 true to ""
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Image quota check skipped: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Image quota check skipped: ${e.message}")
             true to ""
         }
     }
@@ -173,7 +172,7 @@ object ImageUploadClient {
             if (user.isAnonymous) return null
             user.getIdToken(false).await().token
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to obtain Firebase ID token: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Unable to obtain Firebase ID token: ${e.message}")
             null
         }
     }
@@ -258,7 +257,7 @@ object ImageUploadClient {
                 val directRes = uploadDirectlyToImageKit(bytes, mimeType, sigResult.getOrThrow(), imageKitUploadUrl)
                 if (directRes.isSuccess) return directRes
                 // Direct upload to upload.imagekit.io failed — retry via this backend's /upload proxy
-                Log.w(TAG, "Direct ImageKit upload failed (${directRes.exceptionOrNull()?.message}); retrying via $baseUrl/upload")
+                com.example.utils.SafeLog.warn(TAG, "Direct ImageKit upload failed (${directRes.exceptionOrNull()?.message}); retrying via $baseUrl/upload")
                 val proxyRes = uploadViaBackendProxy(baseUrl, bytes, safeFolder, safeFile, mimeType, token, forceJsonProxy)
                 if (proxyRes.isSuccess) return proxyRes
                 lastError = proxyRes.exceptionOrNull() ?: directRes.exceptionOrNull()
@@ -280,7 +279,7 @@ object ImageUploadClient {
             }
 
             // Transient network/DNS/SNI/5xx error — automatically fail over to next backend (e.g. Appwrite)
-            Log.w(TAG, "Backend $baseUrl unavailable ($authMsg); trying next backend")
+            com.example.utils.SafeLog.warn(TAG, "Backend $baseUrl unavailable ($authMsg); trying next backend")
             lastError = sigResult.exceptionOrNull()
         }
 
@@ -334,7 +333,7 @@ object ImageUploadClient {
                 )
             }
         } catch (e: Exception) {
-            Log.w(TAG, "ImageKit /auth signature failed: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "ImageKit /auth signature failed: ${e.message}")
             Result.failure(e)
         }
     }
@@ -375,7 +374,7 @@ object ImageUploadClient {
                 parseUploadResponse(rawBody)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Direct ImageKit upload failed: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Direct ImageKit upload failed: ${e.message}")
             Result.failure(e)
         }
     }
@@ -425,7 +424,7 @@ object ImageUploadClient {
                 parseUploadResponse(rawBody)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Proxy upload failed on $baseUrl: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Proxy upload failed on $baseUrl: ${e.message}")
             Result.failure(e)
         }
     }
@@ -470,7 +469,7 @@ object ImageUploadClient {
                     lastError = IllegalStateException("Image delete failed (${response.code})")
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "ImageKit delete failed on $baseUrl: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "ImageKit delete failed on $baseUrl: ${e.message}")
                 lastError = e
             }
         }

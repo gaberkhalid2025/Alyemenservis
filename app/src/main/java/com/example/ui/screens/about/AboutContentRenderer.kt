@@ -75,7 +75,7 @@ fun AboutContentRenderer(
                 }
                 context.startActivity(intent)
             } catch (e: Exception) {
-                android.util.Log.w("AboutContentRenderer", "Failed to open URL: $url", e)
+                com.example.utils.SafeLog.warn("AboutContentRenderer", "Failed to open URL: $url", e)
                 android.widget.Toast.makeText(context, trText("تعذر فتح الرابط على هذا الجهاز", "Unable to open link on this device", isEn), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
@@ -95,7 +95,7 @@ fun AboutContentRenderer(
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            android.util.Log.w("AboutContentRenderer", "Failed to open WhatsApp", e)
+            com.example.utils.SafeLog.warn("AboutContentRenderer", "Failed to open WhatsApp", e)
             android.widget.Toast.makeText(context, trText("تطبيق واتساب أو المتصفح غير متاح", "WhatsApp or browser unavailable", isEn), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
@@ -108,7 +108,7 @@ fun AboutContentRenderer(
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            android.util.Log.w("AboutContentRenderer", "Failed to open Dialer", e)
+            com.example.utils.SafeLog.warn("AboutContentRenderer", "Failed to open Dialer", e)
             android.widget.Toast.makeText(context, trText("تعذر فتح تطبيق الاتصال", "Unable to open phone app", isEn), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
@@ -121,7 +121,7 @@ fun AboutContentRenderer(
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            android.util.Log.w("AboutContentRenderer", "Failed to open Email", e)
+            com.example.utils.SafeLog.warn("AboutContentRenderer", "Failed to open Email", e)
             android.widget.Toast.makeText(context, trText("لا يوجد تطبيق بريد إلكتروني مثبت", "No email app installed", isEn), android.widget.Toast.LENGTH_SHORT).show()
         }
     }

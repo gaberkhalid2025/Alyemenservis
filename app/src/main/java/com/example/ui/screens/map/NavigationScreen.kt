@@ -2,7 +2,6 @@ package com.example.ui.screens.map
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -343,7 +342,7 @@ fun NavigationScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
-            Log.e(NAV_TAG, "Route calculation failed: ${t.message}", t)
+            com.example.utils.SafeLog.error(NAV_TAG, "Route calculation failed: ${t.message}", t)
             routeFailures += 1
             if (routeFailures <= 3) {
                 scope.launch {

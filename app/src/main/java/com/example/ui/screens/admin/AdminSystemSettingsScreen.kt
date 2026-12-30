@@ -306,7 +306,7 @@ fun AdminSystemSettingsScreenContent(
                     context.getSharedPreferences("yemen_service_prefs", android.content.Context.MODE_PRIVATE)
                         .edit().putLong("nav_settings_last_sync_ms", now).apply()
                 }.addOnFailureListener { err ->
-                    android.util.Log.w("AdminSettings", "Failed to update navigation settings: ${err.message}")
+                    com.example.utils.SafeLog.warn("AdminSettings", "Failed to update navigation settings: ${err.message}")
                 }
                 viewModel.db.collection("settings").document("main_settings").set(
                     mapOf(
@@ -332,7 +332,7 @@ fun AdminSystemSettingsScreenContent(
                     Toast.makeText(context, "✅ تم حفظ ومزامنة إعدادات وتفضيلات النظام سحابياً!", Toast.LENGTH_SHORT).show()
                 }.addOnFailureListener { err ->
                     isSavingSettings = false
-                    android.util.Log.w("AdminSettings", "Failed saving main_settings", err)
+                    com.example.utils.SafeLog.warn("AdminSettings", "Failed saving main_settings", err)
                     Toast.makeText(context, "❌ تعذر حفظ الإعدادات: ${err.localizedMessage ?: "تحقق من الاتصال وحاول مجدداً"}", Toast.LENGTH_LONG).show()
                 }
             },

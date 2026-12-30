@@ -3,7 +3,6 @@ package com.example.utils
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -92,7 +91,7 @@ object RealValhallaNavigator {
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
-            Log.e(TAG, "Route calculation failed: ${t.message}", t)
+            com.example.utils.SafeLog.error(TAG, "Route calculation failed: ${t.message}", t)
             val fallbackSpeed = when (travelMode) {
                 NavTravelMode.CAR -> 10.0
                 NavTravelMode.MOTORCYCLE -> 12.0
@@ -148,7 +147,7 @@ object RealValhallaNavigator {
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                Log.e(TAG, "OSRM failed: ${t.message}", t)
+                com.example.utils.SafeLog.error(TAG, "OSRM failed: ${t.message}", t)
                 null
             }
             if (online != null && online.error == null && online.coordinates.size >= 2) {
@@ -192,7 +191,7 @@ object RealValhallaNavigator {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {
-                    Log.e(TAG, "OSRM alternatives failed: ${t.message}", t)
+                    com.example.utils.SafeLog.error(TAG, "OSRM alternatives failed: ${t.message}", t)
                     null
                 }
                 if (!onlineList.isNullOrEmpty()) {
@@ -209,7 +208,7 @@ object RealValhallaNavigator {
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
-            Log.e(TAG, "Route alternatives calculation failed: ${t.message}", t)
+            com.example.utils.SafeLog.error(TAG, "Route alternatives calculation failed: ${t.message}", t)
             val fallbackSpeed = when (travelMode) {
                 NavTravelMode.CAR -> 10.0
                 NavTravelMode.MOTORCYCLE -> 12.0
@@ -278,7 +277,7 @@ object RealValhallaNavigator {
         } catch (t: Throwable) {
             val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
             NativeValhallaStatus.lastError = "${cause.javaClass.simpleName}: ${cause.message}"
-            Log.e(TAG, "Native Valhalla alternatives failed: ${NativeValhallaStatus.lastError}", cause)
+            com.example.utils.SafeLog.error(TAG, "Native Valhalla alternatives failed: ${NativeValhallaStatus.lastError}", cause)
             emptyList()
         }
     }
@@ -350,7 +349,7 @@ object RealValhallaNavigator {
         } catch (t: Throwable) {
             val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
             NativeValhallaStatus.lastError = "${cause.javaClass.simpleName}: ${cause.message}"
-            Log.e(TAG, "Native Valhalla failed: ${NativeValhallaStatus.lastError}", cause)
+            com.example.utils.SafeLog.error(TAG, "Native Valhalla failed: ${NativeValhallaStatus.lastError}", cause)
             AppErrorLogManager.logApiError("Valhalla", "فشل المحرك الأصلي: ${cause.javaClass.simpleName}", cause)
             null
         }

@@ -47,7 +47,7 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
         firestoreListeners.add(reg)
         reg
     } catch (e: Exception) {
-        android.util.Log.e("RealtimeSyncHelper", "Failed to add Query listener: ${e.message}", e)
+        com.example.utils.SafeLog.error("RealtimeSyncHelper", "Failed to add Query listener: ${e.message}", e)
         com.example.utils.AppErrorLogManager.logFirestoreError("RealtimeSyncHelper", "Failed to add Query listener", e)
         null
     }
@@ -60,7 +60,7 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
         firestoreListeners.add(reg)
         reg
     } catch (e: Exception) {
-        android.util.Log.e("RealtimeSyncHelper", "Failed to add Document listener: ${e.message}", e)
+        com.example.utils.SafeLog.error("RealtimeSyncHelper", "Failed to add Document listener: ${e.message}", e)
         com.example.utils.AppErrorLogManager.logFirestoreError("RealtimeSyncHelper", "Failed to add Document listener", e)
         null
     }

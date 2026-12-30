@@ -75,7 +75,7 @@ internal fun AuthViewModel.updateUserFcmTokenHelper(
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.e("AuthViewModel", "Error updating fcmToken: ", e)
+            com.example.utils.SafeLog.error("AuthViewModel", "Error updating fcmToken: ", e)
         }
     }
 }
@@ -195,7 +195,7 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
                             _currentSupervisorPermissions.value = perms
                         }
                     } catch (e: Exception) {
-                        android.util.Log.w("AuthSessionHelper", "Supervisor permissions read warning: ${e.message}")
+                        com.example.utils.SafeLog.warn("AuthSessionHelper", "Supervisor permissions read warning: ${e.message}")
                     }
                 }
             }
@@ -214,7 +214,7 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
             onFavoritesLoaded?.invoke(savedFavs)
         }
     } catch (e: Exception) {
-        android.util.Log.w("AuthSessionHelper", "Favorites read warning: ${e.message}")
+        com.example.utils.SafeLog.warn("AuthSessionHelper", "Favorites read warning: ${e.message}")
     }
 
     autoSyncProviderCredentialsHelper(savedJoinPhone, sp)

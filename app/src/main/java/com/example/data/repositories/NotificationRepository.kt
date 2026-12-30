@@ -43,7 +43,7 @@ class NotificationRepository {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.e("NotificationRepository", "Error cleaning up old notifications: ${e.message}")
+            com.example.utils.SafeLog.error("NotificationRepository", "Error cleaning up old notifications: ${e.message}")
         }
     }
 }

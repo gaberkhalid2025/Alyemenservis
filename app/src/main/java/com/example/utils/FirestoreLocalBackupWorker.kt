@@ -3,7 +3,6 @@ package com.example.utils
 import com.example.utils.*
 
 import android.content.Context
-import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -70,7 +69,7 @@ class FirestoreLocalBackupWorker(
                     }
                     collectionsJson.put(colName, arr)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed backing up collection $colName", e)
+                    com.example.utils.SafeLog.error(TAG, "Failed backing up collection $colName", e)
                 }
             }
             rootJson.put("collections", collectionsJson)
@@ -104,7 +103,7 @@ class FirestoreLocalBackupWorker(
             com.example.utils.SafeLog.debug(TAG, "Daily encrypted backup created successfully: ${backupFile.absolutePath}, size=${backupFile.length()} bytes")
             Result.success()
         } catch (e: Exception) {
-            Log.e(TAG, "Error performing Firestore local backup", e)
+            com.example.utils.SafeLog.error(TAG, "Error performing Firestore local backup", e)
             Result.retry()
         }
     }

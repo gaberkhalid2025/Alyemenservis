@@ -1,6 +1,5 @@
 package com.example.data.repositories
 
-import android.util.Log
 import com.example.data.local.ChatLocalDataSource
 import com.example.data.models.*
 import com.example.utils.AppError
@@ -38,7 +37,7 @@ internal class ChatMessageDelegate(
         return try {
             com.example.utils.ChatCryptoManager.encrypt(plain, channelId)
         } catch (e: Exception) {
-            Log.w("ChatRepository", "Cloud message encryption fallback: ${e.message}")
+            com.example.utils.SafeLog.warn("ChatRepository", "Cloud message encryption fallback: ${e.message}")
             plain
         }
     }
@@ -48,7 +47,7 @@ internal class ChatMessageDelegate(
         return try {
             com.example.utils.ChatCryptoManager.decrypt(value, channelId)
         } catch (e: Exception) {
-            Log.w("ChatRepository", "Cloud message decrypt warning ($channelId): ${e.message}")
+            com.example.utils.SafeLog.warn("ChatRepository", "Cloud message decrypt warning ($channelId): ${e.message}")
             value
         }
     }
@@ -92,7 +91,7 @@ internal class ChatMessageDelegate(
 
         val listener = query.addSnapshotListener { snapshot, error ->
             if (error != null) {
-                Log.e("ChatRepository", "Messages listener error: ${error.message}")
+                com.example.utils.SafeLog.error("ChatRepository", "Messages listener error: ${error.message}")
                 return@addSnapshotListener
             }
 
@@ -282,7 +281,7 @@ internal class ChatMessageDelegate(
             local?.removePendingMessage(messageId)
             AppResult.Success(confirmedMsg)
         } catch (e: Exception) {
-            Log.e("ChatRepository", "sendMessage failed, saving to offline queue: ${e.message}")
+            com.example.utils.SafeLog.error("ChatRepository", "sendMessage failed, saving to offline queue: ${e.message}")
             // Fallback: Queue the same message ID offline without creating a duplicate record
             val offlineMsg = initialMsg.copy(
                 status = MessageStatus.PENDING,
@@ -319,7 +318,7 @@ internal class ChatMessageDelegate(
             ).await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            Log.e("ChatRepository", "updateMessageMediaUrl failed: ${e.message}")
+            com.example.utils.SafeLog.error("ChatRepository", "updateMessageMediaUrl failed: ${e.message}")
             AppResult.Error(AppError.NetworkError(e))
         }
     }
@@ -341,7 +340,7 @@ internal class ChatMessageDelegate(
             ).await()
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            Log.e("ChatRepository", "updateMessageStatus failed: ${e.message}")
+            com.example.utils.SafeLog.error("ChatRepository", "updateMessageStatus failed: ${e.message}")
             AppResult.Error(AppError.NetworkError(e))
         }
     }
@@ -434,7 +433,7 @@ internal class ChatMessageDelegate(
             }
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            Log.e("ChatRepository", "markChannelAsRead error: ${e.message}")
+            com.example.utils.SafeLog.error("ChatRepository", "markChannelAsRead error: ${e.message}")
             AppResult.Error(AppError.NetworkError(e))
         }
     }

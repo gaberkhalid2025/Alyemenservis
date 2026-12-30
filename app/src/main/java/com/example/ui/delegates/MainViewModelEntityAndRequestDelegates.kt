@@ -17,12 +17,12 @@ fun MainViewModel.updateBusinessAccountStatus(accountId: String, isActive: Boole
         try {
             adminViewModel.crud.updateFields("stores", accountId, mapOf("isActive" to isActive))
         } catch (e: Exception) {
-            android.util.Log.e("MainViewModel", "Error: ", e)
+            com.example.utils.SafeLog.error("MainViewModel", "Error: ", e)
         }
         try {
             adminViewModel.crud.updateFields("providers", accountId, mapOf("isAvailable" to isActive))
         } catch (e: Exception) {
-            android.util.Log.e("MainViewModel", "Error: ", e)
+            com.example.utils.SafeLog.error("MainViewModel", "Error: ", e)
         }
     }
 }

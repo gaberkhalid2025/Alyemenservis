@@ -225,7 +225,7 @@ class StoreManagementViewModel @Inject constructor(
             .limit(50)
             .addSnapshotListener { snap, error ->
                 if (error != null) {
-                    android.util.Log.w("StoreManagementVM", "Products listener error for $storeId: ${error.message}")
+                    com.example.utils.SafeLog.warn("StoreManagementVM", "Products listener error for $storeId: ${error.message}")
                     return@addSnapshotListener
                 }
                 if (snap != null) {

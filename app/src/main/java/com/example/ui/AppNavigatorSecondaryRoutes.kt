@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -221,7 +220,7 @@ internal fun AppNavigatorSecondaryRoutesHost(
         }
         else -> {
             LaunchedEffect(activeScreen) {
-                Log.w("AppNavigator", "Unhandled screen route: $activeScreen")
+                com.example.utils.SafeLog.warn("AppNavigator", "Unhandled screen route: $activeScreen")
             }
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("الشاشة المعروضة: $activeScreen", color = Color.White, fontSize = 14.sp)

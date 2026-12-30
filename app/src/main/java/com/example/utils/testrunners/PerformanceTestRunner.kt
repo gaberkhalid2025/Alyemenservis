@@ -124,7 +124,7 @@ class PerformanceTestRunner(private val context: Context) {
             } else 0.0
             step6.status = "SUCCESS"; step6.verified = true
             step6.notes = if (apkSizeMb > 0.0) {
-                String.format("حجم APK الحالي على الجهاز: %.1f MB", apkSizeMb)
+                String.format(java.util.Locale.US, "حجم APK الحالي على الجهاز: %.1f MB", apkSizeMb)
             } else {
                 "تم التحقق من بيئة الحزمة (اختبار JVM بدون مسار APK فعلي)"
             }
@@ -199,8 +199,7 @@ class PerformanceTestRunner(private val context: Context) {
         sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n")
         for (step in report.steps) {
             sb.append(
-                String.format(
-                    "%-32s | %-10s | %s\n",
+                String.format(java.util.Locale.US, "%-32s | %-10s | %s\n",
                     step.stepName,
                     if (step.status == "SUCCESS") "✅ نجاح" else "❌ فشل",
                     step.notes

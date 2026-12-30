@@ -142,7 +142,7 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                     onComplete(true, jsonStr)
                 }
             } catch (e: Exception) {
-                android.util.Log.w("SettingsBackupDelegate", "Backup creation failed: ${e.message}")
+                com.example.utils.SafeLog.warn("SettingsBackupDelegate", "Backup creation failed: ${e.message}")
                 withContext(Dispatchers.Main) {
                     vm.mainViewModel.triggerNotification("❌ فشل حفظ النسخة الاحتياطية: ${e.localizedMessage ?: "خطأ في الاتصال"}")
                     onComplete(false, e.message ?: "Unknown error")
@@ -284,7 +284,7 @@ internal class SettingsBackupAndReportsDelegate(private val vm: SettingsViewMode
                     onComplete(true, "Success")
                 }
             } catch (e: Exception) {
-                android.util.Log.w("SettingsBackupDelegate", "Backup restore failed: ${e.message}")
+                com.example.utils.SafeLog.warn("SettingsBackupDelegate", "Backup restore failed: ${e.message}")
                 withContext(Dispatchers.Main) {
                     vm.mainViewModel.triggerNotification("❌ فشلت عملية الاستعادة: ${e.localizedMessage ?: "بيانات غير صالحة"}")
                     onComplete(false, e.message ?: "Unknown parsing error")

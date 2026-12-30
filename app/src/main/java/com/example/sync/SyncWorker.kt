@@ -1,7 +1,6 @@
 package com.example.sync
 
 import android.content.Context
-import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.utils.FullSyncManager
@@ -62,7 +61,7 @@ class SyncWorker(
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                Log.w(TAG, "Catalog delta sync skipped: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "Catalog delta sync skipped: ${e.message}")
             }
 
             // 2. معالجة طابور وضع عدم الاتصال (Offline Queue) والانتظار الفعلي حتى اكتمال الإرسال
@@ -92,7 +91,7 @@ class SyncWorker(
                         val payloadObj = try {
                             org.json.JSONObject(payloadStr)
                         } catch (pe: Exception) {
-                            Log.w(TAG, "Malformed legacy booking payload ($itemId): ${pe.message}")
+                            com.example.utils.SafeLog.warn(TAG, "Malformed legacy booking payload ($itemId): ${pe.message}")
                             legacyQueueSuccess = false
                             continue
                         }
@@ -106,7 +105,7 @@ class SyncWorker(
                                 .await()
                             syncedIds.add(itemId)
                         } catch (e: Exception) {
-                            Log.w(TAG, "Legacy booking flush failed ($docId): ${e.message}")
+                            com.example.utils.SafeLog.warn(TAG, "Legacy booking flush failed ($docId): ${e.message}")
                             legacyQueueSuccess = false
                         }
                     }
@@ -115,7 +114,7 @@ class SyncWorker(
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Legacy offline queue flush skipped: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "Legacy offline queue flush skipped: ${e.message}")
                 legacyQueueSuccess = false
             }
 
@@ -123,7 +122,7 @@ class SyncWorker(
             try {
                 com.example.data.local.ChatLocalDataSource.getInstance(applicationContext).pruneStaleCache()
             } catch (e: Exception) {
-                Log.w(TAG, "Chat cache prune warning: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "Chat cache prune warning: ${e.message}")
             }
 
             if (queueSuccess && legacyQueueSuccess) {
@@ -138,7 +137,7 @@ class SyncWorker(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Background sync worker failed: ${e.message}", e)
+            com.example.utils.SafeLog.error(TAG, "Background sync worker failed: ${e.message}", e)
             if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
                 Result.retry()
             } else {

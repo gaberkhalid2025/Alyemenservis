@@ -1,6 +1,5 @@
 package com.example.data.sync
 
-import android.util.Log
 import com.example.data.LocalAppCacheManager
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -117,7 +116,7 @@ object FirestoreDeltaSyncManager {
             cachedMetaFetchedAt = System.currentTimeMillis()
             result
         } catch (e: Exception) {
-            Log.w(TAG, "fetchMetaVersions failed, trying local Firestore cache: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "fetchMetaVersions failed, trying local Firestore cache: ${e.message}")
             try {
                 val cachedSnap = db.collection(META_COLLECTION).document(VERSIONS_DOC)
                     .get(Source.CACHE).await()
@@ -185,7 +184,7 @@ object FirestoreDeltaSyncManager {
             .document(VERSIONS_DOC)
             .set(payload, SetOptions.merge())
             .addOnFailureListener { e ->
-                Log.w(TAG, "bumpVersion($key) failed: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "bumpVersion($key) failed: ${e.message}")
             }
     }
 
@@ -288,7 +287,7 @@ object FirestoreDeltaSyncManager {
             )
             sortAndFilter(finalList)
         } catch (e: Exception) {
-            Log.w(TAG, "syncCollection($collectionName, $strategy) failed, returning cache: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "syncCollection($collectionName, $strategy) failed, returning cache: ${e.message}")
             sortAndFilter(cachedItems)
         }
     }

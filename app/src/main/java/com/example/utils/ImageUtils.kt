@@ -37,10 +37,10 @@ object ImageUtils {
                 BitmapFactory.decodeStream(stream, null, decodeOpts)
             }
         } catch (oom: OutOfMemoryError) {
-            android.util.Log.e("ImageUtils", "OOM decoding uri bitmap: ${oom.message}")
+            com.example.utils.SafeLog.error("ImageUtils", "OOM decoding uri bitmap: ${oom.message}")
             null
         } catch (e: Exception) {
-            android.util.Log.w("ImageUtils", "decodeUriSafely failed: ${e.message}")
+            com.example.utils.SafeLog.warn("ImageUtils", "decodeUriSafely failed: ${e.message}")
             null
         }
     }
@@ -78,7 +78,7 @@ object ImageUtils {
 
             Base64.encodeToString(bytes, Base64.NO_WRAP)
         } catch (e: Exception) {
-            android.util.Log.w("ImageUtils", "uriToBase64 failed: ${e.message}")
+            com.example.utils.SafeLog.warn("ImageUtils", "uriToBase64 failed: ${e.message}")
             ""
         }
     }
@@ -127,7 +127,7 @@ object ImageUtils {
 
                 Base64.encodeToString(compressedBytes, Base64.DEFAULT)
             } catch (e: Exception) {
-                android.util.Log.w("ImageUtils", "compressAndOptimizeImage failed: ${e.message}")
+                com.example.utils.SafeLog.warn("ImageUtils", "compressAndOptimizeImage failed: ${e.message}")
                 ""
             }
         }
@@ -165,7 +165,7 @@ object ImageUtils {
             }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
         } catch (oom: OutOfMemoryError) {
-            android.util.Log.e("ImageUtils", "OOM decoding Base64 image: ${oom.message}")
+            com.example.utils.SafeLog.error("ImageUtils", "OOM decoding Base64 image: ${oom.message}")
             null
         } catch (e: Exception) {
             com.example.utils.SafeLog.debug("ImageUtils", "decodeBase64BitmapSafely failed: ${e.message}")

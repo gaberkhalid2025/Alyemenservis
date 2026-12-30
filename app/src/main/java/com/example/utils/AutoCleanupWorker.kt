@@ -1,7 +1,6 @@
 package com.example.utils
 
 import android.content.Context
-import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.google.firebase.firestore.FirebaseFirestore
@@ -62,21 +61,21 @@ class AutoCleanupWorker(
         } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
             when (e.code) {
                 com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED -> {
-                    Log.w("AutoCleanupWorker", "Skipping cleanup without admin permissions")
+                    com.example.utils.SafeLog.warn("AutoCleanupWorker", "Skipping cleanup without admin permissions")
                     Result.success()
                 }
                 com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION,
                 com.google.firebase.firestore.FirebaseFirestoreException.Code.INVALID_ARGUMENT -> {
-                    Log.e("AutoCleanupWorker", "Non-retryable Firestore cleanup error: ${e.code}", e)
+                    com.example.utils.SafeLog.error("AutoCleanupWorker", "Non-retryable Firestore cleanup error: ${e.code}", e)
                     Result.failure()
                 }
                 else -> {
-                    Log.e("AutoCleanupWorker", "Firestore error cleaning expired notifications", e)
+                    com.example.utils.SafeLog.error("AutoCleanupWorker", "Firestore error cleaning expired notifications", e)
                     Result.retry()
                 }
             }
         } catch (e: Exception) {
-            Log.e("AutoCleanupWorker", "Error cleaning expired notifications", e)
+            com.example.utils.SafeLog.error("AutoCleanupWorker", "Error cleaning expired notifications", e)
             Result.retry()
         }
     }

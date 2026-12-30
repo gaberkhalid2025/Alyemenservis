@@ -1,7 +1,6 @@
 package com.example.data.repositories
 
 import android.content.Context
-import android.util.Log
 import com.example.data.local.ChatLocalDataSource
 import com.example.data.models.ChannelType
 import com.example.data.models.ChatChannel
@@ -39,7 +38,7 @@ internal class ChatChannelDelegate(
         val dec = try {
             com.example.utils.ChatCryptoManager.decrypt(raw, ch.id)
         } catch (e: Exception) {
-            Log.w("ChatRepository", "Channel lastMessage decrypt warning (${ch.id}): ${e.message}")
+            com.example.utils.SafeLog.warn("ChatRepository", "Channel lastMessage decrypt warning (${ch.id}): ${e.message}")
             raw
         }
         return if (dec != raw) ch.copy(lastMessage = dec) else ch
@@ -99,7 +98,7 @@ internal class ChatChannelDelegate(
                         customChannelId = existingSupportDoc.id
                     }
                 } catch (e: Exception) {
-                    Log.w("ChatRepository", "Error searching existing support channel: ${e.message}")
+                    com.example.utils.SafeLog.warn("ChatRepository", "Error searching existing support channel: ${e.message}")
                 }
             }
 
@@ -259,7 +258,7 @@ internal class ChatChannelDelegate(
         }
         val listener: ListenerRegistration = query.addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e("ChatRepository", "Firestore channels listener error: ${error.message}")
+                    com.example.utils.SafeLog.error("ChatRepository", "Firestore channels listener error: ${error.message}")
                     return@addSnapshotListener
                 }
 
@@ -293,7 +292,7 @@ internal class ChatChannelDelegate(
             try {
                 listener.remove()
             } catch (e: Exception) {
-                Log.w("ChatRepository", "Channel listener cleanup warning: ${e.message}")
+                com.example.utils.SafeLog.warn("ChatRepository", "Channel listener cleanup warning: ${e.message}")
             }
         }
     }.flowOn(Dispatchers.IO)
@@ -337,7 +336,7 @@ internal class ChatChannelDelegate(
             local?.deleteChannel(channelId)
             AppResult.Success(Unit)
         } catch (e: Exception) {
-            Log.e("ChatRepository", "deleteChannel warning: ${e.message}")
+            com.example.utils.SafeLog.error("ChatRepository", "deleteChannel warning: ${e.message}")
             runCatching { local?.deleteChannel(channelId) }
             AppResult.Success(Unit)
         }

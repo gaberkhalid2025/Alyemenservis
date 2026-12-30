@@ -1,6 +1,5 @@
 package com.example.ui.screens.chat.managers
 
-import android.util.Log
 import com.example.data.models.UserPresence
 import com.example.data.repositories.IChatRepository
 import com.google.firebase.database.FirebaseDatabase
@@ -38,7 +37,7 @@ class ChatPresenceManager(
             val dbUrl = com.google.firebase.FirebaseApp.getInstance().options.databaseUrl
             if (!dbUrl.isNullOrBlank()) FirebaseDatabase.getInstance() else null
         } catch (e: Exception) {
-            Log.w("ChatPresenceManager", "RealtimeDatabase unavailable: ${e.message}")
+            com.example.utils.SafeLog.warn("ChatPresenceManager", "RealtimeDatabase unavailable: ${e.message}")
             null
         }
     }
@@ -91,7 +90,7 @@ class ChatPresenceManager(
                     rtdbWritten = true
                 }
             } catch (e: Exception) {
-                Log.w("ChatPresenceManager", "RTDB presence update fallback: ${e.message}")
+                com.example.utils.SafeLog.warn("ChatPresenceManager", "RTDB presence update fallback: ${e.message}")
             }
 
             // 2. مزامنة Firestore فقط كبديل عند عدم توفر RTDB لتفادي الكتابة المزدوجة وحماية حصة Spark

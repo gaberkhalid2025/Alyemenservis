@@ -222,7 +222,7 @@ class AiAssistantEngine(private val context: Context) {
             .replace(Regex("[\\p{So}\\p{Cn}\\p{Sk}\\p{Sm}]"), " ")
             .replace(Regex("[.,!?;:\"'()\\[\\]\\-_/\\\\#@*]"), " ")
             .trim()
-        val queryLower = cleanQuery.lowercase(Locale.getDefault())
+        val queryLower = cleanQuery.lowercase(Locale.ROOT)
         val queryNorm = normalizeArabicInternal(queryLower)
 
         synchronized(queryCache) {
@@ -269,7 +269,7 @@ class AiAssistantEngine(private val context: Context) {
             }
 
             for (kw in guide.keywords) {
-                val kwNorm = normalizeArabicInternal(kw.lowercase(Locale.getDefault()))
+                val kwNorm = normalizeArabicInternal(kw.lowercase(Locale.ROOT))
                 if (queryNorm == kwNorm) {
                     matchCount += 10
                 } else if (queryNorm.contains(kwNorm)) {

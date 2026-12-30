@@ -91,7 +91,7 @@ object SecureAdminStorage {
                     cachedEncryptedPrefs = recreated
                     recreated
                 } catch (ex: Throwable) {
-                    android.util.Log.e("SecureAdminStorage", "Failed to init secure storage, falling back to AES-GCM wrapped prefs", ex)
+                    com.example.utils.SafeLog.error("SecureAdminStorage", "Failed to init secure storage, falling back to AES-GCM wrapped prefs", ex)
                     val fallback = SecurityCryptoUtils.createEncryptedFallbackPrefs(appContext, "${PREFS_NAME}_fallback")
                     cachedEncryptedPrefs = fallback
                     fallback
@@ -126,7 +126,7 @@ object SecureAdminStorage {
                     oldSp.edit().clear().apply()
                 }
             } catch (e: Exception) {
-                android.util.Log.w("SecureAdminStorage", "Legacy vault migration warning ($src): ${e.message}")
+                com.example.utils.SafeLog.warn("SecureAdminStorage", "Legacy vault migration warning ($src): ${e.message}")
             }
         }
     }
@@ -196,7 +196,7 @@ object SecureAdminStorage {
             editor.apply()
             true
         } catch (e: Exception) {
-            android.util.Log.e("SecureAdminStorage", "Failed to store credentials", e)
+            com.example.utils.SafeLog.error("SecureAdminStorage", "Failed to store credentials", e)
             false
         }
     }
@@ -267,7 +267,7 @@ object SecureAdminStorage {
                 else -> false
             }
         } catch (e: Exception) {
-            android.util.Log.e("SecureAdminStorage", "Failed to verify credentials", e)
+            com.example.utils.SafeLog.error("SecureAdminStorage", "Failed to verify credentials", e)
             false
         }
     }
@@ -350,7 +350,7 @@ object SecureAdminStorage {
                     } catch (e: Exception) {
                         attempts++
                         if (attempts >= 3) {
-                            android.util.Log.e("SecureAdminStorage", "Automatic hash migration in Firestore failed after $attempts attempts", e)
+                            com.example.utils.SafeLog.error("SecureAdminStorage", "Automatic hash migration in Firestore failed after $attempts attempts", e)
                         } else {
                             kotlinx.coroutines.delay(300L * attempts)
                         }

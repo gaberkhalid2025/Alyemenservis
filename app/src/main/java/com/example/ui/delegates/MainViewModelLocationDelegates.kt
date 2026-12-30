@@ -235,7 +235,7 @@ internal fun MainViewModel.startLocationUpdatesHelper() {
         startFreshnessWatchdogHelper()
     } catch (e: Exception) {
         _isGpsTrackingActive.value = false
-        android.util.Log.e("MainViewModel", "Location updates error: ", e)
+        com.example.utils.SafeLog.error("MainViewModel", "Location updates error: ", e)
     }
 }
 
@@ -277,7 +277,7 @@ internal fun MainViewModel.startNavigationTrackingHelper() {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.e("MainViewModel", "Navigation tracking error: ", e)
+            com.example.utils.SafeLog.error("MainViewModel", "Navigation tracking error: ", e)
         }
     }
 }
@@ -316,7 +316,7 @@ internal fun MainViewModel.enqueueSosHelper(
         )
         true
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "Failed to enqueue SOS: ", e)
+        com.example.utils.SafeLog.error("MainViewModel", "Failed to enqueue SOS: ", e)
         false
     }
 }

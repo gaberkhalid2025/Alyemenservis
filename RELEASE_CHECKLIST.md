@@ -20,8 +20,9 @@
   - تعطيل الاعتماد غير المستخدم `libs.logging.interceptor` في `app/build.gradle.kts`.
   - إضافة `dispose()`/`cancel()` مع `ownsScope` في `TypingPresenceController`.
   - إزالة `matchingPending!!` في `JoinStatusUseCase` واستبدال `AlertDialog.Builder` التقليدي بحوارات Material 3 Compose في `MainActivity`.
-  - توحيد تنسيق الأرقام بـ `Locale.US` وتوجيه السجلات عبر `SafeLog` داخل الملفات المعدّلة وإزالة بقايا تعليقات `TODO` القديمة دون تعديل حقول النماذج.
-- [x] تنظيف الملفات المؤقتة المتبقية (5 ملفات) من `public/assets/aistudio/` وإزالة رابط `https://example.com/download_app` الافتراضي من `AdminSettingsEntity`.
+  - توحيد تنسيق الأرقام بـ `Locale.US`/`Locale.ROOT` (إصلاح `UrgentTimerComponent` و`AiAssistantEngine` و25 نداء `String.format` في 23 ملف `*TestRunner.kt`) وإزالة بقايا تعليقات `TODO` القديمة دون تعديل حقول النماذج.
+  - توسيع `SafeLog` بدوال `warn`/`error` الآمنة وترحيل **272** نداء `Log.w/e` عبر **89** ملف Kotlin مع إزالة **35** استيراد `android.util.Log` غير مستخدم (تبقّت 9 نداءات فقط داخل الملف المحمي بعقود التحقق `SettingsPasswordRecoveryAndCleanupDelegate.kt`).
+- [x] تنظيف الملفات المؤقتة والمتعطلة بموافقة المالك: حذف 5 ملفات مؤقتة سابقاً + حذف لقطة الشاشة المتبقية `public/assets/aistudio/Screenshot_________-_______Chrome_131feefa.jpg` (196.6 KB) وحذف ملف الاختبار المتعطل `app/src/androidTest/java/com/example/auth/UserAuthIntegrationTest.kt` (كان يستورد `io.mockk` غير المضافة في `androidTestImplementation`)، وإزالة رابط `https://example.com/download_app` الافتراضي من `AdminSettingsEntity`.
 - [x] تجهيز صفحة سياسة الخصوصية وحذف الحساب المستقلة للويب (`public/privacy-policy.html`) بهوية التطبيق الزيتونية الذهبية مع دعم RTL العربي الكامل.
 - [x] تحديث مسارات البناء الآلي (`.github/workflows/build.yml` و`build_apk.yml`) لبناء ورفع **AAB (`bundleRelease`)** بجانب APK، وتمرير بوابات العقود والأمان واختبارات الوحدة، وإصدار تحذير صريح (وخيار `require_release_signing`) عند غياب `KEYSTORE_BASE64`.
 - [x] خيار **حذف الحساب والبيانات نهائياً** متاح داخل التطبيق ومتوافق مع متطلبات Google Play.
@@ -40,8 +41,7 @@
 ---
 
 ## 3. ⏸️ ملاحظات وخطوات اختيارية لاحقة
-- [x] **تقسيم الملفات الكبيرة الآمنة فقط**: تم تقسيم `RealValhallaNavigator.kt` (`1045 → 640`) + `ValhallaPlaceSearchHelper.kt` (`455`)، و`ValhallaTileDownloader.kt` (`881 → 477`) + `ValhallaConfigBuilder.kt` (`462`)، و`OfflineTileInterceptor.kt` (`824 → 456`) + `OfflineTileFallbackHelper.kt` (`456`)؛ لينخفض عدد الملفات `>= 1000` سطر إلى **0**، والملفات `>= 800` إلى **6**، والملفات `>= 500` إلى **11** ملفاً تُركت دون مساس لتفادي أي خطر كسر أو مخالفة عقود `verify_contracts.mjs`.
+- [x] **تقسيم الملفات الكبيرة الآمنة فقط**: تم تقسيم `RealValhallaNavigator.kt` (`1045 → 641`) + `ValhallaPlaceSearchHelper.kt` (`455`)، و`ValhallaTileDownloader.kt` (`881 → 477`) + `ValhallaConfigBuilder.kt` (`462`)، و`OfflineTileInterceptor.kt` (`824 → 456`) + `OfflineTileFallbackHelper.kt` (`456`)؛ لينخفض عدد الملفات `>= 1000` سطر إلى **0**، والملفات `>= 800` إلى **6**، والملفات `>= 500` إلى **11** ملفاً تُركت دون مساس لتفادي أي خطر كسر أو مخالفة عقود `verify_contracts.mjs`.
 - [ ] **عند الرغبة مستقبلاً بتفعيل الدفع الإلكتروني أو مكالمات Agora**: اربط بوابة دفع عبر وسيط خادمي (Appwrite Function دون الحاجة لترقية Blaze) أو فعّل مكتبة Agora ومفتاحها ثم فعّل الخيار من لوحة الإدارة مع تحديث `IS_PAYMENT_ENABLED`.
-- [ ] **حسم مصير ملف الاختبار `app/src/androidTest/java/com/example/auth/UserAuthIntegrationTest.kt`** (يستورد `io.mockk` غير المضافة في `androidTestImplementation`) بعد موافقة المالك الصريحة.
-- [ ] **ترحيل تدريجي لنداءات `Log.*` المباشرة المتبقية** إلى `SafeLog` ومراجعة `security-crypto` عند توفر نسخة مستقرة متوافقة.
+- [ ] **مراجعة `security-crypto` (`1.1.0-alpha06`) والألوان الثابتة `Color(0x...)` المتبقية** وتفعيل `abortOnError = true` تدريجياً في `lint` بعد تنظيف التحذيرات القديمة.
 - [ ] **ملاحظة**: ملف `functions/index.js` (بصيغة v1) متروك كما هو لعدم استخدام Firebase Cloud Functions / باقة Blaze حالياً.

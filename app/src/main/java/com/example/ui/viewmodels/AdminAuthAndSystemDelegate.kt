@@ -72,7 +72,7 @@ internal class AdminAuthAndSystemDelegate(
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.w("AdminAuthDelegate", "Session init warning: ${e.message}")
+            com.example.utils.SafeLog.warn("AdminAuthDelegate", "Session init warning: ${e.message}")
         }
     }
 
@@ -135,7 +135,7 @@ internal class AdminAuthAndSystemDelegate(
                             .apply()
                         AdminPermissionsViewModel.updateCachedRoleOverride(cleanRole, perms.toSet())
                     } catch (e: Exception) {
-                        android.util.Log.w("AdminAuthDelegate", "RBAC cache save warning: ${e.message}")
+                        com.example.utils.SafeLog.warn("AdminAuthDelegate", "RBAC cache save warning: ${e.message}")
                     }
                     val resolved = AdminPermissionResolver.resolve(
                         role = cleanRole,
@@ -145,7 +145,7 @@ internal class AdminAuthAndSystemDelegate(
                     vm._supervisorPermissions.value = resolved
                 }
         } catch (e: Exception) {
-            android.util.Log.w("AdminAuthDelegate", "Matrix refresh warning: ${e.message}")
+            com.example.utils.SafeLog.warn("AdminAuthDelegate", "Matrix refresh warning: ${e.message}")
         }
     }
 
@@ -184,7 +184,7 @@ internal class AdminAuthAndSystemDelegate(
                 vm._adminRole.value = "GUEST"
                 vm._supervisorPermissions.value = emptyList()
             } catch (e: Exception) {
-                android.util.Log.w("AdminAuthDelegate", "logoutAdmin warning: ${e.message}")
+                com.example.utils.SafeLog.warn("AdminAuthDelegate", "logoutAdmin warning: ${e.message}")
             }
         }
     }
@@ -211,7 +211,7 @@ internal class AdminAuthAndSystemDelegate(
                         claims?.get("isAdmin") == true || claims?.get("admin") == true ||
                         claims?.get("isOwner") == true || claims?.get("isSuperAdmin") == true
                     if (!hasCloudStaffClaim) {
-                        android.util.Log.w(
+                        com.example.utils.SafeLog.warn(
                             "AdminAuthDelegate",
                             "Local staff session ($cleanRole) active without Firebase Auth Custom Claims; cloud staff writes require verified custom claims."
                         )
@@ -246,7 +246,7 @@ internal class AdminAuthAndSystemDelegate(
         try {
             vm.db.collection("admin_audit_logs").document(entry.id).set(entry)
         } catch (e: Exception) {
-            android.util.Log.w("AdminAuthDelegate", "recordAuditLog warning: ${e.message}")
+            com.example.utils.SafeLog.warn("AdminAuthDelegate", "recordAuditLog warning: ${e.message}")
         }
     }
 
@@ -353,7 +353,7 @@ internal class AdminAuthAndSystemDelegate(
             .limit(50)
             .addSnapshotListener { snap, err ->
                 if (err != null) {
-                    android.util.Log.w("AdminAuthDelegate", "Recovery requests listener error: ${err.code} - ${err.message}")
+                    com.example.utils.SafeLog.warn("AdminAuthDelegate", "Recovery requests listener error: ${err.code} - ${err.message}")
                     if (err.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         val msg = if (AdminSecurityManager.isCurrentStaffEmailUnverified()) {
                             "⚠️ تعذر قراءة طلبات الاستعادة لأن بريد الإدارة غير موثّق في Firebase. افتح رابط التوثيق ثم اضغط (تحققت الآن)."
@@ -382,7 +382,7 @@ internal class AdminAuthAndSystemDelegate(
                         }
                         vm._passwordRecoveryRequestsState.value = requests
                     } catch (e: Throwable) {
-                        android.util.Log.w("AdminAuthDelegate", "Recovery requests parse warning: ${e.message}")
+                        com.example.utils.SafeLog.warn("AdminAuthDelegate", "Recovery requests parse warning: ${e.message}")
                     }
                 }
             }

@@ -212,7 +212,7 @@ internal fun BookingViewModel.addBookingImplHelper(
             }
             MyApplication.logFirebaseEvent("submit_booking", bundle)
         } catch (e: Exception) {
-            android.util.Log.w("BookingCreationHelper", "Analytics event warning: ${e.message}")
+            com.example.utils.SafeLog.warn("BookingCreationHelper", "Analytics event warning: ${e.message}")
         }
 
         if (getCurrentUserPhone?.invoke()?.isEmpty() == true) {
@@ -329,7 +329,7 @@ internal fun BookingViewModel.addBookingImplHelper(
             persistBooking()
         }
     } catch (e: Exception) {
-        android.util.Log.e("BookingCreationHelper", "submitBookingHelper error: ${e.message}", e)
+        com.example.utils.SafeLog.error("BookingCreationHelper", "submitBookingHelper error: ${e.message}", e)
     }
 }
 

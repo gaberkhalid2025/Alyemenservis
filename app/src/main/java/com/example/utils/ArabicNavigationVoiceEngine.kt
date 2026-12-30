@@ -12,7 +12,6 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -331,7 +330,7 @@ class ArabicNavigationVoiceEngine(
             if (enginePackage != null) TextToSpeech(context.applicationContext, listener, enginePackage)
             else TextToSpeech(context.applicationContext, listener)
         } catch (t: Throwable) {
-            Log.e(TAG, "Failed to create TextToSpeech($enginePackage): ${t.message}")
+            com.example.utils.SafeLog.error(TAG, "Failed to create TextToSpeech($enginePackage): ${t.message}")
             null
         }
     }

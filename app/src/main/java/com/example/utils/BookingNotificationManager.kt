@@ -6,7 +6,6 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.data.BookingEntity
 import com.google.firebase.firestore.FirebaseFirestore
@@ -94,9 +93,9 @@ class BookingNotificationManager(
 
             notificationManager?.notify(notificationId, builder.build())
         } catch (se: SecurityException) {
-            Log.w(TAG, "Notification permission not granted: ${se.message}")
+            com.example.utils.SafeLog.warn(TAG, "Notification permission not granted: ${se.message}")
         } catch (e: Exception) {
-            Log.e(TAG, "Failed showing local notification: ${e.message}")
+            com.example.utils.SafeLog.error(TAG, "Failed showing local notification: ${e.message}")
         }
     }
 
@@ -152,7 +151,7 @@ class BookingNotificationManager(
                 )
                 firestore.collection("notifications").document(safeDocId).set(notificationData).await()
             } catch (e: Exception) {
-                Log.w(TAG, "Cloud notification push failed: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "Cloud notification push failed: ${e.message}")
             }
         }
     }

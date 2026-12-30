@@ -229,7 +229,7 @@ fun AdminUserManager(
                                         }
                                         true
                                     } catch (e: Exception) {
-                                        android.util.Log.w("AdminUserManager", "CSV export failed", e)
+                                        com.example.utils.SafeLog.warn("AdminUserManager", "CSV export failed", e)
                                         false
                                     }
                                 }
@@ -281,7 +281,7 @@ fun AdminUserManager(
                             if (cleanPhone != targetRefId) {
                                 db.collection("registered_users").document(cleanPhone).update(passData)
                                     .addOnFailureListener { e ->
-                                        android.util.Log.w("AdminUserManager", "Secondary registered_users/$cleanPhone update skipped/failed: ${e.message}")
+                                        com.example.utils.SafeLog.warn("AdminUserManager", "Secondary registered_users/$cleanPhone update skipped/failed: ${e.message}")
                                     }
                             }
                             val phoneVariants = listOf(cleanPhone, "0$cleanPhone", "+967$cleanPhone", "967$cleanPhone").distinct()
@@ -290,7 +290,7 @@ fun AdminUserManager(
                                     snap.documents.forEach { doc -> doc.reference.update(passData) }
                                 }
                                 .addOnFailureListener { e ->
-                                    android.util.Log.w("AdminUserManager", "Secondary providers query update skipped/failed: ${e.message}")
+                                    com.example.utils.SafeLog.warn("AdminUserManager", "Secondary providers query update skipped/failed: ${e.message}")
                                 }
                         }
                         mainViewModel.addNotification(
@@ -304,7 +304,7 @@ fun AdminUserManager(
                         scope.launch { snackbarHostState.showSnackbar("✅ تم تحديث كلمة المرور وحفظ البصمة المشفرة بنجاح") }
                     }
                     .addOnFailureListener { e ->
-                        android.util.Log.w("AdminUserManager", "Reset password failed", e)
+                        com.example.utils.SafeLog.warn("AdminUserManager", "Reset password failed", e)
                         resetPasswordTargetUser = targetUserForReset
                         scope.launch {
                             snackbarHostState.showSnackbar("❌ تعذر تحديث كلمة المرور سحابياً، تحقق من الاتصال بالإنترنت")

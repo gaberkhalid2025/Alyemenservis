@@ -141,13 +141,13 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
                     )
                     vm.db.collection("notifications").document(notifId).set(adminNotif)
                         .addOnFailureListener { ne ->
-                            android.util.Log.w("AdminProperties", "Property admin notif failed: ${ne.message}")
+                            com.example.utils.SafeLog.warn("AdminProperties", "Property admin notif failed: ${ne.message}")
                         }
                 }
                 vm.mainViewModel.triggerNotification("✅ تم حفظ العقار على السحابة بنجاح!")
             }
             .addOnFailureListener { e ->
-                android.util.Log.e("AdminProperties", "saveProperty failed", e)
+                com.example.utils.SafeLog.error("AdminProperties", "saveProperty failed", e)
                 vm.mainViewModel.triggerNotification("❌ تعذر حفظ العقار على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
             }
     }
@@ -274,7 +274,7 @@ internal fun setPropertyActiveOp(vm: AdminViewModel, propertyId: String, isActiv
         runCatching {
             if (notification.isValid()) {
                 vm.db.collection("notifications").document(notification.id).set(notification)
-                    .addOnFailureListener { e -> android.util.Log.w("AdminProperties", "Property approval notif failed: ${e.message}") }
+                    .addOnFailureListener { e -> com.example.utils.SafeLog.warn("AdminProperties", "Property approval notif failed: ${e.message}") }
             }
         }
     }

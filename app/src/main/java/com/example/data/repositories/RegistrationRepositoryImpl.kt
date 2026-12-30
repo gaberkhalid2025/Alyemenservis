@@ -1,7 +1,6 @@
 package com.example.data.repositories
 
 import android.content.Context
-import android.util.Log
 import com.example.data.models.JoinRequestEntity
 import com.example.data.NotificationEntity
 import com.example.domain.entities.JoinStatusEntity
@@ -113,7 +112,7 @@ class RegistrationRepositoryImpl(
             val fsErr = firstErr as? com.google.firebase.firestore.FirebaseFirestoreException
             if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                 val retryId = "${cleanPhone}_${type}_${System.currentTimeMillis()}"
-                Log.w("RegistrationRepository", "Batch create denied for $baseId, retrying with $retryId")
+                com.example.utils.SafeLog.warn("RegistrationRepository", "Batch create denied for $baseId, retrying with $retryId")
                 writePair(retryId, withRetryRequest(retryId), pendingMap + ("id" to retryId))
                 retryId
             } else {
@@ -185,7 +184,7 @@ class RegistrationRepositoryImpl(
             }
             deduplicator.markJoinNotificationSent(requestId, "JOIN_REQUEST")
         } catch (e: Exception) {
-            Log.e("RegistrationRepository", "Failed to send join notifications", e)
+            com.example.utils.SafeLog.error("RegistrationRepository", "Failed to send join notifications", e)
         }
     }
 
@@ -242,7 +241,7 @@ class RegistrationRepositoryImpl(
         }
         val uid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid.orEmpty()
         if (uid.isBlank()) {
-            Log.e("RegistrationRepository", "Auth session failed for $cleanPhone", lastErr)
+            com.example.utils.SafeLog.error("RegistrationRepository", "Auth session failed for $cleanPhone", lastErr)
             throw IllegalStateException("تعذر إنشاء جلسة الحساب على السحابة. تحقق من اتصال الإنترنت أو أن الرقم غير مسجل بكلمة مرور أخرى.")
         }
         return uid
@@ -319,7 +318,7 @@ class RegistrationRepositoryImpl(
             sendAdminJoinNotification(savedId, request.fullName, cleanPhone, "CLIENT")
             Result.success(savedId)
         } catch (e: Exception) {
-            Log.e("RegistrationRepository", "Error registering client", e)
+            com.example.utils.SafeLog.error("RegistrationRepository", "Error registering client", e)
             Result.failure(e)
         }
     }
@@ -387,7 +386,7 @@ class RegistrationRepositoryImpl(
             sendAdminJoinNotification(savedId, request.fullName, cleanPhone, "PROVIDER")
             Result.success(savedId)
         } catch (e: Exception) {
-            Log.e("RegistrationRepository", "Error registering provider", e)
+            com.example.utils.SafeLog.error("RegistrationRepository", "Error registering provider", e)
             Result.failure(e)
         }
     }

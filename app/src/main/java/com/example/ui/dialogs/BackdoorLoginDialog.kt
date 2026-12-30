@@ -271,7 +271,7 @@ fun BackdoorLoginDialog(
                                         }
                                     }
                                 } catch (e: Throwable) {
-                                    android.util.Log.e("BackdoorLoginDialog", "Login error", e)
+                                    com.example.utils.SafeLog.error("BackdoorLoginDialog", "Login error", e)
                                     viewModel.triggerNotification("❌ حدث خطأ غير متوقع أثناء تسجيل الدخول. يرجى المحاولة لاحقاً.")
                                 } finally {
                                     isAuthenticating = false

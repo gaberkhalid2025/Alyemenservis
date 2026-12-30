@@ -323,10 +323,10 @@ class BookingTestRunner(private val context: Context) {
             sb.append("📋 تقرير اختبار نظام الحجوزات الشامل\n")
             sb.append("التاريخ: ${report.timestamp}\n")
             sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n")
-            sb.append(String.format("%-25s | %-12s | %-15s | %s\n", "الخطوة", "الحالة", "الفايربيز", "الملاحظات"))
+            sb.append(String.format(java.util.Locale.US, "%-25s | %-12s | %-15s | %s\n", "الخطوة", "الحالة", "الفايربيز", "الملاحظات"))
             sb.append("───────────────────────────────────────────\n")
             for (step in report.steps) {
-                sb.append(String.format("%-25s | %-12s | %-15s | %s\n",
+                sb.append(String.format(java.util.Locale.US, "%-25s | %-12s | %-15s | %s\n",
                     step.stepName,
                     if (step.status == "SUCCESS") "✅ نجاح" else "❌ فشل",
                     if (step.firestoreVerified) "✅ معتمد" else "❌ غير معتمد",

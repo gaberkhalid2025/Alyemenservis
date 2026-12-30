@@ -109,7 +109,7 @@ class ChatAttachmentManager(private val context: Context) {
                     ChatValidationUtils.recordUploadToday(context)
                     return@withContext Result.success(ikResult.getOrThrow().url)
                 }
-                android.util.Log.w("ChatAttachmentManager", "ImageKit chat upload fallback: ${ikResult.exceptionOrNull()?.message}")
+                com.example.utils.SafeLog.warn("ChatAttachmentManager", "ImageKit chat upload fallback: ${ikResult.exceptionOrNull()?.message}")
             }
 
             if (com.example.utils.FirebaseStorageUploader.isStorageLikelyAvailable()) {
@@ -139,7 +139,7 @@ class ChatAttachmentManager(private val context: Context) {
                     if ("403" in lower || "404" in lower || "billing" in lower || "upgrade" in lower || "not exist" in lower || "bucket" in lower) {
                         com.example.utils.FirebaseStorageUploader.markStorageUnavailable()
                     }
-                    android.util.Log.w("ChatAttachmentManager", "Storage unavailable, using Spark-free fallback: ${e.message}")
+                    com.example.utils.SafeLog.warn("ChatAttachmentManager", "Storage unavailable, using Spark-free fallback: ${e.message}")
                 }
             }
 

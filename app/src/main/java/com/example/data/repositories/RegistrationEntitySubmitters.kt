@@ -1,6 +1,5 @@
 package com.example.data.repositories
 
-import android.util.Log
 import com.example.data.models.JoinRequestEntity
 import com.example.domain.entities.RegistrationEntity
 
@@ -70,7 +69,7 @@ internal suspend fun RegistrationRepositoryImpl.registerStoreImpl(store: Registr
         sendAdminJoinNotification(savedId, request.businessName, cleanPhone, "STORE")
         Result.success(savedId)
     } catch (e: Exception) {
-        Log.e("RegistrationRepository", "Error registering store", e)
+        com.example.utils.SafeLog.error("RegistrationRepository", "Error registering store", e)
         Result.failure(e)
     }
 }
@@ -141,7 +140,7 @@ internal suspend fun RegistrationRepositoryImpl.registerRestaurantImpl(restauran
         sendAdminJoinNotification(savedId, request.businessName, cleanPhone, "RESTAURANT")
         Result.success(savedId)
     } catch (e: Exception) {
-        Log.e("RegistrationRepository", "Error registering restaurant", e)
+        com.example.utils.SafeLog.error("RegistrationRepository", "Error registering restaurant", e)
         Result.failure(e)
     }
 }
@@ -210,7 +209,7 @@ internal suspend fun RegistrationRepositoryImpl.registerMedicalCenterImpl(medica
         sendAdminJoinNotification(savedId, request.businessName, cleanPhone, "MEDICAL")
         Result.success(savedId)
     } catch (e: Exception) {
-        Log.e("RegistrationRepository", "Error registering medical center", e)
+        com.example.utils.SafeLog.error("RegistrationRepository", "Error registering medical center", e)
         Result.failure(e)
     }
 }
@@ -282,7 +281,7 @@ internal suspend fun RegistrationRepositoryImpl.registerPropertyImpl(property: R
         sendAdminJoinNotification(savedId, request.propertyTitle, cleanPhone, "PROPERTY")
         Result.success(savedId)
     } catch (e: Exception) {
-        Log.e("RegistrationRepository", "Error registering property", e)
+        com.example.utils.SafeLog.error("RegistrationRepository", "Error registering property", e)
         Result.failure(e)
     }
 }
@@ -352,7 +351,7 @@ internal suspend fun RegistrationRepositoryImpl.registerJobImpl(job: Registratio
         sendAdminJoinNotification(savedId, request.jobTitle, cleanPhone, "JOB")
         Result.success(savedId)
     } catch (e: Exception) {
-        Log.e("RegistrationRepository", "Error registering job", e)
+        com.example.utils.SafeLog.error("RegistrationRepository", "Error registering job", e)
         Result.failure(e)
     }
 }

@@ -1,6 +1,5 @@
 package com.example.data.sync
 
-import android.util.Log
 import com.example.BuildConfig
 import com.example.data.LocalAppCacheManager
 import com.example.data.ProductEntity
@@ -103,7 +102,7 @@ object CdnCatalogSyncManager {
                         CatalogBundleSyncEngine.parseBundleJson(cache.moshi, jsonText, ProductEntity::class.java)
                     }
                 } catch (e: Exception) {
-                    Log.w(TAG, "CDN fetch failed, falling back to bundle/Firestore: ${e.message}")
+                    com.example.utils.SafeLog.warn(TAG, "CDN fetch failed, falling back to bundle/Firestore: ${e.message}")
                     emptyList()
                 }
             }.orEmpty()

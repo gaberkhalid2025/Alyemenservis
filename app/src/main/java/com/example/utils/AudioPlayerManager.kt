@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
 import android.util.Base64
-import android.util.Log
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,7 +63,7 @@ object AudioPlayerManager {
         stop()
 
         if (audioSource.isBlank()) {
-            Log.e(TAG, "Cannot play audio: source is blank")
+            com.example.utils.SafeLog.error(TAG, "Cannot play audio: source is blank")
             return
         }
 
@@ -114,7 +113,7 @@ object AudioPlayerManager {
                     }
                     setOnErrorListener { _, what, extra ->
                         if (playbackSessionCounter.get() != sessionId) return@setOnErrorListener true
-                        Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")
+                        com.example.utils.SafeLog.error(TAG, "MediaPlayer error: what=$what, extra=$extra")
                         stop()
                         true
                     }
@@ -126,7 +125,7 @@ object AudioPlayerManager {
                 throw e
             } catch (e: Exception) {
                 if (playbackSessionCounter.get() == sessionId) {
-                    Log.e(TAG, "Failed to start audio playback: ${e.message}", e)
+                    com.example.utils.SafeLog.error(TAG, "Failed to start audio playback: ${e.message}", e)
                     stop()
                 }
             }
@@ -177,7 +176,7 @@ object AudioPlayerManager {
                 _isPlaying.value = false
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error pausing audio: ${e.message}")
+            com.example.utils.SafeLog.error(TAG, "Error pausing audio: ${e.message}")
         }
         progressJob?.cancel()
     }
@@ -190,7 +189,7 @@ object AudioPlayerManager {
                 startProgressTicker()
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error resuming audio: ${e.message}")
+            com.example.utils.SafeLog.error(TAG, "Error resuming audio: ${e.message}")
         }
     }
 
@@ -213,7 +212,7 @@ object AudioPlayerManager {
             params.speed = speed
             player.playbackParams = params
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to set playback speed: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Unable to set playback speed: ${e.message}")
         }
     }
 
@@ -238,7 +237,7 @@ object AudioPlayerManager {
             }
             playerToRelease?.release()
         } catch (e: Exception) {
-            Log.e(TAG, "Error releasing MediaPlayer: ${e.message}")
+            com.example.utils.SafeLog.error(TAG, "Error releasing MediaPlayer: ${e.message}")
         } finally {
             val cacheDir = appCacheDir
             if (cacheDir != null) {

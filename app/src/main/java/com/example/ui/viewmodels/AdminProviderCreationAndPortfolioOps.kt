@@ -52,7 +52,7 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderImpl(
             vm.mainViewModel.triggerNotification("✅ تم إضافة الفني $name وحفظه على السحابة بنجاح")
         }
         .addOnFailureListener { e ->
-            android.util.Log.e("AdminProviders", "addNewProvider failed", e)
+            com.example.utils.SafeLog.error("AdminProviders", "addNewProvider failed", e)
             vm.mainViewModel.triggerNotification("❌ فشل حفظ الفني $name: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
         }
 }
@@ -132,7 +132,7 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderCustomImpl(
             vm.mainViewModel.triggerNotification("✅ تم إضافة الفني $name وحفظه على السحابة بنجاح")
         }
         .addOnFailureListener { e ->
-            android.util.Log.e("AdminProviders", "addNewProviderCustom failed", e)
+            com.example.utils.SafeLog.error("AdminProviders", "addNewProviderCustom failed", e)
             vm.mainViewModel.triggerNotification("❌ فشل حفظ الفني $name على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
         }
 }

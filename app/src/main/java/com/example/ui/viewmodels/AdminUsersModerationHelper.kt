@@ -153,7 +153,7 @@ internal fun loadPendingRequestsOp(vm: AdminViewModel) {
             vm._pendingRequestsState.value = list
         }
         .addOnFailureListener { err ->
-            android.util.Log.e("AdminUsersModeration", "loadPendingRequestsOp failed: ${err.message}")
+            com.example.utils.SafeLog.error("AdminUsersModeration", "loadPendingRequestsOp failed: ${err.message}")
             val fsErr = err as? com.google.firebase.firestore.FirebaseFirestoreException
             if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED &&
                 AdminSecurityManager.isCurrentStaffEmailUnverified()
@@ -217,7 +217,7 @@ internal fun approveProviderRequestOp(
             onResult?.invoke(false)
         }
     }.addOnFailureListener { err ->
-        android.util.Log.e("AdminUsersModeration", "approveProviderRequestOp failed: ${err.message}")
+        com.example.utils.SafeLog.error("AdminUsersModeration", "approveProviderRequestOp failed: ${err.message}")
         onResult?.invoke(false)
     }
 }

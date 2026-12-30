@@ -74,7 +74,7 @@ object LocaleManager {
             @Suppress("DEPRECATION")
             res.updateConfiguration(config, res.displayMetrics)
         } catch (e: Throwable) {
-            android.util.Log.e("AppLocalization", "Failed to apply system app locale: ${e.message}", e)
+            com.example.utils.SafeLog.error("AppLocalization", "Failed to apply system app locale: ${e.message}", e)
         }
 
         // Sync with Firestore only when changed by an authenticated non-guest user (Spark quota protection)
@@ -91,7 +91,7 @@ object LocaleManager {
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("AppLocalization", "Failed to sync language to Firestore: ${e.message}", e)
+                com.example.utils.SafeLog.error("AppLocalization", "Failed to sync language to Firestore: ${e.message}", e)
             }
         }
     }
@@ -128,10 +128,10 @@ object LocaleManager {
             docRef.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener { snap ->
                 applyTranslationsSnapshot(snap, sp, persistTimestamp = true)
             }.addOnFailureListener { error ->
-                android.util.Log.w("AppLocalization", "Translations TTL refresh skipped: ${error.message}")
+                com.example.utils.SafeLog.warn("AppLocalization", "Translations TTL refresh skipped: ${error.message}")
             }
         } catch (e: Exception) {
-            android.util.Log.e("AppLocalization", "Failed to fetch translations: ${e.message}", e)
+            com.example.utils.SafeLog.error("AppLocalization", "Failed to fetch translations: ${e.message}", e)
         }
     }
 

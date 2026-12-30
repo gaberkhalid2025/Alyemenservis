@@ -2,7 +2,6 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import com.example.data.NotificationEntity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -116,7 +115,7 @@ class NotificationDeduplicator(private val context: Context) {
             saveSentNotifications(finalSentList)
             com.example.utils.SafeLog.debug(TAG, "Cleaned ${toRemove.size} old notifications older than $daysToKeep days")
         } catch (e: Exception) {
-            Log.e(TAG, "Error cleaning old notifications", e)
+            com.example.utils.SafeLog.error(TAG, "Error cleaning old notifications", e)
         }
     }
 
@@ -129,7 +128,7 @@ class NotificationDeduplicator(private val context: Context) {
                 list.add(arr.getString(i))
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error parsing sent notifications", e)
+            com.example.utils.SafeLog.error(TAG, "Error parsing sent notifications", e)
         }
         return list
     }
@@ -150,7 +149,7 @@ class NotificationDeduplicator(private val context: Context) {
                 map[key] = obj.optLong(key)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error parsing notification timestamps", e)
+            com.example.utils.SafeLog.error(TAG, "Error parsing notification timestamps", e)
         }
         return map
     }

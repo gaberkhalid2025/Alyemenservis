@@ -1,6 +1,5 @@
 package com.example.utils
 
-import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -143,12 +142,12 @@ object OnlineOsrmNavigator {
                         }
                     }
                 } else {
-                    Log.w(TAG, "OSRM endpoint $baseEndpoint returned HTTP $responseCode")
+                    com.example.utils.SafeLog.warn(TAG, "OSRM endpoint $baseEndpoint returned HTTP $responseCode")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Log.w(TAG, "OSRM endpoint $baseEndpoint failed: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "OSRM endpoint $baseEndpoint failed: ${e.message}")
             } finally {
                 try {
                     connection?.disconnect()

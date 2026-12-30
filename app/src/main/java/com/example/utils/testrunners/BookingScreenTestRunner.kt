@@ -212,8 +212,7 @@ class BookingScreenTestRunner(private val context: Context) {
         sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n")
         for (step in report.steps) {
             sb.append(
-                String.format(
-                    "%-32s | %-10s | %s\n",
+                String.format(java.util.Locale.US, "%-32s | %-10s | %s\n",
                     step.stepName,
                     if (step.status == "SUCCESS") "✅ نجاح" else "❌ فشل",
                     step.notes

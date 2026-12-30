@@ -145,7 +145,7 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
             _favoriteIds.value = savedFavs
         }
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "❌ Error in AuthViewModel initialization", e)
+        com.example.utils.SafeLog.error("MainViewModel", "❌ Error in AuthViewModel initialization", e)
     }
     try {
         lastSyncedAuthUid = auth.currentUser?.uid
@@ -165,22 +165,22 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
         }
         setupRealtimeFirestoreListeners()
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "❌ Error in setting up realtime listeners", e)
+        com.example.utils.SafeLog.error("MainViewModel", "❌ Error in setting up realtime listeners", e)
     }
     try {
         settingsViewModel.loadCardSettings()
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "❌ Error in SettingsViewModel loadCardSettings", e)
+        com.example.utils.SafeLog.error("MainViewModel", "❌ Error in SettingsViewModel loadCardSettings", e)
     }
     try {
         adminViewModel.loadPendingTechnicians()
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "❌ Error in AdminViewModel loadPendingTechnicians", e)
+        com.example.utils.SafeLog.error("MainViewModel", "❌ Error in AdminViewModel loadPendingTechnicians", e)
     }
     try {
         seedFirestoreIfEmpty()
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "❌ Error in seedFirestoreIfEmpty", e)
+        com.example.utils.SafeLog.error("MainViewModel", "❌ Error in seedFirestoreIfEmpty", e)
     }
     viewModelScope.launch {
         settings.collect {

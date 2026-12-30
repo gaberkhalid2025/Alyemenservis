@@ -10,7 +10,7 @@ internal fun parseCategorySnapshot(doc: DocumentSnapshot): CategoryEntity? = try
     val obj = doc.toObject(CategoryEntity::class.java)
     if (obj != null && obj.id.isEmpty()) obj.copy(id = doc.id) else obj
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeCore", "Category parse error: ${e.message}")
+    com.example.utils.SafeLog.warn("RealtimeCore", "Category parse error: ${e.message}")
     null
 }
 
@@ -19,14 +19,14 @@ internal fun parseCitySnapshot(doc: DocumentSnapshot): CityEntity? = try {
         if (it.id.isBlank()) it.copy(id = doc.id) else it
     }
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeCore", "City parse error: ${e.message}")
+    com.example.utils.SafeLog.warn("RealtimeCore", "City parse error: ${e.message}")
     null
 }
 
 internal fun parseProviderSnapshot(doc: DocumentSnapshot): ProviderEntity? = try {
     doc.toObject(ProviderEntity::class.java)?.copy(id = doc.id)
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeCore", "Provider parse fallback for ${doc.id}: ${e.message}")
+    com.example.utils.SafeLog.warn("RealtimeCore", "Provider parse fallback for ${doc.id}: ${e.message}")
     try {
         ProviderEntity(
             id = doc.id,
@@ -59,7 +59,7 @@ internal fun parseProviderSnapshot(doc: DocumentSnapshot): ProviderEntity? = try
             updatedAt = doc.getLong("updatedAt") ?: 0L
         )
     } catch (ex: Exception) {
-        android.util.Log.w("RealtimeCore", "Provider fallback parse failed for ${doc.id}: ${ex.message}")
+        com.example.utils.SafeLog.warn("RealtimeCore", "Provider fallback parse failed for ${doc.id}: ${ex.message}")
         null
     }
 }
@@ -106,7 +106,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
     // 1. Settings (Document main_settings)
     registerDocListener(db.collection("settings").document("main_settings")) { snapshot, error ->
         if (error != null) {
-            android.util.Log.w("RealtimeCore", "Settings listener error: ${error.message}")
+            com.example.utils.SafeLog.warn("RealtimeCore", "Settings listener error: ${error.message}")
             return@registerDocListener
         }
         if (snapshot != null && snapshot.exists()) {
@@ -124,7 +124,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     if (isKnownStaffEmail || (claimRole != null && com.example.utils.AdminSecurityManager.isStaffRole(claimRole))) {
                         snapshot.reference.update("adminPassword", FieldValue.delete())
                             .addOnFailureListener { e ->
-                                android.util.Log.w("RealtimeSyncHelper", "Skipped adminPassword cleanup: ${e.message}")
+                                com.example.utils.SafeLog.warn("RealtimeSyncHelper", "Skipped adminPassword cleanup: ${e.message}")
                             }
                     }
                 }
@@ -133,7 +133,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     appState._maxKmRadius.value = it.maxSearchRadiusKm
                 }
             } catch (e: Exception) {
-                android.util.Log.w("RealtimeCore", "Settings parse error: ${e.message}")
+                com.example.utils.SafeLog.warn("RealtimeCore", "Settings parse error: ${e.message}")
             }
         } else {
             appState._settings.value = AdminSettingsEntity()
@@ -157,7 +157,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     cache?.saveRawStringCache("products_cdn_url", cdnUrl.trim(), 0L, 0L)
                 }
             } catch (e: Exception) {
-                android.util.Log.w("RealtimeSyncHelper", "navigation_settings sync warning: ${e.message}")
+                com.example.utils.SafeLog.warn("RealtimeSyncHelper", "navigation_settings sync warning: ${e.message}")
             }
         }
     }
@@ -169,7 +169,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
             navPrefs?.edit()?.putLong("nav_settings_last_sync_ms", System.currentTimeMillis())?.apply()
             applyNavSettings(snap)
         }.addOnFailureListener { e ->
-            android.util.Log.w("RealtimeSyncHelper", "navigation_settings TTL fetch skipped: ${e.message}")
+            com.example.utils.SafeLog.warn("RealtimeSyncHelper", "navigation_settings TTL fetch skipped: ${e.message}")
         }
     }
 }

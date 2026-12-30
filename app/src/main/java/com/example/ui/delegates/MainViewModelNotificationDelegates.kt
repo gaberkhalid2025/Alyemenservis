@@ -27,7 +27,7 @@ fun MainViewModel.triggerNotification(
     try {
         viewModelScope.launch { notificationRepository.saveNotification(newNotif) }
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "Error: ", e)
+        com.example.utils.SafeLog.error("MainViewModel", "Error: ", e)
     }
     triggerNotification("$title: $message", context)
 }
@@ -73,7 +73,7 @@ fun MainViewModel.triggerNotification(msg: String, context: Context? = null) {
                 .setContentIntent(pendingIntent)
             nm?.notify((System.currentTimeMillis() % 10000).toInt(), builder.build())
         } catch (e: Exception) {
-            android.util.Log.e("MainViewModel", "Error: ", e)
+            com.example.utils.SafeLog.error("MainViewModel", "Error: ", e)
         }
     }
 }
@@ -139,7 +139,7 @@ fun MainViewModel.addNotification(
     try {
         viewModelScope.launch { notificationRepository.saveNotification(newNotif) }
     } catch (e: Exception) {
-        android.util.Log.e("MainViewModel", "Error: ", e)
+        com.example.utils.SafeLog.error("MainViewModel", "Error: ", e)
     }
 }
 
@@ -171,7 +171,7 @@ fun MainViewModel.addNotificationsBatch(
     }
     _notifications.value = (built + _notifications.value).distinctBy { it.id }.take(200)
     batch.commit().addOnFailureListener { e ->
-        android.util.Log.w("MainViewModel", "Batch notifications commit skipped: ${e.message}")
+        com.example.utils.SafeLog.warn("MainViewModel", "Batch notifications commit skipped: ${e.message}")
     }
     return built.size
 }

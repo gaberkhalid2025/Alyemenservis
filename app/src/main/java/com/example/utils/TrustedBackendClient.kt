@@ -1,6 +1,5 @@
 package com.example.utils
 
-import android.util.Log
 import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +51,7 @@ object TrustedBackendClient {
             if (user.isAnonymous) return null
             user.getIdToken(false).await().token
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to read Firebase ID token: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Unable to read Firebase ID token: ${e.message}")
             null
         }
     }
@@ -92,7 +91,7 @@ object TrustedBackendClient {
                     Result.success(json)
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "POST $path failed: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "POST $path failed: ${e.message}")
                 Result.failure(e)
             }
         }

@@ -39,7 +39,7 @@ internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
             )
         }
         .addOnFailureListener { e ->
-            android.util.Log.e("AdminJobs", "saveJob failed", e)
+            com.example.utils.SafeLog.error("AdminJobs", "saveJob failed", e)
             vm.mainViewModel.triggerNotification("❌ تعذر حفظ الوظيفة على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
         }
 }
@@ -115,7 +115,7 @@ internal fun setJobApprovedOp(vm: AdminViewModel, jobId: String, isApproved: Boo
                 runCatching {
                     if (notification.isValid()) {
                         vm.db.collection("notifications").document(notification.id).set(notification)
-                            .addOnFailureListener { e -> android.util.Log.w("AdminJobs", "Job approval notif failed: ${e.message}") }
+                            .addOnFailureListener { e -> com.example.utils.SafeLog.warn("AdminJobs", "Job approval notif failed: ${e.message}") }
                     }
                 }
             }
@@ -330,7 +330,7 @@ internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: Str
             cols.forEach { col ->
                 vm.db.collection(col).document(entityId).update(payload)
                     .addOnSuccessListener { com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, col) }
-                    .addOnFailureListener { err -> android.util.Log.w("AdminCrossOps", "unban skipped on $col/$entityId: ${err.message}") }
+                    .addOnFailureListener { err -> com.example.utils.SafeLog.warn("AdminCrossOps", "unban skipped on $col/$entityId: ${err.message}") }
             }
             vm.mainViewModel.triggerNotification("✅ تم إرسال طلب إلغاء الحظر للكيان!")
         }

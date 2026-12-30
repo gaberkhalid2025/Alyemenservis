@@ -164,7 +164,7 @@ object ChatValidationUtils {
             com.example.utils.SafeLog.debug("ChatValidation", "Final compressed size: ${result.size / 1024} KB at quality=$quality")
             result
         } catch (e: Exception) {
-            android.util.Log.e("ChatValidation", "Compression error", e)
+            com.example.utils.SafeLog.error("ChatValidation", "Compression error", e)
             byteArrayOf()
         }
     }

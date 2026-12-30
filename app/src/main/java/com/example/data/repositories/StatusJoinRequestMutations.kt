@@ -1,6 +1,5 @@
 package com.example.data.repositories
 
-import android.util.Log
 import com.example.data.NotificationEntity
 import com.example.data.PendingProviderEntity
 import com.example.utils.AppConstants
@@ -243,7 +242,7 @@ internal suspend fun approveJoinRequestInternal(
         batch.commit().await()
         Result.success(Unit)
     } catch (e: Exception) {
-        Log.e("StatusRepositoryImpl", "Error approving join request", e)
+        com.example.utils.SafeLog.error("StatusRepositoryImpl", "Error approving join request", e)
         Result.failure(e)
     }
 }
@@ -303,7 +302,7 @@ internal suspend fun rejectJoinRequestInternal(
         batch.commit().await()
         Result.success(Unit)
     } catch (e: Exception) {
-        Log.e("StatusRepositoryImpl", "Error rejecting join request", e)
+        com.example.utils.SafeLog.error("StatusRepositoryImpl", "Error rejecting join request", e)
         Result.failure(e)
     }
 }

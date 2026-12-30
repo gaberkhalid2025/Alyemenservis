@@ -256,7 +256,7 @@ open class HomeViewModel @Inject constructor(
             }
             com.example.MyApplication.logFirebaseEvent("select_category", bundle)
         } catch (e: Exception) {
-            android.util.Log.w("HomeViewModel", "logFirebaseEvent select_category warning: ${e.message}")
+            com.example.utils.SafeLog.warn("HomeViewModel", "logFirebaseEvent select_category warning: ${e.message}")
         }
     }
 
@@ -270,7 +270,7 @@ open class HomeViewModel @Inject constructor(
             }
             com.example.MyApplication.logFirebaseEvent("search_query", bundle)
         } catch (e: Exception) {
-            android.util.Log.w("HomeViewModel", "logFirebaseEvent search_query warning: ${e.message}")
+            com.example.utils.SafeLog.warn("HomeViewModel", "logFirebaseEvent search_query warning: ${e.message}")
         }
     }
 
@@ -458,7 +458,7 @@ open class HomeViewModel @Inject constructor(
             }
             context.startActivity(chooser)
         } catch (ex: Exception) {
-            android.util.Log.e("HomeViewModel", "Failed to open geo directions", ex)
+            com.example.utils.SafeLog.error("HomeViewModel", "Failed to open geo directions", ex)
             triggerToast("❌ تعذر فتح تطبيق الخرائط على هذا الجهاز")
         }
     }

@@ -314,7 +314,7 @@ fun AdminStorageAndCacheScreenContent(
                                     Toast.makeText(context, "💥 تم مسح $count سجل من بيانات $title بالكامل بنجاح!", Toast.LENGTH_LONG).show()
                                     sectionToWipe = null
                                 } else {
-                                    android.util.Log.w("AdminStorage", "Wipe failed", result.exceptionOrNull())
+                                    com.example.utils.SafeLog.warn("AdminStorage", "Wipe failed", result.exceptionOrNull())
                                     Toast.makeText(context, "❌ تعذر إتمام الحذف، يرجى المحاولة مجدداً", Toast.LENGTH_LONG).show()
                                 }
                             }

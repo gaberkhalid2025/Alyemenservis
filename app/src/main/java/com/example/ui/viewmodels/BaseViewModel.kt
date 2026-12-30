@@ -35,7 +35,7 @@ open class BaseViewModel : ViewModel() {
     open val firestoreListeners = java.util.concurrent.CopyOnWriteArrayList<ListenerRegistration>()
 
     val coroutineExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
-        android.util.Log.e("BaseViewModel", "Unhandled coroutine error: ${throwable.message}", throwable)
+        com.example.utils.SafeLog.error("BaseViewModel", "Unhandled coroutine error: ${throwable.message}", throwable)
         com.example.utils.AppErrorLogManager.logFirestoreError(
             "CoroutineUncaught",
             throwable.localizedMessage ?: "Unhandled Coroutine Exception",
@@ -51,12 +51,12 @@ open class BaseViewModel : ViewModel() {
                 try {
                     iterator.next().remove()
                 } catch (e: Exception) {
-                    android.util.Log.w("BaseViewModel", "Listener removal error: ${e.message}")
+                    com.example.utils.SafeLog.warn("BaseViewModel", "Listener removal error: ${e.message}")
                 }
             }
             firestoreListeners.clear()
         } catch (e: Exception) {
-            android.util.Log.w("BaseViewModel", "onCleared error: ${e.message}")
+            com.example.utils.SafeLog.warn("BaseViewModel", "onCleared error: ${e.message}")
         }
     }
 
@@ -67,7 +67,7 @@ open class BaseViewModel : ViewModel() {
         try {
             block()
         } catch (e: Throwable) {
-            android.util.Log.e("BaseViewModel", "launchSafe caught: ${e.message}", e)
+            com.example.utils.SafeLog.error("BaseViewModel", "launchSafe caught: ${e.message}", e)
             com.example.utils.AppErrorLogManager.logFirestoreError(
                 "LaunchSafe",
                 e.localizedMessage ?: "Error in launchSafe",
@@ -142,7 +142,7 @@ open class BaseViewModel : ViewModel() {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.e("BaseViewModel", "safeFirestoreCall: ${e.message}", e)
+            com.example.utils.SafeLog.error("BaseViewModel", "safeFirestoreCall: ${e.message}", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCall", errorMessage, e)
             triggerNotification(sanitizeUserErrorMessage(errorMessage, e))
             onError(e)
@@ -164,7 +164,7 @@ open class BaseViewModel : ViewModel() {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.e("BaseViewModel", "Coroutine error: $errorMessage", e)
+            com.example.utils.SafeLog.error("BaseViewModel", "Coroutine error: $errorMessage", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreCoroutineException", errorMessage, e)
             triggerNotification(sanitizeUserErrorMessage(errorMessage, e))
             onError(e)
@@ -190,7 +190,7 @@ open class BaseViewModel : ViewModel() {
                 }
             )
         } catch (e: Exception) {
-            android.util.Log.e("BaseViewModel", "Callback error: $errorMessage", e)
+            com.example.utils.SafeLog.error("BaseViewModel", "Callback error: $errorMessage", e)
             com.example.utils.AppErrorLogManager.logFirestoreError("FirestoreException", errorMessage, e)
             triggerNotification(sanitizeUserErrorMessage(errorMessage, e))
             onError(e)
@@ -258,7 +258,7 @@ open class BaseViewModel : ViewModel() {
         } catch (ce: kotlinx.coroutines.CancellationException) {
             throw ce
         } catch (e: Exception) {
-            android.util.Log.w("BaseViewModel", "uploadImageStringOrUri fallback: ${e.message}")
+            com.example.utils.SafeLog.warn("BaseViewModel", "uploadImageStringOrUri fallback: ${e.message}")
             if (input.startsWith("content://") || input.startsWith("file://")) "" else input
         }
     }
@@ -310,7 +310,7 @@ class FirestorePaginationHelper<T : Any>(
             return items
             
         } catch (e: Exception) {
-            android.util.Log.w("FirestorePagination", "loadNextPage failed: ${e.message}")
+            com.example.utils.SafeLog.warn("FirestorePagination", "loadNextPage failed: ${e.message}")
             return emptyList()
         }
     }

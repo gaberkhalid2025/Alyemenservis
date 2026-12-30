@@ -1,7 +1,6 @@
 package com.example.ui.viewmodels
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.example.data.AdminSettingsEntity
 import com.example.data.ColorPaletteEntity
@@ -39,7 +38,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
         try {
             vm.db.collection("settings").document("main_settings").update("appLanguage", lang)
         } catch (e: Exception) {
-            Log.e("SettingsViewModel", "Error: ", e)
+            com.example.utils.SafeLog.error("SettingsViewModel", "Error: ", e)
         }
     }
 
@@ -75,11 +74,11 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                         }
                     }
                 }.addOnFailureListener { e ->
-                    Log.w("SettingsViewModel", "Card settings TTL sync skipped: ${e.message}")
+                    com.example.utils.SafeLog.warn("SettingsViewModel", "Card settings TTL sync skipped: ${e.message}")
                 }
             }
         } catch (e: Exception) {
-            Log.e("SettingsViewModel", "Error loading card settings", e)
+            com.example.utils.SafeLog.error("SettingsViewModel", "Error loading card settings", e)
         }
     }
 
@@ -104,7 +103,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                     vm.mainViewModel.triggerNotification("🎨 تم تغيير مظهر التطبيق ومزامنته سحابياً إلى $cleanTheme")
                 }
                 .addOnFailureListener { e ->
-                    Log.w("SettingsViewModel", "Theme merge warning: ${e.message}")
+                    com.example.utils.SafeLog.warn("SettingsViewModel", "Theme merge warning: ${e.message}")
                     vm.mainViewModel.triggerNotification("⚠️ تم تطبيق المظهر محلياً، تعذرت المزامنة السحابية: ${e.localizedMessage ?: "خطأ في الاتصال"}")
                 }
         } else {
@@ -209,7 +208,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                 vm.mainViewModel.triggerNotification("💾 تم حفظ ومزامنة إعدادات الإدارة العليا سحابياً بنجاح!")
             }
             .addOnFailureListener { e ->
-                Log.e("SettingsViewModel", "Failed to sync backdoor settings", e)
+                com.example.utils.SafeLog.error("SettingsViewModel", "Failed to sync backdoor settings", e)
                 vm.mainViewModel.triggerNotification("⚠️ تم حفظ الإعدادات محلياً، وسيتم المزامنة سحابياً فور توفر الاتصال")
             }
     }
@@ -223,7 +222,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                 vm.mainViewModel.triggerNotification("👑 تم تحديث ومزامنة إعدادات المنصة سحابياً بنجاح!")
             }
             .addOnFailureListener { e ->
-                Log.e("SettingsViewModel", "Failed to sync admin settings", e)
+                com.example.utils.SafeLog.error("SettingsViewModel", "Failed to sync admin settings", e)
                 vm.mainViewModel.triggerNotification("⚠️ تم حفظ الإعدادات محلياً، تعذر المزامنة السحابية مؤقتاً")
             }
     }
@@ -289,7 +288,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                                 }
                             }
                         } catch (e: Exception) {
-                            android.util.Log.w("ColorSyncDelegate", "Color scheme parse failed: ${e.message}")
+                            com.example.utils.SafeLog.warn("ColorSyncDelegate", "Color scheme parse failed: ${e.message}")
                             vm._colorSyncStatus.value = ColorSyncStatus.NOT_SYNCED
                         }
                     } else {
@@ -297,7 +296,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                     }
                 }
                 .addOnFailureListener { error ->
-                    android.util.Log.w("ColorSyncDelegate", "Color scheme TTL sync skipped: ${error.message}")
+                    com.example.utils.SafeLog.warn("ColorSyncDelegate", "Color scheme TTL sync skipped: ${error.message}")
                     vm._colorSyncStatus.value = ColorSyncStatus.SYNCED
                 }
         }
@@ -324,7 +323,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                                             }
                                         }
                                     } catch (e: Exception) {
-                                        android.util.Log.w("ColorSyncDelegate", "User colors parse failed: ${e.message}")
+                                        com.example.utils.SafeLog.warn("ColorSyncDelegate", "User colors parse failed: ${e.message}")
                                     }
                                 }
                             }

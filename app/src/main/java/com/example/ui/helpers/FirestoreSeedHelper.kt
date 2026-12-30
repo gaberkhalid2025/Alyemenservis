@@ -28,7 +28,7 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
         db.collection("settings").document("main_settings").get().addOnSuccessListener { doc ->
             if (doc != null && !doc.exists()) {
                 db.collection("settings").document("main_settings").set(AdminSettingsEntity())
-                    .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Settings seed skipped: ${e.message}") }
+                    .addOnFailureListener { e -> com.example.utils.SafeLog.warn("FirestoreSeedHelper", "Settings seed skipped: ${e.message}") }
             }
         }
         db.collection("categories").limit(20).get().addOnCompleteListener { task ->
@@ -81,7 +81,7 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
         val now = System.currentTimeMillis()
         fbPalettes.forEach { pal ->
             db.collection("color_themes").document(pal.id).set(pal.copy(updatedAt = now))
-                .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Palette seed skipped: ${e.message}") }
+                .addOnFailureListener { e -> com.example.utils.SafeLog.warn("FirestoreSeedHelper", "Palette seed skipped: ${e.message}") }
         }
         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "color_themes")
     }
@@ -138,7 +138,7 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
         val now = System.currentTimeMillis()
         fbCategories.forEach { cat ->
             db.collection("categories").document(cat.id).set(cat.copy(updatedAt = now))
-                .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Category seed skipped: ${e.message}") }
+                .addOnFailureListener { e -> com.example.utils.SafeLog.warn("FirestoreSeedHelper", "Category seed skipped: ${e.message}") }
         }
         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "categories")
     }
@@ -171,7 +171,7 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
         val now = System.currentTimeMillis()
         defaultCities.forEach { city ->
             db.collection("cities").document(city.id).set(city.copy(updatedAt = now))
-                .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "City seed skipped: ${e.message}") }
+                .addOnFailureListener { e -> com.example.utils.SafeLog.warn("FirestoreSeedHelper", "City seed skipped: ${e.message}") }
         }
         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "cities")
     }
@@ -199,7 +199,7 @@ class FirestoreSeedHelper(private val db: FirebaseFirestore) {
             updatedAt = System.currentTimeMillis()
         )
         db.collection("providers").document("p_amin").set(aminProvider)
-            .addOnFailureListener { e -> android.util.Log.w("FirestoreSeedHelper", "Provider seed skipped: ${e.message}") }
+            .addOnFailureListener { e -> com.example.utils.SafeLog.warn("FirestoreSeedHelper", "Provider seed skipped: ${e.message}") }
         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "providers")
     }
 

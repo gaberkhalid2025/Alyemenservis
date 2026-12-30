@@ -3,7 +3,6 @@ package com.example.data
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.tasks.await
-import android.util.Log
 
 /**
  * 🚀 CategorySeeder
@@ -205,7 +204,7 @@ object CategorySeeder {
             batch.commit().await()
             com.example.utils.SafeLog.debug(TAG, "Successfully synced 170 categories to Firestore.")
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to sync categories: ${e.message}", e)
+            com.example.utils.SafeLog.error(TAG, "Failed to sync categories: ${e.message}", e)
             throw e
         }
     }

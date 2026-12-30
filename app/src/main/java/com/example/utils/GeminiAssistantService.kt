@@ -1,6 +1,5 @@
 package com.example.utils
 
-import android.util.Log
 import com.example.data.JobEntity
 import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
@@ -111,15 +110,15 @@ object GeminiAssistantService {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) timed out; failing over to $FALLBACK_MODEL_NAME", e)
+            com.example.utils.SafeLog.warn(TAG, "Primary model ($PRIMARY_MODEL_NAME) timed out; failing over to $FALLBACK_MODEL_NAME", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!isTransientAiFailure(e)) {
-                Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) non-transient failure (${e.javaClass.simpleName}); aborting fallback", e)
+                com.example.utils.SafeLog.warn(TAG, "Primary model ($PRIMARY_MODEL_NAME) non-transient failure (${e.javaClass.simpleName}); aborting fallback", e)
                 throw e
             }
-            Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) transient failure; failing over to $FALLBACK_MODEL_NAME", e)
+            com.example.utils.SafeLog.warn(TAG, "Primary model ($PRIMARY_MODEL_NAME) transient failure; failing over to $FALLBACK_MODEL_NAME", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
     }

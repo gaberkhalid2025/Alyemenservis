@@ -410,7 +410,7 @@ class AccountRecoveryHelper(
                 )
                 db.collection("password_resets").document(savedDocId).set(resetData)
                     .addOnFailureListener { e ->
-                        android.util.Log.w("AccountRecovery", "password_resets write warning: ${e.message}")
+                        com.example.utils.SafeLog.warn("AccountRecovery", "password_resets write warning: ${e.message}")
                     }
             }
             onPasswordWaitingPhoneSet(cleanPhone)
@@ -433,7 +433,7 @@ class AccountRecoveryHelper(
             )
             db.collection("notifications").document(notifId).set(adminNotif)
                 .addOnFailureListener { e ->
-                    android.util.Log.w("AccountRecovery", "Admin recovery notif failed: ${e.message}")
+                    com.example.utils.SafeLog.warn("AccountRecovery", "Admin recovery notif failed: ${e.message}")
                 }
 
             if (currentUid.isNotBlank()) {
@@ -445,7 +445,7 @@ class AccountRecoveryHelper(
                 )
                 db.collection("activity_logs").document(logId).set(log)
                     .addOnFailureListener { e ->
-                        android.util.Log.w("AccountRecovery", "activity_logs write warning: ${e.message}")
+                        com.example.utils.SafeLog.warn("AccountRecovery", "activity_logs write warning: ${e.message}")
                     }
             }
 
@@ -459,11 +459,11 @@ class AccountRecoveryHelper(
                 // Existing PENDING doc blocks non-staff overwrite: retry with a unique timestamped doc ID.
                 val retryId = "${cleanPhone}_$now"
                 val retryData = reqData + ("id" to retryId)
-                android.util.Log.w("AccountRecovery", "Initial recovery create failed (${firstErr.message}), retrying as $retryId")
+                com.example.utils.SafeLog.warn("AccountRecovery", "Initial recovery create failed (${firstErr.message}), retrying as $retryId")
                 db.collection("password_recovery_requests").document(retryId).set(retryData)
                     .addOnSuccessListener { onRecoverySaved(retryId) }
                     .addOnFailureListener { secondErr ->
-                        android.util.Log.e("AccountRecovery", "Recovery request failed: ${secondErr.message}", secondErr)
+                        com.example.utils.SafeLog.error("AccountRecovery", "Recovery request failed: ${secondErr.message}", secondErr)
                         onResult(false)
                     }
             }

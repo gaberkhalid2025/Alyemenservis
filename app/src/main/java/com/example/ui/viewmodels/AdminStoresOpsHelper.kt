@@ -220,7 +220,7 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
                 vm.mainViewModel.triggerNotification("✅ تم حفظ وتحديث البيانات على السحابة بنجاح!")
             }
             .addOnFailureListener { e ->
-                android.util.Log.e("AdminStoresOps", "saveStoreOp failed for $targetId", e)
+                com.example.utils.SafeLog.error("AdminStoresOps", "saveStoreOp failed for $targetId", e)
                 vm.mainViewModel.triggerNotification("❌ تعذر حفظ التعديلات على السحابة: ${e.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}")
             }
     }
@@ -348,11 +348,11 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
             if (notification.isValid()) {
                 vm.db.collection("notifications").document(notification.id).set(notification)
                     .addOnFailureListener { e ->
-                        android.util.Log.w("AdminStores", "Store approval notif failed: ${e.message}")
+                        com.example.utils.SafeLog.warn("AdminStores", "Store approval notif failed: ${e.message}")
                     }
             }
         } catch (e: Exception) {
-            android.util.Log.w("AdminStores", "Store approval notif exception: ${e.message}")
+            com.example.utils.SafeLog.warn("AdminStores", "Store approval notif exception: ${e.message}")
         }
     }
 

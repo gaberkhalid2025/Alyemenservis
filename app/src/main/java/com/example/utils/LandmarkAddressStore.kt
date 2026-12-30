@@ -2,7 +2,6 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import org.json.JSONArray
@@ -17,7 +16,7 @@ class LandmarkAddressStore(context: Context) {
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
     } catch (e: Exception) {
-        Log.e(TAG, "Encrypted prefs unavailable: ${e.message}")
+        com.example.utils.SafeLog.error(TAG, "Encrypted prefs unavailable: ${e.message}")
         null                                   // لا نخزن بيانات حساسة نصاً صريحاً عند فشل التشفير
     }
 

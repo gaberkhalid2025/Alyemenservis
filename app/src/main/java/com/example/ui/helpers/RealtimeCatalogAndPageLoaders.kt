@@ -249,7 +249,7 @@ internal suspend fun loadProvidersPageHelper(
 } catch (ce: kotlinx.coroutines.CancellationException) {
     throw ce
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeOnDemand", "loadProvidersPageHelper failed: ${e.message}")
+    com.example.utils.SafeLog.warn("RealtimeOnDemand", "loadProvidersPageHelper failed: ${e.message}")
     Pair(emptyList(), null)
 }
 
@@ -270,7 +270,7 @@ internal suspend fun loadStoresPageHelper(
 } catch (ce: kotlinx.coroutines.CancellationException) {
     throw ce
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeOnDemand", "loadStoresPageHelper failed: ${e.message}")
+    com.example.utils.SafeLog.warn("RealtimeOnDemand", "loadStoresPageHelper failed: ${e.message}")
     Pair(emptyList(), null)
 }
 
@@ -291,6 +291,6 @@ internal suspend fun loadPropertiesPageHelper(
 } catch (ce: kotlinx.coroutines.CancellationException) {
     throw ce
 } catch (e: Exception) {
-    android.util.Log.w("RealtimeOnDemand", "loadPropertiesPageHelper failed: ${e.message}")
+    com.example.utils.SafeLog.warn("RealtimeOnDemand", "loadPropertiesPageHelper failed: ${e.message}")
     Pair(emptyList(), null)
 }

@@ -1,7 +1,6 @@
 package com.example.ui.viewmodels
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.example.utils.Conflict
 import com.example.utils.ConflictResolver
@@ -59,7 +58,7 @@ internal class SettingsCommsAndSyncUtilsDelegate(private val vm: SettingsViewMod
                 }
                 onComplete?.invoke(success)
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error in triggerManualSync", e)
+                com.example.utils.SafeLog.error("SettingsViewModel", "Error in triggerManualSync", e)
                 onComplete?.invoke(false)
             }
         }
@@ -70,7 +69,7 @@ internal class SettingsCommsAndSyncUtilsDelegate(private val vm: SettingsViewMod
             ConflictResolver(context).resolveConflict(conflict, resolution)
             vm.triggerToast("✅ تم حل التعارض بنجاح")
         } catch (e: Exception) {
-            Log.e("SettingsViewModel", "Error resolving conflict", e)
+            com.example.utils.SafeLog.error("SettingsViewModel", "Error resolving conflict", e)
         }
     }
 
@@ -79,7 +78,7 @@ internal class SettingsCommsAndSyncUtilsDelegate(private val vm: SettingsViewMod
             OfflineQueueManager(context).retryFailedRequests()
             vm.triggerToast("🚀 جاري إعادة إرسال العمليات المتبقية...")
         } catch (e: Exception) {
-            Log.e("SettingsViewModel", "Error retrying offline queue", e)
+            com.example.utils.SafeLog.error("SettingsViewModel", "Error retrying offline queue", e)
         }
     }
 }

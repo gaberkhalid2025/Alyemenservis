@@ -99,7 +99,7 @@ fun StoreCreateEditDialog(
                         logoImageBase64 = base64
                     }
                 } catch (e: Exception) {
-                    android.util.Log.w("StoreCreateEdit", "Logo image pick failed: ${e.message}")
+                    com.example.utils.SafeLog.warn("StoreCreateEdit", "Logo image pick failed: ${e.message}")
                 }
             }
         }
@@ -118,7 +118,7 @@ fun StoreCreateEditDialog(
                         coverImageBase64 = base64
                     }
                 } catch (e: Exception) {
-                    android.util.Log.w("StoreCreateEdit", "Cover image pick failed: ${e.message}")
+                    com.example.utils.SafeLog.warn("StoreCreateEdit", "Cover image pick failed: ${e.message}")
                 }
             }
         }

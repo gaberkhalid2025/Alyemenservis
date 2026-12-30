@@ -1,6 +1,5 @@
 package com.example.data.sync
 
-import android.util.Log
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -47,7 +46,7 @@ object StatsAggregationManager {
                 )
             } else null
         } catch (e: Exception) {
-            Log.w(TAG, "fetchGlobalStats failed: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "fetchGlobalStats failed: ${e.message}")
             null
         }
     }
@@ -74,10 +73,10 @@ object StatsAggregationManager {
                 .document(GLOBAL_DOC)
                 .set(payload, SetOptions.merge())
                 .addOnFailureListener { e ->
-                    Log.w(TAG, "incrementCounter($field) warning: ${e.message}")
+                    com.example.utils.SafeLog.warn(TAG, "incrementCounter($field) warning: ${e.message}")
                 }
         } catch (e: Exception) {
-            Log.w(TAG, "incrementCounter($field) skipped: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "incrementCounter($field) skipped: ${e.message}")
         }
     }
 }

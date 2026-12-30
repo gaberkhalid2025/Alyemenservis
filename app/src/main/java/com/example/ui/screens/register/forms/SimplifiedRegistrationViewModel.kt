@@ -227,7 +227,7 @@ class SimplifiedRegistrationViewModel(application: Application) : AndroidViewMod
                 _state.value = _state.value.copy(isLoading = false, successMessage = "تم إرسال طلب التسجيل بنجاح للإدارة")
                 onSuccess(data.mapValues { it.value.toString() })
             } catch (e: Exception) {
-                android.util.Log.w("SimplifiedRegVM", "Submit registration failed: ${e.message}")
+                com.example.utils.SafeLog.warn("SimplifiedRegVM", "Submit registration failed: ${e.message}")
                 _state.value = _state.value.copy(
                     isLoading = false,
                     successMessage = null,

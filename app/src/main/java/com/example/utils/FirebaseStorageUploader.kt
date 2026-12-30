@@ -115,7 +115,7 @@ object FirebaseStorageUploader {
 
                 outputBytes
             } catch (e: Exception) {
-                android.util.Log.w("FirebaseStorageUploader", "compressImageToBytes failed: ${e.message}")
+                com.example.utils.SafeLog.warn("FirebaseStorageUploader", "compressImageToBytes failed: ${e.message}")
                 null
             }
         }
@@ -197,7 +197,7 @@ object FirebaseStorageUploader {
             if (ikResult.isSuccess) {
                 return@withContext Result.success(ikResult.getOrThrow().url)
             }
-            android.util.Log.w("FirebaseStorageUploader", "ImageKit upload fallback: ${ikResult.exceptionOrNull()?.message}")
+            com.example.utils.SafeLog.warn("FirebaseStorageUploader", "ImageKit upload fallback: ${ikResult.exceptionOrNull()?.message}")
         }
 
         // 2. Skip Blaze-gated Firebase Storage when marked unavailable
@@ -236,7 +236,7 @@ object FirebaseStorageUploader {
             if ("403" in lower || "404" in lower || "billing" in lower || "upgrade" in lower || "not exist" in lower || "bucket" in lower || "permission" in lower) {
                 markStorageUnavailable()
             }
-            android.util.Log.w("FirebaseStorageUploader", "uploadBytesToStorage fallback (${e.message})")
+            com.example.utils.SafeLog.warn("FirebaseStorageUploader", "uploadBytesToStorage fallback (${e.message})")
             Result.failure(e)
         }
     }
@@ -361,7 +361,7 @@ object FirebaseStorageUploader {
                 if (trimmed.length > 150_000) return@withContext ""
             }
         } catch (e: Exception) {
-            android.util.Log.w("FirebaseStorageUploader", "resolveBase64ToStorageUrl fallback: ${e.message}")
+            com.example.utils.SafeLog.warn("FirebaseStorageUploader", "resolveBase64ToStorageUrl fallback: ${e.message}")
             if (trimmed.length > 150_000) return@withContext ""
         }
         if (trimmed.length > 150_000) "" else trimmed
@@ -381,7 +381,7 @@ object FirebaseStorageUploader {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.w("FirebaseStorageUploader", "cleanOldCacheFiles failed: ${e.message}")
+            com.example.utils.SafeLog.warn("FirebaseStorageUploader", "cleanOldCacheFiles failed: ${e.message}")
         }
     }
 }

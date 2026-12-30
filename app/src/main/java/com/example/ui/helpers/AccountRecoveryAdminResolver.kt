@@ -139,7 +139,7 @@ internal fun resolvePasswordResetByAdminImpl(
                 }
                 val authSynced = authSyncRes?.isSuccess == true
                 if (!authSynced) {
-                    android.util.Log.w(
+                    com.example.utils.SafeLog.warn(
                         "AccountRecovery",
                         "TrustedBackendClient.resetUserPassword did not sync for $cleanPhone: ${authSyncRes?.exceptionOrNull()?.message ?: "timeout"}"
                     )

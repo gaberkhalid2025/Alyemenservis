@@ -447,7 +447,7 @@ fun MainViewModel.updateEntityImages(
                 onResult?.invoke(true, null)
             },
             onError = { e ->
-                android.util.Log.e("MainViewModel", "updateEntityImages failed: ", e)
+                com.example.utils.SafeLog.error("MainViewModel", "updateEntityImages failed: ", e)
                 val fsErr = e as? com.google.firebase.firestore.FirebaseFirestoreException
                 val userMsg = when {
                     fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED &&

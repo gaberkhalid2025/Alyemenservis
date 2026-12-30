@@ -184,7 +184,7 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
                 section
             )
         } catch (e: Exception) {
-            android.util.Log.e("InstantRequestVM", "Failed to notify nearby providers", e)
+            com.example.utils.SafeLog.error("InstantRequestVM", "Failed to notify nearby providers", e)
         }
     }
 }

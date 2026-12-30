@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
-import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.io.File
@@ -160,7 +159,7 @@ class SecurityManager(context: Context) {
                             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                         )
                     } catch (ex: Throwable) {
-                        Log.w(TAG, "EncryptedSharedPreferences unavailable; falling back to AES-GCM wrapped preferences: ${ex.message}")
+                        com.example.utils.SafeLog.warn(TAG, "EncryptedSharedPreferences unavailable; falling back to AES-GCM wrapped preferences: ${ex.message}")
                         com.example.utils.SecurityCryptoUtils.createEncryptedFallbackPrefs(appContext, PREFS_FALLBACK_NAME)
                     }
                 }

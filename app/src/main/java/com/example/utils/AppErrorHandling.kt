@@ -181,7 +181,7 @@ object CrashlyticsDiagnosticLogger {
 
     fun logException(error: AppError, contextInfo: String = "") {
         try {
-            android.util.Log.e(
+            com.example.utils.SafeLog.error(
                 "AppDiagnostics",
                 "❌ EXCEPTION LOGGED [$contextInfo]: ${error.messageArabic} (Cause: ${error.cause?.message})"
             )

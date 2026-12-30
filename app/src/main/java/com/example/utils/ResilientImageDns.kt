@@ -1,6 +1,5 @@
 package com.example.utils
 
-import android.util.Log
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -136,7 +135,7 @@ object ResilientImageDns : Dns {
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "DoH lookup failed for $hostname via $url: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "DoH lookup failed for $hostname via $url: ${e.message}")
             }
         }
         return emptyList()

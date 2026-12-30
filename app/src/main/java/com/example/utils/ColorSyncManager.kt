@@ -23,7 +23,7 @@ object ColorSyncManager {
         return try {
             deserializeColorScheme(jsonStr)
         } catch (e: Exception) {
-            android.util.Log.w("ColorSyncManager", "getLocalColorScheme failed: ${e.message}")
+            com.example.utils.SafeLog.warn("ColorSyncManager", "getLocalColorScheme failed: ${e.message}")
             ColorSchemeEntity()
         }
     }
@@ -39,7 +39,7 @@ object ColorSyncManager {
         return try {
             deserializePersonalColors(jsonStr)
         } catch (e: Exception) {
-            android.util.Log.w("ColorSyncManager", "getLocalPersonalColors failed: ${e.message}")
+            com.example.utils.SafeLog.warn("ColorSyncManager", "getLocalPersonalColors failed: ${e.message}")
             UserColorsEntity()
         }
     }
@@ -73,7 +73,7 @@ object ColorSyncManager {
             }
             list
         } catch (e: Exception) {
-            android.util.Log.w("ColorSyncManager", "getSyncLogs failed: ${e.message}")
+            com.example.utils.SafeLog.warn("ColorSyncManager", "getSyncLogs failed: ${e.message}")
             emptyList()
         }
     }
@@ -102,7 +102,7 @@ object ColorSyncManager {
             }
             sp.edit().putString(KEY_SYNC_LOGS, arr.toString()).apply()
         } catch (e: Exception) {
-            android.util.Log.w("ColorSyncManager", "saveSyncLog failed: ${e.message}")
+            com.example.utils.SafeLog.warn("ColorSyncManager", "saveSyncLog failed: ${e.message}")
         }
     }
 

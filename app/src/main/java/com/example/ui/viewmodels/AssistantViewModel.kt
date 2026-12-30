@@ -1,7 +1,6 @@
 package com.example.ui.viewmodels
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AdminSettingsEntity
@@ -180,7 +179,7 @@ class AssistantViewModel : ViewModel() {
                         )
                     } catch (t: Throwable) {
                         if (t is CancellationException || t is VirtualMachineError) throw t
-                        Log.w(TAG, "Cloud AI stream failed (${t.javaClass.simpleName}); using local guide fallback", t)
+                        com.example.utils.SafeLog.warn(TAG, "Cloud AI stream failed (${t.javaClass.simpleName}); using local guide fallback", t)
                         ""
                     }
 
@@ -241,7 +240,7 @@ class AssistantViewModel : ViewModel() {
                 }
             } catch (t: Throwable) {
                 if (t is CancellationException || t is VirtualMachineError) throw t
-                Log.w(TAG, "Assistant fallback triggered (${t.javaClass.simpleName})", t)
+                com.example.utils.SafeLog.warn(TAG, "Assistant fallback triggered (${t.javaClass.simpleName})", t)
                 val fallbackMsg = runCatching {
                     val brain = getOrCreateBrain(context)
                     val snapshot = buildSnapshot(mainViewModel, settings)

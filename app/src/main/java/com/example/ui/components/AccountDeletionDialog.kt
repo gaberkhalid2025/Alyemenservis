@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import android.content.Context
-import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,7 +78,7 @@ object AccountDeletionHelper {
                     db.collection("reports").document(reportId).set(deletionReport).await()
                     cloudSynced = true
                 }.onFailure {
-                    Log.w(TAG, "Deletion report write warning: ${it.message}")
+                    com.example.utils.SafeLog.warn(TAG, "Deletion report write warning: ${it.message}")
                 }
 
                 val adminNotifId = "ACC_DEL_${cleanPhone.ifBlank { authUid }}_$now"
@@ -162,7 +161,7 @@ object AccountDeletionHelper {
                 } catch (_: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
                     requiresRecentLogin = true
                 } catch (e: Exception) {
-                    Log.w(TAG, "Auth user immediate delete skipped: ${e.message}")
+                    com.example.utils.SafeLog.warn(TAG, "Auth user immediate delete skipped: ${e.message}")
                 }
                 if (requiresRecentLogin) {
                     for (ref in markedDocRefs) {
@@ -173,7 +172,7 @@ object AccountDeletionHelper {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Cloud account deletion step failed: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "Cloud account deletion step failed: ${e.message}")
         }
 
         // Clear all local account & session caches

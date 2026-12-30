@@ -1,7 +1,6 @@
 package com.example.data.sync
 
 import android.content.Context
-import android.util.Log
 import androidx.annotation.Keep
 import com.example.data.CategoryEntity
 import com.example.data.CityEntity
@@ -50,7 +49,7 @@ object SeedDatabaseManager {
                 val cache = LocalAppCacheManager.getShared(appContext)
                 seedIfCold(appContext, cache)
             } catch (e: Throwable) {
-                Log.w(TAG, "seedIfEmptyAsync skipped: ${e.message}")
+                com.example.utils.SafeLog.warn(TAG, "seedIfEmptyAsync skipped: ${e.message}")
             }
         }
     }
@@ -61,7 +60,7 @@ object SeedDatabaseManager {
             val adapter = moshi.adapter(SeedPayload::class.java)
             adapter.fromJson(rawJson) ?: SeedPayload()
         } catch (e: Exception) {
-            Log.w(TAG, "parseSeedJson failed: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "parseSeedJson failed: ${e.message}")
             SeedPayload()
         }
     }
@@ -112,7 +111,7 @@ object SeedDatabaseManager {
             }
             SeedResult(seededCategories = catsCount, seededCities = citiesCount)
         } catch (e: Exception) {
-            Log.w(TAG, "seedIfCold error: ${e.message}")
+            com.example.utils.SafeLog.warn(TAG, "seedIfCold error: ${e.message}")
             SeedResult()
         }
     }

@@ -3,7 +3,6 @@ package com.example.ui.screens.map.utils
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -103,7 +102,7 @@ object OfflineMapManager {
             }
             dir
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to get tile cache directory", e)
+            com.example.utils.SafeLog.error(TAG, "Failed to get tile cache directory", e)
             context.cacheDir
         }
     }
@@ -117,7 +116,7 @@ object OfflineMapManager {
             val sizeBytes = getDirectorySize(dir)
             sizeBytes / (1024.0 * 1024.0)
         } catch (e: Exception) {
-            Log.e(TAG, "Error calculating cache size", e)
+            com.example.utils.SafeLog.error(TAG, "Error calculating cache size", e)
             0.0
         }
     }
@@ -167,7 +166,7 @@ object OfflineMapManager {
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error purging cache", e)
+            com.example.utils.SafeLog.error(TAG, "Error purging cache", e)
         }
     }
 

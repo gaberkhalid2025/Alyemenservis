@@ -264,7 +264,7 @@ internal suspend fun loadOnDemandInitialDataHelper(
     } catch (ce: kotlinx.coroutines.CancellationException) {
         throw ce
     } catch (e: Exception) {
-        android.util.Log.w("RealtimeOnDemand", "Failed initial delta sync: ${e.message}", e)
+        com.example.utils.SafeLog.warn("RealtimeOnDemand", "Failed initial delta sync: ${e.message}", e)
         appState._isProvidersLoading.value = false
     }
 }

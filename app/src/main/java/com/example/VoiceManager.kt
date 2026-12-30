@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.util.Log
 import java.util.Locale
 
 data class TtsDiagnosticStatus(
@@ -78,7 +77,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 hasAudioFocus = res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             }
         } catch (e: Exception) {
-            Log.w("VoiceManager", "AudioFocus request skipped: ${e.message}")
+            com.example.utils.SafeLog.warn("VoiceManager", "AudioFocus request skipped: ${e.message}")
         }
     }
 
@@ -109,7 +108,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 tts = TextToSpeech(context.applicationContext, this)
             } catch (e: Exception) {
                 isInitializing = false
-                Log.e("VoiceManager", "Error initializing TTS", e)
+                com.example.utils.SafeLog.error("VoiceManager", "Error initializing TTS", e)
             }
         }
     }
@@ -195,12 +194,12 @@ object VoiceManager : TextToSpeech.OnInitListener {
                         val params = Bundle()
                         tts?.speak(queuedText, TextToSpeech.QUEUE_FLUSH, params, queuedId)
                     } else {
-                        Log.w("VoiceManager", "Arabic TTS not available; skipping speech to avoid garbled audio")
+                        com.example.utils.SafeLog.warn("VoiceManager", "Arabic TTS not available; skipping speech to avoid garbled audio")
                         mainHandler.post { isSpeakingCallback?.invoke(false) }
                     }
                 }
             } catch (e: Exception) {
-                Log.e("VoiceManager", "Error configuring TTS onInit", e)
+                com.example.utils.SafeLog.error("VoiceManager", "Error configuring TTS onInit", e)
                 isInitialized = false
                 pendingSpeechText = null
                 try {
@@ -219,7 +218,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 com.example.utils.SafeLog.warnHandled("VoiceManager", err)
             }
             tts = null
-            Log.w("VoiceManager", "TTS initialization failed with status: $status")
+            com.example.utils.SafeLog.warn("VoiceManager", "TTS initialization failed with status: $status")
         }
     }
 
@@ -228,7 +227,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
         activeUtteranceId = utteranceId
         if (isInitialized && tts != null) {
             if (!isArabicAvailable) {
-                Log.w("VoiceManager", "Arabic TTS unavailable on device; text shown without speech")
+                com.example.utils.SafeLog.warn("VoiceManager", "Arabic TTS unavailable on device; text shown without speech")
                 mainHandler.post { isSpeakingCallback?.invoke(false) }
                 return
             }
@@ -238,7 +237,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
                 tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
             } catch (e: Exception) {
                 abandonAudioFocus()
-                Log.e("VoiceManager", "Error speaking text", e)
+                com.example.utils.SafeLog.error("VoiceManager", "Error speaking text", e)
             }
         } else {
             pendingSpeechText = text
@@ -259,7 +258,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
             pendingSpeechText = null
             tts?.stop()
         } catch (e: Exception) {
-            Log.e("VoiceManager", "Error stopping TTS", e)
+            com.example.utils.SafeLog.error("VoiceManager", "Error stopping TTS", e)
         } finally {
             abandonAudioFocus()
         }
@@ -272,7 +271,7 @@ object VoiceManager : TextToSpeech.OnInitListener {
             tts?.stop()
             tts?.shutdown()
         } catch (e: Exception) {
-            Log.e("VoiceManager", "Error shutting down TTS", e)
+            com.example.utils.SafeLog.error("VoiceManager", "Error shutting down TTS", e)
         } finally {
             abandonAudioFocus()
             audioFocusRequest = null
