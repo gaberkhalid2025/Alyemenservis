@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.MainViewModel
+import com.example.ui.theme.*
 import com.example.utils.VisualThemePalette
 
 @Composable
@@ -32,6 +33,7 @@ fun RestoreAccountDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     var restorePhoneInput by rememberSaveable { mutableStateOf("") }
     var restorePasswordInput by rememberSaveable { mutableStateOf("") }
     var restoreStep by rememberSaveable { mutableStateOf(1) }
@@ -129,17 +131,35 @@ fun RestoreAccountDialog(
                 modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("🔑 استعادة حسابك التالف أو المفقود", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    tr("🔑 استعادة حسابك التالف أو المفقود", "🔑 Restore Damaged or Lost Account"),
+                    color = themeColors.textPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
 
                 if (showSuccessState) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
-                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("🎉 تم استعادة الحساب بنجاح!", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("أهلاً وسهلاً بك مجدداً: $successUserName", color = Color.White, fontSize = 14.sp)
-                        Text("تم توثيق جهازك وتسجيل الدخول بنجاح إلى حسابك.", color = Color.LightGray, fontSize = 12.sp)
+                        Text(
+                            tr("🎉 تم استعادة الحساب بنجاح!", "🎉 Account Restored Successfully!"),
+                            color = StatusSuccess,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            tr("أهلاً وسهلاً بك مجدداً: $successUserName", "Welcome back: $successUserName"),
+                            color = themeColors.textPrimary,
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            tr("تم توثيق جهازك وتسجيل الدخول بنجاح إلى حسابك.", "Your device has been verified and signed in to your account."),
+                            color = themeColors.textSecondary,
+                            fontSize = 12.sp
+                        )
 
                         Button(
                             onClick = {
@@ -147,18 +167,30 @@ fun RestoreAccountDialog(
                                 onDismiss()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("موافق (الانتقال للحساب) 🚀", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(
+                                tr("موافق (الانتقال للحساب) 🚀", "Continue to Account 🚀"),
+                                color = themeColors.scheme.onTertiary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
                         }
                     }
                 } else if (restoreStep == 1) {
-                    Text("الرجاء إدخال رقم الهاتف المسجل به حسابك للبحث المباشر في قاعدة البيانات:", color = Color.LightGray, fontSize = 11.sp)
+                    Text(
+                        tr(
+                            "الرجاء إدخال رقم الهاتف المسجل به حسابك للبحث المباشر في قاعدة البيانات:",
+                            "Please enter your registered phone number to search for your account:"
+                        ),
+                        color = themeColors.textSecondary,
+                        fontSize = 11.sp
+                    )
                     OutlinedTextField(
                         value = restorePhoneInput,
                         onValueChange = { restorePhoneInput = it },
-                        label = { Text("رقم الهاتف المسجل") },
+                        label = { Text(tr("رقم الهاتف المسجل", "Registered Phone Number")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -174,7 +206,11 @@ fun RestoreAccountDialog(
                                     viewModel.searchAllAccountsForRestore(cleanPhone) { matches ->
                                         isSearchingAccount = false
                                         if (matches.isEmpty()) {
-                                            Toast.makeText(context, "❌ لا يوجد حساب مسجل بهذا الرقم!", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(
+                                                context,
+                                                trText("❌ لا يوجد حساب مسجل بهذا الرقم!", "❌ No account is registered with this number!", isEn),
+                                                Toast.LENGTH_LONG
+                                            ).show()
                                         } else if (matches.size == 1) {
                                             matchResult = matches.first()
                                             restoreStep = 2
@@ -184,37 +220,53 @@ fun RestoreAccountDialog(
                                         }
                                     }
                                 } else {
-                                    Toast.makeText(context, "❌ يرجى إدخال رقم هاتف صحيح!", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("❌ يرجى إدخال رقم هاتف صحيح!", "❌ Please enter a valid phone number!", isEn),
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             enabled = !isSearchingAccount
                         ) {
-                            Text(if (isSearchingAccount) "جاري البحث..." else "التالي ➡️", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(
+                                if (isSearchingAccount) tr("جاري البحث...", "Searching...") else tr("التالي ➡️", "Next ➡️"),
+                                color = themeColors.scheme.onTertiary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
                         }
-                        Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray), modifier = Modifier.weight(1f)) {
-                            Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            border = BorderStroke(1.dp, themeColors.border),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text(tr("إلغاء", "Cancel"), color = themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 } else if (restoreStep == 3) {
                     Text(
-                        "📌 تم العثور على (${foundAccounts.size}) حسابات مسجلة بهذا الرقم. اختر الحساب المطلوب:",
-                        color = Color.White,
+                        tr(
+                            "📌 تم العثور على (${foundAccounts.size}) حسابات مسجلة بهذا الرقم. اختر الحساب المطلوب:",
+                            "📌 Found (${foundAccounts.size}) accounts for this number. Select the desired account:"
+                        ),
+                        color = themeColors.textPrimary,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         foundAccounts.forEach { acc ->
                             val (icon, typeLabel) = when (acc.type.uppercase()) {
-                                "PROVIDER", "TECHNICIAN" -> "🔧" to "حساب فني / مهني"
-                                "MALL" -> "🏬" to "حساب مول / مركز تجاري"
-                                "STORE" -> "🏪" to "حساب متجر / محل"
-                                "RESTAURANT" -> "🍔" to "حساب مطعم / كافيه"
-                                "MEDICAL" -> "🏥" to "حساب مركز طبي / عيادة"
-                                "PROPERTY" -> "🏠" to "حساب مكتب عقاري"
-                                "JOB" -> "💼" to "حساب معلن وظائف"
-                                else -> "👤" to "حساب مواطن / عميل"
+                                "PROVIDER", "TECHNICIAN" -> "🔧" to tr("حساب فني / مهني", "Technician / Pro Account")
+                                "MALL" -> "🏬" to tr("حساب مول / مركز تجاري", "Mall / Commercial Center Account")
+                                "STORE" -> "🏪" to tr("حساب متجر / محل", "Store / Shop Account")
+                                "RESTAURANT" -> "🍔" to tr("حساب مطعم / كافيه", "Restaurant / Cafe Account")
+                                "MEDICAL" -> "🏥" to tr("حساب مركز طبي / عيادة", "Medical Center / Clinic Account")
+                                "PROPERTY" -> "🏠" to tr("حساب مكتب عقاري", "Real Estate Account")
+                                "JOB" -> "💼" to tr("حساب معلن وظائف", "Job Advertiser Account")
+                                else -> "👤" to tr("حساب مواطن / عميل", "Client / Citizen Account")
                             }
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
@@ -222,6 +274,7 @@ fun RestoreAccountDialog(
                                 border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.4f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable {
                                         matchResult = acc
                                         restoreStep = 2
@@ -235,30 +288,45 @@ fun RestoreAccountDialog(
                                     Text(icon, fontSize = 22.sp)
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(typeLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                                        Text(acc.name, fontSize = 11.sp, color = Color.White)
+                                        Text(acc.name, fontSize = 11.sp, color = themeColors.textPrimary)
                                     }
-                                    Text("اختيار ➡️", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                                    Text(tr("اختيار ➡️", "Select ➡️"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                                 }
                             }
                         }
                     }
-                    Button(
+                    OutlinedButton(
                         onClick = { restoreStep = 1 },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
-                        modifier = Modifier.fillMaxWidth()
+                        border = BorderStroke(1.dp, themeColors.border),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("رجوع ⬅️", color = Color.White, fontSize = 11.sp)
+                        Text(tr("رجوع ⬅️", "Back ⬅️"), color = themeColors.textPrimary, fontSize = 11.sp)
                     }
                 } else {
                     val match = matchResult
-                    val provName = match?.name?.takeIf { it.isNotBlank() } ?: "مستخدم"
-                    Text("👤 تم العثور على حساب (${match?.type ?: "CLIENT"}) لـ: $provName", color = themeColors.accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    Text("الرجاء إدخال كلمة المرور للتحقق واسترجاع البيانات:", color = Color.LightGray, fontSize = 10.sp)
+                    val provName = match?.name?.takeIf { it.isNotBlank() } ?: tr("مستخدم", "User")
+                    Text(
+                        tr(
+                            "👤 تم العثور على حساب (${match?.type ?: "CLIENT"}) لـ: $provName",
+                            "👤 Found (${match?.type ?: "CLIENT"}) account for: $provName"
+                        ),
+                        color = themeColors.accent,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        tr(
+                            "الرجاء إدخال كلمة المرور للتحقق واسترجاع البيانات:",
+                            "Please enter your password to verify and restore your data:"
+                        ),
+                        color = themeColors.textSecondary,
+                        fontSize = 10.sp
+                    )
 
                     OutlinedTextField(
                         value = restorePasswordInput,
                         onValueChange = { restorePasswordInput = it },
-                        placeholder = { Text("أدخل كلمة المرور") },
+                        placeholder = { Text(tr("أدخل كلمة المرور", "Enter password")) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
@@ -273,12 +341,20 @@ fun RestoreAccountDialog(
                                 val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(restorePhoneInput).filter { it.isDigit() }
                                 val cleanPassword = restorePasswordInput.trim()
                                 if (currentMatch == null || cleanPhone.length < 7) {
-                                    Toast.makeText(context, "❌ بيانات الحساب غير صالحة، يرجى إعادة البحث برقم الهاتف.", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("❌ بيانات الحساب غير صالحة، يرجى إعادة البحث برقم الهاتف.", "❌ Invalid account data, please search by phone again.", isEn),
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                     restoreStep = 1
                                     return@Button
                                 }
                                 if (cleanPassword.isBlank()) {
-                                    Toast.makeText(context, "❌ يرجى إدخال كلمة المرور!", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("❌ يرجى إدخال كلمة المرور!", "❌ Please enter your password!", isEn),
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                     return@Button
                                 }
                                 isVerifyingPassword = true
@@ -289,7 +365,11 @@ fun RestoreAccountDialog(
                                 ) { isPasswordCorrect ->
                                     isVerifyingPassword = false
                                     if (!isPasswordCorrect) {
-                                        Toast.makeText(context, "❌ كلمة المرور غير صحيحة! تأكد منها أو اضغط طلب الاستعادة.", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(
+                                            context,
+                                            trText("❌ كلمة المرور غير صحيحة! تأكد منها أو اضغط طلب الاستعادة.", "❌ Incorrect password! Check it or request recovery.", isEn),
+                                            Toast.LENGTH_LONG
+                                        ).show()
                                     } else {
                                         val provArea = currentMatch.provider?.area?.takeIf { it.isNotBlank() }
                                             ?: currentMatch.store?.cityId?.takeIf { it.isNotBlank() }
@@ -379,22 +459,27 @@ fun RestoreAccountDialog(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             enabled = !isVerifyingPassword && !isRequestingReset
                         ) {
-                            Text(if (isVerifyingPassword) "جاري التحقق..." else "تأكيد ودخول 🔓", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(
+                                if (isVerifyingPassword) tr("جاري التحقق...", "Verifying...") else tr("تأكيد ودخول 🔓", "Verify & Sign In 🔓"),
+                                color = themeColors.scheme.onTertiary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
                         }
-                        Button(
+                        OutlinedButton(
                             onClick = {
                                 restorePasswordInput = ""
                                 matchResult = null
                                 restoreStep = 1
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
-                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, themeColors.border),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             enabled = !isVerifyingPassword && !isRequestingReset
                         ) {
-                            Text("رجوع", color = Color.White, fontSize = 11.sp)
+                            Text(tr("رجوع", "Back"), color = themeColors.textPrimary, fontSize = 11.sp)
                         }
                     }
 
@@ -402,7 +487,11 @@ fun RestoreAccountDialog(
                         onClick = {
                             val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(restorePhoneInput).filter { it.isDigit() }
                             if (cleanPhone.length < 7) {
-                                Toast.makeText(context, "❌ رقم الهاتف غير صالح لإرسال طلب الاستعادة!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    trText("❌ رقم الهاتف غير صالح لإرسال طلب الاستعادة!", "❌ Invalid phone number for recovery request!", isEn),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                                 return@Button
                             }
                             isRequestingReset = true
@@ -415,21 +504,29 @@ fun RestoreAccountDialog(
                             viewModel.requestPasswordReset(context, cleanPhone, reqRawName, match?.type ?: "USER") { success ->
                                 isRequestingReset = false
                                 if (success) {
-                                    Toast.makeText(context, "⏳ تم إرسال طلب استعادة كلمة المرور للإدارة بنجاح!", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("⏳ تم إرسال طلب استعادة كلمة المرور للإدارة بنجاح!", "⏳ Password reset request sent to admin successfully!", isEn),
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                     viewModel.navigateToScreen(AppScreens.PASSWORD_RESET_WAITING)
                                     onDismiss()
                                 } else {
-                                    Toast.makeText(context, "❌ حدث خطأ، يرجى المحاولة لاحقاً", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("❌ حدث خطأ، يرجى المحاولة لاحقاً", "❌ An error occurred, please try again later", isEn),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.secondary),
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
                         enabled = !isRequestingReset && !isVerifyingPassword
                     ) {
                         Text(
-                            if (isRequestingReset) "جاري إرسال الطلب..." else "💬 نسيت كلمة المرور؟ طلب الاستعادة من الأدمن",
-                            color = Color.White,
+                            if (isRequestingReset) tr("جاري إرسال الطلب...", "Sending request...") else tr("💬 نسيت كلمة المرور؟ طلب الاستعادة من الأدمن", "💬 Forgot Password? Request Admin Reset"),
+                            color = themeColors.scheme.onSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )

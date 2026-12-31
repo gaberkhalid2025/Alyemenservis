@@ -90,7 +90,7 @@ jobs:
           EOF
           fi
       - name: Run Critical & Full Debug Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --continue --no-daemon
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --no-parallel --max-workers=1 -Pkotlin.compiler.execution.strategy=daemon -Pksp.incremental=false
       - name: Write Arabic Test Summary
         if: always()
         run: |
@@ -103,13 +103,28 @@ jobs:
               process.exit(0);
             }
             let tests = 0, failures = 0, errors = 0, skipped = 0;
+            const failedCases = [];
             const files = fs.readdirSync(dir).filter(f => f.endsWith(".xml"));
             for (const f of files) {
               const xml = fs.readFileSync(path.join(dir, f), "utf8");
               const m = xml.match(/<testsuite[^>]*tests="(\d+)"[^>]*skipped="(\d+)"[^>]*failures="(\d+)"[^>]*errors="(\d+)"/);
               if (m) { tests += +m[1]; skipped += +m[2]; failures += +m[3]; errors += +m[4]; }
+              const caseRe = /<testcase\s+([^>]+)>([\s\S]*?)<\/testcase>/g;
+              let cm;
+              while ((cm = caseRe.exec(xml)) !== null) {
+                if (/<(failure|error)\b/.test(cm[2])) {
+                  const nameMatch = cm[1].match(/name="([^"]+)"/);
+                  const clsMatch = cm[1].match(/classname="([^"]+)"/);
+                  const msgMatch = cm[2].match(/<(?:failure|error)[^>]*message="([^"]*)"/);
+                  failedCases.push(`${clsMatch ? clsMatch[1] : f}#${nameMatch ? nameMatch[1] : "unknown"}: ${msgMatch ? msgMatch[1] : ""}`);
+                }
+              }
             }
             const icon = (failures === 0 && errors === 0) ? "✅" : "❌";
-            const summary = `### ${icon} ملخص اختبارات Android\n- الحزم: **${files.length}**\n- الاختبارات: **${tests}**\n- الفشل: **${failures}**\n- الأخطاء: **${errors}**\n- المتخطى: **${skipped}**\n`;
+            let summary = `### ${icon} ملخص اختبارات Android\n- الحزم: **${files.length}**\n- الاختبارات: **${tests}**\n- الفشل: **${failures}**\n- الأخطاء: **${errors}**\n- المتخطى: **${skipped}**\n`;
+            if (failedCases.length > 0) {
+              summary += "\n#### الاختبارات الفاشلة:\n" + failedCases.map(c => `- ${c}`).join("\n") + "\n";
+              for (const c of failedCases) console.error(`::error::${c}`);
+            }
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
           '

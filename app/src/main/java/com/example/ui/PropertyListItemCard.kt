@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.*
 import com.example.ui.*
+import com.example.ui.theme.*
 import com.example.utils.*
 
 @Composable
@@ -31,6 +32,7 @@ fun PropertyListItemCard(
     onChatClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val firstImage = remember(prop.images) { prop.images.firstOrNull { it.isNotBlank() }.orEmpty() }
 
@@ -66,7 +68,12 @@ fun PropertyListItemCard(
                             .fillMaxSize()
                             .background(themeColors.primary.copy(alpha = 0.1f))
                     ) {
-                        Text("🏠 لا توجد صور مرفقة", modifier = Modifier.align(Alignment.Center), color = Color.Gray, fontSize = 11.sp)
+                        Text(
+                            tr("🏠 لا توجد صور مرفقة", "🏠 No photos attached"),
+                            modifier = Modifier.align(Alignment.Center),
+                            color = themeColors.textSecondary,
+                            fontSize = 11.sp
+                        )
                     }
                 }
 
@@ -74,14 +81,14 @@ fun PropertyListItemCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .background(if (prop.type == "rent") Color(0xFF0284C7) else Color(0xFF16A34A), RoundedCornerShape(bottomStart = 8.dp))
+                        .background(if (prop.type == "rent") StatusSky else StatusSuccessGreen, RoundedCornerShape(bottomStart = 8.dp))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = if (prop.type == "rent") "للإيجار" else "للبيع",
+                        text = if (prop.type == "rent") tr("للإيجار", "For Rent") else tr("للبيع", "For Sale"),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = OnColorLight
                     )
                 }
 
@@ -92,7 +99,7 @@ fun PropertyListItemCard(
                             .background(themeColors.accent, RoundedCornerShape(bottomEnd = 8.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text("📌 متميز", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text(tr("📌 متميز", "📌 Featured"), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = themeColors.scheme.onTertiary)
                     }
                 }
 
@@ -100,10 +107,10 @@ fun PropertyListItemCard(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .background(Color.Red)
+                            .background(StatusError)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text("قيد التحقق", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(tr("قيد التحقق", "Under Review"), fontSize = 8.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                     }
                 }
             }
@@ -115,30 +122,30 @@ fun PropertyListItemCard(
                     if (prop.isVip) {
                         Box(
                             modifier = Modifier
-                                .background(Color(0xFFD97706), RoundedCornerShape(4.dp))
+                                .background(StatusAmberDark, RoundedCornerShape(4.dp))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
-                            Text("🏆 VIP", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("🏆 VIP", fontSize = 8.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.width(3.dp))
                     }
                     if (prop.isVerified) {
                         Box(
                             modifier = Modifier
-                                .background(Color(0xFF3B82F6), RoundedCornerShape(4.dp))
+                                .background(StatusInfo, RoundedCornerShape(4.dp))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
-                            Text("✅ موثق", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("✅ موثق", "✅ Verified"), fontSize = 8.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.width(3.dp))
                     }
                     if (prop.isRecommended) {
                         Box(
                             modifier = Modifier
-                                .background(Color(0xFFEC4899), RoundedCornerShape(4.dp))
+                                .background(StatusPink, RoundedCornerShape(4.dp))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
-                            Text("💖 موصى به", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("💖 موصى به", "💖 Recommended"), fontSize = 8.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.width(3.dp))
                     }
@@ -154,8 +161,8 @@ fun PropertyListItemCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("سعر الطلب:", fontSize = 8.sp, color = themeColors.textSecondary)
-                        Text("🔽 ${prop.price} ${prop.currency}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                        Text(tr("سعر الطلب:", "Asking Price:"), fontSize = 8.sp, color = themeColors.textSecondary)
+                        Text("🔽 ${prop.price} ${prop.currency}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = StatusSuccess)
                     }
 
                     Row(
@@ -164,13 +171,13 @@ fun PropertyListItemCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                .background(themeColors.secondary.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "📍 الحي: ${prop.localNeighborhood}",
+                                text = tr("📍 الحي: ${prop.localNeighborhood}", "📍 Area: ${prop.localNeighborhood}"),
                                 fontSize = 9.sp,
-                                color = Color.White,
+                                color = themeColors.scheme.onSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -178,7 +185,7 @@ fun PropertyListItemCard(
                     }
                 }
 
-                HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f), modifier = Modifier.padding(top = 8.dp))
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.35f), modifier = Modifier.padding(top = 8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -187,14 +194,14 @@ fun PropertyListItemCard(
                         Button(
                             onClick = {
                                 if (prop.phone.isNotBlank()) {
-                                    com.example.utils.SosDispatcher.safeStart(context, com.example.utils.SosDispatcher.dialIntent(prop.phone))
+                                    SosDispatcher.safeStart(context, SosDispatcher.dialIntent(prop.phone))
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text("📞 اتصال", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("📞 اتصال", "📞 Call"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
                     Button(
@@ -211,22 +218,22 @@ fun PropertyListItemCard(
                                 )
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusSky),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp)
                     ) {
-                        Text("💬 محادثة", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(tr("💬 محادثة", "💬 Chat"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                     }
-                    if (com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
+                    if (AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
                         Button(
                             onClick = {
-                                viewModel.startVoiceCall(prop.title, "صاحب العقار HD")
+                                viewModel.startVoiceCall(prop.title, trText("صاحب العقار HD", "Property Owner HD", isEn))
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusInfoStrong),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            Text("🎙️ صوتية", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("🎙️ صوتية", "🎙️ Voice"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

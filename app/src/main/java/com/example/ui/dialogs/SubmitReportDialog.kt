@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.ReportEntity
 import com.example.ui.MainViewModel
+import com.example.ui.theme.*
 import com.example.utils.VisualThemePalette
 import java.util.UUID
 
@@ -44,6 +45,7 @@ fun SubmitReportDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
 
@@ -53,13 +55,15 @@ fun SubmitReportDialog(
     var explanation by remember { mutableStateOf("") }
     var isSubmitted by remember { mutableStateOf(false) }
 
-    val reportReasons = listOf(
-        "سلوك غير لائق أو إخلال بالمواعيد",
-        "عدم مطابقة الخدمة أو البضاعة للمواصفات",
-        "أسعار مبالغ فيها أو احتيال",
-        "معلومات وهمية أو حساب منتحل",
-        "أخرى"
-    )
+    val reportReasons = remember(isEn) {
+        listOf(
+            "سلوك غير لائق أو إخلال بالمواعيد" to trText("سلوك غير لائق أو إخلال بالمواعيد", "Inappropriate behavior or missed schedule", isEn),
+            "عدم مطابقة الخدمة أو البضاعة للمواصفات" to trText("عدم مطابقة الخدمة أو البضاعة للمواصفات", "Service or goods do not match description", isEn),
+            "أسعار مبالغ فيها أو احتيال" to trText("أسعار مبالغ فيها أو احتيال", "Overpricing or fraud", isEn),
+            "معلومات وهمية أو حساب منتحل" to trText("معلومات وهمية أو حساب منتحل", "Fake details or impersonated account", isEn),
+            "أخرى" to trText("أخرى", "Other", isEn)
+        )
+    }
 
     BackHandler { onDismiss() }
 
@@ -67,7 +71,7 @@ fun SubmitReportDialog(
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-            border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.5f)),
+            border = BorderStroke(1.dp, StatusError.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -84,22 +88,22 @@ fun SubmitReportDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = StatusError, modifier = Modifier.size(20.dp))
                         Text(
-                            text = "تقديم بلاغ / شكوى رسمية",
+                            text = tr("تقديم بلاغ / شكوى رسمية", "Submit Formal Report / Complaint"),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFEF4444)
+                            color = StatusError
                         )
                     }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.LightGray)
+                        Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = themeColors.textSecondary)
                     }
                 }
 
                 if (!isSubmitted) {
                     Text(
-                        text = "البلاغ موجه ضد: $targetName ($targetType)",
+                        text = tr("البلاغ موجه ضد: $targetName ($targetType)", "Report against: $targetName ($targetType)"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = themeColors.accent
@@ -108,7 +112,7 @@ fun SubmitReportDialog(
                     OutlinedTextField(
                         value = reporterName,
                         onValueChange = { reporterName = it },
-                        label = { Text("اسم مقدم الشكوى", fontSize = 10.sp) },
+                        label = { Text(tr("اسم مقدم الشكوى", "Reporter Name"), fontSize = 10.sp) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = themeColors.textPrimary,
                             unfocusedTextColor = themeColors.textPrimary
@@ -120,7 +124,7 @@ fun SubmitReportDialog(
                     OutlinedTextField(
                         value = reporterPhone,
                         onValueChange = { reporterPhone = it },
-                        label = { Text("رقم هاتفك للتواصل ومتابعة الشكوى", fontSize = 10.sp) },
+                        label = { Text(tr("رقم هاتفك للتواصل ومتابعة الشكوى", "Your Phone Number for Follow-up"), fontSize = 10.sp) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = themeColors.textPrimary,
                             unfocusedTextColor = themeColors.textPrimary
@@ -129,19 +133,20 @@ fun SubmitReportDialog(
                         singleLine = true
                     )
 
-                    Text("سبب البلاغ:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                    Text(tr("سبب البلاغ:", "Report Reason:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                     // Reasons Dropdown / Selection
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        reportReasons.forEach { reason ->
-                            val isSel = selectedReason == reason
+                        reportReasons.forEach { (canonicalReason, reasonLabel) ->
+                            val isSel = selectedReason == canonicalReason
                             Surface(
-                                color = if (isSel) Color(0xFFEF4444).copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.2f),
-                                border = BorderStroke(1.dp, if (isSel) Color(0xFFEF4444) else Color.Gray.copy(alpha = 0.3f)),
+                                color = if (isSel) StatusError.copy(alpha = 0.16f) else themeColors.background.copy(alpha = 0.45f),
+                                border = BorderStroke(1.dp, if (isSel) StatusError else themeColors.border.copy(alpha = 0.45f)),
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { selectedReason = reason }
+                                    .heightIn(min = 48.dp)
+                                    .clickable { selectedReason = canonicalReason }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -149,11 +154,11 @@ fun SubmitReportDialog(
                                 ) {
                                     RadioButton(
                                         selected = isSel,
-                                        onClick = { selectedReason = reason },
-                                        colors = RadioButtonDefaults.colors(selectedColor = Color(0xFFEF4444))
+                                        onClick = { selectedReason = canonicalReason },
+                                        colors = RadioButtonDefaults.colors(selectedColor = StatusError)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(reason, fontSize = 11.sp, color = if (isSel) Color.White else Color.LightGray)
+                                    Text(reasonLabel, fontSize = 11.sp, color = themeColors.textPrimary)
                                 }
                             }
                         }
@@ -162,7 +167,7 @@ fun SubmitReportDialog(
                     OutlinedTextField(
                         value = explanation,
                         onValueChange = { explanation = it },
-                        label = { Text("تفاصيل الشرح وما حدث بدقة", fontSize = 10.sp) },
+                        label = { Text(tr("تفاصيل الشرح وما حدث بدقة", "Detailed explanation of what happened"), fontSize = 10.sp) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = themeColors.textPrimary,
                             unfocusedTextColor = themeColors.textPrimary
@@ -173,7 +178,8 @@ fun SubmitReportDialog(
 
                     Button(
                         onClick = {
-                            if (explanation.isNotBlank()) {
+                            val cleanExplanation = explanation.trim()
+                            if (cleanExplanation.isNotBlank()) {
                                 val reportObj = ReportEntity(
                                     id = "rep_${UUID.randomUUID().toString().take(8)}",
                                     targetId = targetId,
@@ -181,11 +187,11 @@ fun SubmitReportDialog(
                                     targetType = targetType,
                                     providerId = targetId,
                                     providerName = targetName,
-                                    reporterName = reporterName.ifEmpty { "عميل" },
-                                    reporterPhone = reporterPhone,
+                                    reporterName = reporterName.trim().ifEmpty { trText("عميل", "Client", isEn) },
+                                    reporterPhone = reporterPhone.trim(),
                                     reason = selectedReason,
-                                    explanation = explanation,
-                                    content = "[$selectedReason] $explanation",
+                                    explanation = cleanExplanation,
+                                    content = "[$selectedReason] $cleanExplanation",
                                     status = "PENDING",
                                     timestamp = System.currentTimeMillis()
                                 )
@@ -193,14 +199,18 @@ fun SubmitReportDialog(
                                     isSubmitted = true
                                 }
                             } else {
-                                Toast.makeText(context, "⚠️ يرجى كتابة تفاصيل الشكوى", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    trText("⚠️ يرجى كتابة تفاصيل الشكوى", "⚠️ Please enter complaint details", isEn),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusError),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("رفع الشكوى للإدارة الآن 🚨", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(tr("رفع الشكوى للإدارة الآن 🚨", "Submit Report to Admin 🚨"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                     }
                 } else {
                     Column(
@@ -208,16 +218,31 @@ fun SubmitReportDialog(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(44.dp))
-                        Text("تم تسجيل البلاغ وسريان التحقيق الرسمي!", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White, textAlign = TextAlign.Center)
-                        Text("تم تحويل البلاغ إلى قسم الرقابة والجودة لاتخاذ الإجراء القانوني اللازم وحماية حقوقك.", fontSize = 11.sp, color = Color.LightGray, textAlign = TextAlign.Center)
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(44.dp))
+                        Text(
+                            tr("تم تسجيل البلاغ وسريان التحقيق الرسمي!", "Report registered and formal review started!"),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = themeColors.textPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            tr(
+                                "تم تحويل البلاغ إلى قسم الرقابة والجودة لاتخاذ الإجراء القانوني اللازم وحماية حقوقك.",
+                                "Your report has been forwarded to Quality & Compliance for review and action."
+                            ),
+                            fontSize = 11.sp,
+                            color = themeColors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
-                        Button(
+                        OutlinedButton(
                             onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                            shape = RoundedCornerShape(8.dp)
+                            border = BorderStroke(1.dp, themeColors.border),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("إغلاق", color = Color.White, fontSize = 11.sp)
+                            Text(tr("إغلاق", "Close"), color = themeColors.textPrimary, fontSize = 11.sp)
                         }
                     }
                 }

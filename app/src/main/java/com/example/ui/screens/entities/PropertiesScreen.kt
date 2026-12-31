@@ -7,12 +7,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import com.example.data.PropertyEntity
 import com.example.ui.MainViewModel
 import com.example.ui.components.GenericEntityReviewsDialog
 import com.example.ui.components.SmartAsyncImage
+import com.example.ui.theme.*
 import com.example.utils.VisualThemePalette
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -126,55 +129,61 @@ fun PropertiesScreen(
         themeColors = themeColors,
         items = filteredProperties,
         isLoading = isLoading,
-        title = "العقارات والأراضي اليمنيّة",
+        title = tr("العقارات والأراضي اليمنيّة", "Yemen Real Estate & Properties"),
         titleIcon = "🏠",
-        searchPlaceholder = "بحث عن شقة، أرض، بيت للإيجار أو البيع... 🏠",
+        searchPlaceholder = tr("بحث عن شقة، أرض، بيت للإيجار أو البيع... 🏠", "Search apartment, land, house for rent or sale... 🏠"),
         categories = categories,
         cities = cities,
         onSearchQueryChanged = { searchQuery = it },
         onCategorySelected = { selectedCategory = it },
         onCitySelected = { selectedCityId = it },
         onMinRatingSelected = { selectedMinRating = it },
-        emptyMessage = "لا توجد عقارات مطابقة للتصفية الحالية",
+        emptyMessage = tr("لا توجد عقارات مطابقة للتصفية الحالية", "No properties match the current filters"),
         extraHeaderContent = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = { 
+                    onClick = {
                         viewModel.setTargetRegistrationType("property")
-                        viewModel.navigateToScreen(AppScreens.REGISTER_FORM) 
+                        viewModel.navigateToScreen(AppScreens.REGISTER_FORM)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("➕ تسجيل وإضافة إعلان عقاري جديد", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                    Text(
+                        tr("➕ تسجيل وإضافة إعلان عقاري جديد", "➕ Register & Post New Property"),
+                        color = themeColors.scheme.onTertiary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp
+                    )
                 }
 
                 // 🔑 Listing Type Filter (Rent vs Sale)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                Text("🏷️ طبيعة العقد:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textSecondary)
-                listOf(
-                    "الكل" to "الكل",
-                    "rent" to "للإيجار 🔑",
-                    "sale" to "للبيع والتمليك 📜"
-                ).forEach { (typeVal, typeLabel) ->
-                    FilterChip(
-                        selected = selectedTypeFilter == typeVal,
-                        onClick = { selectedTypeFilter = typeVal },
-                        label = { Text(typeLabel, fontSize = 10.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = themeColors.accent,
-                            selectedLabelColor = Color.Black
+                    Text(tr("🏷️ طبيعة العقد:", "🏷️ Contract:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textSecondary)
+                    listOf(
+                        "الكل" to tr("الكل", "All"),
+                        "rent" to tr("للإيجار 🔑", "For Rent 🔑"),
+                        "sale" to tr("للبيع والتمليك 📜", "For Sale 📜")
+                    ).forEach { (typeVal, typeLabel) ->
+                        FilterChip(
+                            selected = selectedTypeFilter == typeVal,
+                            onClick = { selectedTypeFilter = typeVal },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            label = { Text(typeLabel, fontSize = 10.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = themeColors.accent,
+                                selectedLabelColor = themeColors.scheme.onTertiary
+                            )
                         )
-                    )
+                    }
                 }
             }
-        }
-    },
+        },
         itemContent = { prop ->
             PropertyCard(
                 property = prop,
@@ -221,9 +230,9 @@ fun PropertyCard(
             width = if (isVip) 1.5.dp else 1.dp,
             brush = Brush.linearGradient(
                 colors = when {
-                    isVip -> listOf(Color(0xFFFFDF00), Color(0xFF7C3AED), Color(0xFFFFDF00).copy(alpha = 0.4f))
-                    isRent -> listOf(Color(0xFF3B82F6), Color(0xFF60A5FA), Color(0xFF3B82F6).copy(alpha = 0.3f))
-                    else -> listOf(Color(0xFF10B981), Color(0xFF34D399), Color(0xFF10B981).copy(alpha = 0.3f))
+                    isVip -> listOf(StatusVipGold, StatusVioletStrong, StatusVipGold.copy(alpha = 0.4f))
+                    isRent -> listOf(StatusInfo, StatusInfoLight, StatusInfo.copy(alpha = 0.3f))
+                    else -> listOf(StatusSuccess, StatusSuccessMint, StatusSuccess.copy(alpha = 0.3f))
                 }
             )
         ),
@@ -237,9 +246,9 @@ fun PropertyCard(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.05f),
+                            OnColorLight.copy(alpha = 0.05f),
                             Color.Transparent,
-                            Color.Black.copy(alpha = 0.45f)
+                            StatusOverlayDark.copy(alpha = 0.45f)
                         )
                     )
                 )
@@ -263,7 +272,7 @@ fun PropertyCard(
                             .fillMaxSize()
                             .background(
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF1E1B4B), Color(0xFF0F172A), Color(0xFF312E81))
+                                    listOf(StatusIndigoDark, StatusChipDarkContainer, StatusIndigoDeep)
                                 )
                             ),
                         contentAlignment = Alignment.Center
@@ -279,7 +288,7 @@ fun PropertyCard(
                         .height(2.dp)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent)
+                                listOf(Color.Transparent, OnColorLight.copy(alpha = 0.6f), Color.Transparent)
                             )
                         )
                 )
@@ -291,9 +300,9 @@ fun PropertyCard(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.Black.copy(alpha = 0.35f),
+                                    StatusOverlayDark.copy(alpha = 0.35f),
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.85f)
+                                    StatusOverlayDark.copy(alpha = 0.85f)
                                 )
                             )
                         )
@@ -308,39 +317,41 @@ fun PropertyCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        color = if (isRent) Color(0xFF2563EB).copy(alpha = 0.9f) else Color(0xFF059669).copy(alpha = 0.9f),
+                        color = if (isRent) StatusInfoStrong.copy(alpha = 0.9f) else StatusSuccessDeep.copy(alpha = 0.9f),
                         shape = RoundedCornerShape(6.dp),
                         shadowElevation = 2.dp,
-                        border = BorderStroke(0.5.dp, if (isRent) Color(0xFF93C5FD) else Color(0xFF6EE7B7))
+                        border = BorderStroke(0.5.dp, if (isRent) StatusInfoSoft else StatusSuccessSoft)
                     ) {
                         Text(
-                            text = if (isRent) "🔑 للإيجار" else "🏷️ للبيع",
+                            text = if (isRent) tr("🔑 للإيجار", "🔑 For Rent") else tr("🏷️ للبيع", "🏷️ For Sale"),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = OnColorLight,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }
 
                     // Rating Badge
                     Surface(
-                        color = Color.Black.copy(alpha = 0.75f),
+                        color = StatusOverlayDark.copy(alpha = 0.78f),
                         shape = RoundedCornerShape(6.dp),
                         shadowElevation = 2.dp,
-                        border = BorderStroke(0.5.dp, Color(0xFFFFD700).copy(alpha = 0.4f)),
-                        modifier = Modifier.clickable { showReviewsDialog = true }
+                        border = BorderStroke(0.5.dp, StatusVipGold.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable { showReviewsDialog = true }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFD700), modifier = Modifier.size(11.dp))
+                            Icon(Icons.Default.Star, contentDescription = tr("التقييم", "Rating"), tint = StatusVipGold, modifier = Modifier.size(11.dp))
                             Spacer(modifier = Modifier.width(2.5.dp))
                             Text(
-                                text = if (property.rating <= 0f && property.numReviews == 0) "جديد ✨" else String.format(java.util.Locale.US, "%.1f", property.rating),
+                                text = if (property.rating <= 0f && property.numReviews == 0) tr("جديد ✨", "New ✨") else String.format(java.util.Locale.US, "%.1f", property.rating),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = OnColorLight
                             )
                         }
                     }
@@ -380,11 +391,11 @@ fun PropertyCard(
 
                 // Type & Neighborhood
                 val typeName = when (property.propertyType) {
-                    "apartment" -> "🏢 شقة"
-                    "house" -> "🏡 منزل"
-                    "villa" -> "🏰 فيلا"
-                    "shop" -> "🏬 محل"
-                    "land" -> "📐 أرض"
+                    "apartment" -> tr("🏢 شقة", "🏢 Apartment")
+                    "house" -> tr("🏡 منزل", "🏡 House")
+                    "villa" -> tr("🏰 فيلا", "🏰 Villa")
+                    "shop" -> tr("🏬 محل", "🏬 Shop")
+                    "land" -> tr("📐 أرض", "📐 Land")
                     else -> "🏠 ${property.propertyType}"
                 }
                 Row(
@@ -401,7 +412,7 @@ fun PropertyCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.LocationOn, contentDescription = null, tint = themeColors.textSecondary, modifier = Modifier.size(10.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        val locText = property.localNeighborhood.ifBlank { "اليمن" }
+                        val locText = property.localNeighborhood.ifBlank { tr("اليمن", "Yemen") }
                         Text(
                             text = locText,
                             fontSize = 9.sp,
@@ -412,7 +423,7 @@ fun PropertyCard(
                     }
                 }
 
-                // 3. Compact 3D Action Buttons: [تفاصيل] [معاينة]
+                // 3. Compact 3D Action Buttons: [Details] [Chat] [Inspect]
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -427,11 +438,11 @@ fun PropertyCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text(tr("التفاصيل 📋", "Details 📋"), fontSize = 9.5.sp, color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -442,26 +453,26 @@ fun PropertyCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onChatClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text(tr("محادثة 💬", "Chat 💬"), color = themeColors.scheme.onPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     // Button 3: Request Inspection
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF10B981),
+                        color = StatusSuccess,
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onRequestInspectionClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("معاينة 👁️", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text(tr("معاينة 👁️", "Inspect 👁️"), color = OnColorLight, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

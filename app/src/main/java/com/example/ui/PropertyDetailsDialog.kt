@@ -37,6 +37,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.*
 import com.example.ui.*
 import com.example.ui.MainViewModel
+import com.example.ui.theme.*
 import com.example.utils.*
 
 // --------------------------------------------------------
@@ -53,6 +54,7 @@ fun PropertyDetailsDialog(
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     val propReviews = remember(ratings) { ratings.filter { it.targetId == property.id && it.targetType == "PROPERTY" && it.isApproved } }
 
@@ -83,28 +85,29 @@ fun PropertyDetailsDialog(
                     if (!hasImages) {
                         Text("🏠 ${property.title}", modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp), color = themeColors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     } else {
-                        Text("📸 معرض صور العقار التفصيلية", modifier = Modifier.align(Alignment.Center), color = Color.Gray, fontSize = 12.sp)
+                        Text(tr("📸 معرض صور العقار التفصيلية", "📸 Property Photo Gallery"), modifier = Modifier.align(Alignment.Center), color = themeColors.textSecondary, fontSize = 12.sp)
                     }
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
-                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                            .size(48.dp)
+                            .background(StatusChipDarkContainer.copy(alpha = 0.72f), CircleShape)
                     ) {
-                        Icon(Icons.Default.Close, null, tint = Color.Red)
+                        Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = OnColorLight)
                     }
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .background(if (property.type == "rent") Color(0xFF0284C7) else Color(0xFF16A34A), RoundedCornerShape(bottomEnd = 8.dp))
+                            .background(if (property.type == "rent") StatusSky else StatusSuccessGreen, RoundedCornerShape(bottomEnd = 8.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = if (property.type == "rent") "للإيجار" else "للبيع",
+                            text = if (property.type == "rent") tr("للإيجار", "For Rent") else tr("للبيع", "For Sale"),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = OnColorLight
                         )
                     }
                 }
@@ -115,34 +118,38 @@ fun PropertyDetailsDialog(
 
                     if (AdminSecurityManager.isStaffRole(adminRole)) {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF7F1D1D).copy(alpha = 0.2f)),
-                            border = BorderStroke(1.dp, Color.Red),
+                            colors = CardDefaults.cardColors(containerColor = StatusErrorDark.copy(alpha = 0.2f)),
+                            border = BorderStroke(1.dp, StatusError),
                             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("🛠️ لوحة تحكم الإدارة الفورية لهذا العقار:", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("🛠️ لوحة تحكم الإدارة الفورية لهذا العقار:", "🛠️ Admin Quick Control for Property:"), color = themeColors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
                                         onClick = { showEditDialog = true },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                        modifier = Modifier.weight(1f).height(36.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(0.dp)
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
-                                        Text("📝 تعديل البيانات", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("📝 تعديل البيانات", "📝 Edit Details"), color = OnColorLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Button(
                                         onClick = {
                                             viewModel.deleteProperty(property.id)
                                             onDismiss()
-                                            android.widget.Toast.makeText(context, "🗑️ تم حذف وحظر العقار من النظام بنجاح!", android.widget.Toast.LENGTH_LONG).show()
+                                            Toast.makeText(
+                                                context,
+                                                trText("🗑️ تم حذف وحظر العقار من النظام بنجاح!", "🗑️ Property deleted and blocked successfully!", isEn),
+                                                Toast.LENGTH_LONG
+                                            ).show()
                                         },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                                        modifier = Modifier.weight(1f).height(36.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(0.dp)
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
-                                        Text("🗑️ حذف وحظر", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("🗑️ حذف وحظر", "🗑️ Delete & Block"), color = OnColorLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -166,7 +173,7 @@ fun PropertyDetailsDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("السعر المطلوب المالي:", fontSize = 9.sp, color = themeColors.textSecondary)
+                            Text(tr("السعر المطلوب المالي:", "Asking Price:"), fontSize = 9.sp, color = themeColors.textSecondary)
                             Text("${property.price} ${property.currency}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,12 +185,12 @@ fun PropertyDetailsDialog(
 
                     HorizontalDivider(color = themeColors.accent.copy(alpha = 0.15f))
 
-                    Text("📝 تفاصيل و مواصفات العقار:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                    Text(tr("📝 تفاصيل و مواصفات العقار:", "📝 Property Details & Specifications:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                     Text(property.description, fontSize = 11.sp, color = themeColors.textPrimary)
 
                     // Show image gallery if available
                     if (property.images.isNotEmpty()) {
-                        Text("📸 معرض صور العقار التفصيلية (${property.images.size}):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                        Text(tr("📸 معرض صور العقار التفصيلية (${property.images.size}):", "📸 Property Photo Gallery (${property.images.size}):"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth().height(120.dp)
@@ -206,16 +213,23 @@ fun PropertyDetailsDialog(
                     if (property.pdfFileBase64.isNotEmpty() && property.pdfStatus == "APPROVED") {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                android.widget.Toast.makeText(context, "📄 تم تحميل مستندات وخرائط وثيقة الملكية المعتمدة للعقار بنجاح!", android.widget.Toast.LENGTH_LONG).show()
-                            }
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clickable {
+                                    Toast.makeText(
+                                        context,
+                                        trText("📄 تم تحميل مستندات وخرائط وثيقة الملكية المعتمدة للعقار بنجاح!", "📄 Approved property ownership & engineering documents loaded!", isEn),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                         ) {
                             Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("📄", fontSize = 24.sp)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
-                                    Text("عرض وثائق وتفاصيل المخططات الهندسية والملكية (PDF)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                                    Text("مستند رسمي معتمد وموثق ومفحوص من الإدارة", fontSize = 9.sp, color = themeColors.textSecondary)
+                                    Text(tr("عرض وثائق وتفاصيل المخططات الهندسية والملكية (PDF)", "View Ownership & Engineering Plans (PDF)"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                                    Text(tr("مستند رسمي معتمد وموثق ومفحوص من الإدارة", "Official document verified & approved by management"), fontSize = 9.sp, color = themeColors.textSecondary)
                                 }
                             }
                         }
@@ -230,7 +244,7 @@ fun PropertyDetailsDialog(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("نوع العقار", fontSize = 8.sp, color = themeColors.textSecondary)
+                                Text(tr("نوع العقار", "Property Type"), fontSize = 8.sp, color = themeColors.textSecondary)
                                 Text(property.propertyType, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             }
                         }
@@ -239,7 +253,7 @@ fun PropertyDetailsDialog(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("📍 الحي والمربع السكني", fontSize = 8.sp, color = themeColors.textSecondary)
+                                Text(tr("📍 الحي والمربع السكني", "📍 Neighborhood & Block"), fontSize = 8.sp, color = themeColors.textSecondary)
                                 Text(property.localNeighborhood, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             }
                         }
@@ -253,15 +267,21 @@ fun PropertyDetailsDialog(
                         Button(
                             onClick = {
                                 if (property.phone.isNotBlank()) {
-                                    com.example.utils.SosDispatcher.safeStart(context, com.example.utils.SosDispatcher.dialIntent(property.phone))
+                                    SosDispatcher.safeStart(context, SosDispatcher.dialIntent(property.phone))
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        trText("⚠️ رقم الهاتف غير متوفر", "⚠️ Phone number unavailable", isEn),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccessGreen),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.Call, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Call, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("اتصال بالمالك", color = Color.White, fontSize = 11.sp)
+                            Text(tr("اتصال بالمالك", "Call Owner"), color = OnColorLight, fontSize = 11.sp)
                         }
 
                         Button(
@@ -270,20 +290,24 @@ fun PropertyDetailsDialog(
                                     val u = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${property.phone.replace("+", "")}"))
                                     context.startActivity(u)
                                 }.onFailure {
-                                    Toast.makeText(context, "تعذر فتح تطبيق واتساب", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("تعذر فتح تطبيق واتساب", "Could not open WhatsApp", isEn),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusTealBright),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("💬 واتساب مالي", color = Color.White, fontSize = 11.sp)
+                            Text(tr("💬 واتساب", "💬 WhatsApp"), color = OnColorLight, fontSize = 11.sp)
                         }
                     }
 
                     HorizontalDivider(color = themeColors.accent.copy(alpha = 0.15f))
 
                     // Reviews/Comments list
-                    Text("💬 الاستفسارات والتعليقات (${propReviews.size}):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                    Text(tr("💬 الاستفسارات والتعليقات (${propReviews.size}):", "💬 Inquiries & Comments (${propReviews.size}):"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                     propReviews.forEach { rev ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
@@ -310,11 +334,11 @@ fun PropertyDetailsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("➕ أضف استفسارك أو تقييمك للعقار:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                            Text(tr("➕ أضف استفسارك أو تقييمك للعقار:", "➕ Add your inquiry or review:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                             OutlinedTextField(
                                 value = userCommentInput,
                                 onValueChange = { userCommentInput = it },
-                                placeholder = { Text("اكتب سؤالك أو تعليقك...", fontSize = 11.sp, color = themeColors.textSecondary) },
+                                placeholder = { Text(tr("اكتب سؤالك أو تعليقك...", "Write your question or comment..."), fontSize = 11.sp, color = themeColors.textSecondary) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
@@ -324,24 +348,31 @@ fun PropertyDetailsDialog(
                             )
                             Button(
                                 onClick = {
-                                    if (userCommentInput.isNotEmpty()) {
+                                    val cleanComment = userCommentInput.trim()
+                                    if (cleanComment.isNotEmpty()) {
                                         viewModel.addRating(
                                             RatingEntity(
                                                 targetId = property.id,
                                                 targetType = "PROPERTY",
                                                 userId = currentUserId,
-                                                userName = currentUserName.ifEmpty { "عميل عقارات" },
+                                                userName = currentUserName.ifEmpty { trText("عميل عقارات", "Property Client", isEn) },
                                                 rating = userRatingInput,
-                                                comment = userCommentInput
+                                                comment = cleanComment
                                             )
                                         )
                                         userCommentInput = ""
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            trText("⚠️ يرجى كتابة تعليق قبل الإرسال", "⚠️ Please write a comment before sending", isEn),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                modifier = Modifier.align(Alignment.End)
+                                modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
                             ) {
-                                Text("إرسال", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("إرسال", "Send"), color = themeColors.scheme.onTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.*
 import com.example.utils.VisualThemePalette
 
 @Composable
@@ -32,34 +33,35 @@ fun UnifiedBookingsSection(
     onChatClick: (() -> Unit)? = null,
     onUpdateOrderStatus: ((newStatus: String) -> Unit)? = null
 ) {
+    val isEn = isEnglish()
     var showRejectDialog by remember { mutableStateOf(false) }
     var rejectReasonInput by remember { mutableStateOf("") }
 
     val statusColor = when (status.uppercase()) {
-        "APPROVED", "ACCEPTED" -> Color(0xFF10B981)
-        "REJECTED", "CANCELLED" -> Color(0xFFEF4444)
-        "IN_PROGRESS", "IN_PREPARATION" -> Color(0xFF3B82F6)
-        "COMPLETED", "READY", "DELIVERED" -> Color(0xFF10B981)
-        else -> Color(0xFFF59E0B)
+        "APPROVED", "ACCEPTED" -> StatusSuccess
+        "REJECTED", "CANCELLED" -> StatusError
+        "IN_PROGRESS", "IN_PREPARATION" -> StatusInfo
+        "COMPLETED", "READY", "DELIVERED" -> StatusSuccess
+        else -> StatusWarning
     }
 
     val statusLabel = when (status.uppercase()) {
-        "APPROVED", "ACCEPTED" -> "مقبول ✅"
-        "REJECTED" -> "مرفوض ❌"
-        "CANCELLED" -> "ملغى 🚫"
-        "IN_PROGRESS" -> "قيد التنفيذ ⚙️"
-        "IN_PREPARATION" -> "قيد التجهيز 🛒"
-        "READY" -> "جاهز للتسليم 🎁"
-        "DELIVERED" -> "تم التسليم 🚚"
-        "COMPLETED" -> "مكتمل 🏁"
-        else -> "قيد الانتظار ⏳"
+        "APPROVED", "ACCEPTED" -> tr("مقبول ✅", "Accepted ✅")
+        "REJECTED" -> tr("مرفوض ❌", "Rejected ❌")
+        "CANCELLED" -> tr("ملغى 🚫", "Cancelled 🚫")
+        "IN_PROGRESS" -> tr("قيد التنفيذ ⚙️", "In Progress ⚙️")
+        "IN_PREPARATION" -> tr("قيد التجهيز 🛒", "Preparing 🛒")
+        "READY" -> tr("جاهز للتسليم 🎁", "Ready 🎁")
+        "DELIVERED" -> tr("تم التسليم 🚚", "Delivered 🚚")
+        "COMPLETED" -> tr("مكتمل 🏁", "Completed 🏁")
+        else -> tr("قيد الانتظار ⏳", "Pending ⏳")
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, themeColors.border.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
@@ -73,7 +75,7 @@ fun UnifiedBookingsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "👤 ${clientName.ifBlank { "عميل" }}",
+                    text = "👤 ${clientName.ifBlank { tr("عميل", "Client") }}",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = themeColors.textPrimary
@@ -93,7 +95,7 @@ fun UnifiedBookingsSection(
             }
 
             if (serviceTitle.isNotBlank()) {
-                Text(text = "🛠️ الخدمة/الطلب: $serviceTitle", fontSize = 12.sp, color = themeColors.textSecondary)
+                Text(text = tr("🛠️ الخدمة/الطلب: $serviceTitle", "🛠️ Service/Order: $serviceTitle"), fontSize = 12.sp, color = themeColors.textSecondary)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,7 +108,7 @@ fun UnifiedBookingsSection(
             }
 
             if (rejectionReason.isNotBlank()) {
-                Text(text = "سبب الرفض: $rejectionReason", fontSize = 11.sp, color = Color(0xFFEF4444))
+                Text(text = tr("سبب الرفض: $rejectionReason", "Rejection reason: $rejectionReason"), fontSize = 11.sp, color = StatusError)
             }
 
             val isPending = status == com.example.utils.BookingStatus.PENDING.code
@@ -119,87 +121,83 @@ fun UnifiedBookingsSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // ✨ م2: استخدام الـ Enums الموحدة بدلاً من السلاسل النصية الخام
                 if (isPending) {
                     if (onAcceptClick != null) {
                         Button(
                             onClick = onAcceptClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("قبول ✅", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("قبول ✅", "Accept ✅"), fontSize = 12.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (onRejectClick != null) {
                         Button(
                             onClick = { showRejectDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusError),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("رفض ❌", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("رفض ❌", "Reject ❌"), fontSize = 12.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                // ✨ م2: استخدام الـ Enums الموحدة بدلاً من السلاسل النصية الخام
                 if (isAccepted) {
                     if (onStartProgressClick != null) {
                         Button(
                             onClick = onStartProgressClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusInfo),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("بدء التنفيذ ⚙️", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("بدء التنفيذ ⚙️", "Start ⚙️"), fontSize = 12.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                // ✨ م2: استخدام الـ Enums الموحدة بدلاً من السلاسل النصية الخام
                 if (isInProgress || isAccepted) {
                     if (onCompleteClick != null) {
                         Button(
                             onClick = onCompleteClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("إكمال الخدمة 🏁", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(tr("إكمال الخدمة 🏁", "Complete 🏁"), fontSize = 12.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
                 // Custom order status options for stores / restaurants / medical
                 if (onUpdateOrderStatus != null) {
-                    // ✨ م2: استخدام الـ Enums الموحدة بدلاً من السلاسل النصية الخام
                     if (isPending) {
                         Button(
                             onClick = { onUpdateOrderStatus("IN_PREPARATION") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusInfo),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("قيد التجهيز 🛒", fontSize = 11.sp, color = Color.White)
+                            Text(tr("قيد التجهيز 🛒", "Preparing 🛒"), fontSize = 11.sp, color = OnColorLight)
                         }
                     } else if (status == "IN_PREPARATION") {
                         Button(
                             onClick = { onUpdateOrderStatus("READY") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusWarning),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("جاهز للتسليم 🎁", fontSize = 11.sp, color = Color.Black)
+                            Text(tr("جاهز للتسليم 🎁", "Ready 🎁"), fontSize = 11.sp, color = OnColorDark, fontWeight = FontWeight.Bold)
                         }
                     } else if (status == "READY") {
                         Button(
                             onClick = { onUpdateOrderStatus("DELIVERED") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("تم التسليم 🚚", fontSize = 11.sp, color = Color.White)
+                            Text(tr("تم التسليم 🚚", "Delivered 🚚"), fontSize = 11.sp, color = OnColorLight)
                         }
                     }
                 }
@@ -208,6 +206,7 @@ fun UnifiedBookingsSection(
                     IconButton(
                         onClick = onChatClick,
                         modifier = Modifier
+                            .size(48.dp)
                             .background(themeColors.accent.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
                     ) {
                         Text(text = "💬", fontSize = 16.sp)
@@ -220,29 +219,33 @@ fun UnifiedBookingsSection(
     if (showRejectDialog && onRejectClick != null) {
         AlertDialog(
             onDismissRequest = { showRejectDialog = false },
-            title = { Text("سبب رفض الحجز", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+            title = { Text(tr("سبب رفض الحجز", "Rejection Reason"), fontSize = 14.sp, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = rejectReasonInput,
                     onValueChange = { rejectReasonInput = it },
-                    label = { Text("يرجى كتابة سبب الرفض لإبلاغ العميل...") },
+                    label = { Text(tr("يرجى كتابة سبب الرفض لإبلاغ العميل...", "Write reason for rejection to inform the client...")) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onRejectClick(rejectReasonInput.ifBlank { "غير متاح في الوقت الحالي" })
+                        onRejectClick(rejectReasonInput.trim().ifBlank { trText("غير متاح في الوقت الحالي", "Currently unavailable", isEn) })
                         showRejectDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444))
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("إرسال الرفض ❌", color = Color.White)
+                    Text(tr("إرسال الرفض ❌", "Send Rejection ❌"), color = OnColorLight)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRejectDialog = false }) {
-                    Text("إلغاء", maxLines = 1, softWrap = false)
+                TextButton(
+                    onClick = { showRejectDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("إلغاء", "Cancel"), color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                 }
             }
         )

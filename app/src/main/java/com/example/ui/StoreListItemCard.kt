@@ -25,6 +25,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.*
 import com.example.ui.*
+import com.example.ui.theme.*
 import com.example.utils.*
 
 @Composable
@@ -39,6 +40,7 @@ fun StoreListItemCard(
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val isAdmin = AdminSecurityManager.isStaffRole(adminRole)
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     var showAdminQuickEditDialog by remember { mutableStateOf(false) }
     var editStoreName by remember(store) { mutableStateOf(store.name) }
@@ -95,14 +97,14 @@ fun StoreListItemCard(
                 if (loadedCover != null) {
                     androidx.compose.foundation.Image(
                         bitmap = loadedCover,
-                        contentDescription = "غلاف المركز",
+                        contentDescription = tr("غلاف المركز", "Store Cover"),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 } else if (store.coverImage.isNotEmpty()) {
                     com.example.ui.components.SmartAsyncImage(
                         model = store.coverImage,
-                        contentDescription = "غلاف المركز",
+                        contentDescription = tr("غلاف المركز", "Store Cover"),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         fallbackEmoji = "🏪"
@@ -134,7 +136,7 @@ fun StoreListItemCard(
                             .background(themeColors.accent, RoundedCornerShape(bottomEnd = 12.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text("📌 مثبت في الصدارة", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text(tr("📌 مثبت في الصدارة", "📌 Pinned"), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = themeColors.scheme.onTertiary)
                     }
                 }
 
@@ -142,10 +144,10 @@ fun StoreListItemCard(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .background(Color.Red, RoundedCornerShape(bottomStart = 12.dp))
+                            .background(StatusError, RoundedCornerShape(bottomStart = 12.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text("قيد المراجعة والتحقق", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(tr("قيد المراجعة والتحقق", "Under Review"), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                     }
                 }
 
@@ -160,7 +162,7 @@ fun StoreListItemCard(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(32.dp)
-                                .background(Color.Black.copy(alpha = 0.7f), CircleShape)
+                                .background(StatusOverlayDark.copy(alpha = 0.72f), CircleShape)
                         ) {
                             Text("✏️", fontSize = 12.sp)
                         }
@@ -188,14 +190,14 @@ fun StoreListItemCard(
                     if (loadedLogo != null) {
                         androidx.compose.foundation.Image(
                             bitmap = loadedLogo,
-                            contentDescription = "شعار المركز",
+                            contentDescription = tr("شعار المركز", "Store Logo"),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
                     } else if (store.logoImage.isNotEmpty()) {
                         com.example.ui.components.SmartAsyncImage(
                             model = store.logoImage,
-                            contentDescription = "شعار المركز",
+                            contentDescription = tr("شعار المركز", "Store Logo"),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
                             fallbackEmoji = "🏪"
@@ -220,20 +222,20 @@ fun StoreListItemCard(
                         if (store.isVip) {
                             Box(
                                 modifier = Modifier
-                                    .background(Color(0xFFD97706), RoundedCornerShape(4.dp))
+                                    .background(StatusAmberDark, RoundedCornerShape(4.dp))
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
-                                Text("🏆 VIP", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("🏆 VIP", fontSize = 8.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                             }
                             Spacer(modifier = Modifier.width(3.dp))
                         }
                         if (store.isVerified) {
                             Box(
                                 modifier = Modifier
-                                    .background(Color(0xFF3B82F6), RoundedCornerShape(4.dp))
+                                    .background(StatusInfo, RoundedCornerShape(4.dp))
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
-                                Text("✅ موثق", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(tr("✅ موثق", "✅ Verified"), fontSize = 8.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -247,7 +249,7 @@ fun StoreListItemCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "🕒 ${store.workingHours.ifEmpty { "09:00 ص - 10:00 م" }}",
+                            text = "🕒 ${store.workingHours.ifEmpty { tr("09:00 ص - 10:00 م", "09:00 AM - 10:00 PM") }}",
                             fontSize = 9.sp,
                             color = themeColors.textSecondary,
                             maxLines = 1,
@@ -273,11 +275,11 @@ fun StoreListItemCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(String.format(java.util.Locale.US, "%.1f", store.rating), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                     }
-                    Text("(${store.numReviews} تقييم)", fontSize = 8.sp, color = themeColors.textSecondary)
+                    Text(tr("(${store.numReviews} تقييم)", "(${store.numReviews} reviews)"), fontSize = 8.sp, color = themeColors.textSecondary)
                 }
             }
 
-            HorizontalDivider(color = Color.Gray.copy(alpha = 0.15f), modifier = Modifier.padding(horizontal = 10.dp))
+            HorizontalDivider(color = themeColors.border.copy(alpha = 0.25f), modifier = Modifier.padding(horizontal = 10.dp))
 
             // Communication & Action Buttons Bar
             Row(
@@ -291,15 +293,15 @@ fun StoreListItemCard(
                     Button(
                         onClick = {
                             if (store.phone.isNotBlank()) {
-                                com.example.utils.SosDispatcher.safeStart(context, com.example.utils.SosDispatcher.dialIntent(store.phone))
+                                SosDispatcher.safeStart(context, SosDispatcher.dialIntent(store.phone))
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("📞 اتصال", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(tr("📞 اتصال", "📞 Call"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -316,7 +318,9 @@ fun StoreListItemCard(
                                     targetName = store.name,
                                     targetPhone = store.phone,
                                     onCreated = {
-                                        viewModel.triggerNotification("💬 تم فتح المحادثة الفورية مع متجر ${store.name}")
+                                        viewModel.triggerNotification(
+                                            trText("💬 تم فتح المحادثة الفورية مع متجر ${store.name}", "💬 Instant chat opened with ${store.name}", isEn)
+                                        )
                                     }
                                 )
                             }
@@ -327,35 +331,35 @@ fun StoreListItemCard(
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f))
                     ) {
-                        Text("📩 محادثة", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(tr("📩 محادثة", "📩 Chat"), fontSize = 10.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 // Map View (In-App)
-                if (com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude)) {
+                if (LandmarkAddress.isValid(store.latitude, store.longitude)) {
                     Button(
                         onClick = { viewModel.openInAppMap(store.latitude, store.longitude, store.name, startNavigation = false) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusTeal),
                         modifier = Modifier.weight(0.95f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("🗺️ الموقع", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(tr("🗺️ الموقع", "🗺️ Map"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 // Voice Call (In-App) - Controlled strictly by Admin toggle & engine linkage
-                if (com.example.utils.AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
+                if (AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
                     Button(
                         onClick = {
-                            viewModel.startVoiceCall(store.name, "مركز تجاري / متجر")
+                            viewModel.startVoiceCall(store.name, trText("مركز تجاري / متجر", "Commercial Center / Store", isEn))
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusInfoStrong),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("🎙️ مكالمة", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(tr("🎙️ مكالمة", "🎙️ Call"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -367,7 +371,7 @@ fun StoreListItemCard(
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("🔍 التفاصيل", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(tr("🔍 التفاصيل", "🔍 Details"), fontSize = 10.sp, color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -386,12 +390,12 @@ fun StoreListItemCard(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("⚙️ تعديل وتنسيق بطاقة المركز/المتجر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                    Text(tr("⚙️ تعديل وتنسيق بطاقة المركز/المتجر", "⚙️ Edit Store / Center Card"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 
                     OutlinedTextField(
                         value = editStoreName,
                         onValueChange = { editStoreName = it },
-                        label = { Text("اسم المتجر / المركز", color = themeColors.textSecondary) },
+                        label = { Text(tr("اسم المتجر / المركز", "Store / Center Name"), color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
@@ -399,7 +403,7 @@ fun StoreListItemCard(
                     OutlinedTextField(
                         value = editStoreLogo,
                         onValueChange = { editStoreLogo = it },
-                        label = { Text("رابط الشعار / الصورة الشخصية (URL / Base64)", color = themeColors.textSecondary) },
+                        label = { Text(tr("رابط الشعار / الصورة الشخصية (URL / Base64)", "Logo URL / Base64"), color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
@@ -407,7 +411,7 @@ fun StoreListItemCard(
                     OutlinedTextField(
                         value = editStoreCover,
                         onValueChange = { editStoreCover = it },
-                        label = { Text("رابط صورة الغلاف العلوي (URL / Base64)", color = themeColors.textSecondary) },
+                        label = { Text(tr("رابط صورة الغلاف العلوي (URL / Base64)", "Cover Image URL / Base64"), color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
@@ -415,7 +419,7 @@ fun StoreListItemCard(
                     OutlinedTextField(
                         value = editStorePhone,
                         onValueChange = { editStorePhone = it },
-                        label = { Text("رقم الهاتف / الجوال", color = themeColors.textSecondary) },
+                        label = { Text(tr("رقم الهاتف / الجوال", "Phone Number"), color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
@@ -423,36 +427,42 @@ fun StoreListItemCard(
                     OutlinedTextField(
                         value = editStoreHours,
                         onValueChange = { editStoreHours = it },
-                        label = { Text("ساعات العمل والدوام", color = themeColors.textSecondary) },
+                        label = { Text(tr("ساعات العمل والدوام", "Working Hours"), color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        Button(
+                        OutlinedButton(
                             onClick = { showAdminQuickEditDialog = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
-                            border = BorderStroke(1.dp, themeColors.border)
+                            border = BorderStroke(1.dp, themeColors.border),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("إلغاء", color = themeColors.textPrimary, maxLines = 1, softWrap = false)
+                            Text(tr("إلغاء", "Cancel"), color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = {
+                                val cleanName = editStoreName.trim()
+                                if (cleanName.isBlank()) {
+                                    viewModel.triggerNotification(trText("⚠️ اسم المتجر مطلوب", "⚠️ Store name is required", isEn))
+                                    return@Button
+                                }
                                 viewModel.saveStore(
                                     store.copy(
-                                        name = editStoreName,
-                                        logoImage = editStoreLogo,
-                                        coverImage = editStoreCover,
-                                        phone = editStorePhone,
-                                        workingHours = editStoreHours
+                                        name = cleanName,
+                                        logoImage = editStoreLogo.trim(),
+                                        coverImage = editStoreCover.trim(),
+                                        phone = editStorePhone.trim(),
+                                        workingHours = editStoreHours.trim()
                                     )
                                 )
                                 showAdminQuickEditDialog = false
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("حفظ التعديلات", color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text(tr("حفظ التعديلات", "Save Changes"), color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

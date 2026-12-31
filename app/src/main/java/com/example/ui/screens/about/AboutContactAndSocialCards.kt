@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdminSettingsEntity
+import com.example.ui.theme.*
 import com.example.ui.tr
 import com.example.utils.VisualThemePalette
 
@@ -61,7 +62,7 @@ internal fun AboutSupportContactCard(
                         if (supportWhatsapp.isNotBlank()) {
                             Button(
                                 onClick = { openWhatsapp(supportWhatsapp) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess, contentColor = OnColorLight),
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                 modifier = Modifier
@@ -146,8 +147,9 @@ internal fun AboutSocialChannelsCard(
                         emoji = "✈️",
                         title = tr("قناة تيليجرام الرسمية (Telegram)", "Official Telegram Channel"),
                         actionText = tr("انضمام ↗", "Join ↗"),
-                        accentColor = Color(0xFF0088CC),
-                        actionColor = Color(0xFF38BDF8),
+                        accentColor = SocialTelegram,
+                        actionColor = StatusPriceSky,
+                        themeColors = themeColors,
                         onClick = { openUrl(settingsState.telegramUrl) }
                     )
                 }
@@ -157,8 +159,9 @@ internal fun AboutSocialChannelsCard(
                         emoji = "🌐",
                         title = tr("الموقع الإلكتروني الرسمي للمنصة", "Official Platform Website"),
                         actionText = tr("زيارة ↗", "Visit ↗"),
-                        accentColor = Color(0xFF059669),
-                        actionColor = Color(0xFF34D399),
+                        accentColor = StatusSuccessDeep,
+                        actionColor = StatusSuccessMint,
+                        themeColors = themeColors,
                         onClick = { openUrl(settingsState.websiteUrl) }
                     )
                 }
@@ -168,8 +171,9 @@ internal fun AboutSocialChannelsCard(
                         emoji = "📘",
                         title = tr("صفحة فيسبوك الرسمية (Facebook)", "Official Facebook Page"),
                         actionText = tr("متابعة ↗", "Follow ↗"),
-                        accentColor = Color(0xFF1877F2),
-                        actionColor = Color(0xFF60A5FA),
+                        accentColor = SocialFacebook,
+                        actionColor = StatusInfoLight,
+                        themeColors = themeColors,
                         onClick = { openUrl(settingsState.facebookUrl) }
                     )
                 }
@@ -179,8 +183,9 @@ internal fun AboutSocialChannelsCard(
                         emoji = "𝕏",
                         title = tr("حساب إكس / تويتر الرسمي (Twitter/X)", "Official X / Twitter Account"),
                         actionText = tr("متابعة ↗", "Follow ↗"),
-                        accentColor = Color(0xFF1DA1F2),
-                        actionColor = Color(0xFF38BDF8),
+                        accentColor = SocialTwitter,
+                        actionColor = StatusPriceSky,
+                        themeColors = themeColors,
                         boldEmoji = true,
                         onClick = { openUrl(settingsState.twitterUrl) }
                     )
@@ -191,8 +196,9 @@ internal fun AboutSocialChannelsCard(
                         emoji = "📸",
                         title = tr("حساب انستغرام الرسمي (Instagram)", "Official Instagram Account"),
                         actionText = tr("متابعة ↗", "Follow ↗"),
-                        accentColor = Color(0xFFE1306C),
-                        actionColor = Color(0xFFF472B6),
+                        accentColor = SocialInstagram,
+                        actionColor = StatusPinkLight,
+                        themeColors = themeColors,
                         onClick = { openUrl(settingsState.instagramUrl) }
                     )
                 }
@@ -202,8 +208,9 @@ internal fun AboutSocialChannelsCard(
                         emoji = "▶️",
                         title = tr("قناة يوتيوب الرسمية (YouTube)", "Official YouTube Channel"),
                         actionText = tr("اشتراك ↗", "Subscribe ↗"),
-                        accentColor = Color(0xFFFF0000),
-                        actionColor = Color(0xFFF87171),
+                        accentColor = SocialYoutube,
+                        actionColor = StatusErrorLight,
+                        themeColors = themeColors,
                         onClick = { openUrl(settingsState.youtubeUrl) }
                     )
                 }
@@ -219,6 +226,7 @@ private fun AboutSocialLinkRow(
     actionText: String,
     accentColor: Color,
     actionColor: Color,
+    themeColors: VisualThemePalette,
     boldEmoji: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -236,10 +244,15 @@ private fun AboutSocialLinkRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(emoji, fontSize = 16.sp, fontWeight = if (boldEmoji) FontWeight.Bold else FontWeight.Normal)
-                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = themeColors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Text(actionText, color = actionColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -257,7 +270,7 @@ internal fun AboutSecurityAndLegalCards(
     Card(
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+        border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -265,21 +278,21 @@ internal fun AboutSecurityAndLegalCards(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Info, contentDescription = null, tint = StatusInfo, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(tr("معلومات النظام والأمان 🛡️", "System & Security Info 🛡️"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
+                Text(tr("معلومات النظام والأمان 🛡️", "System & Security Info 🛡️"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = StatusInfo)
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(tr("مستوى التشفير والحماية:", "Encryption & Protection:"), fontSize = 11.5.sp, color = Color.LightGray)
+                Text(tr("مستوى التشفير والحماية:", "Encryption & Protection:"), fontSize = 11.5.sp, color = themeColors.textSecondary)
                 Text(
                     tr("نقل مشفّر TLS • تخزين محلي محمي", "TLS in transit • Protected storage"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF10B981)
+                    color = StatusSuccess
                 )
             }
 
@@ -287,8 +300,8 @@ internal fun AboutSecurityAndLegalCards(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(tr("الخوادم وقواعد البيانات:", "Backend & Database:"), fontSize = 11.5.sp, color = Color.LightGray)
-                Text("Firebase Cloud Firestore", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("الخوادم وقواعد البيانات:", "Backend & Database:"), fontSize = 11.5.sp, color = themeColors.textSecondary)
+                Text("Firebase Cloud Firestore", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
             }
 
             Row(
@@ -300,7 +313,7 @@ internal fun AboutSecurityAndLegalCards(
                     text = if (isConnected) tr("متصل ومحدث آنياً 🟢", "Connected & Synced 🟢") else tr("وضع العمل المحلي (أوفلاين) 🟡", "Offline Local Mode 🟡"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isConnected) Color(0xFF10B981) else Color(0xFFF59E0B)
+                    color = if (isConnected) StatusSuccess else StatusWarning
                 )
             }
         }
@@ -318,18 +331,18 @@ internal fun AboutSecurityAndLegalCards(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Share,
                 contentDescription = null,
-                tint = Color.Black,
+                tint = themeColors.scheme.onTertiary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = tr("🌐 فتح صفحة التطبيق الرسمية والتحديثات", "🌐 Open Official App Page & Updates"),
-                color = Color.Black,
+                color = themeColors.scheme.onTertiary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp
             )
@@ -340,7 +353,7 @@ internal fun AboutSecurityAndLegalCards(
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+            border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -361,14 +374,14 @@ internal fun AboutSecurityAndLegalCards(
                         OutlinedButton(
                             onClick = onOpenPrivacyPolicy,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Color(0xFF60A5FA).copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, StatusInfo.copy(alpha = 0.55f)),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = StatusInfo, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(tr("سياسة الخصوصية", "Privacy Policy"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("سياسة الخصوصية", "Privacy Policy"), color = themeColors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (onOpenTermsOfService != null) {
@@ -382,7 +395,7 @@ internal fun AboutSecurityAndLegalCards(
                         ) {
                             Icon(Icons.Default.Info, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(tr("شروط الاستخدام", "Terms of Use"), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("شروط الاستخدام", "Terms of Use"), color = themeColors.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

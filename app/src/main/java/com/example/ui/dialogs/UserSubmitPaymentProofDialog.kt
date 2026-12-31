@@ -92,6 +92,7 @@ import com.example.ui.screens.chat.*
 import com.example.ui.screens.notifications.*
 import com.example.ui.screens.dashboard.*
 import com.example.ui.*
+import com.example.ui.theme.*
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -107,7 +108,8 @@ fun UserSubmitPaymentProofDialog(
     themeColors: VisualThemePalette,
     onDismiss: () -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
+    val isEn = isEnglish()
     val scope = rememberCoroutineScope()
     val activeDepositWallets = remember(paymentWallets) {
         paymentWallets.filter {
@@ -149,9 +151,11 @@ fun UserSubmitPaymentProofDialog(
                         )
                         val tempFile = java.io.File(context.cacheDir, "proof_${System.currentTimeMillis()}.webp")
                         java.io.FileOutputStream(tempFile).use { it.write(compressedBytes) }
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                            photoInput = android.net.Uri.fromFile(tempFile).toString()
-                            viewModel.triggerNotification("📸 تم اختيار وضغط صورة الإثبات بنجاح!")
+                        withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            photoInput = Uri.fromFile(tempFile).toString()
+                            viewModel.triggerNotification(
+                                trText("📸 تم اختيار وضغط صورة الإثبات بنجاح!", "📸 Proof image selected and compressed!", isEn)
+                            )
                         }
                     } else {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
@@ -182,8 +186,18 @@ fun UserSubmitPaymentProofDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("💳 سداد رسوم الحجز والخدمة بالمنصة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                
+                Text(
+                    tr("💳 سداد رسوم الحجز والخدمة بالمنصة", "💳 Pay Booking & Service Fees"),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = themeColors.accent
+                )
+
+                val amountLabel = remember(requiredAmount) {
+                    if (requiredAmount % 1.0 == 0.0) requiredAmount.toInt().toString()
+                    else String.format(java.util.Locale.US, "%.2f", requiredAmount)
+                }
+
                 Card(
                     colors = CardDefaults.cardColors(containerColor = themeColors.accent.copy(alpha = 0.15f)),
                     border = BorderStroke(1.dp, themeColors.accent),
@@ -191,22 +205,51 @@ fun UserSubmitPaymentProofDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("💰 المبلغ المطلوب سداده:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text("${requiredAmount.toInt()} ريال يمني", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = themeColors.accent)
+                        Text(
+                            tr("💰 المبلغ المطلوب سداده:", "💰 Amount Due:"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = themeColors.textPrimary
+                        )
+                        Text(
+                            tr("$amountLabel ريال يمني", "$amountLabel YER"),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = themeColors.accent
+                        )
                     }
                 }
 
-                Text("يرجى اختيار أحد الحسابات / المحافظ التالية والتحويل إليها بقيمة المبلغ المطلوب:", fontSize = 11.sp, color = Color.LightGray)
+                Text(
+                    tr(
+                        "يرجى اختيار أحد الحسابات / المحافظ التالية والتحويل إليها بقيمة المبلغ المطلوب:",
+                        "Please select one of the accounts/wallets below and transfer the due amount:"
+                    ),
+                    fontSize = 11.sp,
+                    color = themeColors.textSecondary
+                )
 
                 if (activeDepositWallets.isEmpty()) {
-                    Text("⚠️ عذراً، لا توجد محافظ إيداع مفعلة حالياً بالمنصة للتسديد. يرجى مراجعة المشرفين.", fontSize = 11.sp, color = Color.Red)
+                    Text(
+                        tr(
+                            "⚠️ عذراً، لا توجد محافظ إيداع مفعلة حالياً بالمنصة للتسديد. يرجى مراجعة المشرفين.",
+                            "⚠️ Sorry, no deposit wallets are currently active. Please contact support."
+                        ),
+                        fontSize = 11.sp,
+                        color = StatusError
+                    )
                 } else {
-                    Text("المحافظ والحسابات المتاحة للتحويل:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    
+                    Text(
+                        tr("المحافظ والحسابات المتاحة للتحويل:", "Available Wallets & Accounts:"),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = themeColors.textPrimary
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -214,14 +257,14 @@ fun UserSubmitPaymentProofDialog(
                         activeDepositWallets.forEach { wallet ->
                             val isSel = selectedWallet?.id == wallet.id
                             val name = when (wallet.provider) {
-                                "jeeb" -> "جيب 📱"
-                                "alKarimi" -> "الكريمي 🏦"
-                                "jawaly" -> "جوالي 📲"
-                                "floosi" -> "فلوسي 💳"
-                                "cashExchange" -> "حوالة 💸"
-                                "foreignCurrency" -> "عملات 🌐"
-                                "yemenMobile" -> "يمن كاش 🇾🇪"
-                                else -> wallet.accountNameAr.ifBlank { wallet.accountName }.take(10)
+                                "jeeb" -> tr("جيب 📱", "Jeeb 📱")
+                                "alKarimi" -> tr("الكريمي 🏦", "Al-Kuraimi 🏦")
+                                "jawaly" -> tr("جوالي 📲", "Jawali 📲")
+                                "floosi" -> tr("فلوسي 💳", "Floosi 💳")
+                                "cashExchange" -> tr("حوالة 💸", "Remittance 💸")
+                                "foreignCurrency" -> tr("عملات 🌐", "Currency 🌐")
+                                "yemenMobile" -> tr("يمن كاش 🇾🇪", "Yemen Cash 🇾🇪")
+                                else -> wallet.accountNameAr.ifBlank { wallet.accountName }.take(12)
                             }
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -235,7 +278,14 @@ fun UserSubmitPaymentProofDialog(
                                     .clickable { selectedWallet = wallet }
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text(name, color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold)
+                                Text(
+                                    name,
+                                    color = if (isSel) themeColors.scheme.onTertiary else themeColors.scheme.onSecondary,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -243,27 +293,44 @@ fun UserSubmitPaymentProofDialog(
 
                 selectedWallet?.let { wallet ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.2f)),
-                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.2f)),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.background.copy(alpha = 0.65f)),
+                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("رقم الحساب/المحفظة للتحويل: ${wallet.walletNumber}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                            Text("اسم صاحب الحساب المستلم: ${wallet.accountNameAr}", fontSize = 11.sp, color = Color.White)
+                            Text(
+                                tr("رقم الحساب/المحفظة للتحويل: ${wallet.walletNumber}", "Transfer Account/Wallet No.: ${wallet.walletNumber}"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = themeColors.accent
+                            )
+                            Text(
+                                tr("اسم صاحب الحساب المستلم: ${wallet.accountNameAr}", "Recipient Name: ${wallet.accountNameAr}"),
+                                fontSize = 11.sp,
+                                color = themeColors.textPrimary
+                            )
                             if (wallet.description.isNotEmpty()) {
-                                Text("تعليمات: ${wallet.description}", fontSize = 10.sp, color = Color.LightGray)
+                                Text(
+                                    tr("تعليمات: ${wallet.description}", "Instructions: ${wallet.description}"),
+                                    fontSize = 10.sp,
+                                    color = themeColors.textSecondary
+                                )
                             }
                         }
                     }
                 }
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
-                Text("يرجى تعبئة بيانات التحويل بعد إرسال المبلغ المالي:", fontSize = 11.sp, color = themeColors.textSecondary)
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.3f))
+                Text(
+                    tr("يرجى تعبئة بيانات التحويل بعد إرسال المبلغ المالي:", "Please enter the transfer details after sending the payment:"),
+                    fontSize = 11.sp,
+                    color = themeColors.textSecondary
+                )
 
                 OutlinedTextField(
                     value = transferIdInput,
                     onValueChange = { transferIdInput = it },
-                    label = { Text("رقم الحوالة المرجعي / رقم العملية (الـ ID)", fontSize = 11.sp) },
+                    label = { Text(tr("رقم الحوالة المرجعي / رقم العملية (الـ ID)", "Transfer Reference / Transaction ID"), fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
@@ -271,7 +338,7 @@ fun UserSubmitPaymentProofDialog(
                 OutlinedTextField(
                     value = accountNameInput,
                     onValueChange = { accountNameInput = it },
-                    label = { Text("اسم المرسل الكامل (صاحب المحفظة المحوِلة)", fontSize = 11.sp) },
+                    label = { Text(tr("اسم المرسل الكامل (صاحب المحفظة المحوِلة)", "Sender Full Name (Wallet Holder)"), fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
@@ -284,22 +351,26 @@ fun UserSubmitPaymentProofDialog(
                             )
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = if (photoInput.isNotEmpty()) Color(0xFF10B981) else themeColors.primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (photoInput.isNotEmpty()) StatusSuccess else themeColors.primary),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(
-                        if (photoInput.isNotEmpty()) "✅ تم اختيار صورة الإثبات (اضغط لتغييرها)" else "📷 رفع صورة الإثبات أو لقطة الشاشة من الهاتف",
-                        color = Color.White,
+                        if (photoInput.isNotEmpty()) {
+                            tr("✅ تم اختيار صورة الإثبات (اضغط لتغييرها)", "✅ Proof image selected (tap to change)")
+                        } else {
+                            tr("📷 رفع صورة الإثبات أو لقطة الشاشة من الهاتف", "📷 Upload payment screenshot or receipt")
+                        },
+                        color = if (photoInput.isNotEmpty()) OnColorLight else themeColors.scheme.onPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 if (photoInput.isNotBlank()) {
-                    com.example.ui.components.SmartAsyncImage(
+                    SmartAsyncImage(
                         model = photoInput,
-                        contentDescription = "معاينة صورة إثبات السداد",
+                        contentDescription = tr("معاينة صورة إثبات السداد", "Payment proof preview"),
                         contentScale = ContentScale.Crop,
                         fallbackEmoji = "🧾",
                         modifier = Modifier
@@ -317,30 +388,37 @@ fun UserSubmitPaymentProofDialog(
                     Button(
                         onClick = {
                             if (transferIdInput.isBlank() || accountNameInput.isBlank()) {
-                                viewModel.triggerNotification("❌ يرجى ملء رقم الحوالة واسم مرسل الحوالة كاملاً")
+                                viewModel.triggerNotification(
+                                    trText("❌ يرجى ملء رقم الحوالة واسم مرسل الحوالة كاملاً", "❌ Please fill in transfer ID and sender full name", isEn)
+                                )
                                 return@Button
                             }
                             if (settingsState.requirePaymentProofImage && photoInput.isBlank()) {
-                                viewModel.triggerNotification("❌ الإدارة تتطلب إرفاق صورة الإثبات أو لقطة الشاشة للتحقق!")
+                                viewModel.triggerNotification(
+                                    trText("❌ الإدارة تتطلب إرفاق صورة الإثبات أو لقطة الشاشة للتحقق!", "❌ Payment proof screenshot is required for verification!", isEn)
+                                )
                                 return@Button
                             }
                             if (selectedWallet == null) {
-                                viewModel.triggerNotification("❌ يرجى اختيار المحفظة / الحساب المحول إليه")
+                                viewModel.triggerNotification(
+                                    trText("❌ يرجى اختيار المحفظة / الحساب المحول إليه", "❌ Please select the destination wallet/account", isEn)
+                                )
                                 return@Button
                             }
                             showConfirmSubmitDialog = true
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("إرسال إثبات التحويل 📤", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("إرسال إثبات التحويل 📤", "Submit Payment Proof 📤"), color = themeColors.scheme.onTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    Button(
+                    OutlinedButton(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                        border = BorderStroke(1.dp, themeColors.border),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                        Text(tr("إلغاء", "Cancel"), color = themeColors.textPrimary, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -351,26 +429,31 @@ fun UserSubmitPaymentProofDialog(
         val wallet = selectedWallet
         AlertDialog(
             onDismissRequest = { showConfirmSubmitDialog = false },
-            title = { Text("تأكيد إرسال إثبات السداد", fontWeight = FontWeight.Bold) },
+            title = { Text(tr("تأكيد إرسال إثبات السداد", "Confirm Payment Proof Submission"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("هل أنت متأكد من صحة بيانات التحويل؟")
-                    Text("• المبلغ: ${requiredAmount.toInt()} ريال يمني", fontWeight = FontWeight.Bold, color = themeColors.accent)
+                    Text(tr("هل أنت متأكد من صحة بيانات التحويل؟", "Are you sure the transfer details are accurate?"))
+                    Text(
+                        tr("• المبلغ: ${requiredAmount.toInt()} ريال يمني", "• Amount: ${requiredAmount.toInt()} YER"),
+                        fontWeight = FontWeight.Bold,
+                        color = themeColors.accent
+                    )
                     if (wallet != null) {
-                        Text("• المحفظة: ${wallet.provider} (${wallet.walletNumber.ifEmpty { wallet.bankAccountNumber }})")
+                        Text(tr("• المحفظة: ${wallet.provider} (${wallet.walletNumber.ifEmpty { wallet.bankAccountNumber }})", "• Wallet: ${wallet.provider} (${wallet.walletNumber.ifEmpty { wallet.bankAccountNumber }})"))
                     }
-                    Text("• رقم الحوالة: $transferIdInput")
-                    Text("• اسم المرسل: $accountNameInput")
+                    Text(tr("• رقم الحوالة: $transferIdInput", "• Transfer ID: $transferIdInput"))
+                    Text(tr("• اسم المرسل: $accountNameInput", "• Sender Name: $accountNameInput"))
                 }
             },
             confirmButton = {
                 Button(
                     enabled = !isSubmitting,
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (isSubmitting) return@Button
                         val currentWallet = selectedWallet ?: return@Button
                         isSubmitting = true
-                        val paymentId = "pay_" + java.util.UUID.randomUUID().toString().take(12)
+                        val paymentId = "pay_" + UUID.randomUUID().toString().take(12)
                         scope.launch {
                             var resolvedPhoto = ""
                             if (photoInput.isNotBlank()) {
@@ -416,12 +499,14 @@ fun UserSubmitPaymentProofDialog(
 
                             if (settingsState.requirePaymentProofImage && resolvedPhoto.isBlank()) {
                                 isSubmitting = false
-                                viewModel.triggerNotification("❌ تعذر رفع صورة الإثبات حالياً، يرجى التحقق من الإنترنت والمحاولة مرة أخرى.")
+                                viewModel.triggerNotification(
+                                    trText("❌ تعذر رفع صورة الإثبات حالياً، يرجى التحقق من الإنترنت والمحاولة مرة أخرى.", "❌ Failed to upload proof image. Check internet and try again.", isEn)
+                                )
                                 return@launch
                             }
 
                             val walletNum = currentWallet.walletNumber.ifBlank { currentWallet.bankAccountNumber }
-                            val payment = com.example.data.PaymentEntity(
+                            val payment = PaymentEntity(
                                 id = paymentId,
                                 userId = booking.customerPhone,
                                 providerId = booking.providerId,
@@ -441,18 +526,24 @@ fun UserSubmitPaymentProofDialog(
                                 walletProvider = currentWallet.provider,
                                 walletNumber = walletNum,
                                 walletAccountName = accountNameInput.trim(),
-                                verificationNote = "بانتظار مراجعة وتأكيد الإدارة"
+                                verificationNote = trText("بانتظار مراجعة وتأكيد الإدارة", "Awaiting admin review & confirmation", isEn)
                             )
                             viewModel.paymentManagementViewModel.createPayment(payment)
                             viewModel.addNotification(
-                                title = "💳 إثبات سداد جديد بانتظار المراجعة",
-                                message = "أرسل ${accountNameInput.trim()} حوالة بقيمة ${requiredAmount.toInt()} ريال للحجز #${booking.bookingNumber.ifBlank { booking.id.take(8) }} (مرجع: ${transferIdInput.trim()}).",
+                                title = trText("💳 إثبات سداد جديد بانتظار المراجعة", "💳 New Payment Proof Pending Review", isEn),
+                                message = trText(
+                                    "أرسل ${accountNameInput.trim()} حوالة بقيمة ${requiredAmount.toInt()} ريال للحجز #${booking.bookingNumber.ifBlank { booking.id.take(8) }} (مرجع: ${transferIdInput.trim()}).",
+                                    "${accountNameInput.trim()} sent a transfer of ${requiredAmount.toInt()} YER for booking #${booking.bookingNumber.ifBlank { booking.id.take(8) }} (Ref: ${transferIdInput.trim()}).",
+                                    isEn
+                                ),
                                 targetType = "ADMIN_ONLY",
                                 targetValue = "ADMIN",
                                 targetAudience = "ADMIN_ONLY",
                                 notificationType = "ADMIN"
                             )
-                            viewModel.triggerNotification("✅ تم إرسال إثبات التحويل بنجاح! جاري مراجعته من الإدارة.")
+                            viewModel.triggerNotification(
+                                trText("✅ تم إرسال إثبات التحويل بنجاح! جاري مراجعته من الإدارة.", "✅ Payment proof submitted! Admin review is in progress.", isEn)
+                            )
                             isSubmitting = false
                             showConfirmSubmitDialog = false
                             onDismiss()
@@ -460,12 +551,19 @@ fun UserSubmitPaymentProofDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text(if (isSubmitting) "جاري الرفع والإرسال..." else "تأكيد وإرسال", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isSubmitting) tr("جاري الرفع والإرسال...", "Uploading & Submitting...") else tr("تأكيد وإرسال", "Confirm & Submit"),
+                        color = themeColors.scheme.onTertiary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmSubmitDialog = false }) {
-                    Text("تراجع", maxLines = 1, softWrap = false)
+                TextButton(
+                    onClick = { showConfirmSubmitDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("تراجع", "Back"), color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                 }
             }
         )

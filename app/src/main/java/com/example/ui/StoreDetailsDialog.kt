@@ -45,11 +45,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.data.*
 import com.example.ui.*
-import com.example.ui.MainViewModel
-import com.example.ui.ProductAttachmentsSection
-import com.example.ui.ProductListItemCard
-import com.example.ui.SpecialOffersSection
-import com.example.ui.components.ReviewInput
+import com.example.ui.theme.*
 import com.example.utils.*
 
 // --------------------------------------------------------
@@ -72,6 +68,7 @@ fun StoreDetailsDialog(
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     val isOwnerOrAdmin = remember(adminRole, currentUserId, store) {
         AdminSecurityManager.isStaffRole(adminRole) || store.ownerId == currentUserId || store.phone == currentUserId
@@ -84,7 +81,7 @@ fun StoreDetailsDialog(
         ratings.filter { it.targetId == store.id && it.targetType == "STORE" && it.isApproved }
     }
 
-    // Dynamic Categories Tabs
+    // Dynamic Categories Tabs (canonical filter keys kept consistent for filtering)
     val productCategories = remember(storeProducts) {
         val cats = storeProducts.map { it.category }.filter { it.isNotBlank() }.distinct().toMutableList()
         val defaultTabs = mutableListOf("الكل", "خدمات", "عروض")
@@ -97,9 +94,6 @@ fun StoreDetailsDialog(
     var showBulkPriceDialog by remember { mutableStateOf(false) }
     var showAddProductDialog by remember { mutableStateOf(false) }
 
-    var userRatingInput by remember { mutableStateOf(5f) }
-    var userCommentInput by remember { mutableStateOf("") }
-
     // Cover & Logo Image Pickers for Owner/Admin
     val coverPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -109,10 +103,18 @@ fun StoreDetailsDialog(
                 val base64 = com.example.utils.compressAndResizeImageUri(context, it, 800, 70)
                 if (base64.isNotEmpty()) {
                     viewModel.saveStore(store.copy(coverImage = base64))
-                    android.widget.Toast.makeText(context, "📸 تم تحديث صورة الغلاف بنجاح!", android.widget.Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        trText("📸 تم تحديث صورة الغلاف بنجاح!", "📸 Cover image updated successfully!", isEn),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(context, "فشل تحميل الصورة", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(
+                    context,
+                    trText("فشل تحميل الصورة", "Failed to load image", isEn),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -125,10 +127,18 @@ fun StoreDetailsDialog(
                 val base64 = com.example.utils.compressAndResizeImageUri(context, it, 800, 70)
                 if (base64.isNotEmpty()) {
                     viewModel.saveStore(store.copy(logoImage = base64))
-                    android.widget.Toast.makeText(context, "🖼️ تم تحديث صورة الشعار بنجاح!", android.widget.Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        trText("🖼️ تم تحديث صورة الشعار بنجاح!", "🖼️ Logo image updated successfully!", isEn),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(context, "فشل تحميل الصورة", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(
+                    context,
+                    trText("فشل تحميل الصورة", "Failed to load image", isEn),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -154,20 +164,20 @@ fun StoreDetailsDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(if (hasCover) 140.dp else 90.dp)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF1E293B), Color(0xFF0F172A))))
+                        .background(Brush.horizontalGradient(listOf(StatusCoverStart, StatusChipDarkContainer)))
                 ) {
                     val coverBitmap = rememberBase64Bitmap(store.coverImage)
                     if (coverBitmap != null) {
                         Image(
                             bitmap = coverBitmap,
-                            contentDescription = "Cover",
+                            contentDescription = tr("صورة غلاف المتجر", "Store cover image"),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
                     } else if (store.coverImage.startsWith("http")) {
                         com.example.ui.components.SmartAsyncImage(
                             model = store.coverImage,
-                            contentDescription = "Cover",
+                            contentDescription = tr("صورة غلاف المتجر", "Store cover image"),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
                             fallbackEmoji = "🏪"
@@ -178,7 +188,14 @@ fun StoreDetailsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Start
                         ) {
-                            Text("🏙️ ${store.name}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "🏙️ ${store.name}",
+                                color = OnColorLight,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
 
@@ -193,11 +210,12 @@ fun StoreDetailsDialog(
                         if (isOwnerOrAdmin) {
                             Button(
                                 onClick = { coverPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.65f)),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Black.copy(alpha = 0.65f)),
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("📸 تغيير الغلاف", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("📸 تغيير الغلاف", "📸 Change Cover"), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         } else {
                             Spacer(modifier = Modifier.width(10.dp))
@@ -207,14 +225,14 @@ fun StoreDetailsDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                                .background(Black.copy(alpha = 0.65f), CircleShape)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = OnColorLight, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
 
-                // 2. Logo Avatar & Business Details (Seamless clean layout without empty spaces)
+                // 2. Logo Avatar & Business Details
                 Column(
                     modifier = Modifier
                         .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -236,14 +254,14 @@ fun StoreDetailsDialog(
                             if (logoBitmap != null) {
                                 Image(
                                     bitmap = logoBitmap,
-                                    contentDescription = "Logo",
+                                    contentDescription = tr("شعار المتجر", "Store logo"),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
                                 )
                             } else if (store.logoImage.startsWith("http")) {
                                 com.example.ui.components.SmartAsyncImage(
                                     model = store.logoImage,
-                                    contentDescription = "Logo",
+                                    contentDescription = tr("شعار المتجر", "Store logo"),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop,
                                     fallbackEmoji = "🏪"
@@ -262,9 +280,14 @@ fun StoreDetailsDialog(
                                         .minimumInteractiveComponentSize()
                                         .background(themeColors.accent, CircleShape)
                                         .clickable { logoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                                        .padding(4.dp)
+                                        .padding(6.dp)
                                 ) {
-                                    Icon(Icons.Default.Edit, contentDescription = "Edit Logo", tint = Color.Black, modifier = Modifier.size(12.dp))
+                                    Icon(
+                                        Icons.Default.Edit,
+                                        contentDescription = tr("تعديل الشعار", "Edit Logo"),
+                                        tint = themeColors.scheme.onTertiary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
                                 }
                             }
                         }
@@ -275,16 +298,17 @@ fun StoreDetailsDialog(
                                     text = store.name,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = themeColors.textPrimary,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (store.isVerified) {
-                                    Text("✔️ معتمد", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                    Text(tr("✔️ معتمد", "✔️ Verified"), fontSize = 10.sp, color = StatusSuccess, fontWeight = FontWeight.Bold)
                                 }
                             }
                             Text(
-                                text = "👤 المالك: ${store.ownerName.ifEmpty { "إدارة المركز" }}",
+                                text = "👤 ${tr("المالك:", "Owner:")} ${store.ownerName.ifEmpty { tr("إدارة المركز", "Center Management") }}",
                                 fontSize = 11.sp,
                                 color = themeColors.textSecondary
                             )
@@ -306,7 +330,14 @@ fun StoreDetailsDialog(
                             modifier = Modifier.weight(1f, fill = false)
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("⭐ ${store.rating} (${store.numReviews} تقييم)", fontSize = 11.sp, color = Color(0xFFFFD700), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "⭐ ${store.rating} (${store.numReviews} ${tr("تقييم", "reviews")})",
+                                    fontSize = 11.sp,
+                                    color = StatusAmberDark,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
@@ -317,7 +348,13 @@ fun StoreDetailsDialog(
                             modifier = Modifier.weight(1f, fill = false)
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("📍 ${store.localNeighborhood.ifEmpty { "اليمن" }}", fontSize = 11.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "📍 ${store.localNeighborhood.ifEmpty { tr("اليمن", "Yemen") }}",
+                                    fontSize = 11.sp,
+                                    color = themeColors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
@@ -328,14 +365,20 @@ fun StoreDetailsDialog(
                             modifier = Modifier.weight(1f, fill = false)
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("🕒 ${store.workingHours.ifEmpty { "24 ساعة" }}", fontSize = 10.sp, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "🕒 ${store.workingHours.ifEmpty { tr("24 ساعة", "24 Hours") }}",
+                                    fontSize = 10.sp,
+                                    color = themeColors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // 3. World-Class Direct Contact Action Buttons
+                    // 3. Direct Contact Action Buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -343,58 +386,90 @@ fun StoreDetailsDialog(
                         Button(
                             onClick = {
                                 if (store.phone.isNotBlank()) {
-                                    com.example.utils.SosDispatcher.safeStart(context, com.example.utils.SosDispatcher.dialIntent(store.phone))
+                                    SosDispatcher.safeStart(context, SosDispatcher.dialIntent(store.phone))
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        trText("رقم الهاتف غير متوفر", "Phone number unavailable", isEn),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccessGreen),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 6.dp)
                         ) {
-                            Icon(Icons.Default.Call, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text("اتصال", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.Call, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(tr("اتصال", "Call"), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = {
+                                val cleanPhone = store.phone.replace("+", "").replace(" ", "")
+                                if (cleanPhone.isBlank()) {
+                                    Toast.makeText(
+                                        context,
+                                        trText("رقم الواتساب غير متوفر", "WhatsApp number unavailable", isEn),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    runCatching {
+                                        val u = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$cleanPhone"))
+                                        context.startActivity(u)
+                                    }.onFailure {
+                                        Toast.makeText(
+                                            context,
+                                            trText("تعذر فتح تطبيق واتساب", "Could not open WhatsApp", isEn),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusTealBright),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 6.dp)
+                        ) {
+                            Text(tr("💬 واتساب", "💬 WhatsApp"), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
                             onClick = {
                                 runCatching {
-                                    val cleanPhone = store.phone.replace("+", "").replace(" ", "")
-                                    val u = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$cleanPhone"))
-                                    context.startActivity(u)
-                                }.onFailure {
-                                    Toast.makeText(context, "تعذر فتح تطبيق واتساب", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)
-                        ) {
-                            Text("💬 واتساب", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        Button(
-                            onClick = {
-                                runCatching {
+                                    val shareBody = if (isEn) {
+                                        "🏪 Visit ${store.name} on Yemen Services Directory!\n📞 Contact: ${store.phone}\n📍 ${store.localNeighborhood}"
+                                    } else {
+                                        "🏪 تفضل بزيارة صفحة ${store.name} على دليل خدمات اليمن!\n📞 للتواصل: ${store.phone}\n📍 ${store.localNeighborhood}"
+                                    }
                                     val shareIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
-                                        putExtra(Intent.EXTRA_TEXT, "🏪 تفضل بزيارة صفحة ${store.name} على دليل خدمات اليمن!\n📞 للتواصل: ${store.phone}\n📍 ${store.localNeighborhood}")
+                                        putExtra(Intent.EXTRA_TEXT, shareBody)
                                         type = "text/plain"
                                     }
-                                    context.startActivity(Intent.createChooser(shareIntent, "مشاركة المتجر"))
+                                    context.startActivity(
+                                        Intent.createChooser(
+                                            shareIntent,
+                                            trText("مشاركة المتجر", "Share Store", isEn)
+                                        )
+                                    )
                                 }.onFailure {
-                                    Toast.makeText(context, "تعذر فتح قائمة المشاركة", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        trText("تعذر فتح قائمة المشاركة", "Could not open share sheet", isEn),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusInfo),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 6.dp)
                         ) {
-                            Icon(Icons.Default.Share, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text("مشاركة", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.Share, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(tr("مشاركة", "Share"), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 

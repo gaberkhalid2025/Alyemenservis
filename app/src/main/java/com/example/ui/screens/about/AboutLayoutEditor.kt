@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdminSettingsEntity
+import com.example.ui.theme.*
 import com.example.utils.VisualThemePalette
 
 /**
@@ -58,7 +59,7 @@ fun AboutLayoutEditor(
     Card(
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.5.dp, Color(0xFFFFD700)),
+        border = BorderStroke(1.5.dp, StatusVipGold),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -67,11 +68,15 @@ fun AboutLayoutEditor(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text("👑", fontSize = 16.sp)
                     Text(
-                        text = "تحكم الإدارة الكامل في شاشة (عن التطبيق)",
-                        color = Color(0xFFFFD700),
+                        text = tr("تحكم الإدارة الكامل في شاشة (عن التطبيق)", "Admin Full Control: About Screen"),
+                        color = StatusVipGold,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
@@ -88,55 +93,55 @@ fun AboutLayoutEditor(
             }
 
             if (isEditingAboutPanel) {
-                HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.35f))
 
                 // Section A: Contact Info (WhatsApp, Phone, Email)
                 Text(
-                    text = "📞 أرقام التواصل وواتساب الدعم الفني:",
-                    color = Color(0xFF10B981),
+                    text = tr("📞 أرقام التواصل وواتساب الدعم الفني:", "📞 Support Contact Numbers & WhatsApp:"),
+                    color = StatusSuccess,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
                 OutlinedTextField(
                     value = whatsappTemp,
                     onValueChange = { whatsappTemp = it },
-                    label = { Text("رقم واتساب الدعم الفني (مثال: 967777000000+)") },
+                    label = { Text(tr("رقم واتساب الدعم الفني (مثال: 967777000000+)", "Support WhatsApp (e.g. +967777000000)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = phoneTemp,
                     onValueChange = { phoneTemp = it },
-                    label = { Text("رقم الاتصال المباشر (مثال: 777000000)") },
+                    label = { Text(tr("رقم الاتصال المباشر (مثال: 777000000)", "Direct Phone Number (e.g. 777000000)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = emailTemp,
                     onValueChange = { emailTemp = it },
-                    label = { Text("البريد الإلكتروني للدعم") },
+                    label = { Text(tr("البريد الإلكتروني للدعم", "Support Email")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = themeColors.textPrimary)
                 )
                 Button(
                     onClick = {
                         viewModel.updateContactInfo(whatsappTemp, phoneTemp, emailTemp)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("💾 حفظ أرقام ووسائل الدعم", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("💾 حفظ أرقام ووسائل الدعم", "💾 Save Support Contacts"), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.35f))
 
                 // Section B: Social Media & Website URLs + Visibility
                 Text(
-                    text = "🌐 روابط التواصل الاجتماعي والموقع الإلكتروني:",
-                    color = Color(0xFF60A5FA),
+                    text = tr("🌐 روابط التواصل الاجتماعي والموقع الإلكتروني:", "🌐 Social Media & Website Links:"),
+                    color = StatusInfo,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -146,9 +151,9 @@ fun AboutLayoutEditor(
                     OutlinedTextField(
                         value = telegramTemp,
                         onValueChange = { telegramTemp = it },
-                        label = { Text("رابط قناة / حساب تيليجرام (Telegram)") },
+                        label = { Text(tr("رابط قناة / حساب تيليجرام (Telegram)", "Telegram Channel / Account URL")) },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                     )
                     Checkbox(
                         checked = !settingsState.hideTelegram,
@@ -156,14 +161,14 @@ fun AboutLayoutEditor(
                     )
                 }
 
-                // WhatsApp Channel / Web
+                // Website
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = websiteTemp,
                         onValueChange = { websiteTemp = it },
-                        label = { Text("رابط الموقع الإلكتروني (Website)") },
+                        label = { Text(tr("رابط الموقع الإلكتروني (Website)", "Official Website URL")) },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                     )
                     Checkbox(
                         checked = !settingsState.hideWebsite,
@@ -176,9 +181,9 @@ fun AboutLayoutEditor(
                     OutlinedTextField(
                         value = facebookTemp,
                         onValueChange = { facebookTemp = it },
-                        label = { Text("رابط صفحة فيسبوك (Facebook)") },
+                        label = { Text(tr("رابط صفحة فيسبوك (Facebook)", "Facebook Page URL")) },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                     )
                     Checkbox(
                         checked = !settingsState.hideFacebook,
@@ -191,9 +196,9 @@ fun AboutLayoutEditor(
                     OutlinedTextField(
                         value = twitterTemp,
                         onValueChange = { twitterTemp = it },
-                        label = { Text("رابط حساب تويتر / إكس (Twitter/X)") },
+                        label = { Text(tr("رابط حساب تويتر / إكس (Twitter/X)", "X / Twitter URL")) },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                     )
                     Checkbox(
                         checked = !settingsState.hideTwitter,
@@ -206,9 +211,9 @@ fun AboutLayoutEditor(
                     OutlinedTextField(
                         value = instagramTemp,
                         onValueChange = { instagramTemp = it },
-                        label = { Text("رابط حساب انستغرام (Instagram)") },
+                        label = { Text(tr("رابط حساب انستغرام (Instagram)", "Instagram URL")) },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                     )
                     Checkbox(
                         checked = !settingsState.hideInstagram,
@@ -221,9 +226,9 @@ fun AboutLayoutEditor(
                     OutlinedTextField(
                         value = youtubeTemp,
                         onValueChange = { youtubeTemp = it },
-                        label = { Text("رابط قناة يوتيوب (YouTube)") },
+                        label = { Text(tr("رابط قناة يوتيوب (YouTube)", "YouTube Channel URL")) },
                         modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                     )
                     Checkbox(
                         checked = !settingsState.hideYoutube,
@@ -235,9 +240,9 @@ fun AboutLayoutEditor(
                 OutlinedTextField(
                     value = downloadUrlTemp,
                     onValueChange = { downloadUrlTemp = it },
-                    label = { Text("رابط التطبيق الرسمي على المتجر / صفحة التحميل الرسمية") },
+                    label = { Text(tr("رابط التطبيق الرسمي على المتجر / صفحة التحميل الرسمية", "Official Store / App Page URL")) },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                 )
 
                 Button(
@@ -252,72 +257,72 @@ fun AboutLayoutEditor(
                             downloadUrl = downloadUrlTemp
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusInfo),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("💾 حفظ روابط التواصل والموقع", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("💾 حفظ روابط التواصل والموقع", "💾 Save Social & Website Links"), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.35f))
 
                 // Section C: App Identity & Custom Description
                 Text(
-                    text = "📝 هوية التطبيق والنص التعريفي:",
-                    color = Color(0xFFFFD700),
+                    text = tr("📝 هوية التطبيق والنص التعريفي:", "📝 App Identity & Custom Bio:"),
+                    color = themeColors.accent,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
                 OutlinedTextField(
                     value = appNameTemp,
                     onValueChange = { appNameTemp = it },
-                    label = { Text("اسم التطبيق المعروض") },
+                    label = { Text(tr("اسم التطبيق المعروض", "Displayed App Name")) },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = appVersionTemp,
                     onValueChange = { appVersionTemp = it },
-                    label = { Text("رقم وتسمية الإصدار (مثال: v2.5.0 Gold Edition)") },
+                    label = { Text(tr("رقم وتسمية الإصدار (مثال: v2.5.0 Gold Edition)", "Version Label (e.g. v2.5.0 Gold Edition)")) },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = customTextTemp,
                     onValueChange = { customTextTemp = it },
-                    label = { Text("النص التعريفي المخصص في شاشة عن التطبيق") },
+                    label = { Text(tr("النص التعريفي المخصص في شاشة عن التطبيق", "Custom About Screen Description")) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = Color.White)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = themeColors.textPrimary)
                 )
                 Button(
                     onClick = {
                         viewModel.updateAppIdentityAndInfo(appNameTemp, appVersionTemp, customTextTemp)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD700)),
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusVipGold),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("💾 حفظ النص وهوية التطبيق", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("💾 حفظ النص وهوية التطبيق", "💾 Save App Identity & Text"), color = OnColorDark, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
-                HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                HorizontalDivider(color = themeColors.border.copy(alpha = 0.35f))
 
                 // Section D: Layout Order
                 Text(
-                    text = "🔀 ترتيب ظهور العناصر في شاشة (عن التطبيق):",
-                    color = Color.White,
+                    text = tr("🔀 ترتيب ظهور العناصر في شاشة (عن التطبيق):", "🔀 About Screen Element Order:"),
+                    color = themeColors.textPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 val keyLabels = mapOf(
-                    "COVER" to "🖼️ غلاف التطبيق",
-                    "LOGO" to "🔴 شعار WAM",
-                    "TITLE" to "🏷️ اسم وإصدار التطبيق",
-                    "ANNOUNCEMENT" to "📢 إعلان المنصة",
-                    "ABOUT_CARD" to "ℹ️ كارت نبذة عن التطبيق",
-                    "DOWNLOAD_BTN" to "🌐 زر صفحة التطبيق الرسمية",
-                    "CONTACTS" to "📞 أرقام وتثبيت الدعم (واتساب واتصال)",
-                    "SOCIALS" to "🌐 شبكات التواصل الاجتماعي"
+                    "COVER" to tr("🖼️ غلاف التطبيق", "🖼️ App Cover"),
+                    "LOGO" to tr("🔴 شعار WAM", "🔴 App Logo"),
+                    "TITLE" to tr("🏷️ اسم وإصدار التطبيق", "🏷️ App Name & Version"),
+                    "ANNOUNCEMENT" to tr("📢 إعلان المنصة", "📢 Platform Announcement"),
+                    "ABOUT_CARD" to tr("ℹ️ كارت نبذة عن التطبيق", "ℹ️ About App Card"),
+                    "DOWNLOAD_BTN" to tr("🌐 زر صفحة التطبيق الرسمية", "🌐 Official App Page Button"),
+                    "CONTACTS" to tr("📞 أرقام وتثبيت الدعم (واتساب واتصال)", "📞 Support Contacts (WhatsApp & Call)"),
+                    "SOCIALS" to tr("🌐 شبكات التواصل الاجتماعي", "🌐 Social Media Channels")
                 )
 
                 val currentList = remember(settingsState.aboutLayoutOrder) {
@@ -349,7 +354,7 @@ fun AboutLayoutEditor(
                                         }
                                         .padding(horizontal = 10.dp, vertical = 8.dp)
                                 ) {
-                                    Text("⬆️ تقديم", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(tr("⬆️ تقديم", "⬆️ Move Up"), color = themeColors.scheme.onPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             if (index < currentList.size - 1) {
@@ -357,13 +362,13 @@ fun AboutLayoutEditor(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFF334155))
+                                        .background(themeColors.secondary)
                                         .clickable {
                                             viewModel.moveItem(index, moveUp = false)
                                         }
                                         .padding(horizontal = 10.dp, vertical = 8.dp)
                                 ) {
-                                    Text("⬇️ تأخير", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(tr("⬇️ تأخير", "⬇️ Move Down"), color = themeColors.scheme.onSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

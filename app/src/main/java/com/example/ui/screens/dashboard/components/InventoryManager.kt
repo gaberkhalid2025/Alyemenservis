@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.example.utils.VisualThemePalette
 import com.example.data.repositories.InventoryItem
 import com.example.ui.screens.dashboard.viewmodels.DashboardExtensionsViewModel
+import com.example.ui.theme.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModel
@@ -67,25 +68,25 @@ fun InventoryManager(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = Color(0xFF38BDF8))
+                    Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = themeColors.accent)
                     Text(
-                        text = "إدارة المخزون والمنتجات",
+                        text = tr("إدارة المخزون والمنتجات", "Inventory & Stock Manager"),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = themeColors.textPrimary
                     )
                 }
 
                 Button(
                     onClick = { showAddItemDialog = true },
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8), contentColor = Color(0xFF0F172A)),
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusPriceSky, contentColor = StatusChipDarkContainer),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("إضافة صنف", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("إضافة صنف", "Add Item"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -99,23 +100,23 @@ fun InventoryManager(
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF334155),
+                    color = themeColors.background.copy(alpha = 0.65f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("إجمالي القطع", fontSize = 11.sp, color = Color(0xFF94A3B8))
-                        Text("$totalItems", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(tr("إجمالي القطع", "Total Units"), fontSize = 11.sp, color = themeColors.textSecondary)
+                        Text("$totalItems", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     }
                 }
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (lowStockCount > 0) Color(0xFFEF4444).copy(alpha = 0.2f) else Color(0xFF334155),
+                    color = if (lowStockCount > 0) StatusError.copy(alpha = 0.16f) else themeColors.background.copy(alpha = 0.65f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("أصناف منخفضة", fontSize = 11.sp, color = if (lowStockCount > 0) Color(0xFFEF4444) else Color(0xFF94A3B8))
-                        Text("$lowStockCount", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (lowStockCount > 0) Color(0xFFEF4444) else Color.White)
+                        Text(tr("أصناف منخفضة", "Low Stock"), fontSize = 11.sp, color = if (lowStockCount > 0) StatusError else themeColors.textSecondary)
+                        Text("$lowStockCount", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (lowStockCount > 0) StatusError else themeColors.textPrimary)
                     }
                 }
             }
@@ -125,7 +126,7 @@ fun InventoryManager(
                 val isLowStock = item.quantity <= item.minThreshold
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF334155),
+                    color = themeColors.background.copy(alpha = 0.65f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -141,27 +142,27 @@ fun InventoryManager(
                                     text = item.name,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = themeColors.textPrimary
                                 )
                                 if (isLowStock) {
                                     Surface(
                                         shape = RoundedCornerShape(4.dp),
-                                        color = Color(0xFFEF4444).copy(alpha = 0.25f)
+                                        color = StatusError.copy(alpha = 0.22f)
                                     ) {
                                         Text(
-                                            text = if (item.quantity == 0) "نفد المخزون" else "مخزون منخفض",
+                                            text = if (item.quantity == 0) tr("نفد المخزون", "Out of Stock") else tr("مخزون منخفض", "Low Stock"),
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFEF4444),
+                                            color = StatusError,
                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                         )
                                     }
                                 }
                             }
                             Text(
-                                text = "رمز الصنف SKU: ${item.sku} • السعر: ${item.price.toInt()} ريال",
+                                text = tr("رمز الصنف SKU: ${item.sku} • السعر: ${item.price.toInt()} ريال", "SKU: ${item.sku} • Price: ${item.price.toInt()} YER"),
                                 fontSize = 11.sp,
-                                color = Color(0xFF94A3B8)
+                                color = themeColors.textSecondary
                             )
                         }
 
@@ -170,41 +171,38 @@ fun InventoryManager(
                                 onClick = {
                                     if (item.quantity > 0) {
                                         val newQty = item.quantity - 1
-                                        // ✨ م2-ج2: استخدام ViewModel بدلاً من Firestore المباشر
                                         viewModel.updateInventoryQuantity(item.id, newQty, newQty > 0)
                                     }
                                 },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "إنقاص الكمية", tint = Color.White, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = tr("إنقاص الكمية", "Decrease quantity"), tint = themeColors.textPrimary, modifier = Modifier.size(20.dp))
                             }
 
                             Text(
                                 text = "${item.quantity}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isLowStock) Color(0xFFEF4444) else Color(0xFF38BDF8)
+                                color = if (isLowStock) StatusError else themeColors.accent
                             )
 
                             IconButton(
                                 onClick = {
                                     val newQty = item.quantity + 1
-                                    // ✨ م2-ج2: استخدام ViewModel
                                     viewModel.updateInventoryQuantity(item.id, newQty, true)
                                 },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "زيادة الكمية", tint = Color.White, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = tr("زيادة الكمية", "Increase quantity"), tint = themeColors.textPrimary, modifier = Modifier.size(20.dp))
                             }
 
                             IconButton(
                                 onClick = {
-                                    // ✨ م2-ج2: استخدام ViewModel
                                     viewModel.deleteInventoryItem(item.id)
                                 },
                                 modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "حذف الصنف", tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Delete, contentDescription = tr("حذف الصنف", "Delete item"), tint = StatusError, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -214,56 +212,67 @@ fun InventoryManager(
     }
 
     if (showAddItemDialog) {
+        val cleanName = newItemName.trim()
+        val parsedQty = newItemQty.trim().toIntOrNull()
+        val parsedPrice = newItemPrice.trim().toDoubleOrNull()
+        val canSave = cleanName.isNotBlank() &&
+            parsedQty != null && parsedQty >= 0 &&
+            parsedPrice != null && parsedPrice.isFinite() && parsedPrice >= 0.0
+
         AlertDialog(
             onDismissRequest = { showAddItemDialog = false },
-            title = { Text("إضافة صنف جديد للمخزون") },
+            title = { Text(tr("إضافة صنف جديد للمخزون", "Add New Inventory Item")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = newItemName,
                         onValueChange = { newItemName = it },
-                        label = { Text("اسم الصنف أو المنتج") },
+                        label = { Text(tr("اسم الصنف أو المنتج", "Item or Product Name")) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = newItemSku,
                         onValueChange = { newItemSku = it },
-                        label = { Text("رمز التخزين SKU / الباركود") },
+                        label = { Text(tr("رمز التخزين SKU / الباركود", "Storage SKU / Barcode")) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = newItemQty,
                         onValueChange = { newItemQty = it },
-                        label = { Text("الكمية المتوفرة") },
+                        label = { Text(tr("الكمية المتوفرة", "Available Quantity")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = newItemPrice,
                         onValueChange = { newItemPrice = it },
-                        label = { Text("السعر الفردي (ريال)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        label = { Text(tr("السعر الفردي (ريال)", "Unit Price (YER)")) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
                 Button(
+                    enabled = canSave,
                     onClick = {
-                        if (newItemName.isNotBlank()) {
+                        if (canSave && parsedQty != null && parsedPrice != null) {
                             val itemId = UUID.randomUUID().toString()
-                            val qty = newItemQty.toIntOrNull() ?: 1
+                            val cleanSku = newItemSku.trim()
                             val newItem = InventoryItem(
                                 id = itemId,
                                 ownerId = ownerId,
-                                sku = if (newItemSku.isBlank()) "SKU-${UUID.randomUUID().toString().take(8).uppercase()}" else newItemSku,
-                                name = newItemName.trim(),
-                                quantity = qty,
+                                sku = if (cleanSku.isBlank()) "SKU-${UUID.randomUUID().toString().take(8).uppercase()}" else cleanSku,
+                                name = cleanName,
+                                quantity = parsedQty,
                                 minThreshold = 5,
-                                price = newItemPrice.toDoubleOrNull() ?: 0.0,
-                                inStock = qty > 0
+                                price = parsedPrice,
+                                inStock = parsedQty > 0
                             )
-                            // ✨ م2-ج2: استخدام ViewModel
                             viewModel.addInventoryItem(newItem)
 
                             showAddItemDialog = false
@@ -271,14 +280,18 @@ fun InventoryManager(
                             newItemSku = ""
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8), contentColor = Color(0xFF0F172A))
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusPriceSky, contentColor = StatusChipDarkContainer),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("إضافة")
+                    Text(tr("إضافة", "Add"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddItemDialog = false }) {
-                    Text("إلغاء", maxLines = 1, softWrap = false)
+                TextButton(
+                    onClick = { showAddItemDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("إلغاء", "Cancel"), color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                 }
             }
         )

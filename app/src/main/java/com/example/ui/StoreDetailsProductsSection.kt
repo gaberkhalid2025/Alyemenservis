@@ -22,12 +22,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.example.data.*
 import com.example.ui.*
 import com.example.ui.components.ReviewInput
+import com.example.ui.theme.*
 import com.example.utils.VisualThemePalette
 import com.example.utils.safeStartActivity
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isEn = isEnglish()
 
     // 4. Owner & Admin Management Panel (If Authorized)
     if (isOwnerOrAdmin) {
@@ -63,39 +66,44 @@ internal fun StoreDetailsOwnerAndMediaSection(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
         ) {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("🛠️ لوحة إدارة المتجر والأسعار (المالك / الأدمن):", color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    tr("🛠️ لوحة إدارة المتجر والأسعار (المالك / الأدمن):", "🛠️ Store & Pricing Management (Owner / Admin):"),
+                    color = themeColors.accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Button(
                         onClick = { onShowEditStoreDialogChange(true) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusSky),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)
+                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp)
                     ) {
-                        Text("📝 البيانات", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("📝 البيانات", "📝 Details"), color = OnColorLight, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     Button(
                         onClick = { onShowAddProductDialogChange(true) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)
+                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp)
                     ) {
-                        Text("➕ إضافة منتج", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("➕ إضافة منتج", "➕ Add Item"), color = OnColorLight, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     Button(
                         onClick = { onShowBulkPriceDialogChange(true) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusWarning),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp)
+                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp)
                     ) {
-                        Text("📈 رفع الأسعار", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("📈 رفع الأسعار", "📈 Adjust Prices"), color = OnColorDark, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     if (com.example.utils.AdminSecurityManager.isStaffRole(adminRole)) {
@@ -103,13 +111,17 @@ internal fun StoreDetailsOwnerAndMediaSection(
                             onClick = {
                                 viewModel.deleteStore(store.id)
                                 onDismissStore()
-                                android.widget.Toast.makeText(context, "🗑️ تم حذف وحظر المتجر!", android.widget.Toast.LENGTH_LONG).show()
+                                android.widget.Toast.makeText(
+                                    context,
+                                    trText("🗑️ تم حذف وحظر المتجر!", "🗑️ Store deleted and blocked!", isEn),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
                             },
                             modifier = Modifier
-                                .background(Color.Red.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
+                                .background(StatusError.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
                                 .size(48.dp)
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Delete, contentDescription = tr("حذف المتجر", "Delete Store"), tint = OnColorLight, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -147,11 +159,16 @@ internal fun StoreDetailsOwnerAndMediaSection(
 
     HorizontalDivider(color = themeColors.accent.copy(alpha = 0.2f), modifier = Modifier.padding(vertical = 8.dp))
 
-    Text("📝 نبذة و وصف المتجر:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+    Text(tr("📝 نبذة و وصف المتجر:", "📝 Store Overview & Description:"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
     Text(
-        text = store.description.ifEmpty { "متجر معتمد يمتلك أفضل المنتجات والسلع بأسعار منافسة." },
+        text = store.description.ifEmpty {
+            tr(
+                "متجر معتمد يمتلك أفضل المنتجات والسلع بأسعار منافسة.",
+                "Verified store offering top products and services at competitive prices."
+            )
+        },
         fontSize = 11.sp,
-        color = Color.White
+        color = themeColors.textPrimary
     )
 
     Spacer(modifier = Modifier.height(10.dp))
@@ -171,7 +188,11 @@ internal fun StoreDetailsOwnerAndMediaSection(
         offersJson = store.specialOffersJson,
         onOffersChanged = { newOffersJson ->
             viewModel.saveStore(store.copy(specialOffersJson = newOffersJson))
-            android.widget.Toast.makeText(context, "🔥 تم حفظ التعديلات على العروض والتخفيضات!", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(
+                context,
+                trText("🔥 تم حفظ التعديلات على العروض والتخفيضات!", "🔥 Special offers updated!", isEn),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
         },
         isEditable = isOwnerOrAdmin,
         themeColors = themeColors
@@ -179,7 +200,12 @@ internal fun StoreDetailsOwnerAndMediaSection(
 
     // Store Gallery Photos
     if (store.images.isNotEmpty()) {
-        Text("📸 معرض الصور والمنتجات (${store.images.size}):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+        Text(
+            tr("📸 معرض الصور والمنتجات (${store.images.size}):", "📸 Photos & Products Gallery (${store.images.size}):"),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = themeColors.accent
+        )
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().height(120.dp).padding(vertical = 6.dp)
@@ -189,7 +215,7 @@ internal fun StoreDetailsOwnerAndMediaSection(
                 if (bMap != null) {
                     Image(
                         bitmap = bMap,
-                        contentDescription = null,
+                        contentDescription = tr("صورة من معرض المتجر", "Store gallery image"),
                         modifier = Modifier.width(160.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)),
                         contentScale = ContentScale.Crop
                     )
@@ -202,43 +228,50 @@ internal fun StoreDetailsOwnerAndMediaSection(
     if (store.pdfFileBase64.isNotEmpty() && store.pdfStatus == "APPROVED") {
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-            modifier = Modifier.fillMaxWidth().clickable {
-                scope.launch {
-                    val resultUri = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val cleanB64 = store.pdfFileBase64
-                                .substringAfter("base64,", store.pdfFileBase64)
-                                .trim()
-                            val bytes = Base64.decode(cleanB64, Base64.DEFAULT)
-                            require(bytes.isNotEmpty())
-                            val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
-                            val safeId = store.id.filter { it.isLetterOrDigit() || it == '_' }.ifBlank { "doc" }
-                            val pdfFile = File(sharedDir, "store_catalog_$safeId.pdf")
-                            pdfFile.writeBytes(bytes)
-                            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
-                        }.getOrNull()
-                    }
-                    if (resultUri != null) {
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(resultUri, "application/pdf")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable {
+                    scope.launch {
+                        val resultUri = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val cleanB64 = store.pdfFileBase64
+                                    .substringAfter("base64,", store.pdfFileBase64)
+                                    .trim()
+                                val bytes = Base64.decode(cleanB64, Base64.DEFAULT)
+                                require(bytes.isNotEmpty())
+                                val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
+                                val safeId = store.id.filter { it.isLetterOrDigit() || it == '_' }.ifBlank { "doc" }
+                                val pdfFile = File(sharedDir, "store_catalog_$safeId.pdf")
+                                pdfFile.writeBytes(bytes)
+                                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
+                            }.getOrNull()
                         }
-                        context.safeStartActivity(
-                            Intent.createChooser(intent, "فتح قائمة الأسعار (PDF)"),
-                            "لا يوجد تطبيق عارض PDF مثبت على جهازك"
-                        )
-                    } else {
-                        android.widget.Toast.makeText(context, "تعذر فك تشفير ملف PDF أو الملف غير صالح", android.widget.Toast.LENGTH_SHORT).show()
+                        if (resultUri != null) {
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(resultUri, "application/pdf")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.safeStartActivity(
+                                Intent.createChooser(intent, trText("فتح قائمة الأسعار (PDF)", "Open Price Catalog (PDF)", isEn)),
+                                trText("لا يوجد تطبيق عارض PDF مثبت على جهازك", "No PDF viewer app installed on your device", isEn)
+                            )
+                        } else {
+                            android.widget.Toast.makeText(
+                                context,
+                                trText("تعذر فك تشفير ملف PDF أو الملف غير صالح", "Failed to decode PDF or file is invalid", isEn),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
-            }
         ) {
             Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("📄", fontSize = 24.sp)
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
-                    Text("عرض قائمة أسعار السلع والخدمات (PDF)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                    Text("مستند رسمي معتمد وموثق من الإدارة للجمهور", fontSize = 9.sp, color = Color.LightGray)
+                    Text(tr("عرض قائمة أسعار السلع والخدمات (PDF)", "View Price Catalog (PDF)"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                    Text(tr("مستند رسمي معتمد وموثق من الإدارة للجمهور", "Official admin-verified document"), fontSize = 9.sp, color = themeColors.textSecondary)
                 }
             }
         }
@@ -266,49 +299,72 @@ internal fun StoreDetailsProductsAndReviewsSection(
     viewModel: MainViewModel
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val isMedical = store.categoryId.contains("طبي", true) || store.categoryId.contains("عياد", true) || store.categoryId.contains("medical", true) || store.name.contains("مستشفى", true) || store.name.contains("مركز طبي", true) || store.name.contains("عيادة", true)
     val isRestaurant = store.categoryId.contains("مطعم", true) || store.categoryId.contains("كافيه", true) || store.categoryId.contains("restaurant", true)
 
     val sectionTitle = when {
-        isMedical -> "🏥 الخدمات الطبية والأقسام الصحية للحجز (${storeProducts.size}):"
-        isRestaurant -> "🍽️ الوجبات والأطباق المتاحة للطلب (${storeProducts.size}):"
-        else -> "🛍️ السلع والمنتجات والخدمات (${storeProducts.size}):"
+        isMedical -> tr(
+            "🏥 الخدمات الطبية والأقسام الصحية للحجز (${storeProducts.size}):",
+            "🏥 Medical Services & Departments (${storeProducts.size}):"
+        )
+        isRestaurant -> tr(
+            "🍽️ الوجبات والأطباق المتاحة للطلب (${storeProducts.size}):",
+            "🍽️ Meals & Dishes Available (${storeProducts.size}):"
+        )
+        else -> tr(
+            "🛍️ السلع والمنتجات والخدمات (${storeProducts.size}):",
+            "🛍️ Products & Services (${storeProducts.size}):"
+        )
     }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(sectionTitle, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+        Text(
+            text = sectionTitle,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = themeColors.accent,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
 
         if (isOwnerOrAdmin) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Surface(
                     onClick = onShowAddProduct,
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF10B981),
+                    color = StatusSuccess,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("➕ إضافة ${if (isMedical) "خدمة" else if (isRestaurant) "وجبة" else "سلعة/خدمة"}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        val itemTypeLabel = when {
+                            isMedical -> tr("خدمة", "Service")
+                            isRestaurant -> tr("وجبة", "Dish")
+                            else -> tr("سلعة/خدمة", "Item")
+                        }
+                        Text("${tr("➕ إضافة", "➕ Add")} $itemTypeLabel", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                     }
                 }
 
                 Surface(
                     onClick = onShowBulkPrice,
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFF59E0B),
+                    color = StatusWarning,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("📈 رفع/تعديل الأسعار", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text(tr("📈 رفع/تعديل الأسعار", "📈 Adjust Prices"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = OnColorDark)
                     }
                 }
             }
@@ -330,15 +386,21 @@ internal fun StoreDetailsProductsAndReviewsSection(
                     "عروض" -> storeProducts.count { it.isOffer || it.discountPercent > 0 || it.oldPrice > it.price }
                     else -> storeProducts.count { it.category == catName }
                 }
+                val displayCatName = when (catName) {
+                    "الكل" -> tr("الكل", "All")
+                    "خدمات" -> tr("خدمات", "Services")
+                    "عروض" -> tr("عروض", "Offers")
+                    else -> catName
+                }
                 Tab(
                     selected = selectedTabIndex == index,
                     onClick = { onTabSelected(index) },
                     text = {
                         Text(
-                            text = "$catName ($count)",
+                            text = "$displayCatName ($count)",
                             fontSize = 11.sp,
                             fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selectedTabIndex == index) themeColors.accent else Color.LightGray
+                            color = if (selectedTabIndex == index) themeColors.accent else themeColors.textSecondary
                         )
                     }
                 )
@@ -367,7 +429,15 @@ internal fun StoreDetailsProductsAndReviewsSection(
                 .padding(20.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(if (isMedical) "لا توجد خدمات طبية مسجلة حالياً." else "لا توجد منتجات متوفرة في هذا التبويب حالياً.", color = themeColors.textSecondary, fontSize = 11.sp)
+            Text(
+                text = if (isMedical) {
+                    tr("لا توجد خدمات طبية مسجلة حالياً.", "No medical services listed yet.")
+                } else {
+                    tr("لا توجد منتجات متوفرة في هذا التبويب حالياً.", "No products available in this category yet.")
+                },
+                color = themeColors.textSecondary,
+                fontSize = 11.sp
+            )
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -389,7 +459,12 @@ internal fun StoreDetailsProductsAndReviewsSection(
 
     // 6. REVIEWS & RATINGS SECTION
     val totalReviewsCount = storeReviews.size + customReviews.size
-    Text("⭐ التقييمات وآراء العملاء ($totalReviewsCount):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+    Text(
+        tr("⭐ التقييمات وآراء العملاء ($totalReviewsCount):", "⭐ Customer Reviews & Ratings ($totalReviewsCount):"),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = themeColors.accent
+    )
 
     // Custom real-time reviews
     customReviews.forEach { rev ->
@@ -402,7 +477,7 @@ internal fun StoreDetailsProductsAndReviewsSection(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(rev.userName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(rev.userName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Row {
                         repeat(rev.rating.toInt()) { Text("⭐", fontSize = 9.sp) }
                     }
@@ -423,7 +498,7 @@ internal fun StoreDetailsProductsAndReviewsSection(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(rev.userName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(rev.userName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Row {
                         repeat(rev.rating.toInt()) { Text("⭐", fontSize = 9.sp) }
                     }
@@ -443,7 +518,7 @@ internal fun StoreDetailsProductsAndReviewsSection(
                 targetId = store.id,
                 targetType = "STORE",
                 userId = currentUserId,
-                userName = currentUserName.ifEmpty { "عميل التطبيق" },
+                userName = currentUserName.ifEmpty { trText("عميل التطبيق", "App Customer", isEn) },
                 rating = rating.toFloat(),
                 comment = comment,
                 timestamp = System.currentTimeMillis()
@@ -452,10 +527,18 @@ internal fun StoreDetailsProductsAndReviewsSection(
                 shopId = store.id,
                 ratingEntity = newRating,
                 onSuccess = {
-                    android.widget.Toast.makeText(context, "✅ تم إرسال تقييمك بنجاح!", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(
+                        context,
+                        trText("✅ تم إرسال تقييمك بنجاح!", "✅ Review submitted successfully!", isEn),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
                 },
                 onFailure = {
-                    android.widget.Toast.makeText(context, "❌ فشل إرسال التقييم: ${it.localizedMessage}", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(
+                        context,
+                        trText("❌ فشل إرسال التقييم: ${it.localizedMessage}", "❌ Failed to submit review: ${it.localizedMessage}", isEn),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
                 }
             )
         }
