@@ -122,7 +122,15 @@ class AppState @Inject constructor() {
     internal val _requestOffers = MutableStateFlow<List<RequestOfferEntity>>(emptyList())
     val requestOffers: StateFlow<List<RequestOfferEntity>> = _requestOffers.asStateFlow()
 
-    internal val _settings = MutableStateFlow(AdminSettingsEntity())
+    internal val _hasLoadedRemoteSettings = MutableStateFlow(false)
+    val hasLoadedRemoteSettings: StateFlow<Boolean> = _hasLoadedRemoteSettings.asStateFlow()
+
+    internal val _settings = MutableStateFlow(
+        com.example.utils.ThemeStartupCache.applyCachedTheme(
+            com.example.MyApplication.instance,
+            AdminSettingsEntity()
+        )
+    )
     val settings: StateFlow<AdminSettingsEntity> = _settings.asStateFlow()
 
     internal val _stores = MutableStateFlow<List<StoreEntity>>(emptyList())

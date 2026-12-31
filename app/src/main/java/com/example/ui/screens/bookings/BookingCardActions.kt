@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BookingEntity
@@ -112,11 +113,11 @@ internal fun BookingCardActionButtons(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
                 border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.55f)),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(vertical = 6.dp)
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(2.dp))
-                Text("محادثة", fontSize = 11.sp)
+                Text("محادثة", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
 
             Button(
@@ -124,11 +125,11 @@ internal fun BookingCardActionButtons(
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(vertical = 6.dp)
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(2.dp))
-                Text("تعديل", fontSize = 11.sp)
+                Text("تعديل", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
 
             if (!isTerminalState) {
@@ -137,23 +138,23 @@ internal fun BookingCardActionButtons(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text("إلغاء", fontSize = 11.sp)
+                    Text("إلغاء", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             } else {
                 Button(
                     onClick = { onDeleteClick(booking) },
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text("حذف", fontSize = 11.sp)
+                    Text("حذف", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -171,11 +172,11 @@ internal fun BookingCardActionButtons(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
                 border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.55f)),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(vertical = 6.dp)
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(2.dp))
-                Text("العميل", fontSize = 11.sp)
+                Text("العميل", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
 
             when (booking.status.uppercase()) {
@@ -185,11 +186,11 @@ internal fun BookingCardActionButtons(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text("قبول الحجز", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("قبول الحجز", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     Button(
@@ -197,11 +198,11 @@ internal fun BookingCardActionButtons(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text("اعتذار", fontSize = 11.sp)
+                        Text("اعتذار", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 "APPROVED", "ACCEPTED" -> {
@@ -210,11 +211,11 @@ internal fun BookingCardActionButtons(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         modifier = Modifier.weight(1.5f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text("بدء تنفيذ الخدمة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("بدء تنفيذ الخدمة", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 "IN_PROGRESS", "STARTED" -> {
@@ -223,11 +224,11 @@ internal fun BookingCardActionButtons(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         modifier = Modifier.weight(1.5f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text("إكمال وتسليم الخدمة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("إكمال وتسليم الخدمة", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -246,11 +247,11 @@ internal fun BookingCardActionButtons(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
                 border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.55f)),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(vertical = 6.dp)
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(2.dp))
-                Text("محادثة", fontSize = 11.sp)
+                Text("محادثة", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
 
             if (!isTerminalState) {
@@ -260,11 +261,11 @@ internal fun BookingCardActionButtons(
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Default.Done, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(2.dp))
-                        Text("تأكيد إكمال", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("تأكيد إكمال", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -274,11 +275,11 @@ internal fun BookingCardActionButtons(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text("تعديل", fontSize = 11.sp)
+                    Text("تعديل", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
 
                 Button(
@@ -287,11 +288,11 @@ internal fun BookingCardActionButtons(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text("إلغاء", fontSize = 11.sp)
+                    Text("إلغاء", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             } else {
                 // For terminal states (completed/cancelled), client can delete the card locally or from list
@@ -300,11 +301,11 @@ internal fun BookingCardActionButtons(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text("حذف من السجل", fontSize = 11.sp)
+                    Text("حذف من السجل", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -332,11 +333,11 @@ internal fun BookingCardActionButtons(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .testTag("track_booking_${booking.id}"),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("تتبع المسار", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("تتبع المسار", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -349,11 +350,11 @@ internal fun BookingCardActionButtons(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .testTag("pay_booking_${booking.id}"),
-                    contentPadding = PaddingValues(vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("إثبات السداد 💳", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("إثبات السداد 💳", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

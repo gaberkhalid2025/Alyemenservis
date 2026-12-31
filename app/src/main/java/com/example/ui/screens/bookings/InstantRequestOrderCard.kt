@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.models.InstantRequestEntity
@@ -97,8 +98,8 @@ fun InstantRequestOrderCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("📍 ${req.userCity} ${if (req.userNeighborhood.isNotBlank()) "(${req.userNeighborhood})" else ""}", fontSize = 11.sp, color = Color.LightGray)
-                Text("⏱️ ${req.urgencyTime}", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                Text("📍 ${req.userCity} ${if (req.userNeighborhood.isNotBlank()) "(${req.userNeighborhood})" else ""}", fontSize = 11.sp, color = themeColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text("⏱️ ${req.urgencyTime}", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
 
             if (req.rawPin.isNotBlank()) {
@@ -109,7 +110,7 @@ fun InstantRequestOrderCard(
                     Text(
                         text = "🔑 الرمز السري (PIN): ${req.rawPin}",
                         fontSize = 10.5.sp,
-                        color = Color(0xFFFDE047),
+                        color = themeColors.accent,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
@@ -120,28 +121,28 @@ fun InstantRequestOrderCard(
                 Text(
                     text = req.description,
                     fontSize = 11.sp,
-                    color = Color.Gray,
-                    maxLines = 2
+                    color = themeColors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.1f), modifier = Modifier.padding(vertical = 2.dp))
+            HorizontalDivider(color = themeColors.border.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = 2.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
                     onClick = { viewModel.navigateToScreen(AppScreens.INSTANT_REQUESTS_VIEW) },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = themeColors.scheme.onTertiary),
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.weight(1f).height(36.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
-                    Text("تصفح العروض والأسعار 📥", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("تصفح العروض والأسعار 📥", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
-
-                Spacer(modifier = Modifier.width(8.dp))
 
                 if (req.status != "COMPLETED" && req.status != "CANCELLED") {
                     OutlinedButton(
@@ -149,12 +150,13 @@ fun InstantRequestOrderCard(
                             viewModel.cancelInstantRequest(req.id, req.rawPin)
                             Toast.makeText(context, "🗑️ تم إلغاء الطلب بنجاح", Toast.LENGTH_SHORT).show()
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
-                        border = BorderStroke(1.dp, Color.Red.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(36.dp)
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text("إلغاء ❌", fontSize = 11.sp)
+                        Text("إلغاء ❌", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

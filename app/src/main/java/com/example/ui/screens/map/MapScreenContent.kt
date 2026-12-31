@@ -763,7 +763,7 @@ fun MapScreenContent(
 
             var showToolsMenu by remember { mutableStateOf(false) }
 
-            MapFabCluster(
+            if (navPhase is NavPhase.Browse && searchedPlace == null && state.selectedEntity == null && pinnedPoint == null && !isPinPickMode) MapFabCluster(
                 isNavigating = state.isNavigating,
                 locateActive = hasRealLocation,
                 onNavigate = {

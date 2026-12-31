@@ -405,7 +405,8 @@ internal fun BoxScope.MapScreenViewport(
             onMapPicked = onMapPicked,
             onCancelPinPick = onCancelPinPick,
             onOpenLandmarkAddress = onOpenLandmarkAddress,
-            onOpenSavedAddresses = onOpenSavedAddresses
+            onOpenSavedAddresses = onOpenSavedAddresses,
+            hideBottomOrb = searchedPlace != null || pinnedPoint != null || state.selectedEntity != null || isPinPickMode
         )
     }
 }

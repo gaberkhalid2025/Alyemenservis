@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.OrderEntity
@@ -128,7 +129,7 @@ fun OrdersScreenLayout(
                         text = tr("📋 مركز متابعة طلباتي وضمان الخدمة", "📋 My Orders & Service Tracking"),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = themeColors.textPrimary
                     )
                     Text(
                         text = tr("تتبع الطلبات الفورية العاجلة ومشتريات المتاجر والمطاعم", "Track urgent service requests and store/restaurant orders"),
@@ -141,13 +142,14 @@ fun OrdersScreenLayout(
             if (selectedTab == 1 && myOrders.isNotEmpty()) {
                 Button(
                     onClick = { showDeleteAllConfirm = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = tr("حذف الكل", "Delete All"), tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Delete, contentDescription = tr("حذف الكل", "Delete All"), modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("حذف الكل 🗑️", "Delete All 🗑️"), fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(tr("حذف الكل 🗑️", "Delete All 🗑️"), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -265,7 +267,7 @@ fun OrdersScreenLayout(
                             text = if (activePhone.isBlank()) tr("يرجى كتابة رقم هاتفك أعلى الشاشة لعرض طلباتك", "Enter your phone number above to view your requests") else tr("لا توجد طلبات خدمات عاجلة مسجلة لهذا الرقم", "No urgent requests found for this phone number"),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Color.White,
+                            color = themeColors.textPrimary,
                             textAlign = TextAlign.Center
                         )
                         Text(
@@ -276,10 +278,12 @@ fun OrdersScreenLayout(
                         )
                         Button(
                             onClick = onRequestQuickService,
-                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = Color.Black),
-                            shape = RoundedCornerShape(12.dp)
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = themeColors.scheme.onTertiary),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text(tr("⚡ اطلب خدمتك الآن (المزاد العكسي)", "⚡ Request Service Now"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(tr("⚡ اطلب خدمتك الآن (المزاد العكسي)", "⚡ Request Service Now"), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

@@ -145,15 +145,16 @@ fun StoresScreen(
         emptyMessage = "لا توجد متاجر تجارية مطابقة للبحث حالياً",
         extraHeaderContent = {
             Button(
-                onClick = { 
+                onClick = {
                     viewModel.setTargetRegistrationType("store")
-                    viewModel.navigateToScreen(AppScreens.REGISTER_FORM) 
+                    viewModel.navigateToScreen(AppScreens.REGISTER_FORM)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = themeColors.scheme.onTertiary),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Text("➕ تسجيل وإضافة متجر تجاري جديد", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                Text("➕ تسجيل وإضافة متجر تجاري جديد", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         },
         itemContent = { store ->

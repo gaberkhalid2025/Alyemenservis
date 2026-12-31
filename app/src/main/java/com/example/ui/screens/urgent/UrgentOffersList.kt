@@ -171,18 +171,35 @@ fun UrgentOffersList(
                                 ) {
                                     Button(
                                         onClick = { onAcceptOffer(offer) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF166534)),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
                                         shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
-                                        Text("قبول العرض ✅", fontSize = 12.sp, color = Color.White)
+                                        Text(
+                                            "قبول العرض ✅",
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
                                     }
                                     OutlinedButton(
                                         onClick = { onContactProvider(offer) },
                                         shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
-                                        Text("دردشة 💬", fontSize = 12.sp)
+                                        Text(
+                                            "دردشة 💬",
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }

@@ -101,6 +101,13 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            com.example.utils.FcmRegistrationHelper.ensureRegisteredIfPermitted(this) { token ->
+                viewModel.authViewModel.updateUserFcmToken(
+                    viewModel.currentUserId.value,
+                    token,
+                    viewModel.currentUserPhone.value
+                )
+            }
             Toast.makeText(this, getString(R.string.toast_notifications_granted), Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, getString(R.string.toast_notifications_denied), Toast.LENGTH_SHORT).show()
@@ -358,6 +365,22 @@ class MainActivity : ComponentActivity() {
                     } else {
                         postNotificationsPermissionLauncher.launch("android.permission.POST_NOTIFICATIONS")
                     }
+                } else {
+                    com.example.utils.FcmRegistrationHelper.ensureRegisteredIfPermitted(this) { token ->
+                        viewModel.authViewModel.updateUserFcmToken(
+                            viewModel.currentUserId.value,
+                            token,
+                            viewModel.currentUserPhone.value
+                        )
+                    }
+                }
+            } else {
+                com.example.utils.FcmRegistrationHelper.ensureRegisteredIfPermitted(this) { token ->
+                    viewModel.authViewModel.updateUserFcmToken(
+                        viewModel.currentUserId.value,
+                        token,
+                        viewModel.currentUserPhone.value
+                    )
                 }
             }
         } catch (e: Exception) {
@@ -508,19 +531,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val colors = remember(settingsState.activeThemeId) {
-                val localTheme = try {
-                    val prefs = context.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
-                    prefs.getString("active_theme_id", null)
-                } catch (e: Exception) {
-                    SafeLog.warnHandled("MainActivity", e)
-                    null
-                }
-                val effectiveTheme = settingsState.activeThemeId.ifBlank { localTheme.orEmpty() }
-                val effectiveSettings = if (effectiveTheme.isNotBlank()) {
-                    settingsState.copy(activeThemeId = effectiveTheme)
-                } else {
+            val hasLoadedRemoteSettings by viewModel.appState.hasLoadedRemoteSettings.collectAsStateWithLifecycle()
+            val colors = remember(
+                settingsState.activeThemeId,
+                settingsState.customPrimaryHex,
+                settingsState.customSecondaryHex,
+                settingsState.customBackgroundHex,
+                settingsState.customSurfaceHex,
+                hasLoadedRemoteSettings
+            ) {
+                val effectiveSettings = if (hasLoadedRemoteSettings) {
                     settingsState
+                } else {
+                    com.example.utils.ThemeStartupCache.applyCachedTheme(context, settingsState)
                 }
                 resolveThemePalette(effectiveSettings)
             }

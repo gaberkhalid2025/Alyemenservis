@@ -410,6 +410,7 @@ fun RoutePreviewExplorerCard(
                             contentColor = scheme.primary
                         ),
                         border = BorderStroke(1.2.dp, scheme.primary),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
@@ -417,13 +418,14 @@ fun RoutePreviewExplorerCard(
                     ) {
                         Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("ابدأ عادي (2D)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, maxLines = 1)
+                        Text("ابدأ عادي (2D)", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
 
                     Button(
                         onClick = { onStartTrip(true) },
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
@@ -431,7 +433,7 @@ fun RoutePreviewExplorerCard(
                     ) {
                         Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("ابدأ 3D", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                        Text("ابدأ 3D", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

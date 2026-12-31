@@ -39,7 +39,8 @@ internal fun BoxScope.MapViewportFloatingControls(
     onMapPicked: (Double, Double) -> Unit,
     onCancelPinPick: () -> Unit,
     onOpenLandmarkAddress: () -> Unit,
-    onOpenSavedAddresses: () -> Unit
+    onOpenSavedAddresses: () -> Unit,
+    hideBottomOrb: Boolean = false
 ) {
     // 🌐 زر كرية زجاجية أنيقة لنمط الخريطة (قياسي / قمر صناعي / تضاريس / أوفلاين) مع قائمة منسدلة
     val scheme = MaterialTheme.colorScheme
@@ -353,19 +354,21 @@ internal fun BoxScope.MapViewportFloatingControls(
     }
 
     // 🏠 زر كرية زجاجية «عنواني بالمعلم» (في الجانب المقابل لشريط الأدوات لتجنب التداخل)
-    GlassIconButton(
-        icon = Icons.Default.HomeWork,
-        description = "عنواني بالمعلم",
-        onClick = {
-            if (savedAddresses.isEmpty()) onOpenLandmarkAddress()
-            else onOpenSavedAddresses()
-        },
-        tint = scheme.tertiary,
-        size = 48.dp,
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .navigationBarsPadding()
-            .padding(start = 16.dp, bottom = 84.dp)
-            .testTag("map_landmark_address_orb_btn")
-    )
+    if (!hideBottomOrb) {
+        GlassIconButton(
+            icon = Icons.Default.HomeWork,
+            description = "عنواني بالمعلم",
+            onClick = {
+                if (savedAddresses.isEmpty()) onOpenLandmarkAddress()
+                else onOpenSavedAddresses()
+            },
+            tint = scheme.tertiary,
+            size = 48.dp,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, bottom = 84.dp)
+                .testTag("map_landmark_address_orb_btn")
+        )
+    }
 }

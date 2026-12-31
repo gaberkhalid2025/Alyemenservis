@@ -293,11 +293,11 @@ fun StoreItemCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -308,11 +308,11 @@ fun StoreItemCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onChatClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text("محادثة 💬", color = themeColors.scheme.onPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -321,11 +321,11 @@ fun StoreItemCard(
                     if (hasPhone) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF10B981),
+                            color = themeColors.scheme.secondary,
                             shadowElevation = 2.dp,
                             modifier = Modifier
                                 .weight(0.9f)
-                                .heightIn(min = 38.dp)
+                                .heightIn(min = 48.dp)
                                 .clickable {
                                     com.example.utils.SosDispatcher.safeStart(
                                         context,
@@ -333,8 +333,8 @@ fun StoreItemCard(
                                     )
                                 }
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                Text("اتصال 📞", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                                Text("اتصال 📞", color = themeColors.scheme.onSecondary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

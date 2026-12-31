@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdminSettingsEntity
@@ -37,7 +38,7 @@ internal fun AboutSupportContactCard(
         Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f)),
+            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -49,7 +50,7 @@ internal fun AboutSupportContactCard(
                     text = tr("📞 اتصل وتواصل مع إدارة التطبيق والدعم الفني:", "📞 Contact App Management & Support:"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = themeColors.textPrimary
                 )
 
                 if (supportWhatsapp.isNotBlank() || supportPhone.isNotBlank()) {
@@ -60,40 +61,40 @@ internal fun AboutSupportContactCard(
                         if (supportWhatsapp.isNotBlank()) {
                             Button(
                                 onClick = { openWhatsapp(supportWhatsapp) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Send,
                                     contentDescription = null,
-                                    tint = Color.White,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("💬 واتساب الدعم", "💬 WhatsApp"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(tr("💬 واتساب الدعم", "💬 WhatsApp"), fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
                         if (supportPhone.isNotBlank()) {
                             Button(
                                 onClick = { openDialer(supportPhone) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary, contentColor = themeColors.scheme.onPrimary),
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Phone,
                                     contentDescription = null,
-                                    tint = Color.White,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("📞 اتصال مباشر", "📞 Direct Call"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(tr("📞 اتصال مباشر", "📞 Direct Call"), fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -103,12 +104,13 @@ internal fun AboutSupportContactCard(
                     OutlinedButton(
                         onClick = { openEmail(supportEmail) },
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        border = BorderStroke(1.dp, themeColors.border),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Icon(Icons.Default.Email, contentDescription = null, tint = Color.LightGray, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(tr("📧 مراسلة عبر البريد: $supportEmail", "📧 Email Support: $supportEmail"), color = themeColors.textSecondary, fontSize = 11.sp)
+                        Icon(Icons.Default.Email, contentDescription = null, tint = themeColors.textSecondary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(tr("📧 مراسلة عبر البريد: $supportEmail", "📧 Email Support: $supportEmail"), color = themeColors.textSecondary, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -125,7 +127,7 @@ internal fun AboutSocialChannelsCard(
     Card(
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0xFF3B82F6).copy(alpha = 0.3f)),
+        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -133,9 +135,9 @@ internal fun AboutSocialChannelsCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Share, contentDescription = null, tint = Color(0xFF60A5FA), modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Share, contentDescription = null, tint = themeColors.accent, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(tr("🌐 تابعنا عبر المنصات وموقعنا الرسمي:", "🌐 Follow Us & Official Website:"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF60A5FA))
+                Text(tr("🌐 تابعنا عبر المنصات وموقعنا الرسمي:", "🌐 Follow Us & Official Website:"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

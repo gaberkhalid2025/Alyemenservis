@@ -89,11 +89,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
         vm._settings.value = updated
 
         // 2. حفظ تفضيل الثيم محلياً في SharedPreferences
-        try {
-            val ctx = com.example.MyApplication.instance
-            ctx?.getSharedPreferences("app_theme_prefs", Context.MODE_PRIVATE)
-                ?.edit()?.putString("active_theme_id", cleanTheme)?.apply()
-        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("SettingsThemeAndColorSyncDelegate", ignoredErr) }
+        com.example.utils.ThemeStartupCache.save(com.example.MyApplication.instance, updated)
 
         // 3. مزامنة الثيم سحابياً مباشرة بدون قراءة إضافية مكررة (توفير حصة Spark)
         if (com.example.utils.AdminSecurityManager.hasSupervisorPermission(currentAdminRole())) {
@@ -121,6 +117,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
                         vm.db.collection("settings").document("main_settings")
                             .update("updatedAt", System.currentTimeMillis())
                         vm._settings.value = stamped
+                        com.example.utils.ThemeStartupCache.save(com.example.MyApplication.instance, stamped)
                         onSuccess()
                     }
                     .addOnFailureListener { e ->
@@ -200,6 +197,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
             customSurfaceHex = customSurfaceHex
         )
         vm._settings.value = updated
+        com.example.utils.ThemeStartupCache.save(com.example.MyApplication.instance, updated)
         if (adminPassword.isNotBlank()) {
             com.example.utils.SafeLog.debug("SettingsViewModel", "Admin credentials remain managed by local secure PBKDF2 vault on Spark")
         }
@@ -217,6 +215,7 @@ internal class SettingsThemeAndColorSyncDelegate(internal val vm: SettingsViewMo
         if (!requireAdminPermission("تحديث إعدادات المنصة")) return
         val sanitized = newSettings.copy(ownerPassword = "")
         vm._settings.value = sanitized
+        com.example.utils.ThemeStartupCache.save(com.example.MyApplication.instance, sanitized)
         vm.db.collection("settings").document("main_settings").set(sanitized, SetOptions.merge())
             .addOnSuccessListener {
                 vm.mainViewModel.triggerNotification("👑 تم تحديث ومزامنة إعدادات المنصة سحابياً بنجاح!")

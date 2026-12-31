@@ -100,16 +100,20 @@ internal fun BoxScope.MapHudOverlay(
             Button(
                 onClick = onToggleMirror,
                 colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(if (isHudMirrored) "عكس عادي" else "انعكاس الزجاج 🪞", color = Color(0xFF10B981))
+                Text(if (isHudMirrored) "عكس عادي" else "انعكاس الزجاج 🪞", color = Color(0xFF10B981), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             Button(
                 onClick = onExitHud,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("خروج من وضع HUD", color = Color.White)
+                Text("خروج من وضع HUD", color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -237,19 +241,19 @@ internal fun BoxScope.MapScreenTopSearchAndResults(
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.background),
                                     shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text("إعادة المحاولة", fontSize = 12.sp, color = themeColors.accent)
+                                    Text("إعادة المحاولة", fontSize = 12.sp, color = themeColors.accent, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                                 Button(
                                     onClick = onPickOnMapClick,
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                                     shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text("📍 حدد الموقع يدوياً", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("📍 حدد الموقع يدوياً", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }

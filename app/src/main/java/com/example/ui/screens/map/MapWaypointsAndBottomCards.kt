@@ -223,41 +223,54 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(place.shortName, color = scheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(place.displayName, color = scheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(place.shortName, color = scheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(place.displayName, color = scheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = onDismissSearchedPlace, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = scheme.onSurfaceVariant)
+                    }
+                }
                 Text(
                     text = if (isTilesDownloaded)
                         "المسافة المباشرة: ${MapDistanceCalculator.formatDistance(dist)} • توجيه أوفلاين جاهز ✓"
                     else
                         "المسافة المباشرة: ${MapDistanceCalculator.formatDistance(dist)} (تقريبي)",
                     color = scheme.primary,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Button(
+                    onClick = {
+                        val wp = NavWaypoint(name = place.shortName, latitude = place.latitude, longitude = place.longitude)
+                        if (!hasRealLocation) {
+                            viewModel.startLocationUpdates()
+                            coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS وانتظر تحديد موقعك") }
+                        } else if (onStartRoutePreview != null) {
+                            onDismissSearchedPlace()
+                            onStartRoutePreview(wp)
+                        } else if (state.startNavigation(wp)) {
+                            onDismissSearchedPlace()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("بدء الملاحة", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Button(
-                        onClick = {
-                            val wp = NavWaypoint(name = place.shortName, latitude = place.latitude, longitude = place.longitude)
-                            if (!hasRealLocation) {
-                                viewModel.startLocationUpdates()
-                                coroutineScope.launch { snackbarHostState.showSnackbar("فعّل GPS وانتظر تحديد موقعك") }
-                            } else if (onStartRoutePreview != null) {
-                                onDismissSearchedPlace()
-                                onStartRoutePreview(wp)
-                            } else if (state.startNavigation(wp)) {
-                                onDismissSearchedPlace()
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)
-                    ) {
-                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("بدء الملاحة", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
                     if (onViewOnMapOnly != null) {
                         OutlinedButton(
                             onClick = {
@@ -265,9 +278,10 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                                 onDismissSearchedPlace()
                             },
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("👁️ على الخريطة", fontSize = 11.sp)
+                            Text("👁️ على الخريطة", fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     OutlinedButton(
@@ -276,12 +290,10 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                             coroutineScope.launch { snackbarHostState.showSnackbar("تمت إضافة المحطة للمسار") }
                         },
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(0.9f).heightIn(min = 48.dp)
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("+ محطة", fontSize = 11.sp)
-                    }
-                    IconButton(onClick = onDismissSearchedPlace, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = scheme.onSurfaceVariant)
+                        Text("+ محطة", fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -314,12 +326,15 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {
-                            Text("📌 نقطة محددة يدوياً", color = scheme.onSurface, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                            Text("📌 نقطة محددة يدوياً", color = scheme.onSurface, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = "\u200E${OfflineYemenGazetteer.formatCoordinates(pLat, pLng)}\u200E",
                                 color = scheme.secondary,
                                 fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         IconButton(
@@ -330,13 +345,15 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                         }
                     }
                     if (refSummary.isNotBlank()) {
-                        Text("أقرب مرجع: $refSummary", color = scheme.primary, fontSize = 11.5.sp)
+                        Text("أقرب مرجع: $refSummary", color = scheme.primary, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     if (hasRealLocation) {
                         Text(
                             "المسافة من موقعك: ${MapDistanceCalculator.formatDistance(dist)}",
                             color = scheme.onSurfaceVariant,
-                            fontSize = 11.5.sp
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -354,18 +371,20 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)
                         ) {
-                            Text("🧭 ابدأ الملاحة", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("🧭 ابدأ الملاحة", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = {
                                 state.addWaypoint(NavWaypoint(name = "نقطة (${OfflineYemenGazetteer.formatCoordinates(pLat, pLng)})", latitude = pLat, longitude = pLng))
                                 coroutineScope.launch { snackbarHostState.showSnackbar("📍 تمت إضافة النقطة كمحطة") }
                             },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(0.9f).heightIn(min = 48.dp)
                         ) {
-                            Text("➕ كمحطة", fontSize = 12.sp, color = scheme.onSurface)
+                            Text("➕ كمحطة", fontSize = 12.sp, color = scheme.onSurface, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     FlowRow(
@@ -379,25 +398,25 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
                                 onDismissPinnedPoint()
                                 coroutineScope.launch { snackbarHostState.showSnackbar("✓ تم اعتماد هذه النقطة كموقعك اليدوي للانطلاق والتوصيل") }
                             },
-                            label = { Text("📍 اعتمد كموقعي", fontSize = 11.sp, color = scheme.secondary) }
+                            label = { Text("📍 اعتمد كموقعي", fontSize = 11.sp, color = scheme.secondary, maxLines = 1, softWrap = false) }
                         )
                         AssistChip(
                             onClick = { onAddLandmarkForPin(pLat to pLng) },
-                            label = { Text("➕ احفظ كمعلم", fontSize = 11.sp, color = scheme.tertiary) }
+                            label = { Text("➕ احفظ كمعلم", fontSize = 11.sp, color = scheme.tertiary, maxLines = 1, softWrap = false) }
                         )
                         AssistChip(
                             onClick = {
                                 onOpenLandmarkForPin(pLat to pLng)
                                 onDismissPinnedPoint()
                             },
-                            label = { Text("🏠 عنوان بالمعلم", fontSize = 11.sp, color = scheme.primary) }
+                            label = { Text("🏠 عنوان بالمعلم", fontSize = 11.sp, color = scheme.primary, maxLines = 1, softWrap = false) }
                         )
                         AssistChip(
                             onClick = {
                                 val shareText = "موقعي المحدد:\n$refSummary\n${OfflineYemenGazetteer.formatCoordinates(pLat, pLng)}\n${SosDispatcher.mapLink(pLat, pLng)}"
                                 SosDispatcher.safeStart(context, SosDispatcher.shareIntent(shareText))
                             },
-                            label = { Text("📤 مشاركة", fontSize = 11.sp, color = scheme.onSurface) }
+                            label = { Text("📤 مشاركة", fontSize = 11.sp, color = scheme.onSurface, maxLines = 1, softWrap = false) }
                         )
                     }
                 }

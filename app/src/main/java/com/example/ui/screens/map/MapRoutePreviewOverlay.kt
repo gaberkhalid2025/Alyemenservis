@@ -157,29 +157,32 @@ internal fun BoxScope.MapRoutePreviewOverlay(
                             onClick = { onRetry(phase) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("إعادة المحاولة", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(4.dp))
+                            Text("إعادة المحاولة", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         if (phase.canDownloadOfflinePack) {
                             OutlinedButton(
                                 onClick = onOpenDownloadPack,
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFF59E0B))
                                 Spacer(Modifier.width(4.dp))
-                                Text("تنزيل الخريطة", fontSize = 11.5.sp, color = Color(0xFFF59E0B))
+                                Text("تنزيل الخريطة", fontSize = 11.5.sp, color = Color(0xFFF59E0B), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         } else {
                             OutlinedButton(
                                 onClick = { onUseApproximate(phase) },
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
-                                Text("مسار تقريبي", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                                Text("مسار تقريبي", fontSize = 12.sp, color = Color(0xFF94A3B8), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -188,7 +191,7 @@ internal fun BoxScope.MapRoutePreviewOverlay(
                             onClick = { onUseApproximate(phase) },
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
-                            Text("الانتقال مؤقتاً بخط مستقيم تقريبي", color = Color(0xFF94A3B8), fontSize = 11.5.sp)
+                            Text("الانتقال مؤقتاً بخط مستقيم تقريبي", color = Color(0xFF94A3B8), fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

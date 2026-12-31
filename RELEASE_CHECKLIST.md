@@ -1,6 +1,6 @@
 # 🚀 قائمة التحقق وضبط الجودة والإطلاق النهائي (Release Checklist)
 
-تاريخ التحديث: **30 ديسمبر 2026**
+تاريخ التحديث: **31 ديسمبر 2026**
 
 ## 1. ✅ الجاهزية البرمجية والأمان والتحقق المؤتمت (مكتملة)
 - [x] محرك خرائط متوافق مع اليمن: **MapLibre GL** + مزودو خرائط متعددون (OSM / Esri / OpenFreeMap) + مسارات **Valhalla Offline** بدون الاعتماد على Leaflet، مع فرض `HTTPS` فقط لخوادم البلاطات المخصصة.
@@ -37,12 +37,17 @@
 
 ---
 
+- [x] إصلاح وميض الثيم عند فتح التطبيق (**الذهبي ← الأخضر**) عبر `ThemeStartupCache` وحفظ الثيم السحابي والألوان المخصصة والفوتر محلياً وتطبيقها لحظياً من الإطار الأول في `AppState` و`MainActivity` و`RealtimeCoreListeners`.
+- [x] ترقية `androidx.security:security-crypto` من `1.1.0-alpha06` إلى الإصدار المستقر **`1.1.0`**.
+- [x] إصلاح التفاف النصوص العربية وتداخل الأزرار وتوحيد الألوان الثابتة مع الثيم المركزي وأهداف لمس `48.dp` في شاشات الخريطة، الإدارة، المتاجر، المطاعم، الحجوزات، الطلبات الفورية، المحادثات، العروض العاجلة، وصفحة التواصل.
+- [x] توسيع اختبارات الواجهة الآلية (`ThemeStartupCacheAndUiTest.kt` مع Robolectric و`fontScale = 1.5f`) وتوثيق **App Check / Crashlytics / Play Store** في `docs/PLAY_STORE_APP_CHECK_GUIDE.md`.
+
 ## 2. 🌐 خطوات النشر السحابي ومتجر Google Play (قبل الرفع مباشرة)
-- [ ] **اختبار QA يدوي على هاتف أندرويد فعلي** (المصادقة، استعادة كلمة المرور، رفع صور الغلاف والمنتجات وحفظ الإعدادات لأصحاب المتاجر/العيادات/المطاعم، الإشعارات، الثيم الزيتوني الذهبي، وتجربة الملاحة والبوصلة والـ GPS ميدانياً).
-- [ ] **التحقق من نشر آخر نسخة من `firestore.rules` و `firestore.indexes.json`** لمشروع `al-yemen-services` (مدعوم مجاناً على باقة Spark Free).
-- [ ] **تفعيل App Check (Play Integrity)** من Firebase Console وربطه ببصمة `SHA-1` و`SHA-256` لشهادة التوقيع النهائية وتقييد مفتاح Firebase API في Google Cloud Console.
+- [ ] **اختبار QA يدوي على هاتف أندرويد فعلي** (التأكد من ثبات الثيم عند الإغلاق وإعادة الفتح، عدم التفاف الأزرار مع الخط الكبير، الملاحة والتكبير بالنقر المزدوج والبطاقة بالضغط المطول، وبقية الشاشات).
+- [x] **نشر آخر نسخة من `firestore.rules` و `firestore.indexes.json`** لمشروع `al-yemen-services` (نجح مسار النشر #18 ✅ ضمن باقة Spark Free).
+- [ ] **تفعيل App Check (Play Integrity)** من Firebase Console وربطه ببصمة `SHA-1` و`SHA-256` لشهادة التوقيع النهائية وتقييد مفتاح Firebase API في Google Cloud Console (الخطوات كاملة في `docs/PLAY_STORE_APP_CHECK_GUIDE.md`).
 - [ ] **استضافة `public/privacy-policy.html` على رابط HTTPS عام** (مثل GitHub Pages أو Cloudflare Pages مجاناً) وإدخاله في Google Play Console.
-- [ ] **توقيع نسخة الإصدار النهائي (`Release Signed AAB`)** باستخدام `Release Keystore` خارج المستودع وإضافة أسرار التوقيع في GitHub Secrets (لم يُلمس التوقيع بناءً على طلب المالك).
+- [ ] **توقيع نسخة الإصدار النهائي (`Release Signed AAB`)** بإضافة الأسرار الأربعة (`KEYSTORE_BASE64`, `RELEASE_KEY_ALIAS`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_PASSWORD`) في GitHub Secrets فقط (ممنوع مشاركة كلمات السر خارج Secrets).
 - [ ] **استكمال نموذج أمان البيانات (Data Safety)** وتصريح `FOREGROUND_SERVICE_DATA_SYNC` والاختبار المغلق (Closed Testing) في Google Play Console.
 
 ---
@@ -50,5 +55,5 @@
 ## 3. ⏸️ ملاحظات وخطوات اختيارية لاحقة
 - [x] **تقسيم الملفات الكبيرة الآمنة فقط**: تم تقسيم `RealValhallaNavigator.kt` (`1045 → 641`) + `ValhallaPlaceSearchHelper.kt` (`455`)، و`ValhallaTileDownloader.kt` (`881 → 477`) + `ValhallaConfigBuilder.kt` (`462`)، و`OfflineTileInterceptor.kt` (`824 → 456`) + `OfflineTileFallbackHelper.kt` (`456`)؛ لينخفض عدد الملفات `>= 1000` سطر إلى **0**، والملفات `>= 800` إلى **6**، والملفات `>= 500` إلى **11** ملفاً تُركت دون مساس لتفادي أي خطر كسر أو مخالفة عقود `verify_contracts.mjs`.
 - [ ] **عند الرغبة مستقبلاً بتفعيل الدفع الإلكتروني أو مكالمات Agora**: اربط بوابة دفع عبر وسيط خادمي (Appwrite Function دون الحاجة لترقية Blaze) أو فعّل مكتبة Agora ومفتاحها ثم فعّل الخيار من لوحة الإدارة مع تحديث `IS_PAYMENT_ENABLED`.
-- [ ] **مراجعة `security-crypto` (`1.1.0-alpha06`) والألوان الثابتة `Color(0x...)` المتبقية** وتفعيل `abortOnError = true` تدريجياً في `lint` بعد تنظيف التحذيرات القديمة.
+- [x] **ترقية `security-crypto` إلى الإصدار المستقر `1.1.0`**؛ وتبقى مراجعة بقية الألوان الثابتة `Color(0x...)` القديمة وتفعيل `abortOnError = true` تدريجياً في `lint` بعد تنظيف التحذيرات القديمة.
 - [ ] **ملاحظة**: ملف `functions/index.js` (بصيغة v1) متروك كما هو لعدم استخدام Firebase Cloud Functions / باقة Blaze حالياً.

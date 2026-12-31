@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.models.AdminPermissionsRegistry
@@ -85,13 +86,13 @@ fun AdminSecureLoginScreen(
             "لوحة تحكم الإدارة العليا",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = themeColors.textPrimary
         )
 
         Text(
             "🔒 محمي بواسطة Firebase Auth + Custom Claims",
             fontSize = 11.sp,
-            color = Color.Gray,
+            color = themeColors.textSecondary,
             modifier = Modifier.padding(top = 4.dp),
             textAlign = TextAlign.Center
         )
@@ -107,14 +108,18 @@ fun AdminSecureLoginScreen(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (accountType == "ADMIN") themeColors.accent else themeColors.surface
                 ),
-                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     "🛡️ أدمن",
                     color = if (accountType == "ADMIN") themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -123,14 +128,18 @@ fun AdminSecureLoginScreen(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (accountType == "OWNER") themeColors.accent else themeColors.surface
                 ),
-                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     "👑 مالك",
                     color = if (accountType == "OWNER") themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -139,14 +148,18 @@ fun AdminSecureLoginScreen(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (accountType == "SUPERVISOR") themeColors.accent else themeColors.surface
                 ),
-                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     "👮 مشرف",
                     color = if (accountType == "SUPERVISOR") themeColors.scheme.onTertiary else themeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -382,7 +395,10 @@ fun AdminSecureLoginScreen(
                 Text(
                     "تسجيل الدخول الآمن",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -395,8 +411,11 @@ fun AdminSecureLoginScreen(
             Text(
                 "العودة إلى التطبيق 🏠",
                 color = themeColors.textSecondary,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1,
+                softWrap = false
             )
         }
+        Spacer(Modifier.height(24.dp))
     }
 }

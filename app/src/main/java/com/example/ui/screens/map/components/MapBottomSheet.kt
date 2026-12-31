@@ -293,6 +293,7 @@ fun MapBottomSheet(
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.2.dp, if (hasValidCoords) scheme.secondary else scheme.outline),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.surfaceVariant.copy(alpha = 0.55f), contentColor = scheme.secondary),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -300,7 +301,14 @@ fun MapBottomSheet(
             ) {
                 Icon(Icons.Default.AddLocationAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("➕ إضافة هذه الوجهة كمحطة توقف للمسار", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "➕ إضافة هذه الوجهة كمحطة توقف للمسار",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             // Action Buttons: [بدء الملاحة] + [اتصال] + [حجز]
@@ -320,14 +328,15 @@ fun MapBottomSheet(
                         disabledContainerColor = scheme.surfaceVariant,
                         disabledContentColor = scheme.onSurfaceVariant
                     ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     modifier = Modifier
                         .weight(1.3f)
                         .heightIn(min = 48.dp)
                         .testTag("start_navigation_btn")
                 ) {
                     Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("بدء الملاحة", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(4.dp))
+                    Text("بدء الملاحة", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
 
                 // 2. [اتصال] Call Action
@@ -343,6 +352,7 @@ fun MapBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, scheme.secondary),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.secondary),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         modifier = Modifier
                             .weight(0.9f)
                             .heightIn(min = 48.dp)
@@ -350,7 +360,7 @@ fun MapBottomSheet(
                     ) {
                         Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("اتصال", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("اتصال", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -378,6 +388,7 @@ fun MapBottomSheet(
                         contentColor = scheme.onSurface
                     ),
                     border = BorderStroke(1.dp, scheme.outlineVariant),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     modifier = Modifier
                         .weight(0.9f)
                         .heightIn(min = 48.dp)
@@ -385,7 +396,7 @@ fun MapBottomSheet(
                 ) {
                     Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(bookingBtnText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(bookingBtnText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

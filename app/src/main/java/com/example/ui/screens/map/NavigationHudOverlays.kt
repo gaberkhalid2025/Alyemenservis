@@ -154,7 +154,7 @@ internal fun NavigationSimulationBanner(
                 border = BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(if (isPaused) "استئناف" else "إيقاف مؤقت", fontSize = 10.5.sp, color = scheme.onSurface)
+                Text(if (isPaused) "استئناف" else "إيقاف مؤقت", fontSize = 10.5.sp, color = scheme.onSurface, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onCycleSpeed,
@@ -163,7 +163,7 @@ internal fun NavigationSimulationBanner(
                 border = BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("${speedMultiplier}x", fontSize = 10.5.sp, color = scheme.secondary, fontWeight = FontWeight.Bold)
+                Text("${speedMultiplier}x", fontSize = 10.5.sp, color = scheme.secondary, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Default.Close, contentDescription = "إنهاء المحاكاة", tint = scheme.error, modifier = Modifier.size(16.dp))

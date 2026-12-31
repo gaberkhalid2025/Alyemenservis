@@ -58,18 +58,38 @@ fun AppFooterBar(viewModel: MainViewModel, themeColors: VisualThemePalette, onIn
     }
 
     val isBrightFooter = remember(footerBg) {
-        androidx.core.graphics.ColorUtils.calculateLuminance(
-            android.graphics.Color.argb(
-                (footerBg.alpha * 255).toInt(),
-                (footerBg.red * 255).toInt(),
-                (footerBg.green * 255).toInt(),
-                (footerBg.blue * 255).toInt()
-            )
-        ) > 0.35
+        val bgArgb = android.graphics.Color.argb(
+            (footerBg.alpha * 255).toInt(),
+            (footerBg.red * 255).toInt(),
+            (footerBg.green * 255).toInt(),
+            (footerBg.blue * 255).toInt()
+        )
+        val darkContrast = androidx.core.graphics.ColorUtils.calculateContrast(0xFF0F172A.toInt(), bgArgb)
+        val lightContrast = androidx.core.graphics.ColorUtils.calculateContrast(0xFFFFFFFF.toInt(), bgArgb)
+        darkContrast >= lightContrast
     }
-    val footerUnselectedLabel = if (isBrightFooter) Color(0xFF1A1408) else themeColors.textPrimary
-    val footerSelectedLabel = if (isBrightFooter) Color(0xFF1A1408) else themeColors.accent
-    val footerCenterTextColor = if (isBrightFooter) Color(0xFF1A1408) else themeColors.accent
+    val hasCustomFooterBg = remember(settingsState.footerBgColorHex) {
+        val hex = settingsState.footerBgColorHex.trim()
+        hex.isNotBlank() &&
+            !hex.equals("#115E59", ignoreCase = true) &&
+            !hex.equals("#0B1120", ignoreCase = true) &&
+            !hex.equals("#111810", ignoreCase = true)
+    }
+    val footerUnselectedLabel = when {
+        isBrightFooter -> Color(0xFF0F172A)
+        hasCustomFooterBg -> Color.White
+        else -> themeColors.textPrimary
+    }
+    val footerSelectedLabel = when {
+        isBrightFooter -> Color(0xFF0F172A)
+        hasCustomFooterBg -> Color.White
+        else -> themeColors.accent
+    }
+    val footerCenterTextColor = when {
+        isBrightFooter -> Color(0xFF0F172A)
+        hasCustomFooterBg -> Color.White
+        else -> themeColors.accent
+    }
 
     val orderedItems = remember(settingsState.footerItemsOrder) {
         settingsState.footerItemsOrder

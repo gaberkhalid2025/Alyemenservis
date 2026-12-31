@@ -149,12 +149,12 @@ fun StoreOrderCard(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(32.dp)
-                            .background(Color.Red.copy(alpha = 0.1f), CircleShape)
+                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f), CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "حذف",
-                            tint = Color.Red,
+                            tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp)
                         )
                     }

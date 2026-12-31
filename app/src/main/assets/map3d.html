@@ -296,9 +296,49 @@
         }
       }, 9000);
 
+      var tapTimer3d = null;
+      var lpTimer3d = null;
+      var lpStart3d = null;
+      var lpFired3d = false;
+      function cancelTap3d() {
+        if (tapTimer3d) { clearTimeout(tapTimer3d); tapTimer3d = null; }
+      }
+      function clearLp3d() {
+        if (lpTimer3d) { clearTimeout(lpTimer3d); lpTimer3d = null; }
+      }
+      var container3d = map.getContainer();
+      container3d.addEventListener('touchstart', function (ev) {
+        clearLp3d();
+        cancelTap3d();
+        lpFired3d = false;
+        if (!ev.touches || ev.touches.length !== 1) return;
+        var t = ev.touches[0];
+        lpStart3d = { x: t.clientX, y: t.clientY };
+        lpTimer3d = setTimeout(function () {
+          lpTimer3d = null;
+          lpFired3d = true;
+          var rect = container3d.getBoundingClientRect();
+          var ll = map.unproject([lpStart3d.x - rect.left, lpStart3d.y - rect.top]);
+          if (window.AndroidBridge && window.AndroidBridge.onMapLongPressed) {
+            window.AndroidBridge.onMapLongPressed(ll.lat, ll.lng);
+          }
+        }, 550);
+      }, { passive: true });
+      container3d.addEventListener('touchmove', function (ev) {
+        if (!lpTimer3d || !lpStart3d || !ev.touches || ev.touches.length !== 1) { clearLp3d(); return; }
+        var t = ev.touches[0];
+        if (Math.hypot(t.clientX - lpStart3d.x, t.clientY - lpStart3d.y) > 10) clearLp3d();
+      }, { passive: true });
+      container3d.addEventListener('touchend', clearLp3d, { passive: true });
+      container3d.addEventListener('touchcancel', clearLp3d, { passive: true });
+
       map.on('dragstart', function () {
+        clearLp3d();
+        cancelTap3d();
         if (window.AndroidBridge && window.AndroidBridge.onUserPanned) window.AndroidBridge.onUserPanned();
       });
+      map.on('zoomstart', function () { clearLp3d(); cancelTap3d(); });
+      map.on('dblclick', cancelTap3d);
       map.on('moveend', function () {
         if (window.AndroidBridge && window.AndroidBridge.onMapCenterChanged) {
           var c = map.getCenter();
@@ -306,14 +346,21 @@
         }
       });
       map.on('click', function (e) {
+        if (lpFired3d) { lpFired3d = false; return; }
         if (pickMode && window.AndroidBridge && window.AndroidBridge.onMapPicked) {
           window.AndroidBridge.onMapPicked(e.lngLat.lat, e.lngLat.lng);
           return;
         }
-        if (window.AndroidBridge && window.AndroidBridge.onMapClicked) window.AndroidBridge.onMapClicked();
-        if (window.AndroidBridge && window.AndroidBridge.onMapTap) window.AndroidBridge.onMapTap(e.lngLat.lat, e.lngLat.lng);
+        cancelTap3d();
+        var ll = e.lngLat;
+        tapTimer3d = setTimeout(function () {
+          tapTimer3d = null;
+          if (window.AndroidBridge && window.AndroidBridge.onMapClicked) window.AndroidBridge.onMapClicked();
+          if (window.AndroidBridge && window.AndroidBridge.onMapTap) window.AndroidBridge.onMapTap(ll.lat, ll.lng);
+        }, 260);
       });
       map.on('contextmenu', function (e) {
+        cancelTap3d();
         if (window.AndroidBridge && window.AndroidBridge.onMapLongPressed) {
           window.AndroidBridge.onMapLongPressed(e.lngLat.lat, e.lngLat.lng);
         }

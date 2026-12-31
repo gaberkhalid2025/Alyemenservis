@@ -140,15 +140,16 @@ fun RestaurantsScreen(
         emptyMessage = "لا توجد مطاعم مطابقة للبحث حالياً",
         extraHeaderContent = {
             Button(
-                onClick = { 
+                onClick = {
                     viewModel.setTargetRegistrationType("restaurant")
-                    viewModel.navigateToScreen(AppScreens.REGISTER_FORM) 
+                    viewModel.navigateToScreen(AppScreens.REGISTER_FORM)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent, contentColor = themeColors.scheme.onTertiary),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Text("➕ تسجيل وإضافة مطعم / كافيه جديد", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                Text("➕ تسجيل وإضافة مطعم / كافيه جديد", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         },
         itemContent = { rest ->
@@ -378,7 +379,7 @@ fun RestaurantCard(
                         Text(
                             text = descText,
                             fontSize = 9.5.sp,
-                            color = Color(0xFFF59E0B),
+                            color = themeColors.accent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -434,11 +435,11 @@ fun RestaurantCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text("التفاصيل 📋", fontSize = 9.5.sp, color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -449,26 +450,26 @@ fun RestaurantCard(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1.1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onChatClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("محادثة 💬", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text("محادثة 💬", color = themeColors.scheme.onPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
                     // Button 3: Order Meal
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF10B981),
+                        color = MaterialTheme.colorScheme.secondary,
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
+                            .heightIn(min = 48.dp)
                             .clickable { onOrderMealClick() }
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text("اطلب 🍕", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                            Text("اطلب 🍕", color = MaterialTheme.colorScheme.onSecondary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

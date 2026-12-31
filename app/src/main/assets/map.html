@@ -1374,10 +1374,34 @@ window.MAP_BUILD = '2026-12-04-ML1';
         var lpTimer = null;
         var lpStart = null;
         var lpFired = false;
+        var touchMoved = false;
+        var lastTouchTapAt = 0;
+        var lastTouchTapPt = null;
+        var lastDblClickAt = 0;
         function clearLongPress() {
             if (lpTimer) {
                 clearTimeout(lpTimer);
                 lpTimer = null;
+            }
+        }
+        function triggerLongPressAtPoint(pt, ll) {
+            try {
+                if (map.getLayer('poi-layer')) {
+                    var poiHits = map.queryRenderedFeatures(pt, { layers: ['poi-layer'] });
+                    if (poiHits && poiHits.length > 0 && poiHits[0].properties) {
+                        var p = poiHits[0].properties;
+                        bridge('onOsmPoiClicked',
+                            String(p.name || ''),
+                            String(p.kind || ''),
+                            Number(p.lat || ll.lat || 0),
+                            Number(p.lng || ll.lng || 0)
+                        );
+                        return;
+                    }
+                }
+            } catch (e) {}
+            if (ll && isValidCoord(ll.lat, ll.lng)) {
+                bridge('onMapLongPressed', ll.lat, ll.lng);
             }
         }
         container.addEventListener('touchstart', function(ev) {
@@ -1385,7 +1409,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
             clearLongPress();
             cancelTap();
             lpFired = false;
+            touchMoved = false;
             if (!ev.touches || ev.touches.length !== 1) {
+                lastTouchTapAt = 0;
+                lastTouchTapPt = null;
                 cancelTap();
                 return;
             }
@@ -1394,25 +1421,61 @@ window.MAP_BUILD = '2026-12-04-ML1';
             lpTimer = setTimeout(function() {
                 lpTimer = null;
                 lpFired = true;
+                lastTouchTapAt = 0;
+                lastTouchTapPt = null;
                 var rect = container.getBoundingClientRect();
-                var ll = map.unproject([lpStart.x - rect.left, lpStart.y - rect.top]);
-                if (isValidCoord(ll.lat, ll.lng)) {
-                    bridge('onMapLongPressed', ll.lat, ll.lng);
-                }
+                var pt = [lpStart.x - rect.left, lpStart.y - rect.top];
+                var ll = map.unproject(pt);
+                triggerLongPressAtPoint(pt, ll);
             }, 550);
         }, { passive: true });
         container.addEventListener('touchmove', function(ev) {
-            if (!lpTimer || !lpStart || !ev.touches || ev.touches.length !== 1) {
+            if (!lpStart || !ev.touches || ev.touches.length !== 1) {
+                touchMoved = true;
                 clearLongPress();
                 return;
             }
             var t = ev.touches[0];
             if (Math.hypot(t.clientX - lpStart.x, t.clientY - lpStart.y) > 10) {
+                touchMoved = true;
                 clearLongPress();
             }
         }, { passive: true });
-        container.addEventListener('touchend', clearLongPress, { passive: true });
-        container.addEventListener('touchcancel', clearLongPress, { passive: true });
+        container.addEventListener('touchend', function() {
+            clearLongPress();
+            if (lpFired || touchMoved || !lpStart || state.pickMode) {
+                lastTouchTapAt = 0;
+                lastTouchTapPt = null;
+                return;
+            }
+            var now = Date.now();
+            if (lastTouchTapPt && (now - lastTouchTapAt) > 60 && (now - lastTouchTapAt) < 320 &&
+                Math.hypot(lpStart.x - lastTouchTapPt.x, lpStart.y - lastTouchTapPt.y) < 38) {
+                cancelTap();
+                var ptNow = { x: lpStart.x, y: lpStart.y };
+                lastTouchTapAt = 0;
+                lastTouchTapPt = null;
+                setTimeout(function() {
+                    // تجنب التكبير المزدوج إذا نفّذ MapLibre dblclick بالفعل
+                    if (Date.now() - lastDblClickAt < 280) return;
+                    try {
+                        var rect = container.getBoundingClientRect();
+                        var ll = map.unproject([ptNow.x - rect.left, ptNow.y - rect.top]);
+                        if (isValidCoord(ll.lat, ll.lng)) {
+                            map.easeTo({ center: [ll.lng, ll.lat], zoom: Math.min(map.getMaxZoom(), map.getZoom() + 1), duration: 240 });
+                        }
+                    } catch (e) {}
+                }, 40);
+            } else {
+                lastTouchTapAt = now;
+                lastTouchTapPt = { x: lpStart.x, y: lpStart.y };
+            }
+        }, { passive: true });
+        container.addEventListener('touchcancel', function() {
+            clearLongPress();
+            lastTouchTapAt = 0;
+            lastTouchTapPt = null;
+        }, { passive: true });
 
         map.on('dataloading', function(e) {
             if (e && e.sourceId === 'base-src' && e.tile && e.tile.tileID) {
@@ -1468,7 +1531,10 @@ window.MAP_BUILD = '2026-12-04-ML1';
             clearLongPress();
             cancelTap();
         });
-        map.on('dblclick', cancelTap);
+        map.on('dblclick', function() {
+            lastDblClickAt = Date.now();
+            cancelTap();
+        });
         map.on('moveend', function() {
             var c = map.getCenter();
             bridge('onMapCenterChanged', c.lat, c.lng);
@@ -1698,20 +1764,9 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     .addTo(map);
             });
 
-            map.on('click', 'poi-layer', function(ev) {
-                cancelTap();
-                var f = ev.features && ev.features[0];
-                if (!f || !f.properties) return;
-                bridge('onOsmPoiClicked',
-                    String(f.properties.name || ''),
-                    String(f.properties.kind || ''),
-                    Number(f.properties.lat || 0),
-                    Number(f.properties.lng || 0)
-                );
-            });
-
+            // بطاقة تفاصيل المعالم (POI) تظهر عند الضغط المطول فقط حتى لا تعيق التكبير بالضغط المتتالي
             map.on('click', function(ev) {
-                var hits = map.queryRenderedFeatures(ev.point, { layers: ['poi-layer', 'entity-clusters', 'entity-points', 'quakes-layer'] });
+                var hits = map.queryRenderedFeatures(ev.point, { layers: ['entity-clusters', 'entity-points', 'quakes-layer'] });
                 if (hits && hits.length > 0) return;
                 if (lpFired) {
                     lpFired = false;
@@ -1727,12 +1782,12 @@ window.MAP_BUILD = '2026-12-04-ML1';
                     tapTimer = null;
                     bridge('onMapClicked');
                     bridge('onMapTap', ll.lat, ll.lng);
-                }, 240);
+                }, 260);
             });
 
             map.on('contextmenu', function(ev) {
                 cancelTap();
-                bridge('onMapLongPressed', ev.lngLat.lat, ev.lngLat.lng);
+                triggerLongPressAtPoint(ev.point, ev.lngLat);
             });
 
             ensureTacticalLayers2D();

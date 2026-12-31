@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.models.AdminPermissionsRegistry
@@ -187,9 +188,11 @@ fun AdminDashboardTopBar(
         Button(
             onClick = onLogout,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f)),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.heightIn(min = 48.dp)
         ) {
-            Text("تسجيل خروج", color = Color.White, fontSize = 11.sp)
+            Text("تسجيل خروج", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
     if (showUnverifiedBanner) {
@@ -246,7 +249,7 @@ fun AdminDashboardTopBar(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("إعادة إرسال الرابط", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("إعادة إرسال الرابط", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         enabled = !bannerBusy,
@@ -279,7 +282,7 @@ fun AdminDashboardTopBar(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("تحققت الآن ✓", color = Color(0xFFFDE68A), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("تحققت الآن ✓", color = Color(0xFFFDE68A), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -329,7 +332,10 @@ fun AdminNavigationTabsBar(
                         Text(
                             gLabel,
                             fontSize = 10.sp,
-                            fontWeight = if (isGrpSel) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (isGrpSel) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     colors = FilterChipDefaults.filterChipColors(
@@ -365,6 +371,9 @@ fun AdminNavigationTabsBar(
                         text = tab.second,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                         color = if (isSel) themeColors.scheme.onTertiary else themeColors.textPrimary
                     )
                 }

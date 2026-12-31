@@ -44,7 +44,7 @@ firebaseBom = "34.12.0"
 mockk = "1.13.16"
 turbine = "1.2.0"
 secretsGradlePlugin = "2.0.1"
-securityCrypto = "1.1.0-alpha06"
+securityCrypto = "1.1.0"
 
 [libraries]
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }

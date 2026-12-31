@@ -51,20 +51,21 @@ fun ChatHeaderBar(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
+    val scheme = MaterialTheme.colorScheme
     val entityAccentColor = when (relatedEntityType?.uppercase()) {
-        "PROVIDER" -> Color(0xFF3B82F6) // Blue
-        "STORE", "RESTAURANT" -> Color(0xFF10B981) // Emerald
-        "MEDICAL" -> Color(0xFFEC4899) // Rose
-        "PROPERTY" -> Color(0xFF8B5CF6) // Purple
-        else -> themeColors?.accent ?: Color(0xFF64FFDA)
+        "PROVIDER" -> scheme.primary
+        "STORE", "RESTAURANT" -> scheme.tertiary
+        "MEDICAL" -> scheme.secondary
+        "PROPERTY" -> themeColors?.accent ?: scheme.tertiary
+        else -> themeColors?.accent ?: scheme.tertiary
     }
 
-    val surfaceColor = themeColors?.surface ?: Color(0xFF142030)
-    val primaryColor = themeColors?.primary ?: Color(0xFF1E88E5)
+    val surfaceColor = themeColors?.surface ?: scheme.surface
+    val primaryColor = themeColors?.primary ?: scheme.primary
     val accentColor = entityAccentColor
-    val textPrimary = themeColors?.textPrimary ?: Color.White
-    val textSecondary = themeColors?.textSecondary ?: Color.Gray
-    val borderColor = themeColors?.border ?: Color.White.copy(alpha = 0.08f)
+    val textPrimary = themeColors?.textPrimary ?: scheme.onSurface
+    val textSecondary = themeColors?.textSecondary ?: scheme.onSurfaceVariant
+    val borderColor = themeColors?.border ?: scheme.outlineVariant
 
     Column(
         modifier = Modifier
@@ -102,7 +103,7 @@ fun ChatHeaderBar(
                     ) {
                         Text(
                             text = name.take(1).ifBlank { "💬" },
-                            color = Color.White,
+                            color = themeColors?.scheme?.onPrimary ?: scheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -181,21 +182,21 @@ fun ChatHeaderBar(
                     )
                     HorizontalDivider(color = borderColor)
                     DropdownMenuItem(
-                        text = { Text("حظر المستخدم", color = Color(0xFFFF8A80), fontSize = 13.sp) },
+                        text = { Text("حظر المستخدم", color = scheme.error.copy(alpha = 0.85f), fontSize = 13.sp) },
                         onClick = {
                             showMenu = false
                             onBlockClick()
                         },
-                        leadingIcon = { Icon(Icons.Default.Close, contentDescription = null, tint = Color(0xFFFF8A80)) }
+                        leadingIcon = { Icon(Icons.Default.Close, contentDescription = null, tint = scheme.error.copy(alpha = 0.85f)) }
                     )
                     HorizontalDivider(color = borderColor)
                     DropdownMenuItem(
-                        text = { Text("حذف المحادثة بالكامل", color = Color(0xFFE53935), fontSize = 13.sp, fontWeight = FontWeight.Bold) },
+                        text = { Text("حذف المحادثة بالكامل", color = scheme.error, fontSize = 13.sp, fontWeight = FontWeight.Bold) },
                         onClick = {
                             showMenu = false
                             onDeleteChannelClick()
                         },
-                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFE53935)) }
+                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = scheme.error) }
                     )
                 }
             }
@@ -256,7 +257,10 @@ fun ChatHeaderBar(
                                 text = "تفاصيل الخدمة ↗",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = badgeColor
+                                color = badgeColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

@@ -129,8 +129,11 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     }
                 }
                 snapshot.toObject(AdminSettingsEntity::class.java)?.let {
-                    appState._settings.value = it.copy(ownerPassword = "")
-                    appState._maxKmRadius.value = it.maxSearchRadiusKm
+                    val cleanSettings = it.copy(ownerPassword = "")
+                    appState._settings.value = cleanSettings
+                    appState._maxKmRadius.value = cleanSettings.maxSearchRadiusKm
+                    appState._hasLoadedRemoteSettings.value = true
+                    com.example.utils.ThemeStartupCache.save(com.example.MyApplication.instance, cleanSettings)
                 }
             } catch (e: Exception) {
                 com.example.utils.SafeLog.warn("RealtimeCore", "Settings parse error: ${e.message}")
