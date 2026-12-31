@@ -26,11 +26,17 @@ object FirebaseStorageUploader {
         FirebaseStorage.getInstance()
     }
 
+    /**
+     * [إصلاح 10/10] إيقاف محاولات Firebase Storage المدفوعة افتراضياً على باقة Spark لتجنب مهلة 4 ثوانٍ.
+     */
+    @Volatile
+    var enableFirebaseStorageFallback: Boolean = false
+
     @Volatile
     private var storageUnavailableUntilMs: Long = 0L
 
     fun isStorageLikelyAvailable(): Boolean {
-        return System.currentTimeMillis() >= storageUnavailableUntilMs
+        return enableFirebaseStorageFallback && System.currentTimeMillis() >= storageUnavailableUntilMs
     }
 
     fun markStorageUnavailable() {
@@ -114,6 +120,8 @@ object FirebaseStorageUploader {
                 finalBitmap.recycle()
 
                 outputBytes
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 com.example.utils.SafeLog.warn("FirebaseStorageUploader", "compressImageToBytes failed: ${e.message}")
                 null
@@ -231,6 +239,8 @@ object FirebaseStorageUploader {
                 return@withContext Result.failure(IllegalStateException("انتهت مهلة رفع الملف للتخزين السحابي"))
             }
             Result.success(downloadUrl)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             val lower = e.message.orEmpty().lowercase()
             if ("403" in lower || "404" in lower || "billing" in lower || "upgrade" in lower || "not exist" in lower || "bucket" in lower || "permission" in lower) {
@@ -265,6 +275,8 @@ object FirebaseStorageUploader {
             val thumbBytes = compressImageToBytes(context, uri, maxDimension = 320, maxSizeBytes = 35 * 1024L) ?: bytes
             val dataUrl = "data:image/webp;base64," + android.util.Base64.encodeToString(thumbBytes, android.util.Base64.NO_WRAP)
             Result.success(dataUrl)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (_: Exception) {
             uploadRes
         }
@@ -289,6 +301,8 @@ object FirebaseStorageUploader {
             val thumbBytes = compressBitmapToBytes(bitmap, maxDimension = 320, maxSizeBytes = 35 * 1024L)
             val dataUrl = "data:image/webp;base64," + android.util.Base64.encodeToString(thumbBytes, android.util.Base64.NO_WRAP)
             Result.success(dataUrl)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (_: Exception) {
             uploadRes
         }
@@ -360,6 +374,8 @@ object FirebaseStorageUploader {
                 if (pdfUpload.isSuccess) return@withContext pdfUpload.getOrThrow()
                 if (trimmed.length > 150_000) return@withContext ""
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.SafeLog.warn("FirebaseStorageUploader", "resolveBase64ToStorageUrl fallback: ${e.message}")
             if (trimmed.length > 150_000) return@withContext ""
@@ -380,6 +396,8 @@ object FirebaseStorageUploader {
                     file.delete()
                 }
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.SafeLog.warn("FirebaseStorageUploader", "cleanOldCacheFiles failed: ${e.message}")
         }

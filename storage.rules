@@ -41,7 +41,12 @@ service firebase.storage {
         val is string && val.size() > 0 && (
           request.auth.token.email == (val + '@yemen-services.app') ||
           request.auth.token.email == ('user_' + val + '@yemen-services.app') ||
-          request.auth.token.email == ('usr_' + val + '@yemen-services.app')
+          request.auth.token.email == ('usr_' + val + '@yemen-services.app') ||
+          (val.size() > 7 && (
+            request.auth.token.email == (val.replace('^(\\+?00967|\\+?967|0)', '') + '@yemen-services.app') ||
+            request.auth.token.email == ('user_' + val.replace('^(\\+?00967|\\+?967|0)', '') + '@yemen-services.app') ||
+            request.auth.token.email == ('usr_' + val.replace('^(\\+?00967|\\+?967|0)', '') + '@yemen-services.app')
+          ))
         );
     }
 

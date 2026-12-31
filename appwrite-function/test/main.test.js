@@ -228,13 +228,16 @@ test("POST /wallet/verify-payment enforces staff access and prevents double veri
   assert.equal(ok.payload.verificationStatus, "VERIFIED");
   assert.equal(ok.payload.creditedWallet, true);
   assert.equal(ok.payload.bookingUpdated, true);
-  assert.equal(db.commits[0].length, 4);
+  assert.equal(db.commits[0].length, 5);
   assert.equal(db.commits[0][0].update.fields.status.stringValue, "COMPLETED");
   assert.equal(db.commits[0][0].update.fields.verificationStatus.stringValue, "VERIFIED");
   assert.ok(db.commits[0][0].update.fields.paidAt);
   assert.equal(db.commits[0][2].update.fields.paymentStatus.stringValue, "PAID");
   assert.equal(db.commits[0][2].update.fields.status.stringValue, "ACCEPTED");
   assert.equal(db.commits[0][3].update.fields.balance.integerValue, "6000");
+  assert.match(db.commits[0][4].update.name, /wallet_transactions\/TXN-PAY-/);
+  assert.equal(db.commits[0][4].update.fields.type.stringValue, "CREDIT");
+  assert.equal(db.commits[0][4].update.fields.balanceAfter.integerValue, "6000");
 
   // Re-verifying an already verified payment returns 409
   db.docs.set("payments/pay_1", {
@@ -514,5 +517,90 @@ test("POST /wallet/verify-payment preserves terminal booking status and credits 
   const walletWrite = db.commits[0][3];
   assert.equal(walletWrite.update.fields.balanceUsd.integerValue, "125");
   assert.equal(walletWrite.update.fields.balance, undefined);
+  const ledgerWrite = db.commits[0][4];
+  assert.match(ledgerWrite.update.name, /wallet_transactions\/TXN-PAY-/);
+  assert.equal(ledgerWrite.update.fields.currency.stringValue, "USD");
 });
+
+test("POST /orders/accept-offer rejects withdrawn offers and mismatched top-level requestId", async () => {
+  const db = makeFakeDb();
+  db.docs.set("instant_requests/req_2", {
+    updateTime: "2026-12-27T00:00:00Z",
+    data: { userId: "cust_2", status: "WAITING_FOR_OFFERS", acceptedOfferId: "" },
+  });
+  db.docs.set("instant_requests/req_2/offers/off_rej", {
+    updateTime: "2026-12-27T00:01:00Z",
+    data: { technicianId: "tech_1", status: "REJECTED", price: 5000 },
+  });
+  db.docs.set("instant_requests/req_2/offers/off_mis", {
+    updateTime: "2026-12-27T00:01:00Z",
+    data: { technicianId: "tech_1", status: "PENDING", price: 5000 },
+  });
+  db.docs.set("request_offers/off_mis", {
+    updateTime: "2026-12-27T00:01:00Z",
+    data: { requestId: "req_other", status: "PENDING", price: 5000 },
+  });
+
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "cust_2", email: "c2@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+
+  const r1 = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/orders/accept-offer",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { requestId: "req_2", offerId: "off_rej" },
+    },
+    res: r1,
+  });
+  assert.equal(r1.statusCode, 409);
+
+  const r2 = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/orders/accept-offer",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { requestId: "req_2", offerId: "off_mis" },
+    },
+    res: r2,
+  });
+  assert.equal(r2.statusCode, 409);
+});
+
+test("POST /admin/reset-password writes partialFailure audit log if second account update fails", async () => {
+  const db = makeFakeDb();
+  let calls = 0;
+  db.lookupUsersByEmails = async () => [{ localId: "uid_a" }, { localId: "uid_b" }];
+  db.updateUserPassword = async () => {
+    calls += 1;
+    if (calls === 2) throw new Error("simulated auth error");
+  };
+
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "adm_1", email: "owner@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const res = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/admin/reset-password",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { phone: "771234567", newPassword: "NewStrongPassword1!" },
+    },
+    res,
+  });
+  assert.equal(res.statusCode, 500);
+  assert.equal(db.commits.length, 1);
+  const auditFields = db.commits[0][0].update.fields;
+  assert.equal(auditFields.partialFailure.booleanValue, true);
+  assert.equal(auditFields.updatedCount.integerValue, "1");
+});
+
 

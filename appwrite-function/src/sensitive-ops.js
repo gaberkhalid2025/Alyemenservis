@@ -224,6 +224,29 @@ export async function handleVerifyPayment(body, env, user, adminDb) {
         ? { updateTime: walletDoc.updateTime }
         : { exists: false };
       writes.push(walletWrite);
+
+      // [إصلاح 10/10] تسجيل حركة المحفظة في wallet_transactions ذرياً مع التحديث
+      const txId = `TXN-PAY-${now}-${crypto.randomUUID().slice(0, 8)}`;
+      writes.push({
+        update: {
+          name: fullDocResourceName(projectId, `wallet_transactions/${txId}`),
+          fields: encodeFields({
+            id: txId,
+            walletId: `wallet_${targetUserId}`,
+            userId: targetUserId,
+            paymentId,
+            type: "CREDIT",
+            amount,
+            balanceAfter: nextBalance,
+            currency: cur,
+            note: note || `Payment verified ${paymentId}`,
+            status: "COMPLETED",
+            createdAt: now,
+            timestamp: now,
+          }),
+        },
+        currentDocument: { exists: false },
+      });
     }
 
     return writes;
@@ -280,9 +303,16 @@ export async function handleAcceptOffer(body, env, user, adminDb) {
   }
   const topOfferDoc = await adminDb.getDoc(`request_offers/${offerId}`);
   const offer = offerDoc.data;
+  const offerStatus = String(offer.status || "PENDING").toUpperCase();
+  if (["REJECTED", "WITHDRAWN", "CANCELLED"].includes(offerStatus)) {
+    return { status: 409, body: { error: `Offer cannot be accepted in status ${offerStatus}` } };
+  }
   const acceptedPrice = Number(offer.price ?? offer.proposedPrice ?? offer.amount ?? 0);
   if (!Number.isFinite(acceptedPrice) || acceptedPrice < 0 || acceptedPrice > MAX_AMOUNT) {
     return { status: 400, body: { error: "Invalid stored offer price" } };
+  }
+  if (topOfferDoc?.data?.requestId && String(topOfferDoc.data.requestId).trim() !== requestId) {
+    return { status: 409, body: { error: "Top-level offer does not belong to this request" } };
   }
 
   const now = Date.now();
@@ -465,39 +495,50 @@ export async function handleResetUserPassword(body, env, user, adminDb) {
   }
 
   const updatedUids = [];
-  for (const matched of matchedUsers) {
-    const uid = String(matched?.localId || "").trim();
-    if (!uid) continue;
-    await adminDb.updateUserPassword(uid, newPassword);
-    updatedUids.push(uid);
+  let partialError = null;
+  try {
+    for (const matched of matchedUsers) {
+      const uid = String(matched?.localId || "").trim();
+      if (!uid) continue;
+      await adminDb.updateUserPassword(uid, newPassword);
+      updatedUids.push(uid);
+    }
+  } catch (err) {
+    partialError = err;
+  } finally {
+    if (updatedUids.length > 0 || !partialError) {
+      const now = Date.now();
+      const auditId = `audit_pwd_${now}_${crypto.randomUUID().slice(0, 8)}`;
+      await adminDb.commitWrites((projectId) => [
+        {
+          update: {
+            name: fullDocResourceName(projectId, `audit_logs/${auditId}`),
+            fields: encodeFields({
+              id: auditId,
+              action: "AUTH_PASSWORD_RESET",
+              targetPhone: normalizedPhone,
+              updatedCount: updatedUids.length,
+              updatedUids,
+              partialFailure: Boolean(partialError),
+              actorUid: user.uid,
+              actorEmail: user.email || "",
+              createdAt: now,
+            }),
+          },
+          currentDocument: { exists: false },
+        },
+      ]);
+      if (!partialError) {
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            updatedCount: updatedUids.length,
+            auditId,
+          },
+        };
+      }
+    }
   }
-
-  const now = Date.now();
-  const auditId = `audit_pwd_${now}_${crypto.randomUUID().slice(0, 8)}`;
-  await adminDb.commitWrites((projectId) => [
-    {
-      update: {
-        name: fullDocResourceName(projectId, `audit_logs/${auditId}`),
-        fields: encodeFields({
-          id: auditId,
-          action: "AUTH_PASSWORD_RESET",
-          targetPhone: normalizedPhone,
-          updatedCount: updatedUids.length,
-          actorUid: user.uid,
-          actorEmail: user.email || "",
-          createdAt: now,
-        }),
-      },
-      currentDocument: { exists: false },
-    },
-  ]);
-
-  return {
-    status: 200,
-    body: {
-      ok: true,
-      updatedCount: updatedUids.length,
-      auditId,
-    },
-  };
+  throw partialError;
 }

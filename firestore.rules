@@ -520,7 +520,7 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly([
           'id', 'uid', 'phone', 'name', 'accountType', 'channel', 'note',
           'status', 'createdAt', 'requestedAt', 'timestamp',
-          'newPassword', 'passwordHash', 'adminNotes'
+          'newPassword', 'passwordHash'
         ]) &&
         (!('id' in request.resource.data) || request.resource.data.id == docId) &&
         request.resource.data.phone is string &&
@@ -534,7 +534,6 @@ service cloud.firestore {
         (!('accountType' in request.resource.data) || (request.resource.data.accountType is string && request.resource.data.accountType.size() <= 40)) &&
         (!('channel' in request.resource.data) || (request.resource.data.channel is string && request.resource.data.channel.size() <= 40)) &&
         (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500)) &&
-        (!('adminNotes' in request.resource.data) || (request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 500)) &&
         (!('createdAt' in request.resource.data) || request.resource.data.createdAt is number) &&
         (!('requestedAt' in request.resource.data) || request.resource.data.requestedAt is number) &&
         (!('timestamp' in request.resource.data) || request.resource.data.timestamp is number) &&
@@ -660,7 +659,13 @@ service cloud.firestore {
       allow update: if isSignedIn() && (
         isStaff() ||
         matchesOwner(resource.data) ||
-        (('acceptedTechnicianId' in resource.data) && (resource.data.acceptedTechnicianId == request.auth.uid || emailMatchesPhoneOrId(resource.data.acceptedTechnicianId))) ||
+        (
+          ('acceptedTechnicianId' in resource.data) &&
+          (resource.data.acceptedTechnicianId == request.auth.uid || emailMatchesPhoneOrId(resource.data.acceptedTechnicianId)) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'userId', 'clientId', 'ownerId', 'acceptedTechnicianId', 'acceptedOfferId', 'acceptedPrice', 'createdAt'
+          ])
+        ) ||
         (
           isRealUser() &&
           resource.data.status == 'WAITING_FOR_OFFERS' &&
@@ -683,10 +688,19 @@ service cloud.firestore {
           matchesOwner(get(/databases/$(db)/documents/instant_requests/$(d)).data)
         ));
         allow create: if isRealUser() && isValidId(offerId) && (isStaff() || matchesOfferOwner(request.resource.data));
+        // [إصلاح 10/10] منع صاحب العرض من قبول عرضه بنفسه ومنع صاحب الطلب من تعديل السعر أو هوية الفني
         allow update: if isSignedIn() && (
-          isStaff() ||
-          matchesOfferOwner(resource.data) ||
-          matchesOwner(get(/databases/$(db)/documents/instant_requests/$(d)).data)
+          isStaff() || (
+            matchesOfferOwner(resource.data) &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['requestId', 'requestOwnerId', 'technicianId', 'providerId']) &&
+            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+              !(request.resource.data.status in ['ACCEPTED', 'COMPLETED']))
+          ) || (
+            matchesOwner(get(/databases/$(db)/documents/instant_requests/$(d)).data) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'updatedAt', 'acceptedAt', 'rejectedAt', 'rejectionReason', 'reviewedAt', 'note'
+            ])
+          )
         );
         allow delete: if isStaff() || (isRealUser() && matchesOfferOwner(resource.data));
       }
@@ -730,10 +744,18 @@ service cloud.firestore {
       ));
       allow create: if isRealUser() && isValidId(d) && (isStaff() || matchesOfferOwner(request.resource.data));
       allow update: if isSignedIn() && (
-        isStaff() ||
-        matchesOfferOwner(resource.data) ||
-        (('requestId' in resource.data) && resource.data.requestId is string &&
-          matchesOwner(get(/databases/$(db)/documents/instant_requests/$(resource.data.requestId)).data))
+        isStaff() || (
+          matchesOfferOwner(resource.data) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['requestId', 'requestOwnerId', 'technicianId', 'providerId']) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) ||
+            !(request.resource.data.status in ['ACCEPTED', 'COMPLETED']))
+        ) || (
+          ('requestId' in resource.data) && resource.data.requestId is string &&
+          matchesOwner(get(/databases/$(db)/documents/instant_requests/$(resource.data.requestId)).data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'updatedAt', 'acceptedAt', 'rejectedAt', 'rejectionReason', 'reviewedAt', 'note'
+          ])
+        )
       );
       allow delete: if isStaff() || (isRealUser() && matchesOfferOwner(resource.data));
     }
@@ -1083,8 +1105,10 @@ service cloud.firestore {
           (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
           isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data)
         );
-        allow create: if isChannelParticipant(
-          get(/databases/$(db)/documents/chat_channels/$(channelId)).data
+        // [إصلاح 10/10] منع انتحال هوية senderId عند إنشاء رسالة في chat_channels
+        allow create: if isStaff() || (
+          isChannelParticipant(get(/databases/$(db)/documents/chat_channels/$(channelId)).data) &&
+          isMessageSender(request.resource.data)
         );
         allow update: if isStaff() || (
           (
@@ -1111,8 +1135,10 @@ service cloud.firestore {
           (('participantUids' in resource.data) && request.auth.uid in resource.data.participantUids) ||
           isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data)
         );
-        allow create: if isChannelParticipant(
-          get(/databases/$(db)/documents/chat_rooms/$(roomId)).data
+        // [إصلاح 10/10] منع انتحال هوية senderId عند إنشاء رسالة في chat_rooms
+        allow create: if isStaff() || (
+          isChannelParticipant(get(/databases/$(db)/documents/chat_rooms/$(roomId)).data) &&
+          isMessageSender(request.resource.data)
         );
         allow update: if isStaff() || (
           (

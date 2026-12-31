@@ -145,7 +145,7 @@ object SecurityCryptoUtils {
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(KEY_SIZE_BITS)
-            .setRandomizedEncryptionRequired(false)
+            .setRandomizedEncryptionRequired(true)
             .build()
         keyGenerator.init(keyGenParameterSpec)
         return keyGenerator.generateKey()
@@ -242,13 +242,16 @@ object SecurityCryptoUtils {
         return try {
             val key = getSecretKey()
             val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-            val iv = ByteArray(GCM_IV_LENGTH)
-            secureRandom.nextBytes(iv)
-            val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
-            cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec)
+            val iv = if (key is SecretKeySpec) {
+                ByteArray(GCM_IV_LENGTH).also { secureRandom.nextBytes(it) }.also {
+                    cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, it))
+                }
+            } else {
+                cipher.init(Cipher.ENCRYPT_MODE, key)
+                cipher.iv ?: throw IllegalStateException("AndroidKeyStore did not generate GCM IV")
+            }
             val encryptedBytes = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-            val combined = iv + encryptedBytes
-            "gcm:" + base64Encode(combined)
+            "gcm:" + base64Encode(iv + encryptedBytes)
         } catch (e: Throwable) {
             try {
                 FirebaseCrashlytics.getInstance().recordException(e)

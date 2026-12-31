@@ -1,0 +1,56 @@
+﻿2026-12-31T13:57:50.4164811Z Current runner version: '2.338.2'
+2026-12-31T13:57:50.4188848Z ##[group]Runner Image Provisioner
+2026-12-31T13:57:50.4189698Z Hosted Compute Agent
+2026-12-31T13:57:50.4190220Z Version: 20261207.648
+2026-12-31T13:57:50.4190764Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-31T13:57:50.4191366Z Build Date: 2026-12-07T12:11:09Z
+2026-12-31T13:57:50.4191936Z Worker ID: {aeac0bbe-dada-4c3d-a112-97a5112ab9c1}
+2026-12-31T13:57:50.4192561Z Region: eastus2
+2026-12-31T13:57:50.4193040Z Cloud: Azure
+2026-12-31T13:57:50.4193546Z ##[endgroup]
+2026-12-31T13:57:50.4194723Z ##[group]Operating System
+2026-12-31T13:57:50.4195222Z Ubuntu
+2026-12-31T13:57:50.4195711Z 26.04.1
+2026-12-31T13:57:50.4196167Z LTS
+2026-12-31T13:57:50.4196574Z ##[endgroup]
+2026-12-31T13:57:50.4197080Z ##[group]Runner Image
+2026-12-31T13:57:50.4197573Z Image: ubuntu-26.04
+2026-12-31T13:57:50.4198061Z Version: 20261214.36.1
+2026-12-31T13:57:50.4199342Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-31T13:57:50.4200582Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-31T13:57:50.4201375Z ##[endgroup]
+2026-12-31T13:57:50.4202427Z ##[group]GITHUB_TOKEN Permissions
+2026-12-31T13:57:50.4204192Z Contents: read
+2026-12-31T13:57:50.4204779Z Metadata: read
+2026-12-31T13:57:50.4205261Z Packages: read
+2026-12-31T13:57:50.4205696Z ##[endgroup]
+2026-12-31T13:57:50.4207478Z Secret source: Actions
+2026-12-31T13:57:50.4208202Z Cache mode: write
+2026-12-31T13:57:50.4209122Z Prepare workflow directory
+2026-12-31T13:57:50.4474516Z Prepare all required actions
+2026-12-31T13:57:50.4567275Z Complete job name: ping
+2026-12-31T13:57:50.5431034Z ##[group]Run STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 \
+2026-12-31T13:57:50.5431995Z [36;1mSTATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 \[0m
+2026-12-31T13:57:50.5432977Z [36;1m  -H "X-Appwrite-Project: 6b292e86002d9ddb0954" \[0m
+2026-12-31T13:57:50.5433692Z [36;1m  "https://fra.cloud.appwrite.io/v1/health/version")[0m
+2026-12-31T13:57:50.5434465Z [36;1mecho "Appwrite API HTTP=$STATUS"[0m
+2026-12-31T13:57:50.5435078Z [36;1mif [ "$STATUS" -ge 500 ]; then[0m
+2026-12-31T13:57:50.5435701Z [36;1m  echo "::warning::Appwrite returned $STATUS"[0m
+2026-12-31T13:57:50.5436338Z [36;1m  exit 1[0m
+2026-12-31T13:57:50.5436789Z [36;1mfi[0m
+2026-12-31T13:57:50.5715732Z shell: /usr/bin/bash -e {0}
+2026-12-31T13:57:50.5716536Z ##[endgroup]
+2026-12-31T13:57:50.8228128Z Appwrite API HTTP=403
+2026-12-31T13:57:50.8437364Z ##[group]Run CLEAN_URL="${APPWRITE_FUNCTION_URL%/}"
+2026-12-31T13:57:50.8438026Z [36;1mCLEAN_URL="${APPWRITE_FUNCTION_URL%/}"[0m
+2026-12-31T13:57:50.8438972Z [36;1mBODY=$(curl -sS --max-time 20 -w "\nHTTP=%{http_code}" "${CLEAN_URL}/health")[0m
+2026-12-31T13:57:50.8439648Z [36;1mecho "$BODY"[0m
+2026-12-31T13:57:50.8440109Z [36;1mecho "$BODY" | grep -q "HTTP=200" || exit 1[0m
+2026-12-31T13:57:50.8473704Z shell: /usr/bin/bash -e {0}
+2026-12-31T13:57:50.8474160Z env:
+2026-12-31T13:57:50.8474664Z   APPWRITE_FUNCTION_URL: https://alyemen-backend.fra.appwrite.run
+2026-12-31T13:57:50.8475289Z ##[endgroup]
+2026-12-31T13:57:51.4048069Z {"type":"router_deployment_blocked","message":"The deployment is blocked","code":403,"version":"0.10.126"}
+2026-12-31T13:57:51.4049869Z HTTP=403
+2026-12-31T13:57:51.4075914Z ##[error]Process completed with exit code 1.
+2026-12-31T13:57:51.4181875Z Cleaning up orphan processes

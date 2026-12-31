@@ -221,7 +221,9 @@ internal fun getCurrentTimestampStringImpl(): String {
     return try {
         DateFormatter.formatIso(System.currentTimeMillis()) + "Z"
     } catch (_: Exception) {
-        "2026-08-06T15:00:00Z"
+        java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }.format(java.util.Date())
     }
 }
 

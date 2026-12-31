@@ -476,8 +476,8 @@ exports.onPasswordRecoveryRequest = functions.firestore
             // 5. Audit log
             await db.collection('audit_logs').add({
                 action: 'PASSWORD_RECOVERY_REQUESTED',
-                actorPhone: phone,
-                accountType: accountType,
+                actorPhone: safePhone,
+                accountType: safeAccountType,
                 requestId: requestId,
                 timestamp: admin.firestore.FieldValue.serverTimestamp()
             });
@@ -534,7 +534,7 @@ async function getAdminFcmTokens() {
                     const data = doc.data() || {};
                     const role = (data.role || '').toLowerCase();
                     if (data.isAdmin === true || data.admin === true || data.isOwner === true || data.isSuperAdmin === true ||
-                        ['admin', 'owner', 'super_admin'].includes(role) || !role) {
+                        ['admin', 'owner', 'super_admin'].includes(role)) {
                         adminUids.add(doc.id);
                     }
                 });
@@ -891,7 +891,7 @@ async function recalculateEntityRating(targetId, targetTypeRaw) {
     const t = (targetTypeRaw || 'PROVIDER').toUpperCase();
     const collectionName = (t === 'STORE' || t === 'RESTAURANT' || t === 'MEDICAL')
         ? 'stores'
-        : (t === 'PROPERTY' ? 'properties' : 'providers');
+        : (t === 'PROPERTY' ? 'properties' : (t === 'MALL' ? 'malls' : 'providers'));
 
     const targetRef = db.collection(collectionName).doc(cleanId);
     const targetDoc = await targetRef.get();
@@ -1007,10 +1007,16 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
     }
 
     const rawWalletOwner = walletId.replace(/^wallet_/, '');
+    const normWalletOwner = rawWalletOwner.replace(/^(\+?00967|\+?967|0)/, '');
     const emailMatchesWallet = !!tokenEmail && (
         tokenEmail === `${rawWalletOwner}@yemen-services.app` ||
         tokenEmail === `user_${rawWalletOwner}@yemen-services.app` ||
-        tokenEmail === `usr_${rawWalletOwner}@yemen-services.app`
+        tokenEmail === `usr_${rawWalletOwner}@yemen-services.app` ||
+        (normWalletOwner.length >= 7 && (
+            tokenEmail === `${normWalletOwner}@yemen-services.app` ||
+            tokenEmail === `user_${normWalletOwner}@yemen-services.app` ||
+            tokenEmail === `usr_${normWalletOwner}@yemen-services.app`
+        ))
     );
     const isWalletOwner = walletId === uid || walletId === `wallet_${uid}` || emailMatchesWallet;
 
@@ -1030,10 +1036,13 @@ exports.processWalletTransaction = functions.https.onCall(async (data, context) 
                 wallet: walletSnap.data()
             };
         }
+        const allowedWalletTypes = ['USER', 'PROVIDER', 'STORE', 'RESTAURANT', 'MEDICAL', 'PROPERTY', 'ADMIN'];
+        const requestedType = String(data?.type || 'USER').toUpperCase().trim();
+        const safeWalletType = allowedWalletTypes.includes(requestedType) ? requestedType : 'USER';
         const newWallet = {
             id: walletId,
             userId: rawWalletOwner || uid,
-            type: String(data?.type || 'USER').toUpperCase(),
+            type: safeWalletType,
             balanceYer: 0,
             balanceUsd: 0,
             balanceSar: 0,
@@ -1289,6 +1298,9 @@ exports.updatePaymentTransactionStatus = functions.https.onCall(async (data, con
             if (targetWalletId && (String(existing.paymentMethod || '').toUpperCase().includes('WALLET') || existing.walletId)) {
                 const walletRef = db.collection('wallets').doc(targetWalletId);
                 const wSnap = await tx.get(walletRef);
+                if (!wSnap.exists) {
+                    throw new functions.https.HttpsError('failed-precondition', 'محفظة العميل غير موجودة لإتمام الاسترداد المالي.');
+                }
                 if (wSnap.exists) {
                     const wData = wSnap.data() || {};
                     const currency = String(existing.currency || 'YER').toUpperCase();
@@ -1356,11 +1368,19 @@ exports.manageBookingAction = functions.https.onCall(async (data, context) => {
     }
     const existing = bookingSnap.data() || {};
 
-    const matchesEmail = (val) => !!val && !!tokenEmail && (
-        tokenEmail === `${val}@yemen-services.app` ||
-        tokenEmail === `user_${val}@yemen-services.app` ||
-        tokenEmail === `usr_${val}@yemen-services.app`
-    );
+    const matchesEmail = (val) => {
+        if (!val || !tokenEmail) return false;
+        const s = String(val);
+        const norm = s.replace(/^(\+?00967|\+?967|0)/, '');
+        return tokenEmail === `${s}@yemen-services.app` ||
+            tokenEmail === `user_${s}@yemen-services.app` ||
+            tokenEmail === `usr_${s}@yemen-services.app` ||
+            (norm.length >= 7 && (
+                tokenEmail === `${norm}@yemen-services.app` ||
+                tokenEmail === `user_${norm}@yemen-services.app` ||
+                tokenEmail === `usr_${norm}@yemen-services.app`
+            ));
+    };
     const isClient = existing.clientId === uid ||
         existing.userId === uid ||
         matchesEmail(existing.clientId) ||

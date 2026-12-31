@@ -427,16 +427,16 @@ fun AdminApiKeysScreenContent(
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black)
+            Icon(Icons.Default.Check, contentDescription = null, tint = themeColors.scheme.onPrimary)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("💾 حفظ وتشفير كافة المفاتيح الآن", color = Color.Black, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+            Text("💾 حفظ وتشفير كافة المفاتيح الآن", color = themeColors.scheme.onPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 
     if (showAddCustomKeyDialog) {
         AlertDialog(
             onDismissRequest = { showAddCustomKeyDialog = false },
-            title = { Text("➕ إضافة مفتاح ربط سحابي مخصص", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White) },
+            title = { Text("➕ إضافة مفتاح ربط سحابي مخصص", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -452,7 +452,7 @@ fun AdminApiKeysScreenContent(
                         visualTransformation = if (showNewKeyValue) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton(onClick = { showNewKeyValue = !showNewKeyValue }) {
-                                Icon(if (showNewKeyValue) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "إظهار/إخفاء", tint = Color.Gray)
+                                Icon(if (showNewKeyValue) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "إظهار/إخفاء", tint = themeColors.textSecondary)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -479,12 +479,12 @@ fun AdminApiKeysScreenContent(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text("إضافة", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text("إضافة", color = themeColors.scheme.onPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddCustomKeyDialog = false }) {
-                    Text("إلغاء", color = Color.White, maxLines = 1, softWrap = false)
+                    Text("إلغاء", color = themeColors.textPrimary, maxLines = 1, softWrap = false)
                 }
             }
         )

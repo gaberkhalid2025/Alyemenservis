@@ -1,6 +1,6 @@
 package com.example.ui.viewmodels
 
-import android.util.Log
+import com.example.utils.SafeLog
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -133,7 +133,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                     }
                 } catch (e: Exception) {
                     lastError = e
-                    Log.e("SettingsRecovery", "resetAccountPassword failed in $collectionName", e)
+                    SafeLog.error("SettingsRecovery", "resetAccountPassword failed in $collectionName", e)
                 }
             }
 
@@ -358,7 +358,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                             }
                         }
                     } catch (e: Exception) {
-                        Log.w("SettingsRecovery", "approvePasswordReset update skipped in $col: ${e.message}")
+                        SafeLog.warn("SettingsRecovery", "approvePasswordReset update skipped in $col: ${e.message}", e)
                     }
                 }
 
@@ -471,7 +471,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                     }
                 } catch (e: Exception) {
                     lastErr = e
-                    Log.e("SettingsRecovery", "adminResetAccountPassword failed in $col", e)
+                    SafeLog.error("SettingsRecovery", "adminResetAccountPassword failed in $col", e)
                 }
             }
             // Resolve both canonical and timestamped recovery docs on the cloud
@@ -563,7 +563,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                 vm.mainViewModel.triggerNotification("✅ تم إرسال إشعار إعادة التعيين داخل التطبيق (يصل للمستخدم عند تسجيل دخوله)")
             }
             .addOnFailureListener { err ->
-                Log.e("SettingsRecovery", "Failed sending password reset notif", err)
+                SafeLog.error("SettingsRecovery", "Failed sending password reset notif", err)
                 vm.mainViewModel.triggerNotification("❌ تعذر إرسال الإشعار داخل التطبيق: ${err.localizedMessage ?: "خطأ في الصلاحيات"}")
             }
     }
@@ -662,7 +662,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                 )
                 vm.mainViewModel.triggerNotification("🧹 تم تنظيف البيانات التجريبية والوهمية فقط مع تسجيل العملية في سجل التدقيق!")
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error wiping mock data", e)
+                SafeLog.error("SettingsViewModel", "Error wiping mock data", e)
                 vm.mainViewModel.triggerNotification("❌ حدث خطأ أثناء عملية التنظيف")
             }
         }
@@ -680,15 +680,15 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                             val batch = vm.db.batch()
                             chunk.forEach { doc -> batch.delete(doc.reference) }
                             batch.commit().addOnFailureListener { err ->
-                                Log.w("SettingsViewModel", "autoCleanupData batch delete failed: ${err.message}")
+                                SafeLog.warn("SettingsViewModel", "autoCleanupData batch delete failed: ${err.message}", err)
                             }
                         }
                     }
                     .addOnFailureListener { err ->
-                        Log.w("SettingsViewModel", "autoCleanupData query failed: ${err.message}")
+                        SafeLog.warn("SettingsViewModel", "autoCleanupData query failed: ${err.message}", err)
                     }
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Error in autoCleanupData", e)
+                SafeLog.error("SettingsViewModel", "Error in autoCleanupData", e)
             }
         }
     }
@@ -710,7 +710,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                     request
                 )
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Failed to schedule AutoCleanupWorker", e)
+                SafeLog.error("SettingsViewModel", "Failed to schedule AutoCleanupWorker", e)
                 autoCleanupData(days)
             }
         } else {

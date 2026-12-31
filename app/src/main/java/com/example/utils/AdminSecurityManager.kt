@@ -47,6 +47,13 @@ object AdminSecurityManager {
     const val OWNER_EMAIL = "mah73646@gmail.com"
     const val ADMIN_EMAIL = "meh777644@gmail.com"
 
+    /**
+     * [إصلاح 10/10] تفعيل استدعاء Cloud Functions الإدارية (verifyAdminLogin / setupInitialAdminClaims) فقط
+     * عند الترقية إلى باقة Firebase Blaze لتجنب تأخير 2.5 ثانية لكل محاولة دخول على Spark المجانية.
+     */
+    @Volatile
+    var enableCloudAdminFunctions: Boolean = false
+
     private val verificationSentEmails = mutableSetOf<String>()
 
     @Volatile
@@ -287,31 +294,35 @@ object AdminSecurityManager {
             }
         } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
 
-        // 5. التحقق الاحتياطي عبر Cloud Function "verifyAdminLogin" إن توفرت خطة Blaze (بمهلة قصيرة متوافقة مع Spark)
-        try {
-            if (trimmedUser.contains("@")) {
-                val data = kotlinx.coroutines.withTimeoutOrNull(2500L) {
-                    val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
-                    val result = functions.getHttpsCallable("verifyAdminLogin")
-                        .call(mapOf("email" to trimmedUser, "password" to trimmedPass))
-                        .await()
-                    result.data as? Map<*, *>
-                }
-                if (data != null && data["success"] == true) {
-                    val isSuperAdmin = data["isSuperAdmin"] == true
-                    val isAdminData = data["isAdmin"] == true || (data["role"] as? String)?.equals("ADMIN", ignoreCase = true) == true
-                    val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-                    val token = try { user?.getIdToken(false)?.await() } catch (_: Exception) { null }
-                    val resolvedClaimRole = resolveRoleFromFirebaseClaims(token?.claims)
-                    return when {
-                        isSuperAdmin || resolvedClaimRole == "OWNER" -> "OWNER"
-                        isAdminData || resolvedClaimRole == "ADMIN" -> "ADMIN"
-                        resolvedClaimRole == "SUPERVISOR" -> "SUPERVISOR"
-                        else -> null
+        // 5. التحقق الاحتياطي عبر Cloud Function "verifyAdminLogin" فقط عند تفعيل خطة Blaze
+        if (enableCloudAdminFunctions) {
+            try {
+                if (trimmedUser.contains("@")) {
+                    val data = kotlinx.coroutines.withTimeoutOrNull(2500L) {
+                        val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
+                        val result = functions.getHttpsCallable("verifyAdminLogin")
+                            .call(mapOf("email" to trimmedUser, "password" to trimmedPass))
+                            .await()
+                        result.data as? Map<*, *>
+                    }
+                    if (data != null && data["success"] == true) {
+                        val isSuperAdmin = data["isSuperAdmin"] == true
+                        val isAdminData = data["isAdmin"] == true || (data["role"] as? String)?.equals("ADMIN", ignoreCase = true) == true
+                        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                        val token = try { user?.getIdToken(false)?.await() } catch (ce: kotlinx.coroutines.CancellationException) { throw ce } catch (_: Exception) { null }
+                        val resolvedClaimRole = resolveRoleFromFirebaseClaims(token?.claims)
+                        return when {
+                            isSuperAdmin || resolvedClaimRole == "OWNER" -> "OWNER"
+                            isAdminData || resolvedClaimRole == "ADMIN" -> "ADMIN"
+                            resolvedClaimRole == "SUPERVISOR" -> "SUPERVISOR"
+                            else -> null
+                        }
                     }
                 }
-            }
-        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
+        }
 
         return fallbackAuthRole
     }
@@ -355,6 +366,8 @@ object AdminSecurityManager {
             @Suppress("UNCHECKED_CAST")
             val roles = snapshot.get("roles") as? List<String> ?: emptyList()
             if (roles.isNotEmpty()) roles else listOf("OWNER", "SUPER_ADMIN", "ADMIN", "SUPERVISOR", "GUEST")
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             listOf("OWNER", "SUPER_ADMIN", "ADMIN", "SUPERVISOR", "GUEST")
         }
@@ -375,6 +388,7 @@ object AdminSecurityManager {
      * للمالك والأدمن عبر getUserByEmail في السحابة
      */
     suspend fun setupInitialAdminClaims(secret: String = ""): Map<*, *>? {
+        if (!enableCloudAdminFunctions) return null
         return try {
             kotlinx.coroutines.withTimeoutOrNull(2500L) {
                 val functions = com.google.firebase.functions.FirebaseFunctions.getInstance()
@@ -383,9 +397,13 @@ object AdminSecurityManager {
                 val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 try {
                     user?.getIdToken(true)?.await()
+                } catch (ce: kotlinx.coroutines.CancellationException) {
+                    throw ce
                 } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminSecurityManager", ignoredErr) }
                 result.data as? Map<*, *>
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             null
         }

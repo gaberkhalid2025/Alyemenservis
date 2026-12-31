@@ -28,36 +28,38 @@ android {
     val agoraProps = Properties()
     val agoraPropsFile = rootProject.file("local.properties")
     if (agoraPropsFile.exists()) {
-        agoraProps.load(FileInputStream(agoraPropsFile))
+        FileInputStream(agoraPropsFile).use { agoraProps.load(it) }
     }
-    val sigHash = agoraProps.getProperty("SIGNATURE_HASH") ?: System.getenv("SIGNATURE_HASH") ?: ""
+    fun escapeBuildConfig(raw: String): String =
+        raw.replace("\\", "\\\\").replace("\"", "\\\"")
+    val sigHash = escapeBuildConfig(agoraProps.getProperty("SIGNATURE_HASH") ?: System.getenv("SIGNATURE_HASH") ?: "")
     buildConfigField("String", "SIGNATURE_HASH", "\"$sigHash\"")
     buildConfigField("boolean", "IS_PAYMENT_ENABLED", "false")
-    val agoraId = agoraProps.getProperty("AGORA_APP_ID") ?: System.getenv("AGORA_APP_ID") ?: ""
+    val agoraId = escapeBuildConfig(agoraProps.getProperty("AGORA_APP_ID") ?: System.getenv("AGORA_APP_ID") ?: "")
     buildConfigField("String", "AGORA_APP_ID", "\"$agoraId\"")
-    val cdnProductsUrl = agoraProps.getProperty("CDN_PRODUCTS_URL") ?: System.getenv("CDN_PRODUCTS_URL") ?: ""
+    val cdnProductsUrl = escapeBuildConfig(agoraProps.getProperty("CDN_PRODUCTS_URL") ?: System.getenv("CDN_PRODUCTS_URL") ?: "")
     buildConfigField("String", "CDN_PRODUCTS_URL", "\"$cdnProductsUrl\"")
-    val imageWorkerUrl = (
-        agoraProps.getProperty("IMAGE_WORKER_URL")
-            ?: System.getenv("IMAGE_WORKER_URL")
-            ?: "https://image-upload.maa736462.workers.dev"
-        )
-        .ifBlank { "https://image-upload.maa736462.workers.dev" }
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
+    val imageWorkerUrl = escapeBuildConfig(
+        (
+            agoraProps.getProperty("IMAGE_WORKER_URL")
+                ?: System.getenv("IMAGE_WORKER_URL")
+                ?: "https://image-upload.maa736462.workers.dev"
+            )
+            .ifBlank { "https://image-upload.maa736462.workers.dev" }
+    )
     buildConfigField("String", "IMAGE_WORKER_URL", "\"$imageWorkerUrl\"")
     buildConfigField("String", "APPWRITE_PROJECT_ID", "\"6b292e86002d9ddb0954\"")
     buildConfigField("String", "APPWRITE_ENDPOINT", "\"https://fra.cloud.appwrite.io/v1\"")
-    val appwriteFunctionUrl = (
-        agoraProps.getProperty("APPWRITE_FUNCTION_URL")
-            ?: System.getenv("APPWRITE_FUNCTION_URL")
-            ?: "https://alyemen-backend.fra.appwrite.run"
-        )
-        .trim()
-        .trimEnd('/')
-        .ifBlank { "https://alyemen-backend.fra.appwrite.run" }
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
+    val appwriteFunctionUrl = escapeBuildConfig(
+        (
+            agoraProps.getProperty("APPWRITE_FUNCTION_URL")
+                ?: System.getenv("APPWRITE_FUNCTION_URL")
+                ?: "https://alyemen-backend.fra.appwrite.run"
+            )
+            .trim()
+            .trimEnd('/')
+            .ifBlank { "https://alyemen-backend.fra.appwrite.run" }
+    )
     buildConfigField("String", "APPWRITE_FUNCTION_URL", "\"$appwriteFunctionUrl\"")
   }
 
@@ -65,7 +67,7 @@ android {
     val localProperties = Properties()
     val localPropertiesFile = rootProject.file("local.properties")
     if (localPropertiesFile.exists()) {
-        localProperties.load(FileInputStream(localPropertiesFile))
+        FileInputStream(localPropertiesFile).use { localProperties.load(it) }
     }
 
     create("releaseConfig") {

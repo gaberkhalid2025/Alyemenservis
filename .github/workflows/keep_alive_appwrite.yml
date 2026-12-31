@@ -2,7 +2,9 @@ name: Keep Appwrite Alive
 
 on:
   schedule:
-    # Runs every 3 days at 06:00 UTC so the free Appwrite project never pauses after 7 days idle
+    # Runs every 3 days at 06:00 UTC to verify project & function availability.
+    # Note: Appwrite Cloud Free may still pause projects based on Console inactivity;
+    # this workflow surfaces paused/blocked states immediately instead of hiding HTTP 403.
     - cron: '0 6 */3 * *'
   workflow_dispatch:
 
@@ -11,21 +13,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping Appwrite Project Health
+        id: api_health
         run: |
-          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 \
+          RESPONSE=$(curl -sS --max-time 15 -w "\nHTTP=%{http_code}" \
             -H "X-Appwrite-Project: 6b292e86002d9ddb0954" \
             "https://fra.cloud.appwrite.io/v1/health/version")
+          STATUS=$(printf '%s\n' "$RESPONSE" | tail -n1 | sed 's/^HTTP=//')
+          BODY=$(printf '%s\n' "$RESPONSE" | sed '$d')
           echo "Appwrite API HTTP=$STATUS"
-          if [ "$STATUS" -ge 500 ]; then
-            echo "::warning::Appwrite returned $STATUS"
+          if [ -n "$BODY" ]; then
+            echo "$BODY"
+          fi
+          if echo "$BODY" | grep -q '"project_paused"'; then
+            echo "::error::Appwrite project 6b292e86002d9ddb0954 is PAUSED due to inactivity. Open https://cloud.appwrite.io/ and restore the project."
+            exit 1
+          fi
+          if [ "$STATUS" -ge 400 ] || [ "$STATUS" -eq 0 ]; then
+            echo "::error::Appwrite API health check returned HTTP=$STATUS"
             exit 1
           fi
 
       - name: Ping Appwrite Function Health
+        if: always()
         env:
           APPWRITE_FUNCTION_URL: ${{ vars.APPWRITE_FUNCTION_URL || secrets.APPWRITE_FUNCTION_URL || 'https://alyemen-backend.fra.appwrite.run' }}
         run: |
           CLEAN_URL="${APPWRITE_FUNCTION_URL%/}"
-          BODY=$(curl -sS --max-time 20 -w "\nHTTP=%{http_code}" "${CLEAN_URL}/health")
-          echo "$BODY"
-          echo "$BODY" | grep -q "HTTP=200" || exit 1
+          RESPONSE=$(curl -sS --max-time 20 -w "\nHTTP=%{http_code}" "${CLEAN_URL}/health")
+          STATUS=$(printf '%s\n' "$RESPONSE" | tail -n1 | sed 's/^HTTP=//')
+          echo "$RESPONSE"
+          if echo "$RESPONSE" | grep -q '"router_deployment_blocked"'; then
+            echo "::error::Appwrite function deployment is blocked (HTTP=$STATUS). Restore the paused project or redeploy the function at https://cloud.appwrite.io/."
+            exit 1
+          fi
+          if [ "$STATUS" -ne 200 ]; then
+            echo "::error::Appwrite function health check returned HTTP=$STATUS"
+            exit 1
+          fi

@@ -37,7 +37,7 @@ interface IApiKeyRepository {
 }
 
 class ApiKeyRepositoryImpl(
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val db: FirebaseFirestore? = null,
     private val context: Context? = null
 ) : IApiKeyRepository {
 
@@ -66,10 +66,18 @@ class ApiKeyRepositoryImpl(
             if (stored.isNullOrBlank()) {
                 Result.success("")
             } else {
-                val decrypted = runCatching { SecurityCryptoUtils.decrypt(stored) }.getOrDefault("")
+                val decrypted = try {
+                    SecurityCryptoUtils.decrypt(stored)
+                } catch (e: Exception) {
+                    com.example.utils.SafeLog.warnHandled("ApiKeyRepository", e)
+                    ""
+                }
                 Result.success(decrypted)
             }
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
+            com.example.utils.SafeLog.warnHandled("ApiKeyRepository", e)
             Result.success("")
         }
     }

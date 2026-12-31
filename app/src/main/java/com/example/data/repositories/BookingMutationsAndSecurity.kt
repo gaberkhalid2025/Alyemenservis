@@ -340,14 +340,41 @@ internal fun BookingRepository.updateBookingDetailsImpl(
             "serviceDetails" to itemToSave.serviceDetails.ifBlank { itemToSave.serviceType }
         ),
         onSuccess = {
+            // [إصلاح 10/10] تسجيل أي فشل في مزامنة الحقول بعد نجاح الخادم وتجنب الكتابة الكاملة
+            val syncFields = mapOf(
+                "date" to itemToSave.date,
+                "time" to itemToSave.time,
+                "dateString" to itemToSave.dateString,
+                "timeString" to itemToSave.timeString,
+                "scheduledAt" to itemToSave.scheduledAt,
+                "customerArea" to itemToSave.customerArea,
+                "serviceDetails" to itemToSave.serviceDetails,
+                "pinCode" to itemToSave.pinCode,
+                "updatedAt" to itemToSave.updatedAt
+            )
             firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-                .set(itemToSave, com.google.firebase.firestore.SetOptions.merge())
+                .update(syncFields)
                 .addOnSuccessListener { onSuccess() }
-                .addOnFailureListener { onSuccess() }
+                .addOnFailureListener { syncErr ->
+                    com.example.utils.SafeLog.warnHandled("BookingMutations", syncErr)
+                    onSuccess()
+                }
         },
         onFallbackDirect = {
+            // [إصلاح 10/10] تحديث الحقول المتغيرة فقط لمنع طمس الحقول المحمية أو المحدّثة من الخادم
+            val directFields = mapOf(
+                "date" to itemToSave.date,
+                "time" to itemToSave.time,
+                "dateString" to itemToSave.dateString,
+                "timeString" to itemToSave.timeString,
+                "scheduledAt" to itemToSave.scheduledAt,
+                "customerArea" to itemToSave.customerArea,
+                "serviceDetails" to itemToSave.serviceDetails,
+                "pinCode" to itemToSave.pinCode,
+                "updatedAt" to itemToSave.updatedAt
+            )
             firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-                .set(itemToSave)
+                .update(directFields)
                 .addOnSuccessListener { onSuccess() }
                 .addOnFailureListener {
                     saveToCache(previousBookings)
