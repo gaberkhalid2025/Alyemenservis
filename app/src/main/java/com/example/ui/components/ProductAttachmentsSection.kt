@@ -32,6 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusPriceSky
+import com.example.ui.theme.StatusSuccess
 import com.example.utils.VisualThemePalette
 import com.example.data.ProductAttachment
 import java.util.UUID
@@ -51,10 +54,10 @@ private fun resolveAttachmentSize(context: Context, uri: Uri): Long {
     }
 }
 
-private fun openAttachmentExternal(context: Context, att: ProductAttachment, actionHint: String) {
+private fun openAttachmentExternal(context: Context, att: ProductAttachment, actionHint: String, isEn: Boolean) {
     val rawUrl = att.url.trim()
     if (rawUrl.isBlank()) {
-        Toast.makeText(context, "لا يوجد رابط صالح لهذا الملف", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, trText("لا يوجد رابط صالح لهذا الملف", "No valid link for this file", isEn), Toast.LENGTH_SHORT).show()
         return
     }
     try {
@@ -76,10 +79,10 @@ private fun openAttachmentExternal(context: Context, att: ProductAttachment, act
         }
         context.safeStartActivity(
             Intent.createChooser(intent, "$actionHint: ${att.fileName}"),
-            "لا يوجد تطبيق مناسب لفتح ${att.fileName}"
+            trText("لا يوجد تطبيق مناسب لفتح ${att.fileName}", "No compatible app to open ${att.fileName}", isEn)
         )
     } catch (_: Exception) {
-        Toast.makeText(context, "تعذر فتح الملف: ${att.fileName}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, trText("تعذر فتح الملف: ${att.fileName}", "Unable to open file: ${att.fileName}", isEn), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -92,6 +95,7 @@ fun ProductAttachmentsSection(
     departmentType: String = "GENERAL"
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedType by remember { mutableStateOf("PDF") }
     var customFileName by remember { mutableStateOf("") }
@@ -122,7 +126,7 @@ fun ProductAttachmentsSection(
             )
             onAttachmentsChanged(attachments + newAtt)
             showAddDialog = false
-            Toast.makeText(context, "تم إرفاق الملف بنجاح 📁", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, trText("تم إرفاق الملف بنجاح 📁", "File attached successfully 📁", isEn), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -153,11 +157,11 @@ fun ProductAttachmentsSection(
             when (mode) {
                 "REGISTRATION" -> {
                     val titleText = when (departmentType.uppercase()) {
-                        "MEDICAL" -> "🏥 المستندات والشهادات الطبية (اختياري)"
-                        "RESTAURANT" -> "🍽️ قائمة الوجبات أو المنيو (اختياري)"
-                        "PROPERTY" -> "🏢 عقود أو صكوك العقارات (اختياري)"
-                        "STORE" -> "🛍️ كاتالوج المنتجات (اختياري)"
-                        else -> "📁 المستندات والملفات التعريفية (اختياري)"
+                        "MEDICAL" -> tr("🏥 المستندات والشهادات الطبية (اختياري)", "🏥 Medical certificates & documents (optional)")
+                        "RESTAURANT" -> tr("🍽️ قائمة الوجبات أو المنيو (اختياري)", "🍽️ Restaurant menu (optional)")
+                        "PROPERTY" -> tr("🏢 عقود أو صكوك العقارات (اختياري)", "🏢 Property contracts & deeds (optional)")
+                        "STORE" -> tr("🛍️ كاتالوج المنتجات (اختياري)", "🛍️ Product catalog (optional)")
+                        else -> tr("📁 المستندات والملفات التعريفية (اختياري)", "📁 Supporting documents (optional)")
                     }
                     Text(
                         titleText,
@@ -166,9 +170,12 @@ fun ProductAttachmentsSection(
                         color = themeColors.accent
                     )
                     Text(
-                        "يمكنك إرفاق ملف PDF أو صور توضيحية لتعزيز ملفك لدى العملاء.",
+                        tr(
+                            "يمكنك إرفاق ملف PDF أو صور توضيحية لتعزيز ملفك لدى العملاء.",
+                            "Attach a PDF or illustrative images to strengthen your profile."
+                        ),
                         fontSize = 10.sp,
-                        color = Color.LightGray
+                        color = themeColors.textSecondary
                     )
 
                     Button(
@@ -177,30 +184,31 @@ fun ProductAttachmentsSection(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("👉 [+ رفع ملف]", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(tr("👉 [+ رفع ملف]", "👉 [+ Upload file]"), color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
 
                     Text(
-                        "📌 الملفات المرفوعة (${attachments.size}):",
+                        tr("📌 الملفات المرفوعة (${attachments.size}):", "📌 Uploaded files (${attachments.size}):"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = themeColors.textPrimary
                     )
 
                     if (attachments.isEmpty()) {
-                        Text("(لا يوجد ملفات بعد)", fontSize = 9.sp, color = Color.Gray)
+                        Text(tr("(لا يوجد ملفات بعد)", "(No files yet)"), fontSize = 9.5.sp, color = themeColors.textSecondary)
                     } else {
                         attachments.forEach { att ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(themeColors.surface)
+                                    .background(themeColors.secondary.copy(alpha = 0.45f))
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -214,15 +222,15 @@ fun ProductAttachmentsSection(
                                         fontSize = 14.sp
                                     )
                                     Column {
-                                        Text(att.fileName, fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text("${att.type} - ${(att.size / 1024)}KB", fontSize = 8.sp, color = Color.Gray)
+                                        Text(att.fileName, fontSize = 10.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
+                                        Text("${att.type} - ${(att.size / 1024)}KB", fontSize = 8.5.sp, color = themeColors.textSecondary)
                                     }
                                 }
                                 IconButton(
                                     onClick = { onAttachmentsChanged(attachments.filter { it.id != att.id }) },
                                     modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = "حذف", tint = Color.Red, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Delete, contentDescription = tr("حذف", "Delete"), tint = StatusError, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -231,15 +239,18 @@ fun ProductAttachmentsSection(
 
                 "MANAGEMENT" -> {
                     Text(
-                        "📦 إدارة مرفقات المنتجات",
+                        tr("📦 إدارة مرفقات المنتجات", "📦 Manage product attachments"),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent
                     )
                     Text(
-                        "قم بإضافة/تعديل/حذف ملفات منتجاتك. هذه الملفات ستظهر للزوار في صفحة ملفك الشخصي.",
+                        tr(
+                            "قم بإضافة/تعديل/حذف ملفات منتجاتك. هذه الملفات ستظهر للزوار في صفحة ملفك الشخصي.",
+                            "Add, edit, or delete your product files. These appear to visitors on your profile."
+                        ),
                         fontSize = 10.sp,
-                        color = Color.LightGray
+                        color = themeColors.textSecondary
                     )
 
                     Button(
@@ -248,30 +259,38 @@ fun ProductAttachmentsSection(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("📁 [+ رفع ملف جديد]", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(tr("📁 [+ رفع ملف جديد]", "📁 [+ Upload new file]"), color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
 
                     Text(
-                        "📂 ملفاتي الحالية (${attachments.size}):",
+                        tr("📂 ملفاتي الحالية (${attachments.size}):", "📂 My files (${attachments.size}):"),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = themeColors.textPrimary
                     )
 
                     if (attachments.isEmpty()) {
-                        Text("لا توجد ملفات مرفوعة حالياً. اضغط على الزر أعلاه لإضافة المنيو أو الكتالوج.", fontSize = 10.sp, color = Color.Gray)
+                        Text(
+                            tr(
+                                "لا توجد ملفات مرفوعة حالياً. اضغط على الزر أعلاه لإضافة المنيو أو الكتالوج.",
+                                "No files uploaded yet. Tap above to add a menu or catalog."
+                            ),
+                            fontSize = 10.sp,
+                            color = themeColors.textSecondary
+                        )
                     } else {
                         attachments.forEach { att ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(themeColors.surface)
+                                    .background(themeColors.secondary.copy(alpha = 0.45f))
                                     .padding(8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -285,36 +304,36 @@ fun ProductAttachmentsSection(
                                         fontSize = 16.sp
                                     )
                                     Column {
-                                        Text(att.fileName, fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text("${att.type} • ${att.size / 1024}KB", fontSize = 9.sp, color = Color.Gray)
+                                        Text(att.fileName, fontSize = 11.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
+                                        Text("${att.type} • ${att.size / 1024}KB", fontSize = 9.sp, color = themeColors.textSecondary)
                                     }
                                 }
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     TextButton(
                                         onClick = {
-                                            openAttachmentExternal(context, att, "عرض الملف")
+                                            openAttachmentExternal(context, att, trText("عرض الملف", "View file", isEn), isEn)
                                         },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) {
-                                        Text("[👁️ عرض]", fontSize = 9.sp, color = themeColors.accent)
+                                        Text(tr("[👁️ عرض]", "[👁️ View]"), fontSize = 9.5.sp, color = themeColors.accent)
                                     }
                                     TextButton(
                                         onClick = {
-                                            openAttachmentExternal(context, att, "تحميل الملف")
+                                            openAttachmentExternal(context, att, trText("تحميل الملف", "Download file", isEn), isEn)
                                         },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) {
-                                        Text("[📥 تحميل]", fontSize = 9.sp, color = Color(0xFF38BDF8))
+                                        Text(tr("[📥 تحميل]", "[📥 Save]"), fontSize = 9.5.sp, color = StatusPriceSky)
                                     }
                                     TextButton(
                                         onClick = { onAttachmentsChanged(attachments.filter { it.id != att.id }) },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                                     ) {
-                                        Text("[🗑️ حذف]", fontSize = 9.sp, color = Color.Red)
+                                        Text(tr("[🗑️ حذف]", "[🗑️ Del]"), fontSize = 9.5.sp, color = StatusError)
                                     }
                                 }
                             }
@@ -322,74 +341,78 @@ fun ProductAttachmentsSection(
                     }
 
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.secondary.copy(alpha = 0.4f)),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("⚠️ ملاحظة:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-                            Text("• ملفات Excel/JSON ستظهر كجدول قابل للتصفح في ملفك الشخصي.", fontSize = 9.sp, color = Color.LightGray)
-                            Text("• ملفات PDF ستظهر كملف قابل للتحميل.", fontSize = 9.sp, color = Color.LightGray)
-                            Text("• الصور ستظهر في معرض الصور الخاص بمنتجاتك.", fontSize = 9.sp, color = Color.LightGray)
+                            Text(tr("⚠️ ملاحظة:", "⚠️ Note:"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                            Text(tr("• ملفات Excel/JSON ستظهر كجدول قابل للتصفح في ملفك الشخصي.", "• Excel/JSON files appear as browsable tables on your profile."), fontSize = 9.5.sp, color = themeColors.textSecondary)
+                            Text(tr("• ملفات PDF ستظهر كملف قابل للتحميل.", "• PDF files appear as downloadable documents."), fontSize = 9.5.sp, color = themeColors.textSecondary)
+                            Text(tr("• الصور ستظهر في معرض الصور الخاص بمنتجاتك.", "• Images appear in your product gallery."), fontSize = 9.5.sp, color = themeColors.textSecondary)
                         }
                     }
                 }
 
                 "VISITOR_VIEW" -> {
                     Text(
-                        "🛒 منتجاتنا/خدماتنا",
+                        tr("🛒 منتجاتنا/خدماتنا", "🛒 Products & Services"),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = themeColors.accent
                     )
-                    Text("تعرف على قائمة منتجاتنا/خدماتنا:", fontSize = 10.sp, color = Color.LightGray)
+                    Text(tr("تعرف على قائمة منتجاتنا/خدماتنا:", "Browse our product/service files:"), fontSize = 10.sp, color = themeColors.textSecondary)
 
                     val pdfs = attachments.filter { it.type == "PDF" }
                     val excels = attachments.filter { it.type == "EXCEL" || it.type == "CSV" }
                     val images = attachments.filter { it.type == "IMAGE" }
 
                     if (pdfs.isNotEmpty() || excels.isNotEmpty()) {
-                        Text("📄 الكتالوجات والملفات:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(tr("📄 الكتالوجات والملفات:", "📄 Catalogs & Files:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                         pdfs.forEach { p ->
                             Button(
                                 onClick = {
-                                    openAttachmentExternal(context, p, "تحميل المنيو (PDF)")
+                                    openAttachmentExternal(context, p, trText("تحميل المنيو (PDF)", "Download PDF", isEn), isEn)
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
+                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.secondary.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("👉 [تحميل المنيو (PDF)] (${p.fileName} - ${(p.size / 1024)}KB)", fontSize = 10.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                                Text("👉 [PDF] (${p.fileName} - ${(p.size / 1024)}KB)", fontSize = 10.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                             }
                         }
                         excels.forEach { ex ->
                             Button(
                                 onClick = {
-                                    openAttachmentExternal(context, ex, "تحميل قائمة الأسعار")
+                                    openAttachmentExternal(context, ex, trText("تحميل قائمة الأسعار", "Download price list", isEn), isEn)
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.surface),
+                                colors = ButtonDefaults.buttonColors(containerColor = themeColors.secondary.copy(alpha = 0.6f)),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("👉 [تحميل قائمة الأسعار (Excel)] (${ex.fileName} - ${(ex.size / 1024)}KB)", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                Text("👉 [Excel] (${ex.fileName} - ${(ex.size / 1024)}KB)", fontSize = 10.sp, color = StatusSuccess, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
 
                     if (attachments.isEmpty()) {
-                        Text("لا توجد ملفات أو مرفقات مضافة حالياً من قبل صاحب المنشأة.", fontSize = 10.sp, color = Color.Gray)
+                        Text(
+                            tr("لا توجد ملفات أو مرفقات مضافة حالياً من قبل صاحب المنشأة.", "No files or attachments added by the owner yet."),
+                            fontSize = 10.sp,
+                            color = themeColors.textSecondary
+                        )
                     }
 
                     if (images.isNotEmpty()) {
-                        Text("🖼️ معرض صور المنتجات:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                        Text(tr("🖼️ معرض صور المنتجات:", "🖼️ Product gallery:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(images, key = { it.id }) { img ->
                                 Box(
                                     modifier = Modifier
                                         .size(72.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(themeColors.surface)
-                                        .clickable { openAttachmentExternal(context, img, "معاينة الصورة") },
+                                        .background(themeColors.secondary)
+                                        .clickable { openAttachmentExternal(context, img, trText("معاينة الصورة", "Preview image", isEn), isEn) },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     com.example.ui.components.SmartAsyncImage(
@@ -410,17 +433,23 @@ fun ProductAttachmentsSection(
     if (showAddDialog) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("📁 رفع مرفق جديد", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+            containerColor = themeColors.surface,
+            title = { Text(tr("📁 رفع مرفق جديد", "📁 Upload new attachment"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("اختر صيغة وصنف الملف المطلوب رفعـه:", fontSize = 11.sp, color = Color.Gray)
+                    Text(tr("اختر صيغة وصنف الملف المطلوب رفعه:", "Select the file format to upload:"), fontSize = 11.sp, color = themeColors.textSecondary)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf("EXCEL" to "📊 Excel", "PDF" to "📄 PDF", "IMAGE" to "🖼️ صورة", "JSON" to "📋 JSON").forEach { (type, lbl) ->
+                        listOf(
+                            "EXCEL" to "📊 Excel",
+                            "PDF" to "📄 PDF",
+                            "IMAGE" to tr("🖼️ صورة", "🖼️ Image"),
+                            "JSON" to "📋 JSON"
+                        ).forEach { (type, lbl) ->
                             FilterChip(
                                 selected = selectedType == type,
                                 onClick = { selectedType = type },
@@ -432,7 +461,7 @@ fun ProductAttachmentsSection(
                     OutlinedTextField(
                         value = customFileName,
                         onValueChange = { customFileName = it },
-                        label = { Text("اسم الملف (مثال: menu.pdf أو prices.xlsx)") },
+                        label = { Text(tr("اسم الملف (مثال: menu.pdf أو prices.xlsx)", "File name (e.g. menu.pdf or prices.xlsx)")) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -455,7 +484,7 @@ fun ProductAttachmentsSection(
                     modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                 ) {
-                    Text("اختر من هاتفـك 📱", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text(tr("اختر من هاتفك 📱", "Choose from device 📱"), color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -463,7 +492,7 @@ fun ProductAttachmentsSection(
                     onClick = { showAddDialog = false },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("إلغاء", maxLines = 1, softWrap = false)
+                    Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                 }
             }
         )

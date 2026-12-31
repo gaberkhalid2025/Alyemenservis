@@ -52,6 +52,16 @@ import coil.compose.AsyncImage
 import com.example.data.models.ChatMessage
 import com.example.data.models.MediaType
 import com.example.data.models.MessageStatus
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusInfoStrong
+import com.example.ui.theme.StatusPriceSky
+import com.example.ui.theme.StatusRose
+import com.example.ui.theme.StatusSelectedGreenContainer
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusVioletStrong
+import com.example.ui.theme.StatusVipGold
+import com.example.ui.theme.StatusWarningBright
+import com.example.ui.tr
 import com.example.utils.AudioPlayerManager
 import com.example.utils.ChatIcons
 import com.example.utils.DateFormatter
@@ -101,9 +111,9 @@ fun ChatBubbleItem(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                color = (themeColors?.surface ?: androidx.compose.material3.MaterialTheme.colorScheme.surface).copy(alpha = 0.9f),
+                color = (themeColors?.surface ?: MaterialTheme.colorScheme.surface).copy(alpha = 0.95f),
                 shape = RoundedCornerShape(20.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.25f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, StatusPriceSky.copy(alpha = 0.35f)),
                 shadowElevation = 2.dp
             ) {
                 Row(
@@ -113,7 +123,7 @@ fun ChatBubbleItem(
                 ) {
                     Text(
                         text = cleanText,
-                        color = Color(0xFFE2E8F0),
+                        color = themeColors?.textPrimary ?: MaterialTheme.colorScheme.onSurface,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
@@ -121,7 +131,7 @@ fun ChatBubbleItem(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = formattedTime,
-                        color = Color(0xFF94A3B8),
+                        color = themeColors?.textSecondary ?: MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 9.5.sp
                     )
                 }
@@ -141,21 +151,28 @@ fun ChatBubbleItem(
             message.senderName.contains("الادارة", ignoreCase = true)
     )
 
-    val primaryColor = themeColors?.primary ?: Color(0xFF1E88E5)
-    val surfaceColor = themeColors?.surface ?: Color(0xFF1E293B)
-    val textPrimaryColor = themeColors?.textPrimary ?: Color.White
+    val primaryColor = themeColors?.primary ?: MaterialTheme.colorScheme.primary
+    val surfaceColor = themeColors?.surface ?: MaterialTheme.colorScheme.surface
+    val bubbleTextColor = when {
+        isMe || isSupport -> OnColorLight
+        else -> themeColors?.textPrimary ?: MaterialTheme.colorScheme.onSurface
+    }
+    val bubbleSecondaryTextColor = when {
+        isMe || isSupport -> OnColorLight.copy(alpha = 0.85f)
+        else -> themeColors?.textSecondary ?: MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     // Dynamic gradient by entity type for the sender bubble
     val bubbleBrush = if (isMe) {
         when (relatedEntityType?.uppercase()) {
-            "PROVIDER" -> Brush.horizontalGradient(listOf(Color(0xFF2563EB), Color(0xFF1D4ED8)))
-            "STORE", "RESTAURANT" -> Brush.horizontalGradient(listOf(Color(0xFF059669), Color(0xFF047857)))
-            "MEDICAL" -> Brush.horizontalGradient(listOf(Color(0xFFE11D48), Color(0xFFBE123C)))
-            "PROPERTY" -> Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFF6D28D9)))
+            "PROVIDER" -> Brush.horizontalGradient(listOf(StatusInfoStrong, StatusInfoStrong.copy(alpha = 0.88f)))
+            "STORE", "RESTAURANT" -> Brush.horizontalGradient(listOf(StatusSuccess, StatusSelectedGreenContainer))
+            "MEDICAL" -> Brush.horizontalGradient(listOf(StatusRose, StatusRose.copy(alpha = 0.85f)))
+            "PROPERTY" -> Brush.horizontalGradient(listOf(StatusVioletStrong, StatusVioletStrong.copy(alpha = 0.85f)))
             else -> Brush.horizontalGradient(listOf(primaryColor, primaryColor.copy(alpha = 0.9f)))
         }
     } else if (isSupport) {
-        Brush.horizontalGradient(listOf(Color(0xFF112618), Color(0xFF1B3D28)))
+        Brush.horizontalGradient(listOf(StatusSelectedGreenContainer, StatusSelectedGreenContainer.copy(alpha = 0.9f)))
     } else {
         Brush.horizontalGradient(listOf(surfaceColor, surfaceColor))
     }
@@ -229,13 +246,13 @@ fun ChatBubbleItem(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .background(Color(0xFF38BDF8), CircleShape),
+                    .background(StatusPriceSky, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Reply,
-                    contentDescription = "رد",
-                    tint = Color.White,
+                    contentDescription = tr("رد", "Reply"),
+                    tint = OnColorLight,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -257,7 +274,7 @@ fun ChatBubbleItem(
                             Modifier.border(
                                 width = 1.dp,
                                 brush = Brush.linearGradient(
-                                    colors = listOf(Color(0xFFFFD700), Color(0xFF10B981))
+                                    colors = listOf(StatusVipGold, StatusSuccess)
                                 ),
                                 shape = bubbleShape
                             )
@@ -272,9 +289,9 @@ fun ChatBubbleItem(
                 // Support badge
                 if (isSupport) {
                     Text(
-                        text = "🛠️ الدعم الفني والإدارة",
+                        text = tr("🛠️ الدعم الفني والإدارة", "🛠️ Support & Admin"),
                         fontSize = 10.sp,
-                        color = Color(0xFFFFD700),
+                        color = StatusVipGold,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
@@ -289,9 +306,9 @@ fun ChatBubbleItem(
                             .padding(bottom = 4.dp)
                     ) {
                         Text(
-                            text = "📌 مثبتة",
+                            text = tr("📌 مثبتة", "📌 Pinned"),
                             fontSize = 10.sp,
-                            color = Color(0xFFFFD54F),
+                            color = StatusWarningBright,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -300,7 +317,11 @@ fun ChatBubbleItem(
                 // Replying quote preview
                 if (!message.replyToText.isNullOrBlank()) {
                     Surface(
-                        color = Color.Black.copy(alpha = 0.25f),
+                        color = if (isMe || isSupport) {
+                            Color.Black.copy(alpha = 0.22f)
+                        } else {
+                            (themeColors?.secondary ?: MaterialTheme.colorScheme.surfaceVariant).copy(alpha = 0.7f)
+                        },
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -321,13 +342,13 @@ fun ChatBubbleItem(
                                 modifier = Modifier
                                     .width(3.dp)
                                     .height(28.dp)
-                                    .background(Color(0xFF64B5F6), RoundedCornerShape(2.dp))
+                                    .background(StatusPriceSky, RoundedCornerShape(2.dp))
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = message.replyToText,
                                 fontSize = 11.sp,
-                                color = Color.LightGray,
+                                color = bubbleSecondaryTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -348,7 +369,7 @@ fun ChatBubbleItem(
                             ) {
                                 com.example.ui.components.SmartAsyncImage(
                                     model = message.mediaUrl,
-                                    contentDescription = "صورة مرفقة",
+                                    contentDescription = tr("صورة مرفقة", "Attached image"),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop,
                                     fallbackEmoji = "🖼️"
@@ -371,7 +392,7 @@ fun ChatBubbleItem(
                 if (message.message.isNotBlank() && message.mediaType != MediaType.FILE && message.mediaType != MediaType.LOCATION && message.mediaType != MediaType.AUDIO) {
                     Text(
                         text = message.message,
-                        color = textPrimaryColor,
+                        color = bubbleTextColor,
                         fontSize = 13.5.sp,
                         lineHeight = 18.sp
                     )

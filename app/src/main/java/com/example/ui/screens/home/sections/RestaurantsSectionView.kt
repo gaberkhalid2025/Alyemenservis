@@ -42,6 +42,18 @@ import com.example.ui.trText
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.screens.home.extensions.isRestaurantOrCafe
 import com.example.ui.theme.CairoFontFamily
+import com.example.ui.theme.OnColorDark
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusOrange
+import com.example.ui.theme.StatusPriceSky
+import com.example.ui.theme.StatusRatingBg
+import com.example.ui.theme.StatusRatingFg
+import com.example.ui.theme.StatusRose
+import com.example.ui.theme.StatusSky
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusTeal
+import com.example.ui.theme.StatusVipGold
+import com.example.ui.theme.StatusWarning
 import com.example.ui.theme.TajawalFontFamily
 import com.example.utils.VisualThemePalette
 
@@ -116,13 +128,13 @@ fun RestaurantsSectionView(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
-                    color = Color.White
+                    color = themeColors.textPrimary
                 )
                 Text(
                     text = tr("تصفح أشهر المطاعم والوجبات والكافيهات والمخابز في اليمن", "Browse popular restaurants, cafes, and bakeries across Yemen"),
                     fontSize = 10.5.sp,
                     fontFamily = TajawalFontFamily,
-                    color = Color.Gray,
+                    color = themeColors.textSecondary,
                     maxLines = 1
                 )
             }
@@ -218,7 +230,7 @@ fun RestaurantsSectionView(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(Brush.linearGradient(listOf(Color(0xFFE11D48), Color(0xFFF97316)))),
+                                            .background(Brush.linearGradient(listOf(StatusRose, StatusOrange))),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text("🍲", fontSize = 48.sp)
@@ -239,8 +251,8 @@ fun RestaurantsSectionView(
                                 // شارة التوصيل (20-35 دقيقة)
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = Color.Black.copy(alpha = 0.7f),
-                                    border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.2f)),
+                                    color = OnColorDark.copy(alpha = 0.72f),
+                                    border = BorderStroke(0.6.dp, OnColorLight.copy(alpha = 0.2f)),
                                     modifier = Modifier
                                         .align(Alignment.TopStart)
                                         .padding(10.dp)
@@ -250,8 +262,8 @@ fun RestaurantsSectionView(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(12.dp))
-                                        Text(tr("20-35 دقيقة", "20-35 min"), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Icon(Icons.Default.AccessTime, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(12.dp))
+                                        Text(tr("20-35 دقيقة", "20-35 min"), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                                     }
                                 }
 
@@ -265,14 +277,14 @@ fun RestaurantsSectionView(
                                     if (store.isVip) {
                                         Surface(
                                             shape = RoundedCornerShape(999.dp),
-                                            color = Color(0xFFFFD700).copy(alpha = 0.25f),
-                                            border = BorderStroke(0.8.dp, Color(0xFFFFD700))
+                                            color = StatusVipGold.copy(alpha = 0.25f),
+                                            border = BorderStroke(0.8.dp, StatusVipGold)
                                         ) {
                                             Text(
                                                 text = "⭐ VIP",
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFFFFD700),
+                                                color = StatusVipGold,
                                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                             )
                                         }
@@ -280,13 +292,13 @@ fun RestaurantsSectionView(
 
                                     Surface(
                                         shape = RoundedCornerShape(999.dp),
-                                        color = Color(0xFFFEF3C7)
+                                        color = StatusRatingBg
                                     ) {
                                         Text(
                                             text = if (store.rating > 0f && store.numReviews > 0) "⭐ ${String.format(java.util.Locale.US, "%.1f", store.rating)}" else tr("جديد ✨", "New ✨"),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFFB45309),
+                                            color = StatusRatingFg,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
@@ -314,7 +326,7 @@ fun RestaurantsSectionView(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = CairoFontFamily,
-                                        color = Color.White,
+                                        color = themeColors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -323,7 +335,7 @@ fun RestaurantsSectionView(
                                         text = if (minMealPrice != null) "${tr("تبدأ من", "From")} ${com.example.utils.formatCurrencyYer(minMealPrice)}" else tr("أسعار تنافسية", "Competitive prices"),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8)
+                                        color = StatusPriceSky
                                     )
                                 }
 
@@ -331,23 +343,23 @@ fun RestaurantsSectionView(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = Color.White.copy(alpha = 0.06f)
+                                        color = themeColors.textPrimary.copy(alpha = 0.08f)
                                     ) {
                                         Text(
                                             text = tr("مأكولات طازجة", "Fresh Food"),
                                             fontSize = 9.5.sp,
-                                            color = Color(0xFFCBD5E1),
+                                            color = themeColors.textSecondary,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = Color(0xFF10B981).copy(alpha = 0.15f)
+                                        color = StatusSuccess.copy(alpha = 0.15f)
                                     ) {
                                         Text(
                                             text = tr("توصيل سريع", "Fast Delivery"),
                                             fontSize = 9.5.sp,
-                                            color = Color(0xFF10B981),
+                                            color = StatusSuccess,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
@@ -363,18 +375,18 @@ fun RestaurantsSectionView(
                                     Text(
                                         text = "📍 ${if (store.cityId.isBlank()) tr("اليمن", "Yemen") else localizeCityName(store.cityId, isEn)} - ${store.localNeighborhood.ifBlank { tr("وسط المدينة", "City Center") }}",
                                         fontSize = 11.sp,
-                                        color = Color(0xFF94A3B8)
+                                        color = themeColors.textSecondary
                                     )
                                     if (store.workingHours.isNotBlank()) {
                                         Text(
                                             text = "⏱️ ${store.workingHours}",
                                             fontSize = 10.sp,
-                                            color = Color(0xFF94A3B8)
+                                            color = themeColors.textSecondary
                                         )
                                     }
                                 }
 
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.07f), thickness = 0.8.dp)
+                                HorizontalDivider(color = themeColors.border.copy(alpha = 0.5f), thickness = 0.8.dp)
 
                                 // أزرار التفاعل المباشر
                                 Row(
@@ -385,13 +397,13 @@ fun RestaurantsSectionView(
                                     Button(
                                         onClick = { onStoreClick(store) },
                                         shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                                        colors = ButtonDefaults.buttonColors(containerColor = StatusRose),
                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                     ) {
-                                        Icon(Icons.Default.RestaurantMenu, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.RestaurantMenu, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(tr("اطلب وجبتك / تصفح القائمة", "Order / View Menu"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(tr("اطلب وجبتك / تصفح القائمة", "Order / View Menu"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                                     }
 
                                     if (store.phone.isNotBlank()) {
@@ -402,9 +414,9 @@ fun RestaurantsSectionView(
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
-                                                .background(Color(0xFF10B981), RoundedCornerShape(12.dp))
+                                                .background(StatusSuccess, RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = tr("اتصال", "Call"), tint = OnColorLight, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -415,9 +427,9 @@ fun RestaurantsSectionView(
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
-                                                .background(Color(0xFF0F766E), RoundedCornerShape(12.dp))
+                                                .background(StatusTeal, RoundedCornerShape(12.dp))
                                         ) {
-                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.LocationOn, contentDescription = tr("موقع على الخريطة", "View on map"), tint = OnColorLight, modifier = Modifier.size(18.dp))
                                         }
                                     }
 
@@ -440,9 +452,9 @@ fun RestaurantsSectionView(
                                         },
                                         modifier = Modifier
                                             .size(48.dp)
-                                            .background(Color(0xFF0284C7), RoundedCornerShape(12.dp))
+                                            .background(StatusSky, RoundedCornerShape(12.dp))
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Chat, contentDescription = tr("محادثة", "Chat"), tint = OnColorLight, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }

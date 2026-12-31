@@ -21,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,6 +33,11 @@ import com.example.data.models.InstantRequestEntity
 import com.example.data.models.RequestOfferEntity
 import com.example.ui.MainViewModel
 import com.example.ui.components.InteractiveMapLocationPickerDialog
+import com.example.ui.theme.OnColorDark
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import com.example.utils.LandmarkAddress
 import com.example.utils.OfflineYemenGazetteer
 import com.example.utils.VisualThemePalette
@@ -111,15 +115,16 @@ fun InstantRequestList(
             )
         }
     } else {
+        val offersByRequest = remember(offers) { offers.groupBy { it.requestId } }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(requests, key = { it.id }) { req ->
-                val reqOffers = offers.filter { it.requestId == req.id }
+                val reqOffersCount = offersByRequest[req.id].orEmpty().size
                 InstantRequestCard(
                     req = req,
-                    offersCount = reqOffers.size,
+                    offersCount = reqOffersCount,
                     currentUserId = currentUserId,
                     themeColors = themeColors,
                     onViewOffers = { onViewOffers(req) },
@@ -155,17 +160,17 @@ fun InstantRequestCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = themeColors.surface),
-        border = BorderStroke(1.dp, Color.DarkGray)
+        border = BorderStroke(1.dp, themeColors.border)
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(req.serviceTitle, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                Text(req.serviceTitle, fontWeight = FontWeight.Bold, color = themeColors.textPrimary, fontSize = 15.sp)
                 Text(statusDisplay, color = themeColors.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-            Text(req.description, color = Color.LightGray, fontSize = 12.sp)
+            Text(req.description, color = themeColors.textSecondary, fontSize = 12.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tr("المدينة: ${localizeCityName(req.userCity, isEn)}", "City: ${localizeCityName(req.userCity, isEn)}"), color = Color.Gray, fontSize = 11.sp)
-                Text(tr("العروض: $offersCount", "Offers: $offersCount"), color = Color(0xFFF59E0B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("المدينة: ${localizeCityName(req.userCity, isEn)}", "City: ${localizeCityName(req.userCity, isEn)}"), color = themeColors.textSecondary, fontSize = 11.sp)
+                Text(tr("العروض: $offersCount", "Offers: $offersCount"), color = StatusWarning, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             
             Spacer(modifier = Modifier.height(4.dp))
@@ -174,18 +179,18 @@ fun InstantRequestCard(
                 if (req.userId == currentUserId) {
                     Button(
                         onClick = onViewOffers,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                     ) {
-                        Text(tr("مراجعة العروض", "Review Offers"), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("مراجعة العروض", "Review Offers"), color = OnColorDark, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 } else if (req.status == "WAITING_FOR_OFFERS" || req.status == "REVIEWING_OFFERS") {
                     Button(
                         onClick = onSubmitOffer,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6))
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusInfo)
                     ) {
-                        Text(tr("تقديم عرض سعر", "Submit Quote"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("تقديم عرض سعر", "Submit Quote"), color = OnColorLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -236,7 +241,7 @@ fun CreateInstantRequestDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("طلب خدمة أو سلعة فورية", "Request Instant Service or Item"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        title = { Text(tr("طلب خدمة أو سلعة فورية", "Request Instant Service or Item"), color = themeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = {
             Column(
                 modifier = Modifier
@@ -252,11 +257,11 @@ fun CreateInstantRequestDialog(
                         label = { Text(tr("القسم المختص", "Section")) },
                         trailingIcon = {
                             IconButton(onClick = { sectionDropdownExpanded = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = tr("اختيار القسم", "Select section"), tint = Color.White)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = tr("اختيار القسم", "Select section"), tint = themeColors.textPrimary)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(color = Color.White)
+                        textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary)
                     )
                     DropdownMenu(
                         expanded = sectionDropdownExpanded,
@@ -279,7 +284,7 @@ fun CreateInstantRequestDialog(
                     onValueChange = { title = it },
                     label = { Text(tr("عنوان الطلب / السلعة / الخدمة *", "Request / Item / Service Title *")) },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = LocalTextStyle.current.copy(color = Color.White)
+                    textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = details,
@@ -287,21 +292,21 @@ fun CreateInstantRequestDialog(
                     label = { Text(tr("التفاصيل والمواصفات المطلوبة", "Details & Specifications")) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
-                    textStyle = LocalTextStyle.current.copy(color = Color.White)
+                    textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it },
                     label = { Text(tr("المدينة / المحافظة *", "City / Governorate *")) },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = LocalTextStyle.current.copy(color = Color.White)
+                    textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = neighborhood,
                     onValueChange = { neighborhood = it },
                     label = { Text(tr("الحي / المعلم / عنوان التوصيل", "Neighborhood / Landmark / Address")) },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = LocalTextStyle.current.copy(color = Color.White)
+                    textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary)
                 )
                 OutlinedTextField(
                     value = phoneInput,
@@ -310,13 +315,13 @@ fun CreateInstantRequestDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = LocalTextStyle.current.copy(color = Color.White)
+                    textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary)
                 )
                 OutlinedButton(
                     onClick = { showMapPicker = true },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFF10B981))
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = StatusSuccess)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (hasPickedCoords) {
@@ -327,7 +332,7 @@ fun CreateInstantRequestDialog(
                         } else {
                             tr("📍 تحديد الموقع على خريطة التطبيق", "📍 Pick Location on Map")
                         },
-                        color = Color(0xFF10B981),
+                        color = StatusSuccess,
                         fontSize = 12.sp
                     )
                 }
@@ -390,14 +395,17 @@ fun CreateInstantRequestDialog(
                     }
                 },
                 enabled = !isSubmitting && title.isNotBlank() && city.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
+                colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                if (isSubmitting) CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(16.dp))
-                else Text(tr("نشر الطلب 🚀", "Post Request 🚀"), color = Color.Black, fontWeight = FontWeight.Bold)
+                if (isSubmitting) CircularProgressIndicator(color = OnColorDark, modifier = Modifier.size(16.dp))
+                else Text(tr("نشر الطلب 🚀", "Post Request 🚀"), color = OnColorDark, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr("إلغاء", "Cancel"), color = Color.Gray) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary)
+            }
         },
         containerColor = themeColors.surface
     )

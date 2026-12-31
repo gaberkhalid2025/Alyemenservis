@@ -20,6 +20,10 @@ import com.example.data.ProviderEntity
 import com.example.data.RatingEntity
 import com.example.ui.MainViewModel
 import com.example.ui.addRating
+import com.example.ui.isEnglish
+import com.example.ui.theme.StatusWarning
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.utils.VisualThemePalette
 import com.example.utils.getStarsString
 
@@ -31,6 +35,7 @@ internal fun AddReviewForm(
     onSubmitted: () -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     var ratingStars by remember { mutableStateOf(5) }
@@ -43,7 +48,7 @@ internal fun AddReviewForm(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("تقييمك لمقدم الخدمة:", fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
+            Text(tr("تقييمك لمقدم الخدمة:", "Your rating:"), fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Bold)
 
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 (1..5).forEach { star ->
@@ -59,13 +64,13 @@ internal fun AddReviewForm(
             OutlinedTextField(
                 value = commentText,
                 onValueChange = { commentText = it },
-                placeholder = { Text("اكتب تجربتك أو رأيك هنا...", fontSize = 11.sp, color = Color.Gray) },
+                placeholder = { Text(tr("اكتب تجربتك أو رأيك هنا...", "Write your review here..."), fontSize = 11.sp, color = themeColors.textSecondary) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = themeColors.textPrimary,
                     unfocusedTextColor = themeColors.textPrimary,
                     focusedBorderColor = themeColors.accent,
-                    unfocusedBorderColor = Color.DarkGray
+                    unfocusedBorderColor = themeColors.border
                 ),
                 maxLines = 2
             )
@@ -78,11 +83,11 @@ internal fun AddReviewForm(
                         cleanUid.startsWith("guest_", ignoreCase = true) ||
                         cleanUid.startsWith("usr_guest_", ignoreCase = true)
                     ) {
-                        Toast.makeText(context, "يرجى تسجيل الدخول أولاً لإرسال تقييمك", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, trText("يرجى تسجيل الدخول أولاً لإرسال تقييمك", "Please sign in first to submit a review", isEn), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     if (commentText.trim().isBlank()) {
-                        Toast.makeText(context, "يرجى كتابة تعليقك أولاً", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, trText("يرجى كتابة تعليقك أولاً", "Please write your comment first", isEn), Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     isSending = true
@@ -93,7 +98,7 @@ internal fun AddReviewForm(
                         userId = cleanUid,
                         rating = ratingStars.toFloat(),
                         comment = commentText.trim(),
-                        userName = currentUserName.ifBlank { "عميل تطبيق دليل اليمن" },
+                        userName = currentUserName.ifBlank { trText("عميل تطبيق دليل اليمن", "Al-Yemen Services Customer", isEn) },
                         timestamp = System.currentTimeMillis()
                     )
                     viewModel.addRating(r)
@@ -105,7 +110,7 @@ internal fun AddReviewForm(
                 enabled = !isSending,
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("إرسال التقييم 🚀", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("إرسال التقييم 🚀", "Submit Review 🚀"), color = themeColors.scheme.onTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -119,6 +124,7 @@ fun ProviderReviewsListDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     val currentUserName by viewModel.currentUserName.collectAsStateWithLifecycle()
     val allRatingsState = viewModel.ratings.collectAsStateWithLifecycle()
@@ -142,32 +148,33 @@ fun ProviderReviewsListDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("💬 الآراء والتجارب لـ ${provider.name}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                Text(tr("💬 الآراء والتجارب لـ ${provider.name}", "💬 Reviews for ${provider.name}"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                 val ratingDisplay = if (provider.rating <= 0f && providerRatings.isEmpty() && provider.numReviews == 0) {
-                    "جديد ✨ (بانتظار أول تقييم)"
+                    tr("جديد ✨ (بانتظار أول تقييم)", "New ✨ (awaiting first review)")
                 } else {
-                    "${String.format(java.util.Locale.US, "%.1f", provider.rating)} / 5.0 (إجمالي ${maxOf(providerRatings.size, provider.numReviews)} رأي وتجربة)"
+                    val total = maxOf(providerRatings.size, provider.numReviews)
+                    "${String.format(java.util.Locale.US, "%.1f", provider.rating)} / 5.0 (${tr("إجمالي $total رأي وتجربة", "$total reviews")})"
                 }
-                Text("التقييم العام: $ratingDisplay", fontSize = 11.sp, color = Color.LightGray)
+                Text(tr("التقييم العام: $ratingDisplay", "Overall: $ratingDisplay"), fontSize = 11.sp, color = themeColors.textSecondary)
 
                 if (providerRatings.isEmpty()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                        colors = CardDefaults.cardColors(containerColor = themeColors.secondary.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp).fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("📝 لا توجد آراء أو تجارب مسجلة حالياً.", fontSize = 11.5.sp, color = Color.LightGray, fontWeight = FontWeight.SemiBold)
+                            Text(tr("📝 لا توجد آراء أو تجارب مسجلة حالياً.", "📝 No reviews yet."), fontSize = 11.5.sp, color = themeColors.textSecondary, fontWeight = FontWeight.SemiBold)
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("كن أول من يشارك رأيه وتجربته مع هذا المقدم!", fontSize = 10.5.sp, color = themeColors.accent)
+                            Text(tr("كن أول من يشارك رأيه وتجربته مع هذا المقدم!", "Be the first to share your experience!"), fontSize = 10.5.sp, color = themeColors.accent)
                         }
                     }
                 } else {
                     providerRatings.forEach { rev ->
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                            colors = CardDefaults.cardColors(containerColor = themeColors.secondary.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
@@ -176,25 +183,25 @@ fun ProviderReviewsListDialog(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = if (rev.userName.isNotBlank()) rev.userName else "عميل مجهول",
+                                        text = rev.userName.ifBlank { tr("عميل", "Customer") },
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = themeColors.accent
                                     )
-                                    Text(getStarsString(rev.rating), color = Color.Yellow, fontSize = 11.sp)
+                                    Text(getStarsString(rev.rating), color = StatusWarning, fontSize = 11.sp)
                                 }
                                 if (rev.comment.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(rev.comment, fontSize = 11.sp, color = Color.White)
+                                    Text(rev.comment, fontSize = 11.sp, color = themeColors.textPrimary)
                                 }
                             }
                         }
                     }
                 }
 
-                HorizontalDivider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 4.dp))
+                HorizontalDivider(color = themeColors.border, modifier = Modifier.padding(vertical = 4.dp))
 
-                Text("✍️ إضافة رأيك وتجربتك:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("✍️ إضافة رأيك وتجربتك:", "✍️ Add your review:"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -211,19 +218,19 @@ fun ProviderReviewsListDialog(
                             )
                         }
                     }
-                    Text("($selectedRating / 5)", fontSize = 11.sp, color = Color.Yellow, fontWeight = FontWeight.Bold)
+                    Text("($selectedRating / 5)", fontSize = 11.sp, color = StatusWarning, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedTextField(
                     value = reviewComment,
                     onValueChange = { reviewComment = it },
-                    placeholder = { Text("اكتب رأيك وتجربتك بالتفصيل هنا...", fontSize = 11.sp, color = Color.Gray) },
+                    placeholder = { Text(tr("اكتب رأيك وتجربتك بالتفصيل هنا...", "Write your detailed review here..."), fontSize = 11.sp, color = themeColors.textSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = themeColors.textPrimary,
                         unfocusedTextColor = themeColors.textPrimary,
                         focusedBorderColor = themeColors.accent,
-                        unfocusedBorderColor = Color.Gray
+                        unfocusedBorderColor = themeColors.border
                     ),
                     maxLines = 3
                 )
@@ -236,11 +243,11 @@ fun ProviderReviewsListDialog(
                             cleanUid.startsWith("guest_", ignoreCase = true) ||
                             cleanUid.startsWith("usr_guest_", ignoreCase = true)
                         ) {
-                            Toast.makeText(context, "يرجى تسجيل الدخول أولاً لإرسال تقييمك", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, trText("يرجى تسجيل الدخول أولاً لإرسال تقييمك", "Please sign in first to submit a review", isEn), Toast.LENGTH_SHORT).show()
                             return@Button
                         }
                         if (reviewComment.trim().isBlank()) {
-                            Toast.makeText(context, "يرجى كتابة ملاحظتك أو تجربتك أولاً", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, trText("يرجى كتابة ملاحظتك أو تجربتك أولاً", "Please write your comment first", isEn), Toast.LENGTH_SHORT).show()
                             return@Button
                         }
                         isSubmitting = true
@@ -251,7 +258,7 @@ fun ProviderReviewsListDialog(
                             userId = cleanUid,
                             rating = selectedRating.toFloat(),
                             comment = reviewComment.trim(),
-                            userName = currentUserName.ifBlank { "عميل تطبيق دليل اليمن" },
+                            userName = currentUserName.ifBlank { trText("عميل تطبيق دليل اليمن", "Al-Yemen Services Customer", isEn) },
                             timestamp = System.currentTimeMillis()
                         )
                         viewModel.addRating(newRating)
@@ -263,16 +270,15 @@ fun ProviderReviewsListDialog(
                     enabled = !isSubmitting,
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("إرسال الرأي والتجربة 🚀", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("إرسال الرأي والتجربة 🚀", "Submit Review 🚀"), color = themeColors.scheme.onTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
-                Button(
+                OutlinedButton(
                     onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("إغلاق ❌", color = Color.White, fontSize = 11.sp)
+                    Text(tr("إغلاق ❌", "Close ❌"), color = themeColors.textPrimary, fontSize = 11.sp)
                 }
             }
         }
@@ -297,33 +303,32 @@ fun GenericEntityReviewsDialog(
                 modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("💬 الآراء والتجارب لـ $title", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
+                Text(tr("💬 الآراء والتجارب لـ $title", "💬 Reviews for $title"), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
                 val genericRating = if (rating <= 0f && numReviews == 0) {
-                    "جديد ✨ (بانتظار أول تقييم)"
+                    tr("جديد ✨ (بانتظار أول تقييم)", "New ✨ (awaiting first review)")
                 } else {
-                    "${String.format(java.util.Locale.US, "%.1f", rating)} / 5.0 (إجمالي $numReviews تقييم)"
+                    "${String.format(java.util.Locale.US, "%.1f", rating)} / 5.0 (${tr("إجمالي $numReviews تقييم", "$numReviews reviews")})"
                 }
-                Text("التقييم العام: $genericRating", fontSize = 10.5.sp, color = Color.LightGray)
+                Text(tr("التقييم العام: $genericRating", "Overall: $genericRating"), fontSize = 10.5.sp, color = themeColors.textSecondary)
 
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = themeColors.surface),
+                    colors = CardDefaults.cardColors(containerColor = themeColors.secondary.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp).fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("📝 لا توجد آراء أو تجارب مسجلة حالياً لهذا القسم.", fontSize = 11.sp, color = Color.LightGray)
+                        Text(tr("📝 لا توجد آراء أو تجارب مسجلة حالياً لهذا القسم.", "📝 No reviews recorded for this section yet."), fontSize = 11.sp, color = themeColors.textSecondary)
                     }
                 }
 
-                Button(
+                OutlinedButton(
                     onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("إغلاق ❌", color = Color.White, fontSize = 11.sp)
+                    Text(tr("إغلاق ❌", "Close ❌"), color = themeColors.textPrimary, fontSize = 11.sp)
                 }
             }
         }

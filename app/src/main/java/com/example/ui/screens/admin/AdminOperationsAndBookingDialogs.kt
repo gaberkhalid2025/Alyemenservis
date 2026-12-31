@@ -17,12 +17,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.*
+import com.example.ui.theme.OnColorDark
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusNeutralDark
+import com.example.ui.theme.StatusOrange
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import com.example.utils.SecureHasher
 import com.example.utils.VisualThemePalette
 import com.example.utils.getAreaCoords
@@ -42,7 +49,7 @@ internal fun AdminOperationsAndBookingDialogs(
         AlertDialog(
             onDismissRequest = { state.showDeleteBookingConfirmId = null },
             containerColor = themeColors.surface,
-            title = { Text("⚠️ هل تقصد حذف الحجز نهائياً؟", color = Color.White) },
+            title = { Text("⚠️ هل تقصد حذف الحجز نهائياً؟", color = themeColors.textPrimary) },
             text = { Text("حذف هذا الحجز سيزيله من جدول حجوزات الدعم والمتابعة مباشرة.", color = themeColors.textSecondary) },
             confirmButton = {
                 Button(
@@ -50,14 +57,15 @@ internal fun AdminOperationsAndBookingDialogs(
                         viewModel.deleteBooking(bId)
                         state.showDeleteBookingConfirmId = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("نعم، امسح تماماً", color = Color.White)
+                    Text("نعم، امسح تماماً", color = OnColorLight)
                 }
             },
             dismissButton = {
-                Button(onClick = { state.showDeleteBookingConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("تراجع", maxLines = 1, softWrap = false)
+                Button(onClick = { state.showDeleteBookingConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark), modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("تراجع", color = OnColorLight, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -68,10 +76,10 @@ internal fun AdminOperationsAndBookingDialogs(
         AlertDialog(
             onDismissRequest = { state.showRejectionReasonDialogId = null },
             containerColor = themeColors.surface,
-            title = { Text("❌ رفض طلب الحجز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
+            title = { Text("❌ رفض طلب الحجز", color = themeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("الرجاء توضيح سبب رفض طلب الحجز ليتم إرساله للعميل مباشرة في التنبيهات:", color = Color.White, fontSize = 11.sp)
+                    Text("الرجاء توضيح سبب رفض طلب الحجز ليتم إرساله للعميل مباشرة في التنبيهات:", color = themeColors.textPrimary, fontSize = 11.sp)
                     OutlinedTextField(
                         value = state.bookingRejectionReasonInput,
                         onValueChange = { state.bookingRejectionReasonInput = it },
@@ -91,17 +99,19 @@ internal fun AdminOperationsAndBookingDialogs(
                             state.showRejectionReasonDialogId = null
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("تأكيد الرفض وإرسال السبب", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("تأكيد الرفض وإرسال السبب", color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 Button(
                     onClick = { state.showRejectionReasonDialogId = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    Text("إلغاء", color = OnColorLight, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -112,7 +122,7 @@ internal fun AdminOperationsAndBookingDialogs(
         AlertDialog(
             onDismissRequest = { state.showDeleteNotifConfirmId = null },
             containerColor = themeColors.surface,
-            title = { Text("⚠️ تأكيد حذف الإشعار الموجه", color = Color.White) },
+            title = { Text("⚠️ تأكيد حذف الإشعار الموجه", color = themeColors.textPrimary) },
             text = { Text("هذا الإشعار سيوضع كمنشور تالف وسيتم محوه من قاعدة بيانات الهواتف المحلية والمخزن.", color = themeColors.textSecondary) },
             confirmButton = {
                 Button(
@@ -120,14 +130,15 @@ internal fun AdminOperationsAndBookingDialogs(
                         viewModel.deleteNotification(nId)
                         state.showDeleteNotifConfirmId = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("نعم، احذف الذكرى")
+                    Text("نعم، احذف الذكرى", color = OnColorLight)
                 }
             },
             dismissButton = {
-                Button(onClick = { state.showDeleteNotifConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("تراجع", maxLines = 1, softWrap = false)
+                Button(onClick = { state.showDeleteNotifConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark), modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("تراجع", color = OnColorLight, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -149,13 +160,13 @@ internal fun AdminOperationsAndBookingDialogs(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(200.dp)
-                            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .background(themeColors.background.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                             .padding(8.dp)
                     ) {
                         LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(ch.messages, key = { it.id }) { msg ->
                                 val alignment = if (msg.senderId == "admin") Alignment.End else Alignment.Start
-                                val bubbleBg = if (msg.senderId == "admin") themeColors.primary else Color.Gray.copy(alpha = 0.3f)
+                                val bubbleBg = if (msg.senderId == "admin") themeColors.primary else StatusNeutralDark.copy(alpha = 0.85f)
                                 Column(horizontalAlignment = alignment, modifier = Modifier.fillMaxWidth()) {
                                     Box(
                                         modifier = Modifier
@@ -163,7 +174,7 @@ internal fun AdminOperationsAndBookingDialogs(
                                             .background(bubbleBg)
                                             .padding(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
-                                        Text(msg.message, fontSize = 11.sp, color = Color.White)
+                                        Text(msg.message, fontSize = 11.sp, color = OnColorLight)
                                     }
                                     Text(msg.senderName, fontSize = 9.sp, color = themeColors.textSecondary)
                                 }
@@ -191,10 +202,10 @@ internal fun AdminOperationsAndBookingDialogs(
                                     state.adminChatReplyInput = ""
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Green),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("إرسال الرد الموثق", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("إرسال الرد الموثق", color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = {
@@ -204,10 +215,10 @@ internal fun AdminOperationsAndBookingDialogs(
                                     state.showActiveChatChannelObj = updatedCh
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA580C)),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusOrange),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text(if (ch.isBlocked) "إلغاء الحظر" else "حظر الطرفين", fontSize = 11.sp)
+                            Text(if (ch.isBlocked) "إلغاء الحظر" else "حظر الطرفين", color = OnColorLight, fontSize = 11.sp)
                         }
                     }
                 }
@@ -220,7 +231,7 @@ internal fun AdminOperationsAndBookingDialogs(
         AlertDialog(
             onDismissRequest = { state.showDeleteChatConfirmId = null },
             containerColor = themeColors.surface,
-            title = { Text("⚠️ هل أنت متأكد من مسح ملفات السجل صراحة؟", color = Color.White) },
+            title = { Text("⚠️ هل أنت متأكد من مسح ملفات السجل صراحة؟", color = themeColors.textPrimary) },
             text = { Text("سيتم اقتطاع وحذف قنوات الشات من قاعدة الداتا فوراً دون أي إمكانية استرجاع.", color = themeColors.textSecondary) },
             confirmButton = {
                 Button(
@@ -228,14 +239,15 @@ internal fun AdminOperationsAndBookingDialogs(
                         viewModel.deleteChatChannel(chId)
                         state.showDeleteChatConfirmId = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("حذف ذيل المحادثة كاملة")
+                    Text("حذف ذيل المحادثة كاملة", color = OnColorLight)
                 }
             },
             dismissButton = {
-                Button(onClick = { state.showDeleteChatConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)) {
-                    Text("إلغاء", maxLines = 1, softWrap = false)
+                Button(onClick = { state.showDeleteChatConfirmId = null }, colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark), modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("إلغاء", color = OnColorLight, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -249,7 +261,9 @@ internal fun AdminOperationsAndBookingDialogs(
         var editCustService by rememberSaveable(booking.id) { mutableStateOf(booking.serviceType) }
         var editCustDate by rememberSaveable(booking.id) { mutableStateOf(booking.date.ifBlank { booking.dateString }) }
         var editCustTime by rememberSaveable(booking.id) { mutableStateOf(booking.time.ifBlank { booking.timeString }) }
-        var editCustStatus by rememberSaveable(booking.id) { mutableStateOf(booking.status) }
+        var editCustStatus by rememberSaveable(booking.id) {
+            mutableStateOf(if (booking.status == "APPROVED") "ACCEPTED" else booking.status)
+        }
         var editCustPassword by rememberSaveable(booking.id) {
             mutableStateOf(if (booking.pinCode.isNotBlank()) "••••" else "")
         }
@@ -264,7 +278,7 @@ internal fun AdminOperationsAndBookingDialogs(
                     modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("✏️ تعديل بيانات استمارة الحجز", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("✏️ تعديل بيانات استمارة الحجز", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                     OutlinedTextField(
                         value = editCustName,
@@ -318,7 +332,7 @@ internal fun AdminOperationsAndBookingDialogs(
                         value = editCustPassword,
                         onValueChange = { editCustPassword = it },
                         label = { Text("🔑 رمز المرور السري (تغيير/إعادة تعيين)") },
-                        placeholder = { Text("اتركه فارغاً للإبقاء على الرمز الحالي", color = Color.Gray, fontSize = 11.sp) },
+                        placeholder = { Text("اتركه فارغاً للإبقاء على الرمز الحالي", color = themeColors.textSecondary, fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
@@ -328,22 +342,23 @@ internal fun AdminOperationsAndBookingDialogs(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val statuses = listOf("PENDING", "APPROVED", "IN_PROGRESS", "COMPLETED", "REJECTED")
+                        val statuses = listOf("PENDING", "ACCEPTED", "IN_PROGRESS", "COMPLETED", "REJECTED")
                         statuses.forEach { st ->
-                            val isSel = editCustStatus == st
+                            val isSel = editCustStatus == st || (st == "ACCEPTED" && editCustStatus == "APPROVED")
                             val color = when (st) {
-                                "PENDING" -> Color(0xFFF59E0B)
-                                "APPROVED" -> Color.Green
-                                "IN_PROGRESS" -> Color(0xFF3B82F6)
-                                "COMPLETED" -> Color(0xFF10B981)
-                                else -> Color.Red
+                                "PENDING" -> StatusWarning
+                                "ACCEPTED" -> StatusSuccess
+                                "IN_PROGRESS" -> StatusInfo
+                                "COMPLETED" -> StatusSuccess
+                                else -> StatusError
                             }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isSel) color else Color.Black.copy(alpha = 0.3f))
-                                    .border(1.dp, if (isSel) Color.White else color.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                    .background(if (isSel) color else themeColors.background.copy(alpha = 0.5f))
+                                    .border(1.dp, if (isSel) OnColorLight else color.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
                                     .clickable { editCustStatus = st }
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
@@ -351,13 +366,13 @@ internal fun AdminOperationsAndBookingDialogs(
                                 Text(
                                     text = when (st) {
                                         "PENDING" -> "تعليق"
-                                        "APPROVED" -> "قبول"
+                                        "ACCEPTED" -> "قبول"
                                         "IN_PROGRESS" -> "عمل"
                                         "COMPLETED" -> "تم"
                                         else -> "رفض"
                                     },
-                                    color = if (isSel) Color.White else color,
-                                    fontSize = 9.sp,
+                                    color = if (isSel) OnColorLight else color,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -378,6 +393,8 @@ internal fun AdminOperationsAndBookingDialogs(
                                         customerPhone = editCustPhone.trim(),
                                         customerArea = editCustArea.trim(),
                                         serviceType = editCustService.trim(),
+                                        date = editCustDate.trim(),
+                                        time = editCustTime.trim(),
                                         dateString = editCustDate.trim(),
                                         timeString = editCustTime.trim(),
                                         status = editCustStatus,
@@ -390,17 +407,17 @@ internal fun AdminOperationsAndBookingDialogs(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("💾 حفظ ونشر", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("💾 حفظ ونشر", color = OnColorDark, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
                             onClick = { state.editingBookingObj = null },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text("إلغاء الأمر", color = Color.White, fontSize = 11.sp)
+                            Text("إلغاء الأمر", color = OnColorLight, fontSize = 11.sp)
                         }
                     }
                 }

@@ -143,7 +143,7 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
         }
     }
 
-    // 1.1 Navigation Settings (Cache-first + 24h TTL fetch to save Firebase Spark quota)
+    // 1.1 Navigation Settings (Cache-first + 5-minute TTL fetch to reduce redundant reads)
     val navDocRef = db.collection("settings").document("navigation_settings")
     fun applyNavSettings(snapshot: DocumentSnapshot?) {
         if (snapshot != null && snapshot.exists()) {

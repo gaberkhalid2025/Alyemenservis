@@ -21,12 +21,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.MainViewModel
+import com.example.ui.theme.OnColorDark
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusAccentCyan
+import com.example.ui.theme.StatusAccentIndigo
+import com.example.ui.theme.StatusAccentPurple
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusInfoStrong
+import com.example.ui.theme.StatusNeutralDark
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import com.example.utils.VisualThemePalette
 import androidx.compose.runtime.*
 import androidx.compose.material3.*
@@ -97,39 +109,42 @@ fun ProfileActions(
                     onClick = onEditProfile,
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f).height(44.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("تعديل الحساب 📝", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.profile_action_edit_account), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                 }
 
                 if (entityType == ProfileEntityType.STORE || entityType == ProfileEntityType.RESTAURANT || entityType == ProfileEntityType.MEDICAL) {
                     Button(
                         onClick = onEditProducts,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(44.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (entityType == ProfileEntityType.MEDICAL) "إدارة الخدمات 🩺" else "إدارة المنتجات 📦",
+                            text = stringResource(
+                                if (entityType == ProfileEntityType.MEDICAL) R.string.profile_action_manage_services
+                                else R.string.profile_action_manage_products
+                            ),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = OnColorLight
                         )
                     }
                 } else if (entityType == ProfileEntityType.TECHNICIAN || entityType == ProfileEntityType.REAL_ESTATE) {
                     Button(
                         onClick = onEditGallery,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusAccentPurple),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(44.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("معرض الأعمال 📸", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(stringResource(R.string.profile_action_portfolio), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                     }
                 }
             } else {
@@ -139,171 +154,180 @@ fun ProfileActions(
                     ProfileEntityType.STORE, ProfileEntityType.RESTAURANT -> {
                         // Floating action pill replacement for STORE & RESTAURANT
                         Row(
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Button(
                                 onClick = onOrderProduct,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (entityType == ProfileEntityType.STORE) Color(0xFF10B981) else Color(0xFFF59E0B)
+                                    containerColor = if (entityType == ProfileEntityType.STORE) StatusSuccess else StatusWarning
                                 ),
                                 shape = RoundedCornerShape(24.dp),
-                                modifier = Modifier.weight(1.5f).fillMaxHeight()
+                                modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (entityType == ProfileEntityType.STORE) "طلب بضاعة" else "حجز طاولة / طلب", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(
+                                    stringResource(
+                                        if (entityType == ProfileEntityType.STORE) R.string.profile_action_order_goods
+                                        else R.string.profile_action_book_table_order
+                                    ),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = OnColorLight
+                                )
                             }
                             Button(
                                 onClick = handleOpenChat,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                                colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
                                 shape = RoundedCornerShape(24.dp),
-                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.MailOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.MailOutline, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("محادثة", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(stringResource(R.string.profile_action_chat), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                             }
                             if (entityPhone.isNotBlank()) {
+                                val dialerErr = stringResource(R.string.profile_error_open_dialer)
                                 Button(
                                     onClick = {
                                         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$entityPhone"))
-                                        context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
+                                        context.safeStartActivity(intent, dialerErr)
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = StatusInfo),
                                     shape = RoundedCornerShape(24.dp),
-                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                 ) {
-                                    Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Phone, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("اتصال", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(stringResource(R.string.profile_action_call), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                                 }
                             }
                         }
                     }
                     ProfileEntityType.TECHNICIAN -> {
-                        // 1. "حجز" (vivid green #10B981)
+                        val dialerErr = stringResource(R.string.profile_error_open_dialer)
                         Button(
                             onClick = onRequestBooking,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("حجز", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_book), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
 
-                        // 2. "اتصال" (soft indigo)
                         Button(
                             onClick = {
                                 if (entityPhone.isNotBlank()) {
                                     val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$entityPhone"))
-                                    context.safeStartActivity(intent, "تعذر فتح تطبيق الاتصال")
+                                    context.safeStartActivity(intent, dialerErr)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A3FCC)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusAccentIndigo),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Phone, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("اتصال", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_call), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
 
-                        // 3. "محادثة" (blue #2563EB)
                         Button(
                             onClick = handleOpenChat,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusInfoStrong),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1.1f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.MailOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.MailOutline, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("محادثة", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_chat), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
                     }
                     ProfileEntityType.MEDICAL -> {
                         Button(
                             onClick = handleOpenChat,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.MailOutline, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("محادثة 💬", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_chat_emoji), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
                         Button(
                             onClick = onRequestBooking,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusError),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("حجز موعد طبي 🩺", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_book_medical), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
                     }
                     ProfileEntityType.REAL_ESTATE -> {
                         Button(
                             onClick = handleOpenChat,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.MailOutline, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("محادثة 💬", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_chat_emoji), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
                         Button(
                             onClick = onRequestBooking,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8B5CF6)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusAccentPurple),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("طلب معاينة العقار 🏡", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_property_viewing), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
                     }
                     ProfileEntityType.JOB -> {
+                        val waErr = stringResource(R.string.profile_error_open_whatsapp)
+                        val waMessage = stringResource(R.string.profile_job_whatsapp_message, entityName)
                         Button(
                             onClick = {
                                 val cleanPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(entityPhone)
                                 if (cleanPhone.isNotBlank()) {
                                     val waNum = if (cleanPhone.startsWith("967")) cleanPhone else "967$cleanPhone"
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode("مرحباً، أود التقديم على فرصة العمل: $entityName")}"))
-                                    context.safeStartActivity(intent, "تعذر فتح تطبيق الواتساب")
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNum?text=${Uri.encode(waMessage)}"))
+                                    context.safeStartActivity(intent, waErr)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF06B6D4)),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusAccentCyan),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.AccountBox, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.AccountBox, contentDescription = null, tint = OnColorDark, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("تقديم السيرة الذاتية 📄", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                            Text(stringResource(R.string.profile_action_submit_cv), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorDark)
                         }
                     }
                     ProfileEntityType.GENERAL -> {
                         Button(
                             onClick = handleOpenChat,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(44.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.Default.MailOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.MailOutline, contentDescription = null, tint = OnColorLight, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("محادثة 💬", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(stringResource(R.string.profile_action_chat_emoji), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorLight)
                         }
                         Button(
                             onClick = onRequestBooking,
                             colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1.3f).height(44.dp)
+                            modifier = Modifier.weight(1.3f).heightIn(min = 48.dp)
                         ) {
-                            Text("طلب الخدمة 🚀", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                            Text(stringResource(R.string.profile_action_request_service), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnColorDark)
                         }
                     }
                 }

@@ -24,6 +24,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.StoreEntity
 import com.example.ui.*
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusChipDarkContainer
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfoStrong
+import com.example.ui.theme.StatusSelectedGreenContainer
+import com.example.ui.theme.StatusSky
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusVipGold
 import com.example.utils.ChatTypeResolver
 import com.example.utils.safeStartActivity
 import java.util.Locale
@@ -37,7 +45,7 @@ internal fun StoreCardCoverHeader(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .background(Color(0xFFF1F5F9))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (store.coverImage.isNotBlank()) {
             SmartAsyncImage(
@@ -51,7 +59,7 @@ internal fun StoreCardCoverHeader(
                     .fillMaxSize()
                     .background(
                         Brush.linearGradient(
-                            listOf(Color(0xFF0F2B48), Color(0xFF1E3A5F), Color(0xFF2563EB))
+                            listOf(StatusChipDarkContainer, StatusInfoStrong)
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -63,12 +71,12 @@ internal fun StoreCardCoverHeader(
                     Icon(
                         imageVector = Icons.Default.Storefront,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.85f),
+                        tint = OnColorLight.copy(alpha = 0.85f),
                         modifier = Modifier.size(36.dp)
                     )
                     Text(
                         text = store.name,
-                        color = Color.White,
+                        color = OnColorLight,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -93,19 +101,19 @@ internal fun StoreCardCoverHeader(
 
         // شارة حالة المحل الحالية (أعلى اليمين)
         Surface(
-            color = if (isOpen) Color(0xFF065F46).copy(alpha = 0.92f) else Color(0xFF991B1B).copy(alpha = 0.92f),
+            color = if (isOpen) StatusSelectedGreenContainer.copy(alpha = 0.92f) else StatusError.copy(alpha = 0.92f),
             shape = RoundedCornerShape(8.dp),
             shadowElevation = 2.dp,
-            border = BorderStroke(0.6.dp, if (isOpen) Color(0xFF34D399) else Color(0xFFF87171)),
+            border = BorderStroke(0.6.dp, if (isOpen) StatusSuccess else OnColorLight.copy(alpha = 0.7f)),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(8.dp)
         ) {
             Text(
-                text = if (isOpen) "🟢 مفتوح الآن" else "🔴 مغلق مؤقتاً",
+                text = if (isOpen) tr("🟢 مفتوح الآن", "🟢 Open now") else tr("🔴 مغلق مؤقتاً", "🔴 Closed"),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = OnColorLight,
                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
             )
         }
@@ -115,7 +123,7 @@ internal fun StoreCardCoverHeader(
             color = Color.Black.copy(alpha = 0.82f),
             shape = RoundedCornerShape(8.dp),
             shadowElevation = 2.dp,
-            border = BorderStroke(0.6.dp, Color(0xFFFFD700)),
+            border = BorderStroke(0.6.dp, StatusVipGold),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(8.dp)
@@ -127,15 +135,15 @@ internal fun StoreCardCoverHeader(
             ) {
                 Icon(
                     imageVector = Icons.Default.Star,
-                    contentDescription = "Rating",
-                    tint = Color(0xFFFFD700),
+                    contentDescription = tr("التقييم", "Rating"),
+                    tint = StatusVipGold,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
-                    text = if (store.rating <= 0f && store.numReviews == 0) "جديد ✨" else String.format(Locale.US, "%.1f", store.rating),
+                    text = if (store.rating <= 0f && store.numReviews == 0) tr("جديد ✨", "New ✨") else String.format(Locale.US, "%.1f", store.rating),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFFFFD700)
+                    color = StatusVipGold
                 )
             }
         }
@@ -150,6 +158,7 @@ internal fun StoreCardActionButtons(
     onChatClick: (() -> Unit)?
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -160,10 +169,10 @@ internal fun StoreCardActionButtons(
                 onClick = {
                     context.safeStartActivity(
                         Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}")),
-                        "تعذر فتح تطبيق الاتصال"
+                        trText("تعذر فتح تطبيق الاتصال", "Could not open dialer", isEn)
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 modifier = Modifier
@@ -177,15 +186,15 @@ internal fun StoreCardActionButtons(
                     Icon(
                         imageVector = Icons.Default.Call,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = OnColorLight,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "اتصال",
+                        text = tr("اتصال", "Call"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = OnColorLight,
                         softWrap = false
                     )
                 }
@@ -210,7 +219,7 @@ internal fun StoreCardActionButtons(
                     )
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+            colors = ButtonDefaults.buttonColors(containerColor = StatusSky),
             shape = RoundedCornerShape(10.dp),
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
             modifier = Modifier
@@ -224,15 +233,15 @@ internal fun StoreCardActionButtons(
                 Icon(
                     imageVector = Icons.Default.ChatBubbleOutline,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = OnColorLight,
                     modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "محادثة",
+                    text = tr("محادثة", "Chat"),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = OnColorLight,
                     softWrap = false
                 )
             }
@@ -240,7 +249,7 @@ internal fun StoreCardActionButtons(
 
         Button(
             onClick = onClick,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F2B48)),
+            colors = ButtonDefaults.buttonColors(containerColor = StatusChipDarkContainer),
             shape = RoundedCornerShape(10.dp),
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
             modifier = Modifier
@@ -254,19 +263,19 @@ internal fun StoreCardActionButtons(
                 Icon(
                     imageVector = Icons.Default.ShoppingCart,
                     contentDescription = null,
-                    tint = Color(0xFFFFD700),
+                    tint = StatusVipGold,
                     modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = when (store.sectionId.lowercase()) {
-                        "restaurants" -> "قائمة الطعام"
-                        "medical" -> "المركز والمواعيد"
-                        else -> "تصفح والطلب"
+                        "restaurants" -> tr("قائمة الطعام", "Menu")
+                        "medical" -> tr("المركز والمواعيد", "Center & Booking")
+                        else -> tr("تصفح والطلب", "Browse & Order")
                     },
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = OnColorLight,
                     softWrap = false
                 )
             }

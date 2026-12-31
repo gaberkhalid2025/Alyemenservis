@@ -115,20 +115,30 @@ object FirestoreDeltaSyncManager {
             cachedMetaVersions = result
             cachedMetaFetchedAt = System.currentTimeMillis()
             result
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.SafeLog.warn(TAG, "fetchMetaVersions failed, trying local Firestore cache: ${e.message}")
             try {
-                val cachedSnap = db.collection(META_COLLECTION).document(VERSIONS_DOC)
-                    .get(Source.CACHE).await()
-                val fallback = mutableMapOf<String, Long>()
-                cachedSnap.data?.forEach { (k, v) ->
-                    if (v is Number) fallback[k] = v.toLong()
+                val cachedSnap = kotlinx.coroutines.withTimeoutOrNull(2_000L) {
+                    db.collection(META_COLLECTION).document(VERSIONS_DOC)
+                        .get(Source.CACHE).await()
                 }
-                if (fallback.isNotEmpty()) {
-                    cachedMetaVersions = fallback
-                    return fallback
+                if (cachedSnap != null) {
+                    val fallback = mutableMapOf<String, Long>()
+                    cachedSnap.data?.forEach { (k, v) ->
+                        if (v is Number) fallback[k] = v.toLong()
+                    }
+                    if (fallback.isNotEmpty()) {
+                        cachedMetaVersions = fallback
+                        return fallback
+                    }
                 }
-            } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("FirestoreDeltaSyncManager", ignoredErr) }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (ignoredErr: Exception) {
+                com.example.utils.SafeLog.warnHandled("FirestoreDeltaSyncManager", ignoredErr)
+            }
             cachedMetaVersions
         }
     }
@@ -268,7 +278,7 @@ object FirestoreDeltaSyncManager {
                     } ?: throw java.util.concurrent.TimeoutException("full fallback timeout for $collectionName")
                     fullSnap.documents.mapNotNull(parser)
                 } else {
-                    mergeDeltaItems(cachedItems, deltas, idSelector)
+                    mergeDeltaItems(cachedItems, deltas, idSelector, maxItems = limit.toInt().coerceAtLeast(1))
                 }
             } else {
                 val fullSnap = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
@@ -286,6 +296,8 @@ object FirestoreDeltaSyncManager {
                 syncedAt = now
             )
             sortAndFilter(finalList)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             com.example.utils.SafeLog.warn(TAG, "syncCollection($collectionName, $strategy) failed, returning cache: ${e.message}")
             sortAndFilter(cachedItems)

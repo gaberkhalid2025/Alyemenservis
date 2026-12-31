@@ -30,7 +30,22 @@ import com.example.ui.AppScreens
 import com.example.ui.MainViewModel
 import com.example.ui.components.SmartAsyncImage
 import com.example.ui.navigateToScreen
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusAccentPurple
+import com.example.ui.theme.StatusChipDarkContainer
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusInfoStrong
+import com.example.ui.theme.StatusOrange
+import com.example.ui.theme.StatusRatingBg
+import com.example.ui.theme.StatusRatingFg
+import com.example.ui.theme.StatusSelectedGreenContainer
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
+import com.example.ui.isEnglish
 import com.example.ui.toggleFavorite
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.utils.ChatTypeResolver
 import com.example.utils.VisualThemePalette
 import com.example.utils.safeStartActivity
@@ -47,6 +62,7 @@ internal fun StoreHeroBanner(
     onReportClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -67,9 +83,9 @@ internal fun StoreHeroBanner(
                     .background(
                         Brush.linearGradient(
                             when {
-                                isMedical -> listOf(Color(0xFF082F49), Color(0xFF0F172A), Color(0xFF065F46))
-                                isRestaurant -> listOf(Color(0xFF451A03), Color(0xFF1E293B), Color(0xFF9A3412))
-                                else -> listOf(Color(0xFF0F2B48), Color(0xFF1E3A5F), Color(0xFF2563EB))
+                                isMedical -> listOf(StatusChipDarkContainer, StatusSelectedGreenContainer)
+                                isRestaurant -> listOf(StatusChipDarkContainer, StatusOrange)
+                                else -> listOf(StatusChipDarkContainer, StatusInfoStrong)
                             }
                         )
                     ),
@@ -77,7 +93,7 @@ internal fun StoreHeroBanner(
             ) {
                 Text(
                     text = store.name,
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = OnColorLight.copy(alpha = 0.92f),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -113,7 +129,7 @@ internal fun StoreHeroBanner(
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("←", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("←", color = OnColorLight, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -127,8 +143,8 @@ internal fun StoreHeroBanner(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = "المفضلة",
-                            tint = if (isFav) Color(0xFFEF4444) else Color.White,
+                            contentDescription = tr("المفضلة", "Favorite"),
+                            tint = if (isFav) StatusError else OnColorLight,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -136,12 +152,19 @@ internal fun StoreHeroBanner(
 
                 Surface(
                     onClick = {
-                        val shareText = "تفضل بزيارة ${store.name} على منصة دليل خدمات اليمن 🇾🇪\nالعنوان: ${store.localNeighborhood}\nالهاتف: ${store.phone}"
+                        val shareText = trText(
+                            "تفضل بزيارة ${store.name} على منصة دليل خدمات اليمن 🇾🇪\nالعنوان: ${store.localNeighborhood}\nالهاتف: ${store.phone}",
+                            "Visit ${store.name} on Al-Yemen Services 🇾🇪\nAddress: ${store.localNeighborhood}\nPhone: ${store.phone}",
+                            isEn
+                        )
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, shareText)
                         }
-                        context.safeStartActivity(Intent.createChooser(intent, "مشاركة"), "تعذر فتح قائمة المشاركة")
+                        context.safeStartActivity(
+                            Intent.createChooser(intent, trText("مشاركة", "Share", isEn)),
+                            trText("تعذر فتح قائمة المشاركة", "Could not open share menu", isEn)
+                        )
                     },
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.6f),
@@ -150,8 +173,8 @@ internal fun StoreHeroBanner(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "مشاركة",
-                            tint = Color.White,
+                            contentDescription = tr("مشاركة", "Share"),
+                            tint = OnColorLight,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -167,8 +190,8 @@ internal fun StoreHeroBanner(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Warning,
-                                contentDescription = "إبلاغ عن مخالفة",
-                                tint = Color(0xFFF59E0B),
+                                contentDescription = tr("إبلاغ عن مخالفة", "Report issue"),
+                                tint = StatusWarning,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -193,6 +216,7 @@ internal fun StoreInfoAndActionsCard(
     onRequireGuestRegistration: () -> Unit
 ) {
     val context = LocalContext.current
+    val isEn = isEnglish()
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -227,23 +251,23 @@ internal fun StoreInfoAndActionsCard(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "موثق رسميًا",
-                                tint = Color(0xFF10B981),
+                                contentDescription = tr("موثق رسميًا", "Verified"),
+                                tint = StatusSuccess,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                         if (isMall) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
-                                color = Color(0xFF8B5CF6).copy(alpha = 0.2f),
+                                color = StatusAccentPurple.copy(alpha = 0.2f),
                                 shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(0.6.dp, Color(0xFF8B5CF6))
+                                border = BorderStroke(0.6.dp, StatusAccentPurple)
                             ) {
                                 Text(
-                                    text = "🏬 مول / مركز تجاري",
+                                    text = tr("🏬 مول / مركز تجاري", "🏬 Mall / Center"),
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFA78BFA),
+                                    color = StatusAccentPurple,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
@@ -252,9 +276,9 @@ internal fun StoreInfoAndActionsCard(
                     Text(
                         text = store.description.ifBlank {
                             when {
-                                isMedical -> "مركز طبي / عيادة معتمدة"
-                                isRestaurant -> "مطعم وكافيه معتمد"
-                                else -> "منشأة معتمدة لتقديم أرقى المنتجات والخدمات"
+                                isMedical -> tr("مركز طبي / عيادة معتمدة", "Verified medical center / clinic")
+                                isRestaurant -> tr("مطعم وكافيه معتمد", "Verified restaurant & cafe")
+                                else -> tr("منشأة معتمدة لتقديم أرقى المنتجات والخدمات", "Verified business offering quality products & services")
                             }
                         },
                         fontSize = 11.5.sp,
@@ -265,26 +289,28 @@ internal fun StoreInfoAndActionsCard(
                 }
 
                 Surface(
-                    color = Color(0xFFFEF3C7),
+                    color = StatusRatingBg,
                     shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(0.6.dp, Color(0xFFF59E0B)),
-                    modifier = Modifier.clickable { onOpenRatingDialog() }
+                    border = BorderStroke(0.6.dp, StatusWarning),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable { onOpenRatingDialog() }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(13.dp))
+                        Icon(Icons.Default.Star, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(13.dp))
                         val reviewTotal = maxOf(store.numReviews, storeReviews.size)
                         Text(
-                            text = if (store.rating <= 0f && reviewTotal == 0) "جديد ✨" else String.format(Locale.US, "%.1f", store.rating),
+                            text = if (store.rating <= 0f && reviewTotal == 0) tr("جديد ✨", "New ✨") else String.format(Locale.US, "%.1f", store.rating),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF92400E)
+                            color = StatusRatingFg
                         )
                         if (reviewTotal > 0) {
-                            Text("($reviewTotal)", fontSize = 9.5.sp, color = Color(0xFFB45309))
+                            Text("($reviewTotal)", fontSize = 9.5.sp, color = StatusRatingFg)
                         }
                     }
                 }
@@ -297,7 +323,7 @@ internal fun StoreInfoAndActionsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val addressText = store.localNeighborhood.ifBlank { store.cityId.ifBlank { "اليمن" } }
+                val addressText = store.localNeighborhood.ifBlank { store.cityId.ifBlank { tr("اليمن", "Yemen") } }
                 Text(
                     text = "📍 $addressText",
                     fontSize = 11.5.sp,
@@ -316,17 +342,17 @@ internal fun StoreInfoAndActionsCard(
                         viewModel.navigateToScreen(AppScreens.MAP_VIEW)
                     },
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF1D4ED8).copy(alpha = 0.15f),
-                    border = BorderStroke(0.6.dp, Color(0xFF3B82F6)),
-                    modifier = Modifier.heightIn(min = 38.dp)
+                    color = StatusInfoStrong.copy(alpha = 0.15f),
+                    border = BorderStroke(0.6.dp, StatusInfo),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Default.Map, contentDescription = null, tint = Color(0xFF3B82F6), modifier = Modifier.size(13.dp))
-                        Text("الخريطة 🧭", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3B82F6))
+                        Icon(Icons.Default.Map, contentDescription = null, tint = StatusInfo, modifier = Modifier.size(14.dp))
+                        Text(tr("الخريطة 🧭", "Map 🧭"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusInfo)
                     }
                 }
             }
@@ -356,9 +382,9 @@ internal fun StoreInfoAndActionsCard(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.primary),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
-                    Text("محادثة 💬", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("محادثة 💬", "Chat 💬"), color = themeColors.scheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
 
                 if (store.phone.isNotBlank()) {
@@ -366,14 +392,14 @@ internal fun StoreInfoAndActionsCard(
                         onClick = {
                             context.safeStartActivity(
                                 Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.phone}")),
-                                "تعذر فتح تطبيق الاتصال"
+                                trText("تعذر فتح تطبيق الاتصال", "Could not open dialer", isEn)
                             )
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("اتصال 📞", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(tr("اتصال 📞", "Call 📞"), color = OnColorLight, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
 
@@ -383,11 +409,11 @@ internal fun StoreInfoAndActionsCard(
                             viewModel.selectedStore = store
                             viewModel.navigateToScreen(AppScreens.CREATE_BOOKING)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusError),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1.2f).heightIn(min = 44.dp)
+                        modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)
                     ) {
-                        Text("حجز موعد 🩺", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(tr("حجز موعد 🩺", "Book 🩺"), color = OnColorLight, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }

@@ -105,7 +105,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 .whereIn("targetType", listOf("ALL", "USERS", "PUBLIC"))
                 .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         ) { snapshot, error ->
-            if (error == null && snapshot != null) {
+            if (error != null) {
+                com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
+                return@registerQueryListener
+            }
+            if (snapshot != null) {
                 ioScope.launch {
                     val notifs = parseNotifications(snapshot)
                     synchronized(publicNotifs) {
@@ -134,7 +138,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                     .whereIn("targetValue", personalTargets)
                     .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
             ) { snapshot, error ->
-                if (error == null && snapshot != null) {
+                if (error != null) {
+                    com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
+                    return@registerQueryListener
+                }
+                if (snapshot != null) {
                     ioScope.launch {
                         val notifs = parseNotifications(snapshot)
                         synchronized(personalNotifs) {
@@ -216,7 +224,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                     .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
             ) { snapshot, error ->
                 appState._isChatChannelsLoading.value = false
-                if (error == null && snapshot != null) {
+                if (error != null) {
+                    com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
+                    return@registerQueryListener
+                }
+                if (snapshot != null) {
                     ioScope.launch {
                         val parsed = parseChatChannels(snapshot)
                         synchronized(byParticipant) {
@@ -236,7 +248,11 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                     .limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
             ) { snapshot, error ->
                 appState._isChatChannelsLoading.value = false
-                if (error == null && snapshot != null) {
+                if (error != null) {
+                    com.example.utils.SafeLog.warnHandled("RealtimeCatalog", error)
+                    return@registerQueryListener
+                }
+                if (snapshot != null) {
                     ioScope.launch {
                         val parsed = parseChatChannels(snapshot)
                         synchronized(byUid) {
@@ -255,7 +271,16 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         appState._isChatChannelsLoading.value = false
     }
 
-    // 9. Pending Providers (Realtime Listener 9 - Staff gets active review queue, user gets own requests)
+    // 9. Pending Providers (Realtime Listener 9 - merged safely with Listener 11 join_requests fallback)
+    val pendingPrimaryMap = LinkedHashMap<String, PendingProviderEntity>()
+    val pendingFallbackMap = LinkedHashMap<String, PendingProviderEntity>()
+    fun publishMergedPending() {
+        val merged = LinkedHashMap<String, PendingProviderEntity>(pendingFallbackMap.size + pendingPrimaryMap.size)
+        merged.putAll(pendingFallbackMap)
+        merged.putAll(pendingPrimaryMap)
+        appState._pendingProviders.value = merged.values.toList()
+    }
+
     val pendingQuery = when {
         isStaffAuth -> db.collection("pending_providers").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         userPhone.isNotBlank() -> db.collection("pending_providers").whereEqualTo("phone", userPhone).limit(5)
@@ -305,11 +330,16 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                                 timestamp = doc.getLong("timestamp") ?: doc.getLong("createdAt") ?: 0L
                             )
                         } catch (ex: Exception) {
+                            com.example.utils.SafeLog.warnHandled("RealtimeCatalog", ex)
                             null
                         }
                     }
                 }
-                appState._pendingProviders.value = fetched
+                synchronized(pendingPrimaryMap) {
+                    pendingPrimaryMap.clear()
+                    fetched.forEach { pendingPrimaryMap[it.id] = it }
+                    publishMergedPending()
+                }
             }
         }
     }
@@ -333,7 +363,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
         }
     }
 
-    // 11. Fallback Sync from join_requests collection
+    // 11. Fallback Sync from join_requests collection (merged without overwriting pending_providers)
     val joinReqQuery = when {
         isStaffAuth -> db.collection("join_requests").whereEqualTo("status", "PENDING").limit(RealtimeSyncHelper.REALTIME_QUERY_LIMIT)
         userPhone.isNotBlank() -> db.collection("join_requests").whereEqualTo("phone", userPhone).limit(5)
@@ -346,11 +376,10 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                 return@registerQueryListener
             }
             if (snapshot != null) {
-                val currentPending = appState._pendingProviders.value.associateBy { it.id }.toMutableMap()
-                var updated = false
-                snapshot.documents.forEach { doc ->
-                    val docId = doc.id
-                    if (!currentPending.containsKey(docId)) {
+                synchronized(pendingPrimaryMap) {
+                    pendingFallbackMap.clear()
+                    snapshot.documents.forEach { doc ->
+                        val docId = doc.id
                         val type = doc.getString("type") ?: "CLIENT"
                         val phone = doc.getString("phone") ?: ""
                         val name = doc.getString("fullName")
@@ -365,7 +394,7 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                         val catId = doc.getString("categoryId")?.takeIf { it.isNotBlank() } ?: type
                         val customCat = doc.getString("categoryName") ?: ""
                         val docStatus = doc.getString("status") ?: doc.getString("approvalStatus") ?: "PENDING"
-                        val entity = PendingProviderEntity(
+                        pendingFallbackMap[docId] = PendingProviderEntity(
                             id = docId,
                             name = name,
                             phone = phone,
@@ -391,12 +420,8 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
                             workPhotosBase64 = (doc.get("workImages") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
                             timestamp = doc.getLong("submittedAt") ?: doc.getLong("createdAt") ?: 0L
                         )
-                        currentPending[docId] = entity
-                        updated = true
                     }
-                }
-                if (updated) {
-                    appState._pendingProviders.value = currentPending.values.toList()
+                    publishMergedPending()
                 }
             }
         }

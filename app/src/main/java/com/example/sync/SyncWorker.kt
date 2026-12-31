@@ -91,8 +91,8 @@ class SyncWorker(
                         val payloadObj = try {
                             org.json.JSONObject(payloadStr)
                         } catch (pe: Exception) {
-                            com.example.utils.SafeLog.warn(TAG, "Malformed legacy booking payload ($itemId): ${pe.message}")
-                            legacyQueueSuccess = false
+                            com.example.utils.SafeLog.warn(TAG, "Removing malformed legacy booking payload ($itemId): ${pe.message}")
+                            syncedIds.add(itemId)
                             continue
                         }
                         val dataMap = payloadObj.toFirestoreMap()
@@ -104,6 +104,8 @@ class SyncWorker(
                                 .set(dataMap, com.google.firebase.firestore.SetOptions.merge())
                                 .await()
                             syncedIds.add(itemId)
+                        } catch (ce: kotlinx.coroutines.CancellationException) {
+                            throw ce
                         } catch (e: Exception) {
                             com.example.utils.SafeLog.warn(TAG, "Legacy booking flush failed ($docId): ${e.message}")
                             legacyQueueSuccess = false
@@ -113,6 +115,8 @@ class SyncWorker(
                         legacyCache.removeOfflineActions(syncedIds)
                     }
                 }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 com.example.utils.SafeLog.warn(TAG, "Legacy offline queue flush skipped: ${e.message}")
                 legacyQueueSuccess = false
@@ -121,6 +125,8 @@ class SyncWorker(
             // 3. تنظيف الكاش المحلي والرسائل القديمة (>30 يوماً) لتوفير الذاكرة وسعة الجهاز
             try {
                 com.example.data.local.ChatLocalDataSource.getInstance(applicationContext).pruneStaleCache()
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 com.example.utils.SafeLog.warn(TAG, "Chat cache prune warning: ${e.message}")
             }

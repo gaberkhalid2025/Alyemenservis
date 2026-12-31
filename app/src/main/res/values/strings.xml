@@ -325,4 +325,68 @@
     <string name="toast_notifications_cancelled">تم إلغاء الإشعارات. لن تتلقى تنبيهات بالرسائل الجديدة.</string>
     <string name="toast_press_back_exit">اضغط مرة أخرى للخروج من التطبيق</string>
 
+    <!-- PROFILE ACTIONS -->
+    <string name="profile_action_edit_account">تعديل الحساب 📝</string>
+    <string name="profile_action_manage_services">إدارة الخدمات 🩺</string>
+    <string name="profile_action_manage_products">إدارة المنتجات 📦</string>
+    <string name="profile_action_portfolio">معرض الأعمال 📸</string>
+    <string name="profile_action_order_goods">طلب بضاعة</string>
+    <string name="profile_action_book_table_order">حجز طاولة / طلب</string>
+    <string name="profile_action_chat">محادثة</string>
+    <string name="profile_action_chat_emoji">محادثة 💬</string>
+    <string name="profile_action_call">اتصال</string>
+    <string name="profile_action_book">حجز</string>
+    <string name="profile_action_book_medical">حجز موعد طبي 🩺</string>
+    <string name="profile_action_property_viewing">طلب معاينة العقار 🏡</string>
+    <string name="profile_action_submit_cv">تقديم السيرة الذاتية 📄</string>
+    <string name="profile_action_request_service">طلب الخدمة 🚀</string>
+    <string name="profile_error_open_dialer">تعذر فتح تطبيق الاتصال</string>
+    <string name="profile_error_open_whatsapp">تعذر فتح تطبيق الواتساب</string>
+    <string name="profile_job_whatsapp_message">مرحباً، أود التقديم على فرصة العمل: %1$s</string>
+
+    <!-- BOOKING DIALOG -->
+    <string name="booking_dialog_title">📅 استمارة حجز فني: %1$s</string>
+    <string name="booking_dialog_missing_header">يرجى إكمال وتصحيح الحقول المطلوبة لتأكيد حجزك:</string>
+    <string name="booking_dialog_terms_title">⚠️ شروط وطريقة الحجز الموثقة:</string>
+    <string name="booking_dialog_name_label">الاسم الكامل *</string>
+    <string name="booking_dialog_name_placeholder">أدخل الاسم الثلاثي</string>
+    <string name="booking_dialog_phone_label">رقم الهاتف *</string>
+    <string name="booking_dialog_phone_placeholder">مثال: 777000111</string>
+    <string name="booking_dialog_area_label">المنطقة والحي أو موقعك الدقيق *</string>
+    <string name="booking_dialog_area_placeholder">مثال: صنعاء - حدة أو حدد من الخريطة</string>
+    <string name="booking_dialog_pick_map">📍 من الخريطة</string>
+    <string name="booking_dialog_pick_coords">🔢 إحداثيات</string>
+    <string name="booking_dialog_pick_landmark">🏠 بالمعلم</string>
+    <string name="booking_dialog_saved_landmarks">📍 أو اختر من عناويني المحفوظة بالمعلم:</string>
+    <string name="booking_dialog_date_label">تاريخ الحجز *</string>
+    <string name="booking_dialog_time_label">وقت الحجز *</string>
+    <string name="booking_dialog_notes_label">الملاحظات (اختياري)</string>
+    <string name="booking_dialog_notes_placeholder">شرح المشكلة أو ملاحظات إن وجدت…</string>
+    <string name="booking_dialog_pin_label">كلمة المرور للحجز *</string>
+    <string name="booking_dialog_pin_placeholder">كلمة سر لحفظ حجزك</string>
+    <string name="booking_dialog_toggle_pin">إظهار أو إخفاء كلمة المرور</string>
+    <string name="booking_dialog_confirm">تأكيد الحجز</string>
+    <string name="booking_dialog_cancel">إلغاء الحجز</string>
+    <string name="booking_dialog_missing_name">الاسم الثلاثي بالكامل</string>
+    <string name="booking_dialog_missing_phone">رقم الهاتف اليمني المكون من 9 أرقام</string>
+    <string name="booking_dialog_missing_area">منطقة السكن والحي</string>
+    <string name="booking_dialog_missing_pin">كلمة المرور السرية للحجز</string>
+    <string name="booking_dialog_toast_missing">⚠️ هناك حقول مطلوبة!</string>
+    <string name="booking_dialog_review_title">📋 هل كافة مدخلات الحجز صحيحة ودقيقة؟</string>
+    <string name="booking_dialog_review_subtitle">📍 تفاصيل طلب الحجز لمراجعتها قبل الإرسال:</string>
+    <string name="booking_dialog_review_name">• الاسم: %1$s</string>
+    <string name="booking_dialog_review_phone">• رقم الهاتف: %1$s</string>
+    <string name="booking_dialog_review_area">• منطقة السكن والحي: %1$s</string>
+    <string name="booking_dialog_review_profession">• التخصص والمهنة: %1$s</string>
+    <string name="booking_dialog_review_date">• تاريخ الحجز: %1$s</string>
+    <string name="booking_dialog_review_time">• وقت الحجز: %1$s</string>
+    <string name="booking_dialog_review_notes">• تفاصيل المشكلة / ملاحظات: %1$s</string>
+    <string name="booking_dialog_review_provider">• الفني المسؤول: %1$s</string>
+    <string name="booking_dialog_default_service">خدمة فنية</string>
+    <string name="booking_dialog_no_notes">لا يوجد</string>
+    <string name="booking_dialog_submit">تأكيد وإرسال طلب الحجز</string>
+    <string name="booking_dialog_edit_form">تعديل الاستمارة</string>
+    <string name="booking_dialog_map_picker_title">📍 حدد موقع حضور الفني على الخريطة</string>
+    <string name="booking_dialog_coord_picker_title">🔢 إحداثيات موقع الحجز</string>
+
 </resources>

@@ -181,6 +181,8 @@ class FullSyncManager @Inject constructor(
                 com.example.utils.SafeLog.debug(TAG, "All settings synchronized successfully to Firestore.")
             }
             success
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             SafeLog.warnHandled(TAG, e)
             false
@@ -196,6 +198,8 @@ class FullSyncManager @Inject constructor(
         if (!isStaffAuthorizedForSync()) return@withContext false
         try {
             syncAdminSettingsInternal(settings)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             SafeLog.warnHandled(TAG, e)
             false
@@ -253,6 +257,8 @@ class FullSyncManager @Inject constructor(
         if (!isStaffAuthorizedForSync()) return@withContext false
         try {
             syncThemeSettingsInternal(themeId, primaryHex, secondaryHex)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             SafeLog.warnHandled(TAG, e)
             false
@@ -273,7 +279,8 @@ class FullSyncManager @Inject constructor(
             .addOnSuccessListener {
                 if (continuation.isActive) continuation.resume(true) {}
             }
-            .addOnFailureListener {
+            .addOnFailureListener { err ->
+                SafeLog.warnHandled(TAG, err)
                 if (continuation.isActive) continuation.resume(false) {}
             }
     }
@@ -285,6 +292,8 @@ class FullSyncManager @Inject constructor(
         if (!isStaffAuthorizedForSync()) return@withContext false
         try {
             syncFormSettingsInternal(formsData)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             SafeLog.warnHandled(TAG, e)
             false
@@ -304,7 +313,8 @@ class FullSyncManager @Inject constructor(
             .addOnSuccessListener {
                 if (continuation.isActive) continuation.resume(true) {}
             }
-            .addOnFailureListener {
+            .addOnFailureListener { err ->
+                SafeLog.warnHandled(TAG, err)
                 if (continuation.isActive) continuation.resume(false) {}
             }
     }
@@ -327,7 +337,8 @@ class FullSyncManager @Inject constructor(
                 .addOnSuccessListener {
                     if (continuation.isActive) continuation.resume(true) {}
                 }
-                .addOnFailureListener {
+                .addOnFailureListener { err ->
+                    SafeLog.warnHandled(TAG, err)
                     if (continuation.isActive) continuation.resume(false) {}
                 }
         }

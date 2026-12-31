@@ -16,19 +16,30 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.R
 import com.example.data.ProviderEntity
 import com.example.ui.MainViewModel
 import com.example.ui.components.InteractiveMapLocationPickerDialog
 import com.example.ui.components.ManualCoordinateDialog
 import com.example.ui.components.buildFormattedLocationAddress
 import com.example.ui.screens.map.LandmarkAddressScreen
+import com.example.ui.theme.OnColorDark
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusAccentCyanBright
+import com.example.ui.theme.StatusChipDarkContainer
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusNeutralDark
+import com.example.ui.theme.StatusSelectedGreenContainer
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
+import com.example.ui.theme.StatusWarningBright
 import com.example.VoiceManager
 import com.example.utils.LandmarkAddress
 import com.example.utils.OfflineYemenGazetteer
@@ -137,12 +148,12 @@ fun BookingDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("📅 استمارة حجز فني: ${provider.name}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                Text(stringResource(R.string.booking_dialog_title, provider.name), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                 if (bookingFormSubmittedOnce && bookingFormMissingFields.isNotEmpty()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFEF4444).copy(alpha = 0.15f)),
-                        border = BorderStroke(1.dp, Color(0xFFEF4444)),
+                        colors = CardDefaults.cardColors(containerColor = StatusError.copy(alpha = 0.15f)),
+                        border = BorderStroke(1.dp, StatusError),
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -150,23 +161,24 @@ fun BookingDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("⚠️", fontSize = 14.sp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("يرجى إكمال وتصحيح الحقول المطلوبة لتأكيد حجزك:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEF4444))
+                                Text(stringResource(R.string.booking_dialog_missing_header), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusError)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             bookingFormMissingFields.forEach { field ->
-                                Text("• $field", fontSize = 10.sp, color = Color.White)
+                                Text("• $field", fontSize = 10.sp, color = themeColors.textPrimary)
                             }
                         }
                     }
                 }
 
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.Yellow.copy(alpha = 0.15f)),
+                    colors = CardDefaults.cardColors(containerColor = StatusWarning.copy(alpha = 0.15f)),
+                    border = BorderStroke(0.8.dp, StatusWarning.copy(alpha = 0.45f)),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("⚠️ شروط وطريقة الحجز الموثقة:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.Yellow)
+                        Text(stringResource(R.string.booking_dialog_terms_title), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StatusWarning)
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = settingsState.bookingTerms,
@@ -180,8 +192,8 @@ fun BookingDialog(
                 OutlinedTextField(
                     value = customerNameInput,
                     onValueChange = { customerNameInput = it },
-                    label = { Text("الاسم الكامل *", color = themeColors.textSecondary, fontSize = 11.sp) },
-                    placeholder = { Text("أدخل الاسم الثلاثي", fontSize = 10.5.sp) },
+                    label = { Text(stringResource(R.string.booking_dialog_name_label), color = themeColors.textSecondary, fontSize = 11.sp) },
+                    placeholder = { Text(stringResource(R.string.booking_dialog_name_placeholder), fontSize = 10.5.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && customerNameInput.trim().isEmpty(),
@@ -191,8 +203,8 @@ fun BookingDialog(
                 OutlinedTextField(
                     value = customerPhoneInput,
                     onValueChange = { customerPhoneInput = it },
-                    label = { Text("رقم الهاتف *", color = themeColors.textSecondary, fontSize = 11.sp) },
-                    placeholder = { Text("مثال: 777000111", fontSize = 10.5.sp) },
+                    label = { Text(stringResource(R.string.booking_dialog_phone_label), color = themeColors.textSecondary, fontSize = 11.sp) },
+                    placeholder = { Text(stringResource(R.string.booking_dialog_phone_placeholder), fontSize = 10.5.sp) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -203,8 +215,8 @@ fun BookingDialog(
                 OutlinedTextField(
                     value = customerAreaInput,
                     onValueChange = { customerAreaInput = it },
-                    label = { Text("المنطقة والحي أو موقعك الدقيق *", color = themeColors.textSecondary, fontSize = 11.sp) },
-                    placeholder = { Text("مثال: صنعاء - حدة أو حدد من الخريطة", fontSize = 10.5.sp) },
+                    label = { Text(stringResource(R.string.booking_dialog_area_label), color = themeColors.textSecondary, fontSize = 11.sp) },
+                    placeholder = { Text(stringResource(R.string.booking_dialog_area_placeholder), fontSize = 10.5.sp) },
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                     isError = bookingFormSubmittedOnce && customerAreaInput.trim().isEmpty(),
@@ -215,28 +227,28 @@ fun BookingDialog(
                     OutlinedButton(
                         onClick = { showMapPicker = true },
                         contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.weight(1f).height(48.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("📍 من الخريطة", fontSize = 10.5.sp, color = Color(0xFF10B981), maxLines = 1)
+                        Text(stringResource(R.string.booking_dialog_pick_map), fontSize = 10.5.sp, color = StatusSuccess, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showCoordDialog = true },
                         contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.weight(1f).height(48.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("🔢 إحداثيات", fontSize = 10.5.sp, color = Color(0xFF00E5FF), maxLines = 1)
+                        Text(stringResource(R.string.booking_dialog_pick_coords), fontSize = 10.5.sp, color = StatusAccentCyanBright, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showLandmarkWizard = true },
                         contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.height(48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text("🏠 بالمعلم", fontSize = 10.5.sp, color = Color(0xFFFBBF24), maxLines = 1)
+                        Text(stringResource(R.string.booking_dialog_pick_landmark), fontSize = 10.5.sp, color = StatusWarningBright, maxLines = 1)
                     }
                 }
 
                 if (savedLandmarkAddresses.isNotEmpty()) {
-                    Text("📍 أو اختر من عناويني المحفوظة بالمعلم:", color = Color(0xFF00E5FF), fontSize = 10.5.sp)
+                    Text(stringResource(R.string.booking_dialog_saved_landmarks), color = StatusAccentCyanBright, fontSize = 10.5.sp)
                     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(savedLandmarkAddresses.size) { idx ->
                             val addr = savedLandmarkAddresses[idx]
@@ -247,8 +259,8 @@ fun BookingDialog(
                                 },
                                 label = { Text("🏠 ${addr.label} (${addr.landmarkName})", fontSize = 10.sp) },
                                 colors = SuggestionChipDefaults.suggestionChipColors(
-                                    containerColor = if (selectedLandmark?.id == addr.id) Color(0xFF065F46) else Color(0xFF0F172A),
-                                    labelColor = Color.White
+                                    containerColor = if (selectedLandmark?.id == addr.id) StatusSelectedGreenContainer else StatusChipDarkContainer,
+                                    labelColor = OnColorLight
                                 )
                             )
                         }
@@ -263,7 +275,7 @@ fun BookingDialog(
                         value = com.example.utils.BookingUtils.formatBookingDate(bookingDateInput),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("تاريخ الحجز *", color = themeColors.textSecondary, fontSize = 11.sp) },
+                        label = { Text(stringResource(R.string.booking_dialog_date_label), color = themeColors.textSecondary, fontSize = 11.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f).clickable { datePickerDialog.show() },
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary),
@@ -278,7 +290,7 @@ fun BookingDialog(
                         value = bookingTimeInput,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("وقت الحجز *", color = themeColors.textSecondary, fontSize = 11.sp) },
+                        label = { Text(stringResource(R.string.booking_dialog_time_label), color = themeColors.textSecondary, fontSize = 11.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f).clickable { timePickerDialog.show() },
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary),
@@ -293,8 +305,8 @@ fun BookingDialog(
                 OutlinedTextField(
                     value = customerServiceInput,
                     onValueChange = { customerServiceInput = it },
-                    label = { Text("الملاحظات (اختياري)", color = themeColors.textSecondary, fontSize = 11.sp) },
-                    placeholder = { Text("شرح المشكلة أو ملاحظات إن وجدت...", color = Color.Gray, fontSize = 10.sp) },
+                    label = { Text(stringResource(R.string.booking_dialog_notes_label), color = themeColors.textSecondary, fontSize = 11.sp) },
+                    placeholder = { Text(stringResource(R.string.booking_dialog_notes_placeholder), color = themeColors.textSecondary, fontSize = 10.sp) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
@@ -304,8 +316,8 @@ fun BookingDialog(
                 OutlinedTextField(
                     value = bookingPinCodeInput,
                     onValueChange = { bookingPinCodeInput = it },
-                    label = { Text("كلمة المرور للحجز *", color = themeColors.textSecondary, fontSize = 11.sp) },
-                    placeholder = { Text("كلمة سر لحفظ حجزك", fontSize = 10.5.sp) },
+                    label = { Text(stringResource(R.string.booking_dialog_pin_label), color = themeColors.textSecondary, fontSize = 11.sp) },
+                    placeholder = { Text(stringResource(R.string.booking_dialog_pin_placeholder), fontSize = 10.5.sp) },
                     singleLine = true,
                     visualTransformation = if (bookingPinVisible) {
                         androidx.compose.ui.text.input.VisualTransformation.None
@@ -322,6 +334,12 @@ fun BookingDialog(
                     isError = bookingFormSubmittedOnce && bookingPinCodeInput.trim().isEmpty(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
+
+                val missingName = stringResource(R.string.booking_dialog_missing_name)
+                val missingPhone = stringResource(R.string.booking_dialog_missing_phone)
+                val missingArea = stringResource(R.string.booking_dialog_missing_area)
+                val missingPin = stringResource(R.string.booking_dialog_missing_pin)
+                val toastMissing = stringResource(R.string.booking_dialog_toast_missing)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -340,15 +358,15 @@ fun BookingDialog(
                             )
 
                             val missing = mutableListOf<String>()
-                            if (cleanName.isEmpty()) missing.add("الاسم الثلاثي بالكامل")
-                            if (cleanPhone.isEmpty() || !isValidYemeniPhone) missing.add("رقم الهاتف اليمني المكون من 9 أرقام")
-                            if (cleanArea.isEmpty()) missing.add("منطقة السكن والحي")
-                            if (cleanPin.isEmpty()) missing.add("كلمة المرور السرية للحجز")
+                            if (cleanName.isEmpty()) missing.add(missingName)
+                            if (cleanPhone.isEmpty() || !isValidYemeniPhone) missing.add(missingPhone)
+                            if (cleanArea.isEmpty()) missing.add(missingArea)
+                            if (cleanPin.isEmpty()) missing.add(missingPin)
 
                             if (missing.isNotEmpty()) {
                                 bookingFormSubmittedOnce = true
                                 bookingFormMissingFields = missing
-                                Toast.makeText(context, "⚠️ هناك حقول مطلوبة!", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, toastMissing, Toast.LENGTH_LONG).show()
                             } else {
                                 bookingFormSubmittedOnce = false
                                 bookingFormMissingFields = emptyList()
@@ -356,16 +374,16 @@ fun BookingDialog(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("تأكيد الحجز", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_confirm), color = OnColorDark, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     Button(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusNeutralDark),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     ) {
-                        Text("إلغاء الحجز", color = Color.White, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_cancel), color = OnColorLight, fontSize = 11.sp)
                     }
                 }
             }
@@ -373,35 +391,37 @@ fun BookingDialog(
     }
 
     if (showBookingConfirmDialog) {
+        val defaultServiceLabel = stringResource(R.string.booking_dialog_default_service)
+        val noNotesLabel = stringResource(R.string.booking_dialog_no_notes)
         AlertDialog(
             onDismissRequest = { showBookingConfirmDialog = false },
             containerColor = themeColors.surface,
-            title = { Text("📋 هل كافة مدخلات الحجز صحيحة ودقيقة؟", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text(stringResource(R.string.booking_dialog_review_title), color = themeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("📍 تفاصيل طلب الحجز لمراجعتها قبل الإرسال:", fontSize = 11.sp, color = themeColors.accent)
+                    Text(stringResource(R.string.booking_dialog_review_subtitle), fontSize = 11.sp, color = themeColors.accent)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                            .background(themeColors.background.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("• الاسم: $customerNameInput", color = Color.White, fontSize = 11.sp)
-                        Text("• رقم الهاتف: $customerPhoneInput", color = Color.White, fontSize = 11.sp)
-                        Text("• منطقة السكن والحي: $customerAreaInput", color = Color.White, fontSize = 11.sp)
-                        Text("• التخصص والمهنة: ${provider.profession.ifEmpty { "خدمة فنية" }}", color = Color.Yellow, fontSize = 11.sp)
-                        Text("• تاريخ الحجز: ${com.example.utils.BookingUtils.formatBookingDate(bookingDateInput)}", color = Color.White, fontSize = 11.sp)
-                        Text("• وقت الحجز: $bookingTimeInput", color = Color.White, fontSize = 11.sp)
-                        Text("• تفاصيل المشكلة / ملاحظات: ${customerServiceInput.ifBlank { "لا يوجد" }}", color = themeColors.textSecondary, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_name, customerNameInput), color = themeColors.textPrimary, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_phone, customerPhoneInput), color = themeColors.textPrimary, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_area, customerAreaInput), color = themeColors.textPrimary, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_profession, provider.profession.ifEmpty { defaultServiceLabel }), color = StatusWarning, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_date, com.example.utils.BookingUtils.formatBookingDate(bookingDateInput)), color = themeColors.textPrimary, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_time, bookingTimeInput), color = themeColors.textPrimary, fontSize = 11.sp)
+                        Text(stringResource(R.string.booking_dialog_review_notes, customerServiceInput.ifBlank { noNotesLabel }), color = themeColors.textSecondary, fontSize = 11.sp)
                     }
-                    Text("• الفني المسؤول: ${provider.name}", color = Color.White, fontSize = 11.sp)
+                    Text(stringResource(R.string.booking_dialog_review_provider, provider.name), color = themeColors.textPrimary, fontSize = 11.sp)
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        val finalServiceType = provider.profession.ifEmpty { "خدمة فنية" } +
+                        val finalServiceType = provider.profession.ifEmpty { defaultServiceLabel } +
                             if (customerServiceInput.trim().isNotEmpty()) " - ${customerServiceInput.trim()}" else ""
                         viewModel.addBooking(
                             name = customerNameInput,
@@ -420,17 +440,19 @@ fun BookingDialog(
                         showBookingConfirmDialog = false
                         onDismiss()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusSuccess),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("تأكيد وإرسال طلب الحجز", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.booking_dialog_submit), color = OnColorLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 Button(
                     onClick = { showBookingConfirmDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("تعديل الاستمارة", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    Text(stringResource(R.string.booking_dialog_edit_form), color = OnColorLight, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -443,7 +465,7 @@ fun BookingDialog(
             hasGps = hasGps,
             gpsLat = userLat,
             gpsLng = userLng,
-            title = "📍 حدد موقع حضور الفني على الخريطة",
+            title = stringResource(R.string.booking_dialog_map_picker_title),
             onDismiss = { showMapPicker = false },
             onLocationPicked = { res ->
                 customerAreaInput = res.formattedAddress
@@ -460,7 +482,7 @@ fun BookingDialog(
             gpsLat = userLat,
             gpsLng = userLng,
             hasGps = hasGps,
-            title = "🔢 إحداثيات موقع الحجز",
+            title = stringResource(R.string.booking_dialog_coord_picker_title),
             onDismiss = { showCoordDialog = false },
             onConfirm = { lat, lng, summary ->
                 customerAreaInput = buildFormattedLocationAddress(lat, lng, nearestSummary = summary)

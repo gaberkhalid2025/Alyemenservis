@@ -115,7 +115,11 @@ fun ChatTypingIndicator(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val label = if (!userName.isNullOrBlank()) "$userName يكتب الآن" else "يكتب الآن"
+                val label = if (!userName.isNullOrBlank()) {
+                    tr("$userName يكتب الآن", "$userName is typing")
+                } else {
+                    tr("يكتب الآن", "Typing...")
+                }
                 Text(
                     text = label,
                     fontSize = 11.5.sp,

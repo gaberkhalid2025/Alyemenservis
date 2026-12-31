@@ -53,11 +53,14 @@ object ScheduleManager {
         val hours = getProviderWorkingHours(providerId)
         val slots = mutableListOf<TimeSlot>()
 
+        @Suppress("DEPRECATION")
         val bookedTimes = existingBookings.filter {
             it.providerId == providerId &&
             (it.date == dateString || it.dateString == dateString) &&
             it.status != "CANCELLED" && it.status != "REJECTED"
-        }.map { (if (it.time.isNotBlank()) it.time else it.timeString).trim() }.toSet()
+        }.map { (if (it.time.isNotBlank()) it.time else it.timeString).trim() }
+            .filter { it.isNotBlank() }
+            .toSet()
 
         for (h in hours.startHour until hours.endHour step hours.slotDurationHours) {
             val isBreak = h >= hours.breakStartHour && h < hours.breakEndHour

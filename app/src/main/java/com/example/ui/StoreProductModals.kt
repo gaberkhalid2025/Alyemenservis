@@ -25,8 +25,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.*
-import com.example.ui.*
 import com.example.ui.MainViewModel
+import com.example.ui.isEnglish
+import com.example.ui.tr
+import com.example.ui.trText
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusSuccess
 import com.example.utils.*
 
 /**
@@ -49,6 +54,7 @@ fun BulkPriceAdjusterDialog(
     var actionType by remember { mutableStateOf("INCREASE") } // INCREASE or DECREASE
     var singleAdjustMode by remember { mutableStateOf("DIRECT") } // "DIRECT" (new price) or "PERCENT" (%)
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     val currentSelectedProduct = remember(selectedProductId, products) {
         products.find { it.id == selectedProductId }
@@ -67,8 +73,8 @@ fun BulkPriceAdjusterDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("📈 رفع وتعديل الأسعار:", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
-                
+                Text(tr("📈 رفع وتعديل الأسعار:", "📈 Adjust prices:"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+
                 // Scope selector: Single item vs All items
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -83,32 +89,32 @@ fun BulkPriceAdjusterDialog(
                                 singleNewPriceInput = products.first().price.toString()
                             }
                         },
-                        label = { Text("🎯 سلعة/خدمة واحدة فقط", fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        label = { Text(tr("🎯 سلعة/خدمة واحدة فقط", "🎯 Single item"), fontSize = 11.sp) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     )
                     FilterChip(
                         selected = targetScope == "ALL",
                         onClick = { targetScope = "ALL" },
-                        label = { Text("🌐 جميع السلع (${products.size})", fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        label = { Text(tr("🌐 جميع السلع (${products.size})", "🌐 All items (${products.size})"), fontSize = 11.sp) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     )
                 }
 
                 if (targetScope == "SINGLE") {
                     if (products.isEmpty()) {
-                        Text("⚠️ لا توجد منتجات أو خدمات مضافة حالياً لتعديل سعرها.", fontSize = 12.sp, color = Color(0xFFEF4444))
+                        Text(tr("⚠️ لا توجد منتجات أو خدمات مضافة حالياً لتعديل سعرها.", "⚠️ No products or services available to update."), fontSize = 12.sp, color = StatusError)
                     } else {
                         // Product Picker
                         var expandedPicker by remember { mutableStateOf(false) }
-                        Text("اختر السلعة أو الخدمة المراد تعديل سعرها:", fontSize = 11.sp, color = themeColors.textSecondary)
-                        
+                        Text(tr("اختر السلعة أو الخدمة المراد تعديل سعرها:", "Select the item to update:"), fontSize = 11.sp, color = themeColors.textSecondary)
+
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedCard(
                                 onClick = { expandedPicker = true },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.5f)),
-                                colors = CardDefaults.outlinedCardColors(containerColor = Color.Black.copy(alpha = 0.2f))
+                                colors = CardDefaults.outlinedCardColors(containerColor = themeColors.secondary.copy(alpha = 0.45f))
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp).fillMaxWidth(),
@@ -117,18 +123,21 @@ fun BulkPriceAdjusterDialog(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = currentSelectedProduct?.name ?: "اختر منتج...",
+                                            text = currentSelectedProduct?.name ?: tr("اختر منتج...", "Select product..."),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = themeColors.textPrimary
                                         )
                                         Text(
-                                            text = "السعر الحالي: ${currentSelectedProduct?.price ?: 0} ${currentSelectedProduct?.currency ?: "ريال"}",
+                                            text = tr(
+                                                "السعر الحالي: ${currentSelectedProduct?.price ?: 0} ${currentSelectedProduct?.currency ?: "ريال"}",
+                                                "Current price: ${currentSelectedProduct?.price ?: 0} ${currentSelectedProduct?.currency ?: "YER"}"
+                                            ),
                                             fontSize = 10.sp,
                                             color = themeColors.accent
                                         )
                                     }
-                                    Text("▼", color = Color.White, fontSize = 12.sp)
+                                    Text("▼", color = themeColors.textPrimary, fontSize = 12.sp)
                                 }
                             }
 
@@ -166,14 +175,14 @@ fun BulkPriceAdjusterDialog(
                             FilterChip(
                                 selected = singleAdjustMode == "DIRECT",
                                 onClick = { singleAdjustMode = "DIRECT" },
-                                label = { Text("💰 إدخال السعر الجديد مباشرة", fontSize = 10.sp) },
-                                modifier = Modifier.weight(1f)
+                                label = { Text(tr("💰 إدخال السعر الجديد مباشرة", "💰 Direct price"), fontSize = 10.sp) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             )
                             FilterChip(
                                 selected = singleAdjustMode == "PERCENT",
                                 onClick = { singleAdjustMode = "PERCENT" },
-                                label = { Text("📊 نسبة مئوية (%)", fontSize = 10.sp) },
-                                modifier = Modifier.weight(1f)
+                                label = { Text(tr("📊 نسبة مئوية (%)", "📊 Percentage (%)"), fontSize = 10.sp) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             )
                         }
 
@@ -181,9 +190,10 @@ fun BulkPriceAdjusterDialog(
                             OutlinedTextField(
                                 value = singleNewPriceInput,
                                 onValueChange = { singleNewPriceInput = it },
-                                label = { Text("السعر الجديد (${currentSelectedProduct?.currency ?: "ريال"})", color = themeColors.textSecondary) },
+                                label = { Text(tr("السعر الجديد (${currentSelectedProduct?.currency ?: "ريال"})", "New price (${currentSelectedProduct?.currency ?: "YER"})"), color = themeColors.textSecondary) },
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedTextColor = themeColors.textPrimary,
                                     unfocusedTextColor = themeColors.textPrimary
@@ -197,23 +207,24 @@ fun BulkPriceAdjusterDialog(
                                 FilterChip(
                                     selected = actionType == "INCREASE",
                                     onClick = { actionType = "INCREASE" },
-                                    label = { Text("📈 رفع (+)") },
-                                    modifier = Modifier.weight(1f)
+                                    label = { Text(tr("📈 رفع (+)", "📈 Increase (+)")) },
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                 )
                                 FilterChip(
                                     selected = actionType == "DECREASE",
                                     onClick = { actionType = "DECREASE" },
-                                    label = { Text("📉 تخفيض (-)") },
-                                    modifier = Modifier.weight(1f)
+                                    label = { Text(tr("📉 تخفيض (-)", "📉 Decrease (-)")) },
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                 )
                             }
 
                             OutlinedTextField(
                                 value = percentInput,
                                 onValueChange = { percentInput = it },
-                                label = { Text("النسبة المئوية (%)", color = themeColors.textSecondary) },
+                                label = { Text(tr("النسبة المئوية (%)", "Percentage (%)"), color = themeColors.textSecondary) },
                                 modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedTextColor = themeColors.textPrimary,
                                     unfocusedTextColor = themeColors.textPrimary
@@ -223,7 +234,14 @@ fun BulkPriceAdjusterDialog(
                     }
                 } else {
                     // ALL ITEMS
-                    Text("سيتم تطبيق نسبة التعديل على جميع السلع والخدمات (${products.size} عنصر):", fontSize = 11.sp, color = themeColors.textSecondary)
+                    Text(
+                        tr(
+                            "سيتم تطبيق نسبة التعديل على جميع السلع والخدمات (${products.size} عنصر):",
+                            "Apply percentage adjustment to all items (${products.size}):"
+                        ),
+                        fontSize = 11.sp,
+                        color = themeColors.textSecondary
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -232,23 +250,24 @@ fun BulkPriceAdjusterDialog(
                         FilterChip(
                             selected = actionType == "INCREASE",
                             onClick = { actionType = "INCREASE" },
-                            label = { Text("📈 رفع أسعار الجميع (+)") },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(tr("📈 رفع أسعار الجميع (+)", "📈 Increase all (+)")) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                         FilterChip(
                             selected = actionType == "DECREASE",
                             onClick = { actionType = "DECREASE" },
-                            label = { Text("📉 تخفيض أسعار الجميع (-)") },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(tr("📉 تخفيض أسعار الجميع (-)", "📉 Decrease all (-)")) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                     }
 
                     OutlinedTextField(
                         value = percentInput,
                         onValueChange = { percentInput = it },
-                        label = { Text("النسبة المئوية لجميع المنتجات (%)", color = themeColors.textSecondary) },
+                        label = { Text(tr("النسبة المئوية لجميع المنتجات (%)", "Percentage for all products (%)"), color = themeColors.textSecondary) },
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = themeColors.textPrimary,
                             unfocusedTextColor = themeColors.textPrimary
@@ -261,42 +280,76 @@ fun BulkPriceAdjusterDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("إلغاء", color = Color.Gray, maxLines = 1, softWrap = false)
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary, maxLines = 1, softWrap = false)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = {
                             if (targetScope == "SINGLE") {
-                                val prod = currentSelectedProduct
-                                if (prod != null) {
-                                    val newPrice = if (singleAdjustMode == "DIRECT") {
-                                        singleNewPriceInput.toDoubleOrNull() ?: prod.price
+                                val prod = currentSelectedProduct ?: return@Button
+                                val newPrice = if (singleAdjustMode == "DIRECT") {
+                                    singleNewPriceInput.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+                                } else {
+                                    val pct = percentInput.trim().toDoubleOrNull()
+                                    if (pct == null || !pct.isFinite() || pct <= 0.0 || (actionType == "DECREASE" && pct >= 100.0)) {
+                                        null
                                     } else {
-                                        val pct = percentInput.toDoubleOrNull() ?: 0.0
                                         val factor = if (actionType == "INCREASE") (1.0 + pct / 100.0) else (1.0 - pct / 100.0)
-                                        (prod.price * factor).let { Math.round(it * 10.0) / 10.0 }
+                                        (prod.price * factor).let { Math.round(it * 10.0) / 10.0 }.coerceAtLeast(0.0)
                                     }
-                                    viewModel.saveProduct(prod.copy(price = newPrice))
-                                    android.widget.Toast.makeText(context, "✅ تم تحديث سعر '${prod.name}' إلى $newPrice ${prod.currency} بنجاح!", android.widget.Toast.LENGTH_LONG).show()
-                                    onDismiss()
                                 }
+                                if (newPrice == null) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        trText("يرجى إدخال قيمة رقمية صالحة", "Please enter a valid number", isEn),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                    return@Button
+                                }
+                                viewModel.saveProduct(prod.copy(price = newPrice))
+                                android.widget.Toast.makeText(
+                                    context,
+                                    trText("✅ تم تحديث سعر '${prod.name}' إلى $newPrice ${prod.currency} بنجاح!", "✅ Updated '${prod.name}' to $newPrice ${prod.currency}", isEn),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                                onDismiss()
                             } else {
-                                val pct = percentInput.toDoubleOrNull() ?: 0.0
-                                if (pct > 0) {
-                                    val factor = if (actionType == "INCREASE") (1.0 + pct / 100.0) else (1.0 - pct / 100.0)
-                                    products.forEach { p ->
-                                        val newP = (p.price * factor).let { Math.round(it * 10.0) / 10.0 }
-                                        viewModel.saveProduct(p.copy(price = newP))
-                                    }
-                                    android.widget.Toast.makeText(context, "✅ تم تحديث أسعار ${products.size} منتج وخدمة بنجاح!", android.widget.Toast.LENGTH_LONG).show()
-                                    onDismiss()
+                                if (products.isEmpty()) return@Button
+                                val pct = percentInput.trim().toDoubleOrNull()
+                                if (pct == null || !pct.isFinite() || pct <= 0.0 || (actionType == "DECREASE" && pct >= 100.0)) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        trText("يرجى إدخال نسبة مئوية صالحة (بين 0 و100 عند التخفيض)", "Please enter a valid percentage (0-100 for decrease)", isEn),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                    return@Button
                                 }
+                                val factor = if (actionType == "INCREASE") (1.0 + pct / 100.0) else (1.0 - pct / 100.0)
+                                products.forEach { p ->
+                                    val newP = (p.price * factor).let { Math.round(it * 10.0) / 10.0 }.coerceAtLeast(0.0)
+                                    viewModel.saveProduct(p.copy(price = newP))
+                                }
+                                android.widget.Toast.makeText(
+                                    context,
+                                    trText("✅ تم تحديث أسعار ${products.size} منتج وخدمة بنجاح!", "✅ Updated prices for ${products.size} items", isEn),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                                onDismiss()
                             }
                         },
+                        enabled = products.isNotEmpty(),
+                        modifier = Modifier.heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                     ) {
-                        Text(if (targetScope == "SINGLE") "حفظ السعر المحدد" else "تطبيق على جميع المنتجات", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (targetScope == "SINGLE") tr("حفظ السعر المحدد", "Save price") else tr("تطبيق على جميع المنتجات", "Apply to all"),
+                            color = themeColors.scheme.onTertiary,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -322,6 +375,7 @@ fun QuickAddProductDialog(
     var productImageBase64 by remember { mutableStateOf("") }
 
     val context = LocalContext.current
+    val isEn = isEnglish()
 
     val productImagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -331,7 +385,7 @@ fun QuickAddProductDialog(
                 val base64 = com.example.utils.compressAndResizeImageUri(context, uri, 800, 70)
                 if (base64.isNotEmpty()) {
                     productImageBase64 = base64
-                    android.widget.Toast.makeText(context, "📷 تم اختيار ضغط صورة المنتج بنجاح!", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, trText("📷 تم اختيار ضغط صورة المنتج بنجاح!", "📷 Product image selected!", isEn), android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 com.example.utils.SafeLog.warn("StoreProductModals", "Product image pick failed: ${e.message}")
@@ -347,15 +401,15 @@ fun QuickAddProductDialog(
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("➕ إضافة منتج / سلعة جديدة للمتجر:", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("➕ إضافة منتج / سلعة جديدة للمتجر:", "➕ Add new product:"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("اسم المنتج / السلعة", color = themeColors.textSecondary) },
+                    label = { Text(tr("اسم المنتج / السلعة", "Product name"), color = themeColors.textSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
@@ -364,7 +418,7 @@ fun QuickAddProductDialog(
                 OutlinedTextField(
                     value = desc,
                     onValueChange = { desc = it },
-                    label = { Text("وصف السلعة / التفاصيل", color = themeColors.textSecondary) },
+                    label = { Text(tr("وصف السلعة / التفاصيل", "Description / details"), color = themeColors.textSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                 )
@@ -373,17 +427,19 @@ fun QuickAddProductDialog(
                     OutlinedTextField(
                         value = priceStr,
                         onValueChange = { priceStr = it },
-                        label = { Text("السعر (YER)", color = themeColors.textSecondary) },
+                        label = { Text(tr("السعر (YER)", "Price (YER)"), color = themeColors.textSecondary) },
                         modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
                     OutlinedTextField(
                         value = category,
                         onValueChange = { category = it },
-                        label = { Text("التبويب / القسم", color = themeColors.textSecondary) },
+                        label = { Text(tr("التبويب / القسم", "Category"), color = themeColors.textSecondary) },
                         modifier = Modifier.weight(1f),
+                        singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
                 }
@@ -395,14 +451,20 @@ fun QuickAddProductDialog(
                 ) {
                     Button(
                         onClick = { productImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (productImageBase64.isNotEmpty()) Color(0xFF10B981) else themeColors.accent)
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (productImageBase64.isNotEmpty()) StatusSuccess else themeColors.accent)
                     ) {
-                        Text(if (productImageBase64.isNotEmpty()) "تم اختيار صورة 📷" else "رفع صورة المنتج 📷", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (productImageBase64.isNotEmpty()) tr("تم اختيار صورة 📷", "Image selected 📷") else tr("رفع صورة المنتج 📷", "Upload image 📷"),
+                            fontSize = 11.sp,
+                            color = if (productImageBase64.isNotEmpty()) OnColorLight else themeColors.scheme.onTertiary,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = isOffer, onCheckedChange = { isOffer = it })
-                        Text("تعيين كـ عرض خاص 🔥", fontSize = 11.sp, color = Color.White)
+                        Text(tr("عرض خاص 🔥", "Special offer 🔥"), fontSize = 11.sp, color = themeColors.textPrimary)
                     }
                 }
 
@@ -410,28 +472,40 @@ fun QuickAddProductDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss) { Text("إلغاء", color = Color.Gray) }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) { Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary) }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = {
-                            if (name.isNotBlank()) {
-                                val p = ProductEntity(
-                                    storeId = storeId,
-                                    name = name,
-                                    description = desc,
-                                    price = priceStr.toDoubleOrNull() ?: 0.0,
-                                    category = category.ifBlank { "خدمات" },
-                                    isOffer = isOffer,
-                                    imageUrl = if (productImageBase64.isNotEmpty()) "data:image/jpeg;base64,$productImageBase64" else ""
-                                )
-                                viewModel.saveProduct(p)
-                                android.widget.Toast.makeText(context, "✅ تم إضافة المنتج بنجاح!", android.widget.Toast.LENGTH_SHORT).show()
-                                onDismiss()
+                            val cleanName = name.trim()
+                            if (cleanName.isBlank()) {
+                                android.widget.Toast.makeText(context, trText("يرجى إدخال اسم المنتج أولاً", "Please enter a product name first", isEn), android.widget.Toast.LENGTH_SHORT).show()
+                                return@Button
                             }
+                            val parsedPrice = if (priceStr.isBlank()) 0.0 else priceStr.trim().toDoubleOrNull()
+                            if (parsedPrice == null || !parsedPrice.isFinite() || parsedPrice < 0.0) {
+                                android.widget.Toast.makeText(context, trText("يرجى إدخال سعر صالح (رقم غير سالب)", "Please enter a valid non-negative price", isEn), android.widget.Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            val p = ProductEntity(
+                                storeId = storeId,
+                                name = cleanName,
+                                description = desc.trim(),
+                                price = parsedPrice,
+                                category = category.trim().ifBlank { trText("خدمات", "Services", isEn) },
+                                isOffer = isOffer,
+                                imageUrl = if (productImageBase64.isNotEmpty()) "data:image/jpeg;base64,$productImageBase64" else ""
+                            )
+                            viewModel.saveProduct(p)
+                            android.widget.Toast.makeText(context, trText("✅ تم إضافة المنتج بنجاح!", "✅ Product added successfully!", isEn), android.widget.Toast.LENGTH_SHORT).show()
+                            onDismiss()
                         },
+                        modifier = Modifier.heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
                     ) {
-                        Text("حفظ السلعة", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(tr("حفظ السلعة", "Save product"), color = themeColors.scheme.onTertiary, fontWeight = FontWeight.Bold)
                     }
                 }
             }

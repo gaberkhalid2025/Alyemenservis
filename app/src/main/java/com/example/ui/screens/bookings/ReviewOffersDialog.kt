@@ -23,7 +23,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +34,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.data.models.InstantRequestEntity
 import com.example.data.models.RequestOfferEntity
 import com.example.ui.MainViewModel
+import com.example.ui.theme.OnColorDark
+import com.example.ui.theme.OnColorLight
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import com.example.utils.VisualThemePalette
 
 @Composable
@@ -50,6 +55,7 @@ fun ReviewOffersDialog(
     val instantReqViewModel: InstantRequestScreenViewModel = hiltViewModel()
     val uiState by instantReqViewModel.uiState.collectAsStateWithLifecycle()
 
+    val isEn = isEnglish()
     val sortedOffers = instantReqViewModel.sortOffers(offers)
     
     var showComplaintDialog by remember { mutableStateOf(false) }
@@ -75,15 +81,15 @@ fun ReviewOffersDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("عروض الأسعار (${offers.size})", color = themeColors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("قارن واختر الأنسب لك", color = themeColors.textSecondary, fontSize = 12.sp)
+                        Text(tr("عروض الأسعار (${offers.size})", "Price Quotes (${offers.size})"), color = themeColors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("قارن واختر الأنسب لك", "Compare and choose the best offer"), color = themeColors.textSecondary, fontSize = 12.sp)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.Red)
+                        Icon(Icons.Default.Close, contentDescription = tr("إغلاق", "Close"), tint = StatusError)
                     }
                 }
                 
-                HorizontalDivider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(color = themeColors.border, modifier = Modifier.padding(vertical = 8.dp))
                 
                 // Sorting options
                 Row(
@@ -93,20 +99,23 @@ fun ReviewOffersDialog(
                     FilterChip(
                         selected = uiState.offerSortType == "PRICE",
                         onClick = { instantReqViewModel.setOfferSortType("PRICE") },
-                        label = { Text("الأقل سعراً", fontSize = 10.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
+                        label = { Text(tr("الأقل سعراً", "Lowest Price"), fontSize = 10.sp) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = OnColorDark)
                     )
                     FilterChip(
                         selected = uiState.offerSortType == "RATING",
                         onClick = { instantReqViewModel.setOfferSortType("RATING") },
-                        label = { Text("الأعلى تقييماً", fontSize = 10.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
+                        label = { Text(tr("الأعلى تقييماً", "Top Rated"), fontSize = 10.sp) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = OnColorDark)
                     )
                     FilterChip(
                         selected = uiState.offerSortType == "TIME",
                         onClick = { instantReqViewModel.setOfferSortType("TIME") },
-                        label = { Text("الأسرع وصولاً", fontSize = 10.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = Color.Black)
+                        label = { Text(tr("الأسرع وصولاً", "Fastest"), fontSize = 10.sp) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = themeColors.accent, selectedLabelColor = OnColorDark)
                     )
                 }
 
@@ -115,7 +124,7 @@ fun ReviewOffersDialog(
                         Card(
                             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
                             modifier = Modifier.fillMaxWidth(),
-                            border = BorderStroke(1.dp, Color.DarkGray)
+                            border = BorderStroke(1.dp, themeColors.border)
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
@@ -125,18 +134,18 @@ fun ReviewOffersDialog(
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Box(
-                                            modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(0xFF3B82F6)),
+                                            modifier = Modifier.size(36.dp).clip(CircleShape).background(StatusInfo),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(offer.technicianName.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text(offer.technicianName.take(1), color = OnColorLight, fontWeight = FontWeight.Bold)
                                         }
                                         Column {
-                                            Text(offer.technicianName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                            Text(offer.technicianName, color = themeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(12.dp))
+                                                Icon(Icons.Default.Star, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(12.dp))
                                                 Text(
-                                                    text = if (offer.technicianRating > 0) "⭐ ${offer.technicianRating}" else "فني جديد",
-                                                    color = Color(0xFFF59E0B),
+                                                    text = if (offer.technicianRating > 0) "⭐ ${offer.technicianRating}" else tr("فني جديد", "New Technician"),
+                                                    color = StatusWarning,
                                                     fontSize = 11.sp
                                                 )
                                             }
@@ -144,17 +153,17 @@ fun ReviewOffersDialog(
                                     }
                                     
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text(com.example.utils.formatCurrencyYer(offer.price), color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                        Text("الوصول: ${offer.estimatedArrivalTime}", color = Color.LightGray, fontSize = 10.sp)
+                                        Text(com.example.utils.formatCurrencyYer(offer.price), color = StatusSuccess, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text(tr("الوصول: ${offer.estimatedArrivalTime}", "ETA: ${offer.estimatedArrivalTime}"), color = themeColors.textSecondary, fontSize = 10.sp)
                                     }
                                 }
                                 
                                 if (offer.notes.isNotBlank()) {
                                     Text(
                                         text = offer.notes,
-                                        color = Color.White,
+                                        color = themeColors.textPrimary,
                                         fontSize = 12.sp,
-                                        modifier = Modifier.fillMaxWidth().background(themeColors.surface, RoundedCornerShape(8.dp)).padding(8.dp)
+                                        modifier = Modifier.fillMaxWidth().background(themeColors.background.copy(alpha = 0.5f), RoundedCornerShape(8.dp)).padding(8.dp)
                                     )
                                 }
                                 
@@ -167,21 +176,23 @@ fun ReviewOffersDialog(
                                         onClick = {
                                             instantReqViewModel.setComplaintTarget(offer.technicianId)
                                             showComplaintDialog = true
-                                        }
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
-                                        Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.Default.Warning, contentDescription = null, tint = themeColors.textSecondary, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("تقديم شكوى/تبليغ", color = Color.Gray, fontSize = 10.sp)
+                                        Text(tr("تقديم شكوى/تبليغ", "Report Issue"), color = themeColors.textSecondary, fontSize = 10.sp)
                                     }
                                     
                                     Button(
                                         onClick = { onAcceptOffer(offer) },
                                         colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
-                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = OnColorDark, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("قبول هذا العرض", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(tr("قبول هذا العرض", "Accept Offer"), color = OnColorDark, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -189,7 +200,7 @@ fun ReviewOffersDialog(
                     }
                     if (sortedOffers.isEmpty()) {
                         item {
-                            Text("لا توجد عروض حتى الآن.", color = Color.Gray, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
+                            Text(tr("لا توجد عروض حتى الآن.", "No offers yet."), color = themeColors.textSecondary, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
                         }
                     }
                 }
@@ -203,18 +214,18 @@ fun ReviewOffersDialog(
         
         AlertDialog(
             onDismissRequest = { showComplaintDialog = false },
-            title = { Text("تقديم شكوى ضد مقدم العرض", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+            title = { Text(tr("تقديم شكوى ضد مقدم العرض", "Report Offer Provider"), color = themeColors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text("يرجى كتابة تفاصيل الشكوى ليتم مراجعتها من قبل الإدارة:", color = themeColors.textSecondary, fontSize = 12.sp)
+                    Text(tr("يرجى كتابة تفاصيل الشكوى ليتم مراجعتها من قبل الإدارة:", "Please describe the issue for admin review:"), color = themeColors.textSecondary, fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = complaintText,
                         onValueChange = { complaintText = it },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
-                        textStyle = LocalTextStyle.current.copy(color = Color.White),
-                        placeholder = { Text("تفاصيل الشكوى...", color = Color.Gray) }
+                        textStyle = LocalTextStyle.current.copy(color = themeColors.textPrimary),
+                        placeholder = { Text(tr("تفاصيل الشكوى...", "Complaint details..."), color = themeColors.textSecondary) }
                     )
                 }
             },
@@ -235,21 +246,25 @@ fun ReviewOffersDialog(
                                 )
                             ) {
                                 isSubmitting = false
-                                Toast.makeText(context, "تم رفع الشكوى للإدارة بنجاح", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, trText("تم رفع الشكوى للإدارة بنجاح", "Report submitted successfully", isEn), Toast.LENGTH_SHORT).show()
                                 showComplaintDialog = false
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    enabled = !isSubmitting && complaintText.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    if (isSubmitting) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp))
-                    else Text("إرسال الشكوى", color = MaterialTheme.colorScheme.onError, maxLines = 1, softWrap = false)
+                    if (isSubmitting) CircularProgressIndicator(color = MaterialTheme.colorScheme.onError, modifier = Modifier.size(16.dp))
+                    else Text(tr("إرسال الشكوى", "Submit Report"), color = MaterialTheme.colorScheme.onError, maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showComplaintDialog = false }) { Text("إلغاء", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false) }
+                TextButton(onClick = { showComplaintDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(tr("إلغاء", "Cancel"), color = themeColors.textSecondary, maxLines = 1, softWrap = false)
+                }
             },
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = themeColors.surface
         )
     }
 }

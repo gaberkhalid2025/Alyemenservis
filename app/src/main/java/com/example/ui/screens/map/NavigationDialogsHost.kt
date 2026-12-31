@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
+import com.example.ui.isEnglish
+import com.example.ui.tr
+import com.example.ui.trText
 import com.example.utils.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -62,24 +65,28 @@ internal fun NavigationDialogsHost(
     onTilesDownloaded: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isEn = isEnglish()
 
     if (showExitConfirm) {
         AlertDialog(
             onDismissRequest = onDismissExitConfirm,
             containerColor = scheme.surface,
-            title = { Text("إنهاء الملاحة؟", color = scheme.onSurface, fontWeight = FontWeight.Bold) },
-            text = { Text("سيتوقف التوجيه الصوتي وتُحذف مسارات الملاحة النشطة.", color = scheme.onSurfaceVariant) },
+            title = { Text(tr("إنهاء الملاحة؟", "End navigation?"), color = scheme.onSurface, fontWeight = FontWeight.Bold) },
+            text = { Text(tr("سيتوقف التوجيه الصوتي وتُحذف مسارات الملاحة النشطة.", "Voice guidance will stop and active routes will be cleared."), color = scheme.onSurfaceVariant) },
             confirmButton = {
-                TextButton(onClick = {
-                    onDismissExitConfirm()
-                    onConfirmFinishNavigation()
-                }) {
-                    Text("إنهاء", color = scheme.error, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                TextButton(
+                    onClick = {
+                        onDismissExitConfirm()
+                        onConfirmFinishNavigation()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("إنهاء", "End"), color = scheme.error, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissExitConfirm) {
-                    Text("متابعة", color = scheme.primary, maxLines = 1, softWrap = false)
+                TextButton(onClick = onDismissExitConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(tr("متابعة", "Continue"), color = scheme.primary, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -89,20 +96,23 @@ internal fun NavigationDialogsHost(
         AlertDialog(
             onDismissRequest = onDismissPendingStop,
             containerColor = scheme.surface,
-            title = { Text("إضافة محطة؟", color = scheme.onSurface, fontWeight = FontWeight.Bold) },
-            text = { Text("إضافة «${stop.name}» كمحطة في نهاية الرحلة؟", color = scheme.onSurfaceVariant) },
+            title = { Text(tr("إضافة محطة؟", "Add stop?"), color = scheme.onSurface, fontWeight = FontWeight.Bold) },
+            text = { Text(tr("إضافة «${stop.name}» كمحطة في نهاية الرحلة؟", "Add \"${stop.name}\" as a stop at the end of the route?"), color = scheme.onSurfaceVariant) },
             confirmButton = {
-                TextButton(onClick = {
-                    onAddWaypoint(stop)
-                    onDismissPendingStop()
-                    scope.launch { snackbarHostState.showSnackbar("تمت إضافة المحطة: ${stop.name}") }
-                }) {
-                    Text("إضافة", color = scheme.primary)
+                TextButton(
+                    onClick = {
+                        onAddWaypoint(stop)
+                        onDismissPendingStop()
+                        scope.launch { snackbarHostState.showSnackbar(trText("تمت إضافة المحطة: ${stop.name}", "Stop added: ${stop.name}", isEn)) }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("إضافة", "Add"), color = scheme.primary)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissPendingStop) {
-                    Text("إلغاء", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                TextButton(onClick = onDismissPendingStop, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(tr("إلغاء", "Cancel"), color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -134,20 +144,20 @@ internal fun NavigationDialogsHost(
                 userLng = userLng,
                 context = context
             )
-            message = if (results.isEmpty()) (RealValhallaNavigator.lastSearchError ?: "لا توجد نتائج لـ «$q»") else null
+            message = if (results.isEmpty()) (RealValhallaNavigator.lastSearchError ?: trText("لا توجد نتائج لـ «$q»", "No results for \"$q\"", isEn)) else null
             searching = false
         }
         AlertDialog(
             onDismissRequest = onDismissAddStopDialog,
             containerColor = scheme.surface,
-            title = { Text("إضافة محطة توقف جديدة", color = scheme.onSurface, fontWeight = FontWeight.Bold) },
+            title = { Text(tr("إضافة محطة توقف جديدة", "Add a new stop"), color = scheme.onSurface, fontWeight = FontWeight.Bold) },
             text = {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
                         singleLine = true,
-                        placeholder = { Text("ابحث عن مدينة، شارع، جولة، أو فني (مثال: حدة، الزبيري)", color = scheme.onSurfaceVariant, fontSize = 12.sp) },
+                        placeholder = { Text(tr("ابحث عن مدينة، شارع، جولة، أو فني (مثال: حدة، الزبيري)", "Search city, street, landmark, or technician"), color = scheme.onSurfaceVariant, fontSize = 12.sp) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = scheme.onSurface,
                             unfocusedTextColor = scheme.onSurface,
@@ -160,7 +170,7 @@ internal fun NavigationDialogsHost(
                     message?.let { Text(it, color = scheme.tertiary, fontSize = 12.sp) }
                     val listToShow = if (query.trim().length < 2) offlineSuggestions else results
                     if (query.trim().length < 2 && listToShow.isNotEmpty()) {
-                        Text("وجهات سريعة قريبة (تعمل بدون إنترنت):", color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("وجهات سريعة قريبة (تعمل بدون إنترنت):", "Nearby quick stops (offline):"), color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(
@@ -171,11 +181,11 @@ internal fun NavigationDialogsHost(
                                 onClick = {
                                     onAddWaypoint(NavWaypoint(name = res.shortName, latitude = res.latitude, longitude = res.longitude))
                                     onDismissAddStopDialog()
-                                    scope.launch { snackbarHostState.showSnackbar("تمت إضافة المحطة: ${res.shortName}") }
+                                    scope.launch { snackbarHostState.showSnackbar(trText("تمت إضافة المحطة: ${res.shortName}", "Stop added: ${res.shortName}", isEn)) }
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 color = scheme.surfaceVariant,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             ) {
                                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(res.icon, fontSize = 16.sp)
@@ -189,7 +199,11 @@ internal fun NavigationDialogsHost(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = onDismissAddStopDialog) { Text("إغلاق", color = scheme.primary) } },
+            confirmButton = {
+                TextButton(onClick = onDismissAddStopDialog, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(tr("إغلاق", "Close"), color = scheme.primary)
+                }
+            },
             shape = RoundedCornerShape(18.dp)
         )
     }
@@ -201,7 +215,7 @@ internal fun NavigationDialogsHost(
             shape = RoundedCornerShape(20.dp),
             title = {
                 Text(
-                    "إعداد الصوت العربي واللهجة اليمنية",
+                    tr("إعداد الصوت العربي واللهجة اليمنية", "Arabic & Yemeni Voice Setup"),
                     color = scheme.onSurface,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -216,9 +230,12 @@ internal fun NavigationDialogsHost(
                     ) {
                         Text(
                             text = if (voiceState.isArabicReady) {
-                                "✅ الصوت العربي جاهز (${voiceState.activeEngineLabel})"
+                                tr("✅ الصوت العربي جاهز (${voiceState.activeEngineLabel})", "✅ Arabic voice ready (${voiceState.activeEngineLabel})")
                             } else {
-                                "🔔 تعمل الآن نغمات التوجيه الذكية (أوفلاين) لتنبيهك عند المنعطفات."
+                                tr(
+                                    "🔔 تعمل الآن نغمات التوجيه الذكية (أوفلاين) لتنبيهك عند المنعطفات.",
+                                    "🔔 Offline smart guidance tones are active for turn alerts."
+                                )
                             },
                             color = if (voiceState.isArabicReady) scheme.onPrimaryContainer else scheme.onTertiaryContainer,
                             fontSize = 12.sp,
@@ -236,8 +253,8 @@ internal fun NavigationDialogsHost(
                                 onToggleDialect(true)
                                 voicePrefs.edit().putBoolean("dialect_v2", true).putBoolean("dialect", true).apply()
                             },
-                            label = { Text("لهجة يمنية 🇾🇪", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(tr("لهجة يمنية 🇾🇪", "Yemeni dialect 🇾🇪"), fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                         FilterChip(
                             selected = !dialectVoice,
@@ -245,13 +262,16 @@ internal fun NavigationDialogsHost(
                                 onToggleDialect(false)
                                 voicePrefs.edit().putBoolean("dialect_v2", false).putBoolean("dialect", false).apply()
                             },
-                            label = { Text("عربية فصحى", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f)
+                            label = { Text(tr("عربية فصحى", "Standard Arabic"), fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                     }
 
                     Text(
-                        text = "ملاحظة: في إعدادات النظام، اختر «العربية» فقط (لا توجد لغة باسم يمنية في أندرويد)، والتطبيق ينطقها تلقائياً باللهجة اليمنية عند تفعيلها أعلاه. على أجهزة سامسونج يُنصح باختيار محرك Google Speech Services.",
+                        text = tr(
+                            "ملاحظة: في إعدادات النظام، اختر «العربية» فقط (لا توجد لغة باسم يمنية في أندرويد)، والتطبيق ينطقها تلقائياً باللهجة اليمنية عند تفعيلها أعلاه. على أجهزة سامسونج يُنصح باختيار محرك Google Speech Services.",
+                            "Note: In system TTS settings, select Arabic; when enabled above, the app automatically speaks in Yemeni dialect. Google Speech Services is recommended on Samsung devices."
+                        ),
                         color = scheme.onSurfaceVariant,
                         fontSize = 11.sp
                     )
@@ -264,7 +284,7 @@ internal fun NavigationDialogsHost(
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("🔊 تجربة الصوت الآن", fontWeight = FontWeight.Bold)
+                        Text(tr("🔊 تجربة الصوت الآن", "🔊 Test voice"), fontWeight = FontWeight.Bold)
                     }
 
                     if (!voiceState.isArabicReady) {
@@ -273,38 +293,38 @@ internal fun NavigationDialogsHost(
                                 onClick = { ArabicNavigationVoiceEngine.openGoogleTtsVoiceDownload(context) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             ) {
-                                Text("تنزيل حزمة العربية عبر Google", color = scheme.primary)
+                                Text(tr("تنزيل حزمة العربية عبر Google", "Download Arabic voice via Google"), color = scheme.primary)
                             }
                         } else {
                             OutlinedButton(
                                 onClick = { ArabicNavigationVoiceEngine.openGoogleTtsPlayStore(context) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             ) {
-                                Text("تثبيت محرك Google للنطق", color = scheme.primary)
+                                Text(tr("تثبيت محرك Google للنطق", "Install Google Speech Services"), color = scheme.primary)
                             }
                         }
                         OutlinedButton(
                             onClick = { ArabicNavigationVoiceEngine.openSystemTtsSettings(context) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Text("فتح إعدادات النطق بالنظام", color = scheme.onSurface)
+                            Text(tr("فتح إعدادات النطق بالنظام", "Open system TTS settings"), color = scheme.onSurface)
                         }
                     }
 
                     TextButton(
                         onClick = {
                             voiceEngine.initialize()
-                            scope.launch { snackbarHostState.showSnackbar("جاري إعادة فحص محركات النطق...") }
+                            scope.launch { snackbarHostState.showSnackbar(trText("جاري إعادة فحص محركات النطق...", "Rechecking TTS engines...", isEn)) }
                         },
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)
                     ) {
-                        Text("🔄 إعادة فحص المحركات بعد التثبيت", color = scheme.primary, fontSize = 12.sp)
+                        Text(tr("🔄 إعادة فحص المحركات بعد التثبيت", "🔄 Recheck engines after install"), color = scheme.primary, fontSize = 12.sp)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = onDismissVoiceSetupDialog) {
-                    Text("إغلاق", color = scheme.primary, maxLines = 1, softWrap = false)
+                TextButton(onClick = onDismissVoiceSetupDialog, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(tr("إغلاق", "Close"), color = scheme.primary, maxLines = 1, softWrap = false)
                 }
             }
         )
@@ -317,11 +337,14 @@ internal fun NavigationDialogsHost(
         AlertDialog(
             onDismissRequest = { if (!isDownloading) onDismissDownloadDialog() },
             icon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(36.dp)) },
-            title = { Text("تحميل حزمة الملاحة (أوفلاين)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, textAlign = TextAlign.Center) },
+            title = { Text(tr("تحميل حزمة الملاحة (أوفلاين)", "Download offline navigation pack"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, textAlign = TextAlign.Center) },
             text = {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "لتفعيل الملاحة بدون إنترنت يحتاج التطبيق إلى تحميل حزمة خرائط اليمن.\nحجم التنزيل: ~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت مضغوطة (تُفكّ إلى ~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت على الجهاز).",
+                        tr(
+                            "لتفعيل الملاحة بدون إنترنت يحتاج التطبيق إلى تحميل حزمة خرائط اليمن.\nحجم التنزيل: ~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت مضغوطة (تُفكّ إلى ~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت على الجهاز).",
+                            "To enable offline navigation, download the Yemen map pack.\nDownload size: ~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} MB compressed (~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} MB installed)."
+                        ),
                         fontSize = 13.sp,
                         color = scheme.onSurfaceVariant
                     )
@@ -342,19 +365,25 @@ internal fun NavigationDialogsHost(
                                 if (r.isSuccess) {
                                     onTilesDownloaded()
                                     onDismissDownloadDialog()
-                                    snackbarHostState.showSnackbar("تم تثبيت حزمة الملاحة الأوفلاين (~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} MB) ✓")
+                                    snackbarHostState.showSnackbar(trText("تم تثبيت حزمة الملاحة الأوفلاين (~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} MB) ✓", "Offline navigation pack installed (~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} MB) ✓", isEn))
                                 } else {
-                                    snackbarHostState.showSnackbar("فشل التحميل: ${r.exceptionOrNull()?.message ?: "تحقق من الاتصال"}")
+                                    snackbarHostState.showSnackbar(trText("فشل التحميل: ${r.exceptionOrNull()?.message ?: "تحقق من الاتصال"}", "Download failed: ${r.exceptionOrNull()?.message ?: "Check connection"}", isEn))
                                 }
                             }
                         },
                         modifier = Modifier.heightIn(min = 48.dp).testTag("nav_download_offline_confirm_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
                         shape = RoundedCornerShape(10.dp)
-                    ) { Text("تحميل الآن (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} MB)", fontWeight = FontWeight.Bold) }
+                    ) { Text(tr("تحميل الآن (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} MB)", "Download (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} MB)"), fontWeight = FontWeight.Bold) }
                 }
             },
-            dismissButton = { if (!isDownloading) TextButton(onClick = onDismissDownloadDialog) { Text("لاحقاً", color = scheme.onSurfaceVariant) } },
+            dismissButton = {
+                if (!isDownloading) {
+                    TextButton(onClick = onDismissDownloadDialog, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(tr("لاحقاً", "Later"), color = scheme.onSurfaceVariant)
+                    }
+                }
+            },
             containerColor = scheme.surface,
             shape = RoundedCornerShape(18.dp)
         )

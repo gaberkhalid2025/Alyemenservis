@@ -19,6 +19,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.NotificationEntity
+import com.example.ui.theme.StatusAccentCyan
+import com.example.ui.theme.StatusAccentPurple
+import com.example.ui.theme.StatusError
+import com.example.ui.theme.StatusInfo
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusVipGold
+import com.example.ui.theme.StatusWarning
 import com.example.utils.NotificationDateFormatter
 import com.example.utils.VisualThemePalette
 
@@ -37,22 +44,22 @@ fun NotificationItemCard(
 ) {
     val (iconText, badgeColor) = when {
         // Priority 1: Direct Type Match
-        notification.notificationType == "BOOKING" -> "📅" to Color(0xFF3B82F6)
-        notification.notificationType == "MESSAGE" -> "💬" to Color(0xFF06B6D4)
-        notification.notificationType == "SPECIAL_OFFER" -> "🔥" to Color(0xFFF59E0B)
-        notification.notificationType == "ADMIN" || notification.notificationType == "SYSTEM" -> "🛡️" to Color(0xFFFFD700)
-        notification.notificationType == "JOIN_REQUEST" -> "👷" to Color(0xFF8B5CF6)
-        notification.notificationType == "JOIN_APPROVED" || notification.notificationType == "REGISTRATION_APPROVED" -> "🎉" to Color(0xFF10B981)
-        notification.notificationType == "JOIN_REJECTED" -> "❌" to Color(0xFFEF4444)
+        notification.notificationType == "BOOKING" -> "📅" to StatusInfo
+        notification.notificationType == "MESSAGE" -> "💬" to StatusAccentCyan
+        notification.notificationType == "SPECIAL_OFFER" -> "🔥" to StatusWarning
+        notification.notificationType == "ADMIN" || notification.notificationType == "SYSTEM" -> "🛡️" to StatusVipGold
+        notification.notificationType == "JOIN_REQUEST" -> "👷" to StatusAccentPurple
+        notification.notificationType == "JOIN_APPROVED" || notification.notificationType == "REGISTRATION_APPROVED" -> "🎉" to StatusSuccess
+        notification.notificationType == "JOIN_REJECTED" -> "❌" to StatusError
 
         // Priority 2: Title/Message Content Fallback (Heuristics)
-        notification.title.contains("حجز") || notification.message.contains("حجز") -> "📅" to Color(0xFF3B82F6)
-        notification.title.contains("دردشة") || notification.title.contains("رسالة") -> "💬" to Color(0xFF06B6D4)
-        notification.title.contains("عرض") -> "🔥" to Color(0xFFF59E0B)
-        notification.title.contains("طلب") || notification.title.contains("انضمام") -> "👷" to Color(0xFF8B5CF6)
-        notification.title.contains("تفعيل") || notification.title.contains("قبول") -> "🎉" to Color(0xFF10B981)
-        notification.title.contains("رفض") || notification.title.contains("إلغاء") -> "❌" to Color(0xFFEF4444)
-        
+        notification.title.contains("حجز") || notification.message.contains("حجز") -> "📅" to StatusInfo
+        notification.title.contains("دردشة") || notification.title.contains("رسالة") -> "💬" to StatusAccentCyan
+        notification.title.contains("عرض") -> "🔥" to StatusWarning
+        notification.title.contains("طلب") || notification.title.contains("انضمام") -> "👷" to StatusAccentPurple
+        notification.title.contains("تفعيل") || notification.title.contains("قبول") -> "🎉" to StatusSuccess
+        notification.title.contains("رفض") || notification.title.contains("إلغاء") -> "❌" to StatusError
+
         else -> "🔔" to themeColors.accent
     }
 
@@ -141,8 +148,8 @@ fun NotificationItemCard(
                     ) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = "حذف الإشعار",
-                            tint = Color(0xFFEF4444).copy(alpha = 0.7f),
+                            contentDescription = tr("حذف الإشعار", "Delete notification"),
+                            tint = StatusError.copy(alpha = 0.8f),
                             modifier = Modifier.size(18.dp)
                         )
                     }

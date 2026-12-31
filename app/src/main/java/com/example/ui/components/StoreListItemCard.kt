@@ -36,6 +36,11 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StoreEntity
 import com.example.ui.*
 import com.example.ui.categories.AppCategoryTaxonomy
+import com.example.ui.theme.StatusInfoStrong
+import com.example.ui.theme.StatusRatingBg
+import com.example.ui.theme.StatusRatingFg
+import com.example.ui.theme.StatusSuccess
+import com.example.ui.theme.StatusWarning
 import com.example.utils.ChatTypeResolver
 import com.example.utils.VisualThemePalette
 import com.example.utils.safeStartActivity
@@ -74,14 +79,16 @@ fun StoreListItemCard(
     val hasStoreCoords = remember(store.latitude, store.longitude) {
         com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude)
     }
-    val distanceLabel = remember(store.latitude, store.longitude, userLat, userLon) {
+    val isEn = isEnglish()
+    val kmUnit = trText("كم", "km", isEn)
+    val distanceLabel = remember(store.latitude, store.longitude, userLat, userLon, kmUnit) {
         try {
             if (com.example.utils.LandmarkAddress.isValid(store.latitude, store.longitude) &&
                 com.example.utils.LandmarkAddress.isValid(userLat, userLon)
             ) {
                 val meters = com.example.utils.calculateDistanceInMeters(userLat, userLon, store.latitude, store.longitude)
                 val km = meters / 1000.0
-                String.format(Locale.US, "%.1f كم", km)
+                String.format(Locale.US, "%.1f %s", km, kmUnit)
             } else {
                 com.example.domain.YemenCities.getCityNameById(store.cityId)
             }
@@ -92,11 +99,11 @@ fun StoreListItemCard(
 
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = themeColors.surface,
         shadowElevation = if (isVip) 6.dp else 3.dp,
         border = BorderStroke(
             width = if (isVip) 1.2.dp else 0.8.dp,
-            color = if (isVip) Color(0xFFF59E0B) else Color(0xFFE2E8F0)
+            color = if (isVip) StatusWarning else themeColors.border
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -124,8 +131,8 @@ fun StoreListItemCard(
                             .size(46.dp)
                             .shadow(3.dp, CircleShape)
                             .clip(CircleShape)
-                            .background(Color.White)
-                            .border(1.5.dp, Color(0xFFE2E8F0), CircleShape),
+                            .background(themeColors.surface)
+                            .border(1.5.dp, themeColors.border, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         if (store.logoImage.isNotBlank()) {
@@ -138,7 +145,7 @@ fun StoreListItemCard(
                             Icon(
                                 imageVector = Icons.Default.Storefront,
                                 contentDescription = null,
-                                tint = Color(0xFF0F2B48),
+                                tint = themeColors.accent,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -155,37 +162,37 @@ fun StoreListItemCard(
                                 text = store.name,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A),
+                                color = themeColors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                             if (isVip) {
                                 Surface(
-                                    color = Color(0xFFFEF3C7),
+                                    color = StatusRatingBg,
                                     shape = RoundedCornerShape(4.dp),
-                                    border = BorderStroke(0.5.dp, Color(0xFFF59E0B))
+                                    border = BorderStroke(0.5.dp, StatusWarning)
                                 ) {
                                     Text(
                                         text = "VIP ⭐",
                                         fontSize = 8.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFB45309),
+                                        color = StatusRatingFg,
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
                                 }
                             }
                             if (isVerified) {
                                 Surface(
-                                    color = Color(0xFFECFDF5),
+                                    color = StatusSuccess.copy(alpha = 0.16f),
                                     shape = RoundedCornerShape(4.dp),
-                                    border = BorderStroke(0.5.dp, Color(0xFF10B981))
+                                    border = BorderStroke(0.5.dp, StatusSuccess)
                                 ) {
                                     Text(
-                                        text = "موثق ✓",
+                                        text = tr("موثق ✓", "Verified ✓"),
                                         fontSize = 8.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF065F46),
+                                        color = StatusSuccess,
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
                                 }
@@ -194,15 +201,15 @@ fun StoreListItemCard(
 
                         val subCategoryOrDesc = store.description.ifBlank {
                             when (store.sectionId.lowercase()) {
-                                "restaurants" -> "مطعم وكافيه معتمد"
-                                "medical" -> "مركز طبي / عيادة معتمدة"
-                                else -> "متجر تجاري معتمد"
+                                "restaurants" -> tr("مطعم وكافيه معتمد", "Verified restaurant & cafe")
+                                "medical" -> tr("مركز طبي / عيادة معتمدة", "Verified medical center / clinic")
+                                else -> tr("متجر تجاري معتمد", "Verified store")
                             }
                         }
                         Text(
                             text = subCategoryOrDesc,
                             fontSize = 10.5.sp,
-                            color = Color(0xFF64748B),
+                            color = themeColors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -211,12 +218,12 @@ fun StoreListItemCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 3. شريط المعلومات الذكي (المسافة بالكيلومتر + ساعات العمل بالعربية الصحيحة)
+                // 3. شريط المعلومات الذكي (المسافة بالكيلومتر + ساعات العمل)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFF8FAFC))
+                        .background(themeColors.secondary.copy(alpha = 0.45f))
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -241,7 +248,7 @@ fun StoreListItemCard(
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = null,
-                            tint = Color(0xFF2563EB),
+                            tint = StatusInfoStrong,
                             modifier = Modifier.size(13.dp)
                         )
                         val locationString = listOfNotNull(
@@ -252,7 +259,7 @@ fun StoreListItemCard(
                             text = locationString,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF475569),
+                            color = themeColors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -265,14 +272,14 @@ fun StoreListItemCard(
                         Icon(
                             imageVector = Icons.Default.Schedule,
                             contentDescription = null,
-                            tint = Color(0xFFD97706),
+                            tint = StatusWarning,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
                             text = hoursFormatted,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF64748B),
+                            color = themeColors.textSecondary,
                             maxLines = 1
                         )
                     }

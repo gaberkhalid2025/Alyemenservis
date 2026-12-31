@@ -325,4 +325,68 @@
     <string name="toast_notifications_cancelled">Notifications cancelled. You will not receive alerts for new messages.</string>
     <string name="toast_press_back_exit">Press back again to exit</string>
 
+    <!-- PROFILE ACTIONS -->
+    <string name="profile_action_edit_account">Edit Account 📝</string>
+    <string name="profile_action_manage_services">Manage Services 🩺</string>
+    <string name="profile_action_manage_products">Manage Products 📦</string>
+    <string name="profile_action_portfolio">Portfolio 📸</string>
+    <string name="profile_action_order_goods">Order Goods</string>
+    <string name="profile_action_book_table_order">Book Table / Order</string>
+    <string name="profile_action_chat">Chat</string>
+    <string name="profile_action_chat_emoji">Chat 💬</string>
+    <string name="profile_action_call">Call</string>
+    <string name="profile_action_book">Book</string>
+    <string name="profile_action_book_medical">Book Medical Visit 🩺</string>
+    <string name="profile_action_property_viewing">Request Viewing 🏡</string>
+    <string name="profile_action_submit_cv">Submit CV 📄</string>
+    <string name="profile_action_request_service">Request Service 🚀</string>
+    <string name="profile_error_open_dialer">Unable to open the phone app</string>
+    <string name="profile_error_open_whatsapp">Unable to open WhatsApp</string>
+    <string name="profile_job_whatsapp_message">Hello, I would like to apply for the job: %1$s</string>
+
+    <!-- BOOKING DIALOG -->
+    <string name="booking_dialog_title">📅 Technician Booking Form: %1$s</string>
+    <string name="booking_dialog_missing_header">Please complete the required fields to confirm your booking:</string>
+    <string name="booking_dialog_terms_title">⚠️ Verified Booking Terms:</string>
+    <string name="booking_dialog_name_label">Full Name *</string>
+    <string name="booking_dialog_name_placeholder">Enter full name</string>
+    <string name="booking_dialog_phone_label">Phone Number *</string>
+    <string name="booking_dialog_phone_placeholder">Example: 777000111</string>
+    <string name="booking_dialog_area_label">Area, Neighborhood, or Exact Location *</string>
+    <string name="booking_dialog_area_placeholder">Example: Sana\'a - Hadda or pick from map</string>
+    <string name="booking_dialog_pick_map">📍 Map</string>
+    <string name="booking_dialog_pick_coords">🔢 Coords</string>
+    <string name="booking_dialog_pick_landmark">🏠 Landmark</string>
+    <string name="booking_dialog_saved_landmarks">📍 Or choose from my saved landmarks:</string>
+    <string name="booking_dialog_date_label">Booking Date *</string>
+    <string name="booking_dialog_time_label">Booking Time *</string>
+    <string name="booking_dialog_notes_label">Notes (Optional)</string>
+    <string name="booking_dialog_notes_placeholder">Describe the issue or any notes…</string>
+    <string name="booking_dialog_pin_label">Booking Password *</string>
+    <string name="booking_dialog_pin_placeholder">Password to protect your booking</string>
+    <string name="booking_dialog_toggle_pin">Show or hide password</string>
+    <string name="booking_dialog_confirm">Confirm Booking</string>
+    <string name="booking_dialog_cancel">Cancel</string>
+    <string name="booking_dialog_missing_name">Full name</string>
+    <string name="booking_dialog_missing_phone">Valid 9-digit Yemeni phone number</string>
+    <string name="booking_dialog_missing_area">Area and neighborhood</string>
+    <string name="booking_dialog_missing_pin">Booking secret password</string>
+    <string name="booking_dialog_toast_missing">⚠️ Required fields are missing!</string>
+    <string name="booking_dialog_review_title">📋 Are all booking details accurate?</string>
+    <string name="booking_dialog_review_subtitle">📍 Review your booking details before submitting:</string>
+    <string name="booking_dialog_review_name">• Name: %1$s</string>
+    <string name="booking_dialog_review_phone">• Phone: %1$s</string>
+    <string name="booking_dialog_review_area">• Area &amp; Neighborhood: %1$s</string>
+    <string name="booking_dialog_review_profession">• Specialty: %1$s</string>
+    <string name="booking_dialog_review_date">• Date: %1$s</string>
+    <string name="booking_dialog_review_time">• Time: %1$s</string>
+    <string name="booking_dialog_review_notes">• Issue / Notes: %1$s</string>
+    <string name="booking_dialog_review_provider">• Assigned Technician: %1$s</string>
+    <string name="booking_dialog_default_service">Technical Service</string>
+    <string name="booking_dialog_no_notes">None</string>
+    <string name="booking_dialog_submit">Confirm &amp; Submit Booking</string>
+    <string name="booking_dialog_edit_form">Edit Form</string>
+    <string name="booking_dialog_map_picker_title">📍 Select technician arrival location</string>
+    <string name="booking_dialog_coord_picker_title">🔢 Booking Location Coordinates</string>
+
 </resources>
