@@ -50,6 +50,8 @@ object ValhallaTileDownloader {
     private const val OLD_DIR_NAME = "valhalla_old"
     private const val MIN_TILE_BYTES = 10L * 1024L * 1024L
     private const val MAX_TAR_BYTES = 400L * 1024L * 1024L
+    private const val MAX_CONFIG_BYTES = 1024L * 1024L
+    private const val MAX_ZIP_ENTRIES = 50
     private const val MIN_FREE_BYTES = 140L * 1024L * 1024L
 
     private class CountingInputStream(input: InputStream) : FilterInputStream(input) {
@@ -322,7 +324,12 @@ object ValhallaTileDownloader {
 
         ZipInputStream(countingIn).use { zip ->
             var entry = zip.nextEntry
+            var entryCount = 0
             while (entry != null) {
+                entryCount++
+                if (entryCount > MAX_ZIP_ENTRIES) {
+                    throw IOException("أرشيف الخرائط يحتوي على عدد ملفات غير طبيعي (أكثر من $MAX_ZIP_ENTRIES ملف)")
+                }
                 val entryName = entry.name
                 if (!entry.isDirectory && (entryName.endsWith(".tar") || entryName.contains("valhalla_tiles"))) {
                     val expectedUncompressed = entry.size.takeIf { it > 0L } ?: (EXPECTED_INSTALLED_MB.toLong() * 1024L * 1024L)
@@ -368,8 +375,13 @@ object ValhallaTileDownloader {
                     val archiveConfig = File(tmpDir, ARCHIVE_CONFIG_COPY)
                     FileOutputStream(archiveConfig).use { fos ->
                         val buf = ByteArray(8192)
+                        var cfgBytes = 0L
                         var r: Int
                         while (zip.read(buf).also { r = it } != -1) {
+                            cfgBytes += r
+                            if (cfgBytes > MAX_CONFIG_BYTES) {
+                                throw IOException("حجم ملف إعدادات الخرائط داخل الأرشيف يتجاوز الحد المسموح به (1 MB)")
+                            }
                             fos.write(buf, 0, r)
                         }
                         fos.fd.sync()

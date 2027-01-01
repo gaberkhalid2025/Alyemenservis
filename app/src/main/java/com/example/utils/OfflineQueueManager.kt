@@ -112,7 +112,7 @@ class OfflineQueueManager @Inject constructor(
                     val keys = dataObj.keys()
                     while (keys.hasNext()) {
                         val k = keys.next()
-                        dataMap[k] = dataObj.opt(k)
+                        dataMap[k] = if (dataObj.isNull(k)) null else dataObj.opt(k)
                     }
                 }
 

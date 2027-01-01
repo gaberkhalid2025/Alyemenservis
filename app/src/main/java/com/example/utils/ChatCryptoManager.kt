@@ -137,6 +137,7 @@ object ChatCryptoManager {
             digest.digest(passphrase.toByteArray(Charsets.UTF_8))
         }
         if (masterRoomKeyCacheV3.size >= MAX_CACHED_KEYS) {
+            masterRoomKeyCacheV3.values.forEach { it.fill(0) }
             masterRoomKeyCacheV3.clear()
         }
         masterRoomKeyCacheV3[passphrase] = masterBytes

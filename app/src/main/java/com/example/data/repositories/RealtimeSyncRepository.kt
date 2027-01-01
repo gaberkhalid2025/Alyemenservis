@@ -7,6 +7,7 @@ import com.example.data.PropertyEntity
 import com.example.data.ProviderEntity
 import com.example.data.StoreEntity
 import com.example.data.local.MapDatabase
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.channels.awaitClose
@@ -20,15 +21,19 @@ sealed class RealtimeSyncEvent {
 class RealtimeSyncRepository(context: Context) {
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 
-    fun observeProvidersRealtime(onNewItemDetected: ((String) -> Unit)? = null): Flow<List<ProviderEntity>> = callbackFlow {
-        var previousCount = -1
+    fun observeProvidersRealtime(
+        onNewItemDetected: ((String) -> Unit)? = null,
+        onError: ((Throwable?) -> Unit)? = null
+    ): Flow<List<ProviderEntity>> = callbackFlow {
+        var isInitialSnapshot = true
         val listener: ListenerRegistration = firestore.collection("providers")
             .whereEqualTo("isDeleted", false)
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
-                    trySend(emptyList())
+                    SafeLog.warn("RealtimeSync", "Providers listener error: ${error?.message ?: "null snapshot"}")
+                    onError?.invoke(error)
                     return@addSnapshotListener
                 }
 
@@ -40,13 +45,14 @@ class RealtimeSyncRepository(context: Context) {
                     }
                 }.sortedByDescending { it.createdAt }
 
-                if (previousCount in 0 until list.size) {
-                    val newest = list.maxByOrNull { it.createdAt }
-                    if (newest != null) {
-                        onNewItemDetected?.invoke("فني جديد: ${newest.name}")
-                    }
+                if (!isInitialSnapshot) {
+                    snapshot.documentChanges
+                        .filter { it.type == DocumentChange.Type.ADDED }
+                        .mapNotNull { runCatching { it.document.toObject(ProviderEntity::class.java) }.getOrNull() }
+                        .maxByOrNull { it.createdAt }
+                        ?.let { newest -> onNewItemDetected?.invoke("فني جديد: ${newest.name}") }
                 }
-                previousCount = list.size
+                isInitialSnapshot = false
 
                 trySend(list)
             }
@@ -54,15 +60,19 @@ class RealtimeSyncRepository(context: Context) {
         awaitClose { listener.remove() }
     }
 
-    fun observeStoresRealtime(onNewItemDetected: ((String) -> Unit)? = null): Flow<List<StoreEntity>> = callbackFlow {
-        var previousCount = -1
+    fun observeStoresRealtime(
+        onNewItemDetected: ((String) -> Unit)? = null,
+        onError: ((Throwable?) -> Unit)? = null
+    ): Flow<List<StoreEntity>> = callbackFlow {
+        var isInitialSnapshot = true
         val listener: ListenerRegistration = firestore.collection("stores")
             .whereEqualTo("isDeleted", false)
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
-                    trySend(emptyList())
+                    SafeLog.warn("RealtimeSync", "Stores listener error: ${error?.message ?: "null snapshot"}")
+                    onError?.invoke(error)
                     return@addSnapshotListener
                 }
 
@@ -74,16 +84,19 @@ class RealtimeSyncRepository(context: Context) {
                     }
                 }.sortedByDescending { it.createdAt }
 
-                if (previousCount in 0 until list.size) {
-                    val newest = list.maxByOrNull { it.createdAt }
-                    if (newest != null) {
-                        val isRest = newest.sectionId.contains("restaurant", ignoreCase = true) ||
-                                newest.name.contains("مطعم") || newest.name.contains("كافيه")
-                        val label = if (isRest) "مطعم جديد: ${newest.name}" else "محل جديد: ${newest.name}"
-                        onNewItemDetected?.invoke(label)
-                    }
+                if (!isInitialSnapshot) {
+                    snapshot.documentChanges
+                        .filter { it.type == DocumentChange.Type.ADDED }
+                        .mapNotNull { runCatching { it.document.toObject(StoreEntity::class.java) }.getOrNull() }
+                        .maxByOrNull { it.createdAt }
+                        ?.let { newest ->
+                            val isRest = newest.sectionId.contains("restaurant", ignoreCase = true) ||
+                                    newest.name.contains("مطعم") || newest.name.contains("كافيه")
+                            val label = if (isRest) "مطعم جديد: ${newest.name}" else "محل جديد: ${newest.name}"
+                            onNewItemDetected?.invoke(label)
+                        }
                 }
-                previousCount = list.size
+                isInitialSnapshot = false
 
                 trySend(list)
             }
@@ -91,15 +104,19 @@ class RealtimeSyncRepository(context: Context) {
         awaitClose { listener.remove() }
     }
 
-    fun observePropertiesRealtime(onNewItemDetected: ((String) -> Unit)? = null): Flow<List<PropertyEntity>> = callbackFlow {
-        var previousCount = -1
+    fun observePropertiesRealtime(
+        onNewItemDetected: ((String) -> Unit)? = null,
+        onError: ((Throwable?) -> Unit)? = null
+    ): Flow<List<PropertyEntity>> = callbackFlow {
+        var isInitialSnapshot = true
         val listener: ListenerRegistration = firestore.collection("properties")
             .whereEqualTo("isDeleted", false)
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
-                    trySend(emptyList())
+                    SafeLog.warn("RealtimeSync", "Properties listener error: ${error?.message ?: "null snapshot"}")
+                    onError?.invoke(error)
                     return@addSnapshotListener
                 }
 
@@ -111,13 +128,14 @@ class RealtimeSyncRepository(context: Context) {
                     }
                 }.sortedByDescending { it.createdAt }
 
-                if (previousCount in 0 until list.size) {
-                    val newest = list.maxByOrNull { it.createdAt }
-                    if (newest != null) {
-                        onNewItemDetected?.invoke("عقار جديد: ${newest.title}")
-                    }
+                if (!isInitialSnapshot) {
+                    snapshot.documentChanges
+                        .filter { it.type == DocumentChange.Type.ADDED }
+                        .mapNotNull { runCatching { it.document.toObject(PropertyEntity::class.java) }.getOrNull() }
+                        .maxByOrNull { it.createdAt }
+                        ?.let { newest -> onNewItemDetected?.invoke("عقار جديد: ${newest.title}") }
                 }
-                previousCount = list.size
+                isInitialSnapshot = false
 
                 trySend(list)
             }

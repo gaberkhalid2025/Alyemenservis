@@ -2,8 +2,6 @@ package com.example.utils
 
 import androidx.annotation.Keep
 import com.example.data.models.Transaction
-import com.example.data.models.TransactionStatus
-import com.example.data.models.TransactionType
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -97,91 +95,21 @@ object WalletRequests {
         }
     }
 
+    @Deprecated(
+        message = "تم نقل اعتماد شحن المحفظة إلى الخادم عبر TrustedBackendClient.verifyPayment لمنع تعديل الأرصدة من العميل.",
+        level = DeprecationLevel.WARNING
+    )
+    @Suppress("UNUSED_PARAMETER")
     suspend fun approveTopUpRequest(
         firestore: FirebaseFirestore,
         requestId: String,
         reviewerId: String
     ): Result<Transaction> = withContext(Dispatchers.IO) {
-        try {
-            val reqRef = firestore.collection(COLLECTION_TOPUPS).document(requestId)
-            val txResult = firestore.runTransaction { transaction ->
-                val reqSnap = transaction.get(reqRef)
-                val req = reqSnap.toObject(WalletTopUpRequest::class.java)
-                    ?: throw IllegalStateException("طلب الشحن غير موجود")
-
-                if (req.status.uppercase() != "PENDING") {
-                    throw IllegalStateException("تمت معالجة طلب الشحن مسبقاً (${req.status})")
-                }
-                if (req.amount <= 0L) {
-                    throw IllegalArgumentException("مبلغ الطلب غير صالح")
-                }
-
-                val walletRef = firestore.collection("wallets").document(req.walletId)
-                val walletSnap = transaction.get(walletRef)
-                val currentWallet = if (walletSnap.exists()) {
-                    walletSnap.toObject(Wallet::class.java)
-                        ?: Wallet(id = req.walletId, userId = req.userId)
-                } else {
-                    Wallet(id = req.walletId, userId = req.userId)
-                }
-
-                if (currentWallet.status == "FROZEN") {
-                    throw IllegalStateException("المحفظة مجمدة ولا يمكن شحنها")
-                }
-
-                val cur = req.currency.uppercase()
-                val amountDouble = req.amount.toDouble()
-                val newYer = if (cur == "YER") currentWallet.balanceYer + amountDouble else currentWallet.balanceYer
-                val newUsd = if (cur == "USD") currentWallet.balanceUsd + amountDouble else currentWallet.balanceUsd
-                val newSar = if (cur == "SAR") currentWallet.balanceSar + amountDouble else currentWallet.balanceSar
-                val now = System.currentTimeMillis()
-
-                val updatedWallet = currentWallet.copy(
-                    balanceYer = newYer,
-                    balanceUsd = newUsd,
-                    balanceSar = newSar,
-                    balance = newYer,
-                    updatedAt = now
-                )
-                transaction.set(walletRef, updatedWallet)
-
-                transaction.update(
-                    reqRef,
-                    mapOf(
-                        "status" to "APPROVED",
-                        "reviewedAt" to now,
-                        "reviewerId" to reviewerId
-                    )
-                )
-
-                val tx = Transaction(
-                    id = EntityIdGenerator.generate("TXN"),
-                    walletId = updatedWallet.id,
-                    userId = updatedWallet.userId,
-                    type = TransactionType.DEPOSIT.name,
-                    amount = amountDouble,
-                    balanceAfter = when (cur) {
-                        "USD" -> newUsd
-                        "SAR" -> newSar
-                        else -> newYer
-                    },
-                    currency = cur,
-                    paymentMethod = req.paymentMethod,
-                    referenceNumber = req.referenceNumber,
-                    note = req.note.ifBlank { "شحن رصيد معتمد" },
-                    timestamp = now,
-                    status = TransactionStatus.COMPLETED.name
-                )
-
-                val txRef = firestore.collection("wallet_transactions").document(tx.id)
-                transaction.set(txRef, tx)
-                tx
-            }.await()
-
-            Result.success(txResult)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        Result.failure(
+            UnsupportedOperationException(
+                "اعتماد شحن المحفظة يتم حصرياً عبر الخادم (TrustedBackendClient.verifyPayment) وليس من جهاز العميل."
+            )
+        )
     }
 
     suspend fun rejectTopUpRequest(

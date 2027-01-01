@@ -39,7 +39,7 @@ object AuditTrailLogger {
             "details" to SecurityCryptoUtils.sanitizeInput(details),
             "status" to status,
             "timestamp" to System.currentTimeMillis(),
-            "deviceHash" to SecurityCryptoUtils.hashPassword("DEVICE_ENV_2026")
+            "source" to "CLIENT"
         )
 
         db.collection("audit_logs")

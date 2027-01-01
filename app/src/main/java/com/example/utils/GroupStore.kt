@@ -117,11 +117,16 @@ class GroupStore(context: Context) {
 
         fun extractToken(input: String): String {
             val trimmed = input.trim()
-            return if (trimmed.contains("alyemen://track/")) {
-                trimmed.substringAfter("alyemen://track/").substringBefore("?").substringBefore("/").trim()
+            val candidate = if (trimmed.contains("alyemen://track/")) {
+                trimmed.substringAfter("alyemen://track/")
+                    .substringBefore("?")
+                    .substringBefore("#")
+                    .substringBefore("/")
+                    .trim()
             } else {
                 trimmed
             }
+            return if (TrackingShareManager.TOKEN_REGEX.matches(candidate)) candidate else ""
         }
     }
 }

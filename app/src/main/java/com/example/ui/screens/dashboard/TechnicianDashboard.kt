@@ -118,7 +118,7 @@ fun TechnicianDashboard(
         }
         // [إصلاح 10/10] اعتماد القائمة الحية بدلاً من maxOf لمنع بقاء أعداد قديمة منتفخة بعد الحذف أو الإلغاء
         val bookingsReady = providerBookings.isNotEmpty() || !uiState.isLoading
-        val liveReviewsCount = maxOf(uiState.reviews.size, liveAccount.numReviews)
+        val liveReviewsCount = if (uiState.reviews.isNotEmpty() || !uiState.isLoading) uiState.reviews.size else liveAccount.numReviews
         DashboardStatsEntity(
             totalViews = uiState.stats.totalViews,
             activeBookingsCount = if (bookingsReady) activeCount else uiState.stats.activeBookingsCount,
