@@ -34,9 +34,18 @@ private fun canManageStoreCatalogOrStaff(vm: AdminViewModel, storeId: String): B
         authVm?.currentUserPhone?.value ?: fbUser.phoneNumber ?: ""
     )
     val matchingStore = vm._stores.value.find { it.id == storeId }
-    return (currentUid.isNotBlank() && (storeId == currentUid || matchingStore?.ownerId == currentUid)) ||
-        (currentPhone.isNotBlank() && matchingStore != null &&
-            com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(matchingStore.phone) == currentPhone)
+    val matchingProvider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == storeId }
+    val matchingProperty = vm._properties.value.find { it.id == storeId }
+    val isUidMatch = currentUid.isNotBlank() && (
+        storeId == currentUid ||
+            matchingStore?.ownerId == currentUid ||
+            matchingProvider?.id == currentUid ||
+            matchingProperty?.ownerId == currentUid
+    )
+    val entityPhone = matchingStore?.phone ?: matchingProvider?.phone ?: matchingProperty?.phone ?: ""
+    val isPhoneMatch = currentPhone.isNotBlank() && entityPhone.isNotBlank() &&
+        com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(entityPhone) == currentPhone
+    return isUidMatch || isPhoneMatch
 }
 
 internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {

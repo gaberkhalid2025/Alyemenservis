@@ -97,9 +97,38 @@ internal class AdminCommerceAndEngagementDelegate(
             }
     }
 
-    fun saveCoupon(coupon: CouponEntity) {
-        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
-            vm.mainViewModel.triggerNotification("⛔ غير مصرح: تعديل الكوبونات متاح للإدارة أو الإشراف فقط")
+    private fun canManageCouponStore(storeId: String): Boolean {
+        if (com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) return true
+        val fbUser = vm.firebaseAuth.currentUser ?: return false
+        if (fbUser.isAnonymous || storeId.isBlank()) return false
+        val authVm = vm.getAuthViewModel?.invoke()
+        val currentUid = authVm?.currentUserId?.value ?: fbUser.uid
+        val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+            authVm?.currentUserPhone?.value ?: fbUser.phoneNumber ?: ""
+        )
+        val matchingStore = vm._stores.value.find { it.id == storeId }
+        val matchingProvider = vm.mainViewModel.homeViewModel._providers.value.find { it.id == storeId }
+        val matchingProperty = vm._properties.value.find { it.id == storeId }
+        val isUidMatch = currentUid.isNotBlank() && (
+            storeId == currentUid ||
+                matchingStore?.ownerId == currentUid ||
+                matchingProvider?.id == currentUid ||
+                matchingProperty?.ownerId == currentUid
+        )
+        val entityPhone = matchingStore?.phone ?: matchingProvider?.phone ?: matchingProperty?.phone ?: ""
+        val isPhoneMatch = currentPhone.isNotBlank() && entityPhone.isNotBlank() &&
+            com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(entityPhone) == currentPhone
+        return isUidMatch || isPhoneMatch
+    }
+
+    fun saveCoupon(
+        coupon: CouponEntity,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        if (!canManageCouponStore(coupon.storeId)) {
+            val msg = "غير مصرح: تعديل الكوبونات متاح لصاحب المتجر أو الإدارة فقط"
+            vm.mainViewModel.triggerNotification("⛔ $msg")
+            onResult(false, msg)
             return
         }
         vm.viewModelScope.launch {
@@ -107,22 +136,44 @@ internal class AdminCommerceAndEngagementDelegate(
             val finalCoupon = coupon.copy(id = couponId)
             vm.runSafeFirestoreCall(
                 operation = { vm.crud.saveEntity("coupons", couponId, finalCoupon) },
-                onSuccess = { vm.mainViewModel.triggerNotification("🎫 تم حفظ الكوبون بنجاح: ${finalCoupon.code}") },
-                onError = { vm.mainViewModel.triggerNotification("⚠️ تم حفظ الكوبون محلياً، سيتم المزامنة تلقائياً") }
+                onSuccess = {
+                    vm.mainViewModel.triggerNotification("🎫 تم حفظ الكوبون بنجاح: ${finalCoupon.code}")
+                    onResult(true, null)
+                },
+                onError = { err ->
+                    val errMsg = err.localizedMessage ?: err.message ?: "تعذر حفظ الكوبون سحابياً"
+                    vm.mainViewModel.triggerNotification("❌ $errMsg")
+                    onResult(false, errMsg)
+                }
             )
         }
     }
 
-    fun deleteCoupon(couponId: String) {
-        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) {
-            vm.mainViewModel.triggerNotification("⛔ غير مصرح: حذف الكوبونات متاح للإدارة أو الإشراف فقط")
+    fun deleteCoupon(
+        couponId: String,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        val existingStoreId = vm._coupons.value.find { it.id == couponId }?.storeId.orEmpty()
+        if (!com.example.utils.AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value) &&
+            !canManageCouponStore(existingStoreId)
+        ) {
+            val msg = "غير مصرح: حذف الكوبونات متاح لصاحب المتجر أو الإدارة فقط"
+            vm.mainViewModel.triggerNotification("⛔ $msg")
+            onResult(false, msg)
             return
         }
         vm.viewModelScope.launch {
             vm.runSafeFirestoreCall(
                 operation = { vm.crud.deleteEntity("coupons", couponId, false) },
-                onSuccess = { vm.mainViewModel.triggerNotification("🗑️ تم حذف الكوبون") },
-                onError = { vm.mainViewModel.triggerNotification("⚠️ تم حذف الكوبون محلياً، سيتم المزامنة تلقائياً") }
+                onSuccess = {
+                    vm.mainViewModel.triggerNotification("🗑️ تم حذف الكوبون")
+                    onResult(true, null)
+                },
+                onError = { err ->
+                    val errMsg = err.localizedMessage ?: err.message ?: "تعذر حذف الكوبون سحابياً"
+                    vm.mainViewModel.triggerNotification("❌ $errMsg")
+                    onResult(false, errMsg)
+                }
             )
         }
     }

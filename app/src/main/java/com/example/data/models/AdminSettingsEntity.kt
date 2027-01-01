@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 @com.google.firebase.firestore.IgnoreExtraProperties
@@ -24,7 +25,7 @@ data class AdminSettingsEntity(
     val customSecondaryHex: String = "#2A301F",
     val customBackgroundHex: String = "#0B120C",
     val customSurfaceHex: String = "#1C2418",
-    val isMaintenanceActive: Boolean = false,
+    @get:PropertyName("isMaintenanceActive") @PropertyName("isMaintenanceActive") val isMaintenanceActive: Boolean = false,
     val hidePromoFooter: Boolean = false,
     val assistantHidden: Boolean = false,
     val showLoyaltyBanner: Boolean = false,
@@ -33,7 +34,7 @@ data class AdminSettingsEntity(
     val chatSize: Int = 56,
     val maxSearchRadiusKm: Int = 20,
     val appVersion: String = "v2.2026",
-    val isSpeechSearchEnabled: Boolean = true,
+    @get:PropertyName("isSpeechSearchEnabled") @PropertyName("isSpeechSearchEnabled") val isSpeechSearchEnabled: Boolean = true,
     val supportPhone: String = "777644",
     val supportWhatsapp: String = "777644",
     val supportEmail: String = "",
@@ -44,7 +45,7 @@ data class AdminSettingsEntity(
     val ownerPassword: String = "",
     
     // Notifications control
-    val isNotificationsEnabled: Boolean = true,
+    @get:PropertyName("isNotificationsEnabled") @PropertyName("isNotificationsEnabled") val isNotificationsEnabled: Boolean = true,
 
     // Chat service states and controls
     val disableChatAll: Boolean = false,
@@ -83,13 +84,13 @@ data class AdminSettingsEntity(
     val assistantYOffset: Int = 140,
 
     // Map feature switches
-    val isMapFeatureEnabled: Boolean = true,
+    @get:PropertyName("isMapFeatureEnabled") @PropertyName("isMapFeatureEnabled") val isMapFeatureEnabled: Boolean = true,
     val mapProvider: String = "MAPLIBRE", // "MAPLIBRE", "MAPBOX", "SATELLITE"
     val mapDefaultZoom: Float = 14f,
 
     // Assistant controls
-    val isAssistantEnabled: Boolean = true,
-    val isAssistantIconVisible: Boolean = true,
+    @get:PropertyName("isAssistantEnabled") @PropertyName("isAssistantEnabled") val isAssistantEnabled: Boolean = true,
+    @get:PropertyName("isAssistantIconVisible") @PropertyName("isAssistantIconVisible") val isAssistantIconVisible: Boolean = true,
 
     // Card dimensions styles
     val coverHeight: Int = 0,
@@ -180,18 +181,18 @@ data class AdminSettingsEntity(
     val hideWebsite: Boolean = false,
     
     // Integrated payment configurations (disabled by default; controlled independently from Admin panel)
-    val isPaymentEnabled: Boolean = false,
-    val isBookingPaymentRequired: Boolean = false,
-    val requireAdvancePayment: Boolean = false,
+    @get:PropertyName("isPaymentEnabled") @PropertyName("isPaymentEnabled") val isPaymentEnabled: Boolean = false,
+    @get:PropertyName("isBookingPaymentRequired") @PropertyName("isBookingPaymentRequired") val isBookingPaymentRequired: Boolean = false,
+    @get:PropertyName("requireAdvancePayment") @PropertyName("requireAdvancePayment") val requireAdvancePayment: Boolean = false,
     val advancePaymentPercent: Float = 0.30f,
     val minAdvanceAmount: Double = 500.0,
     val maxAdvanceAmount: Double = 50000.0,
-    val isCommissionEnabled: Boolean = true,
+    @get:PropertyName("isCommissionEnabled") @PropertyName("isCommissionEnabled") val isCommissionEnabled: Boolean = true,
     val paymentCommissionRate: Float = 0.10f,
     
     // Dynamic controls for Stores & Real Estate sections
-    val isStoresEnabled: Boolean = true,
-    val isPropertiesEnabled: Boolean = true,
+    @get:PropertyName("isStoresEnabled") @PropertyName("isStoresEnabled") val isStoresEnabled: Boolean = true,
+    @get:PropertyName("isPropertiesEnabled") @PropertyName("isPropertiesEnabled") val isPropertiesEnabled: Boolean = true,
     val dynamicTabsList: String = "الرئيسية,المحلات,العقارات,المفضلة",
     val maxStorePhotos: Int = 5,
     val maxPropertyPhotos: Int = 5,
@@ -203,9 +204,9 @@ data class AdminSettingsEntity(
     val showStoresPhotosOption: Boolean = true,
     val showPropertiesPhotosOption: Boolean = true,
     val dynamicSectionsData: String = "",
-    val isUserPasswordRequired: Boolean = false,
-    val isBookingsIconVisible: Boolean = true,
-    val isMapsIconVisible: Boolean = true,
+    @get:PropertyName("isUserPasswordRequired") @PropertyName("isUserPasswordRequired") val isUserPasswordRequired: Boolean = false,
+    @get:PropertyName("isBookingsIconVisible") @PropertyName("isBookingsIconVisible") val isBookingsIconVisible: Boolean = true,
+    @get:PropertyName("isMapsIconVisible") @PropertyName("isMapsIconVisible") val isMapsIconVisible: Boolean = true,
     val bookingsIconType: String = "DateRange", // "DateRange", "Star", "Favorite", "Home"
     val bookingsAccessControl: String = "ALL", // "ALL", "REGISTERED_ONLY", "DISABLED"
     val blockedUsersForBookings: String = "",
@@ -226,11 +227,11 @@ data class AdminSettingsEntity(
 
     // Advanced Instant Chat System Controls & Routing
     val chatDisplayIdentityMode: String = "NAME_AND_PHONE", // "NAME_ONLY", "NAME_AND_PHONE", "NAME_AND_ID", "PHONE_ONLY"
-    val isChatTextEnabled: Boolean = true,
-    val isChatAudioEnabled: Boolean = true,
-    val isChatImageEnabled: Boolean = true,
-    val isChatVideoEnabled: Boolean = true,
-    val isChatCallEnabled: Boolean = true,
+    @get:PropertyName("isChatTextEnabled") @PropertyName("isChatTextEnabled") val isChatTextEnabled: Boolean = true,
+    @get:PropertyName("isChatAudioEnabled") @PropertyName("isChatAudioEnabled") val isChatAudioEnabled: Boolean = true,
+    @get:PropertyName("isChatImageEnabled") @PropertyName("isChatImageEnabled") val isChatImageEnabled: Boolean = true,
+    @get:PropertyName("isChatVideoEnabled") @PropertyName("isChatVideoEnabled") val isChatVideoEnabled: Boolean = true,
+    @get:PropertyName("isChatCallEnabled") @PropertyName("isChatCallEnabled") val isChatCallEnabled: Boolean = false,
     val chatRoutingMode: String = "DEFAULT", // "ADMIN_ONLY", "ADMIN_PROVIDERS", "ADMIN_CATEGORIES", "CATEGORY_ONLY", "ADMIN_SUPERVISORS", "SUPERVISORS_ONLY", "DEFAULT"
     val chatBlockedIds: String = "", // Comma-separated IDs/phones blocked from chat
     val chatDisabledCategories: String = "", // Comma-separated category IDs with disabled chat
@@ -244,7 +245,7 @@ data class AdminSettingsEntity(
     val enableJobsRegistration: Boolean = false,
 
     // Admin Customizable Booking Settings
-    val isBookingEnabled: Boolean = true,
+    @get:PropertyName("isBookingEnabled") @PropertyName("isBookingEnabled") val isBookingEnabled: Boolean = true,
     val routingMode: String = "auto_nearest",  // auto_nearest, admin_select, supervisor, specialty, admin_dispatch
     val maxCancellationHours: Int = 8,          // 8 ساعات قبل الموعد
     val maxCancellationAttempts: Int = 3,       // عدد محاولات الإلغاء المسموح بها
@@ -255,7 +256,7 @@ data class AdminSettingsEntity(
     val linkedCategoriesForInstantBooking: String = "",
     val linkedProvidersForDeposit: String = "",
     val exemptUsersFromDeposit: String = "",
-    val showWalletInProfile: Boolean = true,
+    val showWalletInProfile: Boolean = false,
 
     // Voice Call In-App System Controls
     // ملاحظة أمنية: عند التعارض، disableVoiceCalls يتفوق على voiceCallsEnabled
@@ -269,7 +270,7 @@ data class AdminSettingsEntity(
     val customAppName: String = "",
     val showClientIdentityToProviders: Boolean = true,
     // Dynamic Map Layers/Services Admin Control & Maintenance Sync
-    val isEcoMapDefault: Boolean = false,
+    @get:PropertyName("isEcoMapDefault") @PropertyName("isEcoMapDefault") val isEcoMapDefault: Boolean = false,
     val enableMapLiveTrafficReports: Boolean = true,
     val emergencyFreezeOrders: Boolean = false,
     val adminBypassActive: Boolean = true,
@@ -317,7 +318,7 @@ data class DynamicSection(
     val id: String = "",
     val name: String = "",
     val icon: String = "",
-    val isEnabled: Boolean = true,
+    @get:PropertyName("isEnabled") @PropertyName("isEnabled") val isEnabled: Boolean = true,
     val type: String = "store", // "store" or "property"
     val order: Int = 0,
     val terms: String = "",

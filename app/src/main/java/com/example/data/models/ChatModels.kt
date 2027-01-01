@@ -1,6 +1,7 @@
 package com.example.data.models
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 import java.io.Serializable
 
 /**
@@ -111,6 +112,7 @@ data class ChatChannel(
     val lastMessageSenderId: String = "",
     val lastMessageStatus: MessageStatus = MessageStatus.SENT,
     val unreadCount: Map<String, Int> = emptyMap(),
+    @get:PropertyName("isBlocked") @PropertyName("isBlocked")
     val isBlocked: Boolean = false,
     val blockedUsers: Map<String, Boolean> = emptyMap(),
     val isTyping: Map<String, Boolean> = emptyMap(),
@@ -130,6 +132,7 @@ data class ChatChannel(
     val customerName: String = "",
     @Deprecated("استخدم targetPhone بدلاً منها", ReplaceWith("targetPhone"))
     val customerPhone: String = "",
+    @get:PropertyName("isProvider") @PropertyName("isProvider")
     val isProvider: Boolean = false,
     val timestamp: Long = 0L,
     val unreadCountUser: Int = 0,
@@ -246,10 +249,13 @@ data class ChatMessage(
     val status: MessageStatus = MessageStatus.SENT,
     val statusTime: Long = 0L,
     val reactions: Map<String, String> = emptyMap(), // Map of userId to emoji
+    @get:PropertyName("isEncrypted") @PropertyName("isEncrypted")
     val isEncrypted: Boolean = false,
+    @get:PropertyName("isEdited") @PropertyName("isEdited")
     val isEdited: Boolean = false,
     val editTimestamp: Long = 0L,
     val timestamp: Long = System.currentTimeMillis(),
+    @get:PropertyName("isDeleted") @PropertyName("isDeleted")
     val isDeleted: Boolean = false,
     val deletedBy: String = "",
     val deletedForUsers: List<String> = emptyList(),
@@ -260,6 +266,7 @@ data class ChatMessage(
     val readAt: Long = 0L,
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
     val audioWaveform: List<Int> = emptyList(),
+    @get:PropertyName("isPinned") @PropertyName("isPinned")
     val isPinned: Boolean = false,
     val updatedAt: Long = 0L,
     val participantUids: List<String> = emptyList()
@@ -299,6 +306,7 @@ data class ChatMessage(
 @Keep
 data class UserPresence(
     val userId: String = "",
+    @get:PropertyName("isOnline") @PropertyName("isOnline")
     val isOnline: Boolean = false,
     val lastSeen: Long = System.currentTimeMillis(),
     val currentChannelId: String? = null,
@@ -313,5 +321,6 @@ data class ChatSyncState(
     val channelId: String = "",
     val lastSyncedTimestamp: Long = 0L,
     val lastMessageCount: Int = 0,
+    @get:PropertyName("isSyncing") @PropertyName("isSyncing")
     val isSyncing: Boolean = false
 ) : Serializable

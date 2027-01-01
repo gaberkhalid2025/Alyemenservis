@@ -47,6 +47,30 @@ export function parseAdminEmails(env = process.env) {
     .filter(Boolean);
 }
 
+function isStaffUploader(user, env) {
+  const email = String(user?.email || "").toLowerCase();
+  if (email && user?.emailVerified === true && parseAdminEmails(env).includes(email)) {
+    return true;
+  }
+  const claims = user?.customClaims || {};
+  return Boolean(
+    claims.isOwner === true ||
+      claims.isSuperAdmin === true ||
+      claims.isAdmin === true ||
+      claims.admin === true ||
+      ["OWNER", "SUPER_ADMIN", "MAIN_ADMIN", "ADMIN", "SUPERVISOR"].includes(String(claims.role || "").toUpperCase())
+  );
+}
+
+function isCrossUserFolderBlocked(rawFolder, user, env) {
+  if (isStaffUploader(user, env)) return false;
+  const parts = rawFolder.split("/").filter(Boolean);
+  if (parts.length >= 2 && parts[0].toLowerCase() === "users") {
+    return parts[1] !== user.uid;
+  }
+  return false;
+}
+
 export async function handleImageAuth(body, env, user) {
   if (!env.IMAGEKIT_PRIVATE_KEY) {
     return { status: 500, body: { error: "IMAGEKIT_PRIVATE_KEY is not configured" } };
@@ -65,6 +89,9 @@ export async function handleImageAuth(body, env, user) {
   }
   if (SENSITIVE_PATTERN.test(`/${rawFolder}/${rawFileName}`)) {
     return { status: 403, body: { error: "Sensitive documents are not allowed on public CDN" } };
+  }
+  if (isCrossUserFolderBlocked(rawFolder, user, env)) {
+    return { status: 403, body: { error: "Forbidden: cannot upload into another user folder" } };
   }
 
   const token = crypto.randomUUID();
@@ -111,6 +138,9 @@ export async function handleImageUpload(body, env, user, fetchImpl = fetch) {
   }
   if (SENSITIVE_PATTERN.test(`/${rawFolder}/${rawFileName}`)) {
     return { status: 403, body: { error: "Sensitive documents are not allowed on public CDN" } };
+  }
+  if (isCrossUserFolderBlocked(rawFolder, user, env)) {
+    return { status: 403, body: { error: "Forbidden: cannot upload into another user folder" } };
   }
 
   const cleanB64 = fileBase64.includes(",") ? fileBase64.split(",").pop() : fileBase64;

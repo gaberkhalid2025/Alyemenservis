@@ -29,7 +29,7 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderImpl(
         cityId = "ye_san",
         localNeighborhood = area,
         previewPrice = price,
-        rating = 5.0f,
+        rating = 0.0f,
         updatedAt = System.currentTimeMillis()
     )
     vm.db.collection("providers").document(newP.id).set(newP)
@@ -84,7 +84,7 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderCustomImpl(
         localNeighborhood = street,
         cityId = cityId,
         profileImage = cleanProfile.ifEmpty { "https://cdn-icons-png.flaticon.com/512/147/147144.png" },
-        coverImage = cleanIdCard.ifEmpty { "https://img.freepik.com/free-photo/view-of-yemen_1150-12349.jpg" },
+        coverImage = "https://img.freepik.com/free-photo/view-of-yemen_1150-12349.jpg",
         workPhotosBase64 = initialForensic,
         previewPrice = price,
         isVip = isVip,
@@ -92,7 +92,7 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderCustomImpl(
         isRecommended = true,
         subscriptionStatus = "APPROVED",
         isAvailable = true,
-        rating = 5.0f,
+        rating = 0.0f,
         subscriptionExpiry = System.currentTimeMillis() + (30L * 24 * 60 * 60 * 1000),
         updatedAt = System.currentTimeMillis()
     )

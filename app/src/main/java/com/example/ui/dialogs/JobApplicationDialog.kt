@@ -257,6 +257,11 @@ fun JobApplicationDialog(
                                 errorMessage = "يرجى إدخال الاسم الكامل ورقم هاتف صحيح (9 أرقام على الأقل)"
                                 return@Button
                             }
+                            val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                            if (fbUser == null || fbUser.isAnonymous) {
+                                errorMessage = "يرجى تسجيل الدخول بحسابك أولاً لإرسال طلب التوظيف"
+                                return@Button
+                            }
                             isSubmitting = true
                             errorMessage = null
                             try {
@@ -276,11 +281,17 @@ fun JobApplicationDialog(
                                     applicantPhone = normalizedPhone.ifBlank { applicantPhone.trim() },
                                     applicantQuals = qualsSummary,
                                     status = "PENDING",
-                                    createdAt = System.currentTimeMillis()
+                                    createdAt = System.currentTimeMillis(),
+                                    applicantId = fbUser.uid
                                 )
-                                viewModel.jobManagementViewModel.submitJobApplication(application)
-                                isSubmitting = false
-                                successMessage = "شكراً لك، تم إرسال طلب التوظيف إلى مسؤول التوظيف بنجاح!"
+                                viewModel.jobManagementViewModel.submitJobApplication(application) { ok, errMsg ->
+                                    isSubmitting = false
+                                    if (ok) {
+                                        successMessage = "شكراً لك، تم إرسال طلب التوظيف إلى مسؤول التوظيف بنجاح!"
+                                    } else {
+                                        errorMessage = errMsg ?: "تعذر إرسال طلب التوظيف، يرجى المحاولة لاحقاً"
+                                    }
+                                }
                             } catch (e: Exception) {
                                 isSubmitting = false
                                 errorMessage = e.message ?: "فشلت العملية"

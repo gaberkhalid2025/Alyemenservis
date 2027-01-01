@@ -104,8 +104,16 @@ fun MainViewModel.submitOfferForRequest(
     )
 }
 
-fun MainViewModel.cancelInstantRequest(requestId: String, userPin: String = "") {
-    instantRequestViewModel.cancelInstantRequest(requestId = requestId, userPin = userPin)
+fun MainViewModel.cancelInstantRequest(
+    requestId: String,
+    userPin: String = "",
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    instantRequestViewModel.cancelInstantRequest(
+        requestId = requestId,
+        userPin = userPin,
+        onResult = onResult
+    )
 }
 
 fun MainViewModel.setCurrentUserPhone(phone: String) {

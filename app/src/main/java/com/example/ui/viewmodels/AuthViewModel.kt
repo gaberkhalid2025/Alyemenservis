@@ -278,8 +278,8 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun addSupervisor(name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {
-        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
-            triggerToast("⛔ غير مصرح: إضافة المشرفين متاحة للإدارة فقط")
+        if (!com.example.utils.AdminSecurityManager.hasOwnerPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: إضافة المشرفين متاحة للمالك فقط")
             return
         }
         val cleanName = name.trim()
@@ -305,8 +305,8 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun editSupervisor(id: String, name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {
-        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
-            triggerToast("⛔ غير مصرح: تعديل المشرفين متاح للإدارة فقط")
+        if (!com.example.utils.AdminSecurityManager.hasOwnerPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: تعديل المشرفين متاح للمالك فقط")
             return
         }
         val cleanName = name.trim()
@@ -332,8 +332,8 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun updateSupervisorPermissions(id: String, permissions: List<String>) {
-        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
-            triggerToast("⛔ غير مصرح: تعديل الصلاحيات متاح للإدارة فقط")
+        if (!com.example.utils.AdminSecurityManager.hasOwnerPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: تعديل الصلاحيات متاح للمالك فقط")
             return
         }
         db.collection("supervisors").document(id).update("permissions", permissions)
@@ -346,8 +346,8 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun removeSupervisor(id: String) {
-        if (!com.example.utils.AdminSecurityManager.hasAdminPermission(_adminRole.value)) {
-            triggerToast("⛔ غير مصرح: حذف المشرفين متاح للإدارة فقط")
+        if (!com.example.utils.AdminSecurityManager.hasOwnerPermission(_adminRole.value)) {
+            triggerToast("⛔ غير مصرح: حذف المشرفين متاح للمالك فقط")
             return
         }
         db.collection("supervisors").document(id).delete()

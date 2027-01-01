@@ -147,8 +147,13 @@ fun InstantRequestOrderCard(
                 if (req.status != "COMPLETED" && req.status != "CANCELLED") {
                     OutlinedButton(
                         onClick = {
-                            viewModel.cancelInstantRequest(req.id, req.rawPin)
-                            Toast.makeText(context, "🗑️ تم إلغاء الطلب بنجاح", Toast.LENGTH_SHORT).show()
+                            viewModel.cancelInstantRequest(req.id, req.rawPin) { ok, err ->
+                                if (ok) {
+                                    Toast.makeText(context, "🗑️ تم إلغاء الطلب بنجاح", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, err ?: "تعذر إلغاء الطلب، يرجى المحاولة لاحقاً", Toast.LENGTH_LONG).show()
+                                }
+                            }
                         },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),

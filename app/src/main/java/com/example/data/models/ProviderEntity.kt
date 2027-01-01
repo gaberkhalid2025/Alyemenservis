@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class ProviderEntity(
@@ -9,15 +10,15 @@ data class ProviderEntity(
     val phone: String = "",
     val categoryId: String = "",
     val area: String = "",
-    val isVip: Boolean = false,
+    @get:PropertyName("isVip") @PropertyName("isVip") val isVip: Boolean = false,
     val subscriptionStatus: String = "PENDING", // e.g., "APPROVED"
-    val isAvailable: Boolean = true,
+    @get:PropertyName("isAvailable") @PropertyName("isAvailable") val isAvailable: Boolean = true,
     val cityId: String = "",
     val localNeighborhood: String = "",
-    val rating: Float = 5.0f,
+    val rating: Float = 0.0f,
     val points: Int = 0,
-    val isVerified: Boolean = true,
-    val isRecommended: Boolean = true,
+    @get:PropertyName("isVerified") @PropertyName("isVerified") val isVerified: Boolean = true,
+    @get:PropertyName("isRecommended") @PropertyName("isRecommended") val isRecommended: Boolean = true,
     val numReviews: Int = 0,
     val coverImage: String = "",
     val profileImage: String = "",
@@ -33,13 +34,13 @@ data class ProviderEntity(
     val profession: String = "",
     val specialization: String = "",
     val chatRecipientId: String = "",
-    override val isBlocked: Boolean = false,
+    @get:PropertyName("isBlocked") @PropertyName("isBlocked") override val isBlocked: Boolean = false,
     override val blockReason: String = "",
-    val isChatDisabled: Boolean = false,
-    val isNotificationsDisabled: Boolean = false,
-    val isPaymentRequired: Boolean = false,
+    @get:PropertyName("isChatDisabled") @PropertyName("isChatDisabled") val isChatDisabled: Boolean = false,
+    @get:PropertyName("isNotificationsDisabled") @PropertyName("isNotificationsDisabled") val isNotificationsDisabled: Boolean = false,
+    @get:PropertyName("isPaymentRequired") @PropertyName("isPaymentRequired") val isPaymentRequired: Boolean = false,
     val passwordHash: String = "",
-    val isDeleted: Boolean = false,
+    @get:PropertyName("isDeleted") @PropertyName("isDeleted") val isDeleted: Boolean = false,
     val deletedAt: Long? = null,
     val providerType: String = "",
     val createdAt: Long = System.currentTimeMillis(),

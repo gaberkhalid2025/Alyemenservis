@@ -199,8 +199,8 @@ class RegistrationHelper(
                     )
                 }
             }
-            val encSelfie = if (finalSelfie.isNotEmpty()) SecurityCryptoUtils.encrypt(finalSelfie) else ""
-            val encIdCard = if (finalIdCard.isNotEmpty()) SecurityCryptoUtils.encrypt(finalIdCard) else ""
+            val encSelfie = if (finalSelfie.isNotEmpty()) SecurityCryptoUtils.encryptCrossDevice(finalSelfie) else ""
+            val encIdCard = if (finalIdCard.isNotEmpty()) SecurityCryptoUtils.encryptCrossDevice(finalIdCard) else ""
             val meta = resolveJoinRequestMeta(catId, customCategoryName)
             val requestType = meta.requestType
             val requestProfession = meta.requestProfession
@@ -259,7 +259,7 @@ class RegistrationHelper(
             val joinRequestMap = buildJoinRequestMap(
                 requestDocId, currentAuthUid, requestType, name, cleanPhone, securedPasswordHash,
                 area, neighborhood, gpsCoords, parsedLat, parsedLng, catId, customCategoryName,
-                finalSelfie, finalIdCard, finalWorkPhotos, parsedExp, parsedQual, parsedDesc
+                encSelfie, encIdCard, finalWorkPhotos, parsedExp, parsedQual, parsedDesc
             )
             var savedDocId = requestDocId
             var savedPending = newRequest

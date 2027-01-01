@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class StoreEntity(
@@ -16,18 +17,18 @@ data class StoreEntity(
     val localNeighborhood: String = "",
     val coverImage: String = "",
     val logoImage: String = "",
-    val rating: Float = 5.0f,
+    val rating: Float = 0.0f,
     val numReviews: Int = 0,
-    val isActive: Boolean = true,
-    val isPinned: Boolean = false,
+    @get:PropertyName("isActive") @PropertyName("isActive") val isActive: Boolean = true,
+    @get:PropertyName("isPinned") @PropertyName("isPinned") val isPinned: Boolean = false,
     val displayOrder: Int = 0,
     val maxImages: Int = 5,
     val workingHours: String = "9:00 AM - 10:00 PM",
     val latitude: Double = 15.3694,
     val longitude: Double = 44.1910,
-    val isDeleted: Boolean = false,
+    @get:PropertyName("isDeleted") @PropertyName("isDeleted") val isDeleted: Boolean = false,
     val deletedAt: Long? = null,
-    val paymentEnabled: Boolean = true,
+    val paymentEnabled: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val passwordHash: String = "", // Secure salted PBKDF2 hash of the password
     val pdfFileUri: String = "",
@@ -35,15 +36,15 @@ data class StoreEntity(
     val pdfFileBase64: String = "",
     val pdfStatus: String = "",
     val images: List<String> = emptyList(),
-    val isApproved: Boolean = false,
-    val isVip: Boolean = false,
-    val isVerified: Boolean = false,
-    val isRecommended: Boolean = false,
-    val isChatDisabled: Boolean = false,
-    val isNotificationsDisabled: Boolean = false,
+    @get:PropertyName("isApproved") @PropertyName("isApproved") val isApproved: Boolean = false,
+    @get:PropertyName("isVip") @PropertyName("isVip") val isVip: Boolean = false,
+    @get:PropertyName("isVerified") @PropertyName("isVerified") val isVerified: Boolean = false,
+    @get:PropertyName("isRecommended") @PropertyName("isRecommended") val isRecommended: Boolean = false,
+    @get:PropertyName("isChatDisabled") @PropertyName("isChatDisabled") val isChatDisabled: Boolean = false,
+    @get:PropertyName("isNotificationsDisabled") @PropertyName("isNotificationsDisabled") val isNotificationsDisabled: Boolean = false,
     val productAttachmentsJson: String = "",
     val specialOffersJson: String = "",
-    override val isBlocked: Boolean = false,
+    @get:PropertyName("isBlocked") @PropertyName("isBlocked") override val isBlocked: Boolean = false,
     override val blockReason: String = "",
     val backgroundColorHex: String = "",
     val commercialRegisterNo: String = "",

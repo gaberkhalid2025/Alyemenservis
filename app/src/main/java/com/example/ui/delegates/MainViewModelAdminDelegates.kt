@@ -62,8 +62,14 @@ fun MainViewModel.deleteReport(reportId: String) = adminViewModel.deleteReport(r
 fun MainViewModel.sendReport(providerId: String, providerName: String, reporterName: String, content: String) = adminViewModel.sendReport(providerId, providerName, reporterName, content)
 fun MainViewModel.submitReport(report: com.example.data.ReportEntity, onComplete: () -> Unit = {}) = adminViewModel.submitReport(report, onComplete)
 
-fun MainViewModel.saveCoupon(coupon: CouponEntity) = adminViewModel.saveCoupon(coupon)
-fun MainViewModel.deleteCoupon(couponId: String) = adminViewModel.deleteCoupon(couponId)
+fun MainViewModel.saveCoupon(
+    coupon: CouponEntity,
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) = adminViewModel.saveCoupon(coupon, onResult)
+fun MainViewModel.deleteCoupon(
+    couponId: String,
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) = adminViewModel.deleteCoupon(couponId, onResult)
 fun MainViewModel.addCoupon(code: String, pointsValue: Int, expiryMs: Long, discountPercentage: Int = 0, maxUsageCount: Int = 100) =
     adminViewModel.addCoupon(code, pointsValue, expiryMs, discountPercentage, maxUsageCount)
 

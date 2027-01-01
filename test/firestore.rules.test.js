@@ -527,14 +527,27 @@ test('15. حماية المجموعات المرجعية الثابتة categori
   await assertSucceeds(adminDb.collection('categories').doc('c1').set({ name: 'سباكة' }));
 });
 
-test('16. قفل مجموعات الإدارة والأسرار admin_users/security/supervisors/audit_logs', async () => {
+test('16. قفل مجموعات الإدارة والأسرار admin_users/security/audit_logs وحصر supervisors بالمالك فقط', async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+  const ownerDb = testEnv.authenticatedContext('owner_1', {
+    role: 'OWNER',
+    isOwner: true,
+    isAdmin: true,
+  }).firestore();
 
   // ممنوع الوصول المباشر نهائياً حتى للإدارة في المجموعات المقفلة
   await assertFails(adminDb.collection('admin_users').doc('a1').get());
   await assertFails(adminDb.collection('security').doc('s1').get());
+  await assertFails(ownerDb.collection('admin_users').doc('a1').get());
+  await assertFails(ownerDb.collection('security').doc('s1').get());
+
+  // المشرفون (supervisors) للمالك فقط وممنوعون عن الأدمن والمستخدم العادي
+  await assertFails(aliceDb.collection('supervisors').doc('sup1').get());
   await assertFails(adminDb.collection('supervisors').doc('sup1').get());
+  await assertFails(adminDb.collection('supervisors').doc('sup1').set({ name: 'Sup' }));
+  await assertSucceeds(ownerDb.collection('supervisors').doc('sup1').set({ name: 'Sup' }));
+  await assertSucceeds(ownerDb.collection('supervisors').doc('sup1').get());
 
   // سجلات التدقيق والإعدادات الإدارية متاحة للإدارة فقط وممنوعة للمستخدم
   await assertFails(aliceDb.collection('audit_logs').doc('log1').get());
@@ -1277,4 +1290,184 @@ test('30. تشديد طلبات الاستعادة وإشعاراتها بلا �
     })
   );
 });
+
+test('31. حماية VIP/التثبيت وإصلاح صلاحيات الوظائف والكوبونات والتحقق من قناة المحادثة', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('stores').doc('store_vip').set({
+      id: 'store_vip',
+      ownerId: PROVIDER_UID,
+      phone: '771234567',
+      isVip: false,
+      isPinned: false,
+      isRecommended: false,
+    });
+    await db.collection('coupons').doc('cp_1').set({
+      id: 'cp_1',
+      storeId: 'store_vip',
+      code: 'SAVE10',
+    });
+    await db.collection('jobs').doc('job_1').set({
+      id: 'job_1',
+      ownerId: PROVIDER_UID,
+      title: 'فني كهرباء',
+    });
+  });
+
+  const ownerDb = testEnv.authenticatedContext(PROVIDER_UID).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', STAFF_CLAIMS).firestore();
+
+  // ممنوع على صاحب الصفحة منح نفسه VIP أو التثبيت أو الترشيح أو التفعيل
+  await assertFails(ownerDb.collection('stores').doc('store_vip').update({ isVip: true }));
+  await assertFails(ownerDb.collection('stores').doc('store_vip').update({ isPinned: true }));
+  await assertFails(ownerDb.collection('stores').doc('store_vip').update({ isRecommended: true }));
+  await assertFails(ownerDb.collection('stores').doc('store_vip').update({ isActive: true }));
+
+  // صاحب المتجر يستطيع تعديل/حذف كوبون متجره عبر storeId
+  await assertSucceeds(ownerDb.collection('coupons').doc('cp_1').update({ code: 'SAVE15' }));
+  await assertSucceeds(ownerDb.collection('coupons').doc('cp_1').delete());
+
+  // الإدارة تستطيع إنشاء سجل باحث عن عمل عند الاعتماد
+  await assertSucceeds(adminDb.collection('job_seekers').doc('js_1').set({ name: 'أحمد', isPublic: true }));
+
+  // المستخدم يستطيع التقديم على وظيفة عبر applicantId وصاحب الوظيفة يستطيع قراءة الطلب
+  await assertSucceeds(aliceDb.collection('job_applications').doc('ja_1').set({
+    id: 'ja_1',
+    jobId: 'job_1',
+    applicantId: ALICE_UID,
+    applicantName: 'Alice',
+  }));
+  await assertSucceeds(ownerDb.collection('job_applications').doc('ja_1').get());
+
+  // المستخدم المسجل يستطيع فحص وجود قناة غير موجودة قبل إنشائها
+  await assertSucceeds(aliceDb.collection('chat_channels').doc('channel_not_yet_created').get());
+});
+
+test('32. حزمة الإغلاق 1: استعادة adminNotes + طلبات store_ + حماية الحقول المجردة + منع نشر غير المعتمد + إلغاء الطلب المعلّق', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('stores').doc('store_771234567').set({
+      id: 'store_771234567',
+      ownerId: 'legacy_store_owner',
+      phone: '771234567',
+      name: 'متجر معتمد',
+      isApproved: true,
+      isBlocked: false,
+      isVip: false,
+    });
+    await db.collection('stores').doc('store_unapproved').set({
+      id: 'store_unapproved',
+      ownerId: ALICE_UID,
+      phone: '772223334',
+      name: 'متجر غير معتمد',
+      isApproved: false,
+      isBlocked: false,
+    });
+    await db.collection('orders').doc('ord_prefixed_1').set({
+      id: 'ord_prefixed_1',
+      storeId: 'store_771234567',
+      userId: ALICE_UID,
+      customerPhone: '779998887',
+      status: 'PENDING',
+      totalAmount: 5000,
+    });
+    await db.collection('bookings').doc('bk_prefixed_1').set({
+      id: 'bk_prefixed_1',
+      storeId: 'store_771234567',
+      clientId: ALICE_UID,
+      customerPhone: '779998887',
+      status: 'PENDING',
+    });
+    await db.collection('pending_providers').doc('pend_cancel_1').set({
+      id: 'pend_cancel_1',
+      ownerId: ALICE_UID,
+      phone: '779998887',
+      status: 'PENDING',
+    });
+    await db.collection('pending_providers').doc('pend_approved_1').set({
+      id: 'pend_approved_1',
+      ownerId: ALICE_UID,
+      phone: '779998887',
+      status: 'APPROVED',
+    });
+    await db.collection('join_requests').doc('jr_cancel_1').set({
+      id: 'jr_cancel_1',
+      uid: ALICE_UID,
+      userId: ALICE_UID,
+      phone: '779998887',
+      status: 'PENDING',
+    });
+  });
+
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const storeOwnerDb = testEnv
+    .authenticatedContext('store_uid_771', {
+      email: 'user_771234567@yemen-services.app',
+      firebase: { sign_in_provider: 'password' },
+    })
+    .firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+
+  // 1) استعادة كلمة المرور مع حقل adminNotes تنجح الآن
+  await assertSucceeds(
+    unauthDb.collection('password_recovery_requests').doc('775551112').set({
+      id: '775551112',
+      uid: '',
+      phone: '775551112',
+      name: 'طلب استعادة (775551112)',
+      accountType: 'مسترجع',
+      status: 'PENDING',
+      createdAt: Date.now(),
+      requestedAt: Date.now(),
+      timestamp: Date.now(),
+      newPassword: '',
+      passwordHash: '',
+      adminNotes: 'القناة: WHATSAPP | ملاحظة: نسيت كلمة المرور',
+    })
+  );
+
+  // 2) صاحب المتجر ذو البادئة store_771234567 يستطيع قراءة وقبول طلبه وحجزه
+  await assertSucceeds(storeOwnerDb.collection('orders').doc('ord_prefixed_1').get());
+  await assertSucceeds(
+    storeOwnerDb.collection('orders').doc('ord_prefixed_1').update({ status: 'ACCEPTED' })
+  );
+  await assertSucceeds(storeOwnerDb.collection('bookings').doc('bk_prefixed_1').get());
+  await assertSucceeds(
+    storeOwnerDb.collection('bookings').doc('bk_prefixed_1').update({ status: 'ACCEPTED' })
+  );
+
+  // 3) منع صاحب المتجر من التحايل بتعديل الأسماء القديمة المجردة (vip/blocked/verified/approved)
+  await assertFails(storeOwnerDb.collection('stores').doc('store_771234567').update({ vip: true }));
+  await assertFails(storeOwnerDb.collection('stores').doc('store_771234567').update({ blocked: false }));
+  await assertFails(storeOwnerDb.collection('stores').doc('store_771234567').update({ verified: true }));
+  await assertFails(storeOwnerDb.collection('stores').doc('store_771234567').update({ approved: true }));
+
+  // 4) منع المتجر غير المعتمد من نشر منتجات أو التحايل بمعرّف storeId وهمي
+  await assertFails(
+    aliceDb.collection('products').doc('prod_unapproved_1').set({
+      id: 'prod_unapproved_1',
+      storeId: 'store_unapproved',
+      ownerId: ALICE_UID,
+      name: 'منتج غير مصرح',
+      priceYer: 1000,
+    })
+  );
+  await assertFails(
+    aliceDb.collection('products').doc('prod_fake_store_1').set({
+      id: 'prod_fake_store_1',
+      storeId: 'nonexistent_fake_store',
+      ownerId: ALICE_UID,
+      name: 'منتج بمعرف وهمي',
+      priceYer: 1000,
+    })
+  );
+
+  // 5) السماح لصاحب الطلب بحذف طلبه المعلّق فقط ورفض حذف المعتمد
+  await assertSucceeds(aliceDb.collection('pending_providers').doc('pend_cancel_1').delete());
+  await assertFails(aliceDb.collection('pending_providers').doc('pend_approved_1').delete());
+  await assertSucceeds(aliceDb.collection('join_requests').doc('jr_cancel_1').delete());
+});
+
+
 

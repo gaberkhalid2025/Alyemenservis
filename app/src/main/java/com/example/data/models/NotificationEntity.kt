@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class NotificationEntity(
@@ -22,7 +23,7 @@ data class NotificationEntity(
     val customerName: String = "",
     val notificationType: String = "NORMAL", // "BOOKING", "MESSAGE", "SYSTEM", "ADMIN", "REGISTRATION_APPROVED", "SPECIAL_OFFER", "NORMAL", "JOIN_REQUEST", "JOIN_APPROVED", "JOIN_REJECTED"
     val channel: String = "IN_APP", // "IN_APP", "FCM", "WHATSAPP", "SMS", "TELEGRAM"
-    val isRead: Boolean = false,
+    @get:PropertyName("isRead") @PropertyName("isRead") val isRead: Boolean = false,
     val relatedRequestId: String = "",
     val fcmSent: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()

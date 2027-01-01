@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class InternalWalletEntity(
@@ -10,6 +11,7 @@ data class InternalWalletEntity(
     val ownerPhone: String = "",
     val balance: Double = 0.0,
     val currency: String = "YER",
+    @get:PropertyName("isBlocked") @PropertyName("isBlocked")
     val isBlocked: Boolean = false,
     val defaultWalletNumber: String = "",
     val defaultWalletType: String = "alKarimi",

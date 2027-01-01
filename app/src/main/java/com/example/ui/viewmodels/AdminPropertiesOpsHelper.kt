@@ -49,11 +49,6 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
     }
     val targetId = if (property.id.isEmpty()) vm.db.collection("properties").document().id else property.id
     val rawPassword = property.passwordHash.trim()
-    val resolvedPasswordHash = when {
-        rawPassword.isNotBlank() && SecureHasher.isValidHash(rawPassword) -> rawPassword
-        rawPassword.isNotBlank() -> SecureHasher.hashPassword(rawPassword)
-        else -> ""
-    }
     val safeProp = if (isStaff) {
         property
     } else {
@@ -73,7 +68,7 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
         id = targetId,
         phone = cleanPhone,
         ownerId = if (safeProp.ownerId.isEmpty()) cleanPhone else safeProp.ownerId,
-        passwordHash = resolvedPasswordHash
+        passwordHash = ""
     )
 
     if (rawPassword.isNotEmpty() && !SecureHasher.isValidHash(rawPassword)) {

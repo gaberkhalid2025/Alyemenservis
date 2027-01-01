@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 /**
  * 📝 نموذج الحجز (BookingEntity)
@@ -69,13 +70,16 @@ data class BookingEntity(
     val requiresPasswordForCancellation: Boolean = true,
     val cancellationAttempts: Int = 0,
     val maxCancellationAttempts: Int = 3,
+    @get:PropertyName("isLocked") @PropertyName("isLocked")
     val isLocked: Boolean = false,
     val lockedUntil: Long? = null,
     
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
     val completedAt: Long? = null,
+    @get:PropertyName("isRated") @PropertyName("isRated")
     val isRated: Boolean = false,
+    @get:PropertyName("isRecurring") @PropertyName("isRecurring")
     val isRecurring: Boolean = false,
     val parentId: String = "",
     val recurrenceRule: String = "NONE", // NONE, WEEKLY, MONTHLY, BIWEEKLY

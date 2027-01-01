@@ -537,9 +537,15 @@ class AdminViewModel @Inject constructor(
         maxUsageCount: Int = 100
     ) = commerceDelegate.addCoupon(code, pointsValue, expiryMs, discountPercentage, maxUsageCount)
 
-    fun saveCoupon(coupon: CouponEntity) = commerceDelegate.saveCoupon(coupon)
+    fun saveCoupon(
+        coupon: CouponEntity,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = commerceDelegate.saveCoupon(coupon, onResult)
 
-    fun deleteCoupon(couponId: String) = commerceDelegate.deleteCoupon(couponId)
+    fun deleteCoupon(
+        couponId: String,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = commerceDelegate.deleteCoupon(couponId, onResult)
 
     fun saveInternalWallet(wallet: InternalWalletEntity) = commerceDelegate.saveInternalWallet(wallet)
 

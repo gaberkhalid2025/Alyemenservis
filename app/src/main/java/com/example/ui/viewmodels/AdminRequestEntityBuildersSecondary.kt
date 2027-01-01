@@ -182,7 +182,7 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
                 isAvailable = true,
                 cityId = ctx.resolvedCityId,
                 localNeighborhood = request.localNeighborhood,
-                rating = 5.0f,
+                rating = 0.0f,
                 coverImage = resolvedWorkGallery.firstOrNull() ?: resolvedProfileUrl,
                 profileImage = resolvedProfileUrl,
                 latitude = ctx.resolvedLat,
@@ -192,7 +192,7 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
                 specialization = request.specialization.ifBlank { request.description },
                 isBlocked = false,
                 customCategoryName = request.customCategoryName,
-                passwordHash = ctx.resolvedPasswordHash,
+                passwordHash = "",
                 isDeleted = false,
                 deletedAt = null,
                 updatedAt = System.currentTimeMillis()

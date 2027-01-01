@@ -1,12 +1,14 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class PaymentWalletEntity(
     val id: String = "",
     val ownerId: String = "",
     val balance: Double = 0.0,
+    @get:PropertyName("isFrozen") @PropertyName("isFrozen")
     val isFrozen: Boolean = false,
     val provider: String = "other", // jeeb, alKarimi, jawaly, floosi, cashExchange, foreignCurrency, yemenMobile, mtc, sabafon, youssef, other
     val walletNumber: String = "",
@@ -20,8 +22,10 @@ data class PaymentWalletEntity(
     val status: String = "active", // active, inactive, suspended, deleted
     val walletType: String = "BOTH", // DEPOSIT, WITHDRAWAL, BOTH
     val currency: String = "YER", // YER, USD, SAR
+    @get:PropertyName("isVisibleToUsers") @PropertyName("isVisibleToUsers")
     val isVisibleToUsers: Boolean = true,
     val qrCodePhoto: String = "",
+    @get:PropertyName("isDefault") @PropertyName("isDefault")
     val isDefault: Boolean = false,
     val displayOrder: Int = 0,
     val minTransferAmount: Double = 0.0,

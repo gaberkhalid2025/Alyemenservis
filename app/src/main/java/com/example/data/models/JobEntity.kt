@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class JobEntity(
@@ -16,14 +17,14 @@ data class JobEntity(
     val salary: String = "", // الراتب المتوقع
     val description: String = "", // التفاصيل
     val requirements: String = "", // الشروط والمؤهلات
-    val isApproved: Boolean = false,
-    val isActive: Boolean = true,
-    val isDeleted: Boolean = false,
+    @get:PropertyName("isApproved") @PropertyName("isApproved") val isApproved: Boolean = false,
+    @get:PropertyName("isActive") @PropertyName("isActive") val isActive: Boolean = true,
+    @get:PropertyName("isDeleted") @PropertyName("isDeleted") val isDeleted: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val isPinned: Boolean = false,
-    val isVip: Boolean = false,
-    val isChatDisabled: Boolean = false,
-    val isBlocked: Boolean = false,
+    @get:PropertyName("isPinned") @PropertyName("isPinned") val isPinned: Boolean = false,
+    @get:PropertyName("isVip") @PropertyName("isVip") val isVip: Boolean = false,
+    @get:PropertyName("isChatDisabled") @PropertyName("isChatDisabled") val isChatDisabled: Boolean = false,
+    @get:PropertyName("isBlocked") @PropertyName("isBlocked") val isBlocked: Boolean = false,
     val blockReason: String = "",
     val ownerId: String = "",
     val updatedAt: Long = 0L
@@ -42,5 +43,6 @@ data class JobApplicationEntity(
     val cvBase64: String = "",
     val status: String = "PENDING",
     val rejectionReason: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val applicantId: String = ""
 )

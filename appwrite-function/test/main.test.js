@@ -603,4 +603,56 @@ test("POST /admin/reset-password writes partialFailure audit log if second accou
   assert.equal(auditFields.updatedCount.integerValue, "1");
 });
 
+test("POST /admin/set-role rejects secondary ADMIN_EMAILS member when not OWNER", async () => {
+  const db = makeFakeDb();
+  const env = makeEnv({ ADMIN_EMAILS: "owner@example.com,admin2@example.com" });
+  const secondaryAdmin = createHandler({
+    env,
+    fetchImpl: makeFetch({ user: { localId: "adm_2", email: "admin2@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+  const res = mockRes();
+  await secondaryAdmin({
+    req: {
+      method: "POST",
+      path: "/admin/set-role",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetUid: "u_target", role: "OWNER" },
+    },
+    res,
+  });
+  assert.equal(res.statusCode, 403);
+});
+
+test("POST /auth blocks non-staff user from uploading into another user's folder", async () => {
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "uid_alice", email: "alice@example.com", emailVerified: true } }),
+  });
+  const denied = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/auth",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { folder: "users/uid_bob/avatar", fileName: "a.webp" },
+    },
+    res: denied,
+  });
+  assert.equal(denied.statusCode, 403);
+
+  const allowed = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/auth",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { folder: "users/uid_alice/avatar", fileName: "a.webp" },
+    },
+    res: allowed,
+  });
+  assert.equal(allowed.statusCode, 200);
+});
+
+
 

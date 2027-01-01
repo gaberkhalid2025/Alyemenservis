@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class RatingEntity(
@@ -18,6 +19,7 @@ data class RatingEntity(
     val priceFairnessRating: Float = 5.0f,
     val photoUrl: String = "",
     val comment: String = "",
+    @get:PropertyName("isApproved") @PropertyName("isApproved")
     val isApproved: Boolean = true,
     val timestamp: Long = System.currentTimeMillis(),
     val reply: String = "",
@@ -26,6 +28,7 @@ data class RatingEntity(
     val unhelpfulCount: Int = 0,
     @get:com.google.firebase.firestore.Exclude val helpfulUserIds: List<String> = emptyList(),
     @get:com.google.firebase.firestore.Exclude val unhelpfulUserIds: List<String> = emptyList(),
+    @get:PropertyName("isReported") @PropertyName("isReported")
     val isReported: Boolean = false,
     val reportReason: String = ""
 ) {

@@ -159,16 +159,34 @@ class JobManagementViewModel @Inject constructor(
         }
     }
 
-    fun submitJobApplication(application: JobApplicationEntity) {
+    fun submitJobApplication(
+        application: JobApplicationEntity,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (fbUser == null || fbUser.isAnonymous) {
+            val msg = "يرجى تسجيل الدخول أولاً لإرسال طلب التوظيف"
+            onTriggerNotification?.invoke("⚠️ $msg")
+            onResult(false, msg)
+            return
+        }
         val targetId = application.id.ifBlank { java.util.UUID.randomUUID().toString() }
-        val finalApp = if (application.id.isBlank()) application.copy(id = targetId) else application
+        val finalApp = application.copy(
+            id = targetId,
+            applicantId = application.applicantId.ifBlank { fbUser.uid }
+        )
         viewModelScope.launch {
             crud.saveEntity("job_applications", targetId, finalApp,
                 onSuccess = {
                     _jobApplications.value = _jobApplications.value.filterNot { it.id == targetId } + finalApp
                     onTriggerNotification?.invoke("📨 تم تقديم طلب التوظيف بنجاح")
+                    onResult(true, null)
                 },
-                onError = { onTriggerNotification?.invoke("❌ فشل التقديم: ${it.message}") }
+                onError = { err ->
+                    val errMsg = err.localizedMessage ?: err.message ?: "فشل إرسال الطلب"
+                    onTriggerNotification?.invoke("❌ فشل التقديم: $errMsg")
+                    onResult(false, errMsg)
+                }
             )
         }
     }

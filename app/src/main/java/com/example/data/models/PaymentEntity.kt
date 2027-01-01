@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class PaymentEntity(
@@ -26,6 +27,7 @@ data class PaymentEntity(
     val accountNumber: String = "",
     val accountHolderName: String = "",
     val serviceType: String = "", // BOOKINGS, STORES, RESTAURANTS, MEDICAL, PROPERTIES, JOBS
+    @get:PropertyName("isLinkedToBooking") @PropertyName("isLinkedToBooking")
     val isLinkedToBooking: Boolean = false,
     val bookingDate: Long? = null,
     val bookingServiceType: String = "",

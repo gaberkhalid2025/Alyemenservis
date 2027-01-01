@@ -88,9 +88,25 @@ internal suspend fun loadJobListingsHelper(db: FirebaseFirestore, limit: Long): 
     throw ce
 } catch (_: Exception) { emptyList() }
 
-internal suspend fun loadJobApplicationsHelper(db: FirebaseFirestore, limit: Long): List<JobApplicationEntity> = try {
-    db.collection("job_applications").limit(limit).get().await().documents
-        .mapNotNull { it.toObject(JobApplicationEntity::class.java)?.copy(id = it.id) }
+internal suspend fun loadJobApplicationsHelper(
+    db: FirebaseFirestore,
+    limit: Long,
+    applicantId: String = "",
+    applicantPhone: String = "",
+    jobIds: List<String> = emptyList()
+): List<JobApplicationEntity> = try {
+    val cleanJobIds = jobIds.filter { it.isNotBlank() }.distinct().take(10)
+    val docs = when {
+        applicantId.isNotBlank() ->
+            db.collection("job_applications").whereEqualTo("applicantId", applicantId).limit(limit).get().await().documents
+        applicantPhone.isNotBlank() ->
+            db.collection("job_applications").whereEqualTo("applicantPhone", applicantPhone).limit(limit).get().await().documents
+        cleanJobIds.isNotEmpty() ->
+            db.collection("job_applications").whereIn("jobId", cleanJobIds).limit(limit).get().await().documents
+        else ->
+            db.collection("job_applications").limit(limit).get().await().documents
+    }
+    docs.mapNotNull { it.toObject(JobApplicationEntity::class.java)?.copy(id = it.id) }
 } catch (ce: kotlinx.coroutines.CancellationException) {
     throw ce
 } catch (_: Exception) { emptyList() }

@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class ProductEntity(
@@ -11,11 +12,11 @@ data class ProductEntity(
     val price: Double = 0.0,
     val currency: String = "YER",
     val imageUrl: String = "",
-    val isAvailable: Boolean = true,
-    val isDeleted: Boolean = false,
+    @get:PropertyName("isAvailable") @PropertyName("isAvailable") val isAvailable: Boolean = true,
+    @get:PropertyName("isDeleted") @PropertyName("isDeleted") val isDeleted: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val category: String = "",
-    val isOffer: Boolean = false,
+    @get:PropertyName("isOffer") @PropertyName("isOffer") val isOffer: Boolean = false,
     val discountPercent: Int = 0,
     val oldPrice: Double = 0.0,
     val ownerId: String = "",

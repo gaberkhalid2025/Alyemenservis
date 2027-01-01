@@ -1,6 +1,7 @@
 package com.example.data.models
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 enum class DiscountType {
@@ -33,6 +34,7 @@ data class Offer(
     val productIds: List<String> = emptyList(),
     val startDate: Long = 0L,
     val endDate: Long = 0L,
+    @get:PropertyName("isActive") @PropertyName("isActive")
     val isActive: Boolean = true,
     val maxUsage: Int? = null,                 // عدد مرات الاستخدام المسموح
     val usedCount: Int = 0,

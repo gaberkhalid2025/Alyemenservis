@@ -1,6 +1,7 @@
 package com.example.data.models
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class JoinRequestEntity(
@@ -34,6 +35,7 @@ data class JoinRequestEntity(
     val rejectedAt: Long? = null,
     val approvedBy: String = "",
     val rejectedBy: String = "",
+    @get:PropertyName("isActive") @PropertyName("isActive")
     val isActive: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),

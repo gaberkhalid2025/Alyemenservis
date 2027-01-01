@@ -23,11 +23,17 @@ fun LazyListScope.adminSectionSecurityAndSystem(
         }
 
         "SUPERVISORS" -> {
-            adminSupervisorsAndThemesSection(
-                state = state,
-                viewModel = viewModel,
-                themeColors = themeColors
-            )
+            if (isFullOwnerRole(state.adminRole)) {
+                adminSupervisorsAndThemesSection(
+                    state = state,
+                    viewModel = viewModel,
+                    themeColors = themeColors
+                )
+            } else {
+                item {
+                    com.example.utils.PermissionGuard.UnauthorizedView()
+                }
+            }
         }
 
         "BACKUP",

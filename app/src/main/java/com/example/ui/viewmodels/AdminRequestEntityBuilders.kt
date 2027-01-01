@@ -79,14 +79,8 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
     }
     vm.viewModelScope.launch {
         try {
-            val resolvedStoreDocUrl = if (ctx.decryptedIdCard.isNotBlank()) {
-                withTimeoutOrNull(12_000L) {
-                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                        ctx.decryptedIdCard,
-                        "stores/$storeId/verification_doc.pdf"
-                    )
-                }.orEmpty()
-            } else ""
+            // ق3: عدم رفع صورة الهوية على المسارات العامة (stores/.../verification_doc.pdf)
+            val resolvedStoreDocUrl = ""
             val resolvedLogoUrl = if (ctx.decryptedSelfie.isNotBlank()) {
                 withTimeoutOrNull(12_000L) {
                     FirebaseStorageUploader.resolveBase64ToStorageUrl(
@@ -126,7 +120,8 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
                 isVerified = true,
                 isPinned = false,
                 isDeleted = false,
-                passwordHash = ctx.resolvedPasswordHash,
+                rating = 0.0f,
+                passwordHash = "",
                 pdfFileBase64 = resolvedStoreDocUrl,
                 productAttachmentsJson = request.productAttachmentsJson,
                 updatedAt = System.currentTimeMillis()
@@ -215,14 +210,8 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
     }
     vm.viewModelScope.launch {
         try {
-            val resolvedPropDocUrl = if (ctx.decryptedIdCard.isNotBlank()) {
-                withTimeoutOrNull(12_000L) {
-                    FirebaseStorageUploader.resolveBase64ToStorageUrl(
-                        ctx.decryptedIdCard,
-                        "properties/$propId/verification_doc.pdf"
-                    )
-                }.orEmpty()
-            } else ""
+            // ق3: عدم رفع صورة الهوية على المسارات العامة (properties/.../verification_doc.pdf)
+            val resolvedPropDocUrl = ""
             val resolvedMainPhoto = if (ctx.decryptedSelfie.isNotBlank()) {
                 withTimeoutOrNull(12_000L) {
                     FirebaseStorageUploader.resolveBase64ToStorageUrl(
@@ -257,7 +246,8 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 isVerified = true,
                 isPinned = false,
                 isDeleted = false,
-                passwordHash = ctx.resolvedPasswordHash,
+                rating = 0.0f,
+                passwordHash = "",
                 price = propPrice,
                 pdfFileBase64 = resolvedPropDocUrl,
                 productAttachmentsJson = request.productAttachmentsJson,

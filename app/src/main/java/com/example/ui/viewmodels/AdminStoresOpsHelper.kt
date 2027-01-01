@@ -69,11 +69,6 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
     }
     val targetId = if (store.id.isEmpty()) vm.db.collection("stores").document().id else store.id
     val rawPassword = store.passwordHash.trim()
-    val resolvedPasswordHash = when {
-        rawPassword.isNotBlank() && SecureHasher.isValidHash(rawPassword) -> rawPassword
-        rawPassword.isNotBlank() -> SecureHasher.hashPassword(rawPassword)
-        else -> ""
-    }
     val safeStore = if (isStaff) {
         store
     } else if (existing != null) {
@@ -109,7 +104,7 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
         id = targetId,
         phone = cleanPhone,
         ownerId = if (safeStore.ownerId.isEmpty()) cleanPhone else safeStore.ownerId,
-        passwordHash = resolvedPasswordHash
+        passwordHash = ""
     )
 
     if (rawPassword.isNotEmpty() && !SecureHasher.isValidHash(rawPassword)) {
@@ -169,10 +164,6 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
                 "pdfFileBase64" to uploadedStore.pdfFileBase64,
                 "updatedAt" to uploadedStore.updatedAt
             )
-            if (uploadedStore.passwordHash.isNotBlank()) {
-                ownerUpdate["password"] = ""
-                ownerUpdate["passwordHash"] = uploadedStore.passwordHash
-            }
             vm.db.collection("stores").document(targetId).update(ownerUpdate)
         } else {
             vm.db.collection("stores").document(targetId).set(uploadedStore)

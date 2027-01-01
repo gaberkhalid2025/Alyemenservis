@@ -112,8 +112,13 @@ fun OffersManagementScreen(
                                 showAddOfferDialog = true
                             },
                             onDelete = {
-                                viewModel.deleteCoupon(offer.id)
-                                Toast.makeText(context, "تم حذف الكوبون بنجاح", Toast.LENGTH_SHORT).show()
+                                viewModel.deleteCoupon(offer.id) { ok, errMsg ->
+                                    Toast.makeText(
+                                        context,
+                                        if (ok) "تم حذف الكوبون بنجاح" else (errMsg ?: "تعذر حذف الكوبون"),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         )
                     }
@@ -123,18 +128,28 @@ fun OffersManagementScreen(
     }
 
     if (showAddOfferDialog) {
+        val isNewOffer = offerToEdit == null
         AddEditOfferDialog(
             account = account,
             offer = offerToEdit,
             onDismiss = { showAddOfferDialog = false },
             onSave = { newCoupon ->
-                viewModel.saveCoupon(newCoupon)
-                showAddOfferDialog = false
-                Toast.makeText(
-                    context,
-                    if (offerToEdit == null) "تم نشر كوبون الخصم بنجاح!" else "تم حفظ تعديلات الكوبون بنجاح!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                viewModel.saveCoupon(newCoupon) { ok, errMsg ->
+                    if (ok) {
+                        showAddOfferDialog = false
+                        Toast.makeText(
+                            context,
+                            if (isNewOffer) "تم نشر كوبون الخصم بنجاح!" else "تم حفظ تعديلات الكوبون بنجاح!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            errMsg ?: "تعذر حفظ الكوبون",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             }
         )
     }

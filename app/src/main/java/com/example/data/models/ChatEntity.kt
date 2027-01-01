@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 enum class AttachmentType {
@@ -17,6 +18,7 @@ data class ProductAttachment(
     val size: Long = 0,
     val mimeType: String = "",
     val uploadedAt: Long = System.currentTimeMillis(),
+    @get:PropertyName("isPublic") @PropertyName("isPublic")
     val isPublic: Boolean = true
 ) {
     companion object {

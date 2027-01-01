@@ -32,10 +32,20 @@ function isStaffUser(user, env) {
   );
 }
 
+function parseOwnerEmails(env) {
+  const explicitOwners = String(env?.OWNER_EMAILS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (explicitOwners.length > 0) return explicitOwners;
+  const adminEmails = parseAdminEmails(env);
+  return adminEmails.length > 0 ? [adminEmails[0]] : [];
+}
+
 function isOwnerAdminUser(user, env) {
   const email = String(user?.email || "").toLowerCase();
   const emailVerified = user?.emailVerified === true;
-  if (email && emailVerified && parseAdminEmails(env).includes(email)) {
+  if (email && emailVerified && parseOwnerEmails(env).includes(email)) {
     return true;
   }
   const claims = user?.customClaims || {};

@@ -55,7 +55,7 @@ fun hasAdminTabAccess(
     val role = adminRole.trim().uppercase()
     if (role == "GUEST") return false
 
-    if (tabKey == "BACKDOOR") return isFullOwnerRole(role)
+    if (tabKey == "BACKDOOR" || tabKey == "SUPERVISORS") return isFullOwnerRole(role)
 
     if (isFullOwnerRole(role)) return true
 

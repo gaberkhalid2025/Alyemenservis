@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class SpecialOfferEntity(
@@ -13,6 +14,7 @@ data class SpecialOfferEntity(
     val offerPrice: Double = 0.0,
     val expiryDate: String = "",
     val couponCode: String = "",
+    @get:PropertyName("isEnabled") @PropertyName("isEnabled")
     val isEnabled: Boolean = true
 ) {
     companion object {

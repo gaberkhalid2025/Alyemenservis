@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class CustomProfileTabEntity(
@@ -9,6 +10,7 @@ data class CustomProfileTabEntity(
     val icon: String = "📑",
     val targetType: String = "ALL", // "ALL", "PROVIDERS", "STORES", "PROPERTIES"
     val contentHtmlOrText: String = "",
+    @get:PropertyName("isEnabled") @PropertyName("isEnabled")
     val isEnabled: Boolean = true,
     val displayOrder: Int = 0,
     val updatedAt: Long = 0L

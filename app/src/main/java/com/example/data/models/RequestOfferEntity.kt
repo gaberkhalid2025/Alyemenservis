@@ -1,6 +1,7 @@
 package com.example.data.models
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class RequestOfferEntity(
@@ -20,6 +21,7 @@ data class RequestOfferEntity(
     val technicianLatitude: Double? = null,
     val technicianLongitude: Double? = null,
     val distanceKm: Double? = null,
+    @get:PropertyName("isAvailable") @PropertyName("isAvailable")
     val isAvailable: Boolean = true,
     val createdAt: Long = System.currentTimeMillis()
 )
