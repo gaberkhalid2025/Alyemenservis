@@ -46,6 +46,7 @@ internal fun InstantRequestViewModel.submitOfferForRequestHelper(
         return
     }
 
+    val targetReq = _instantRequests.value.find { it.id == requestId }
     _uiState.value = InstantUiState.Loading
     val offerId = UUID.randomUUID().toString()
     val offer = RequestOfferEntity(
@@ -62,7 +63,8 @@ internal fun InstantRequestViewModel.submitOfferForRequestHelper(
         estimatedDuration = estimatedDuration,
         notes = if (notes.startsWith("🚨")) notes else "🚨 استجابة طوارئ: $notes",
         status = "PENDING",
-        createdAt = System.currentTimeMillis()
+        createdAt = System.currentTimeMillis(),
+        requestOwnerId = targetReq?.userId.orEmpty()
     )
 
     _requestOffers.value = _requestOffers.value + offer
@@ -71,13 +73,22 @@ internal fun InstantRequestViewModel.submitOfferForRequestHelper(
         onSuccess = {
             _uiState.value = InstantUiState.Success("تم تقديم عرض السعر بنجاح")
             triggerNotification?.invoke("💰 تم تقديم عرض السعر ($price ر.ي) بنجاح للطلب $requestCode!")
-            val targetReq = _instantRequests.value.find { it.id == requestId }
             if (targetReq != null && targetReq.userPhone.isNotBlank()) {
                 addNotification?.invoke(
                     "💰 عرض جديد من $technicianName على طلبك $requestCode",
                     "قدم $technicianName عرض سعر قدره $price ر.ي بوقت وصول $estimatedArrivalTime. افتح العروض لمقارنة الخيارات والاختيار.",
                     "USER",
                     targetReq.userPhone
+                )
+                com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
+                    targetUserId = targetReq.userId,
+                    targetPhone = targetReq.userPhone,
+                    title = "💰 عرض جديد على طلبك $requestCode",
+                    body = "قدم $technicianName عرضاً بمبلغ $price ر.ي ($estimatedArrivalTime)",
+                    contextType = "INSTANT_REQUEST",
+                    contextId = requestId,
+                    data = mapOf("type" to "URGENT", "requestCode" to requestCode, "targetScreen" to "ORDERS_VIEW"),
+                    scope = viewModelScope
                 )
             }
             onResult(true, "تم تقديم عرض السعر بنجاح")
@@ -177,6 +188,16 @@ internal fun InstantRequestViewModel.acceptRequestOfferHelper(
                 "تهانينا ${offer.technicianName}! اختار العميل ${req.userName} عرضك بسعر ${offer.price} ر.ي للطلب ${req.requestCode}. يمكنك البدء في التواصل والمباشرة الآن.",
                 "PROVIDER",
                 offer.technicianPhone
+            )
+            com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
+                targetUserId = offer.technicianId,
+                targetPhone = offer.technicianPhone,
+                title = "🎉 تم قبول عرضك للطلب ${req.requestCode}",
+                body = "وافق العميل ${req.userName} على عرضك بمبلغ ${offer.price} ر.ي.",
+                contextType = "INSTANT_REQUEST",
+                contextId = req.id,
+                data = mapOf("type" to "OFFER_ACCEPTED", "requestCode" to req.requestCode, "targetScreen" to "ORDERS_VIEW"),
+                scope = viewModelScope
             )
             if (req.userPhone.isNotBlank()) {
                 addNotification?.invoke(

@@ -3,6 +3,7 @@ package com.example.utils
 import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -150,5 +151,50 @@ object TrustedBackendClient {
             .put("targetId", targetId.trim())
             .put("targetType", targetType.trim().uppercase())
         return postAuthenticated("/ratings/recalculate", payload)
+    }
+
+    suspend fun sendPushNotification(
+        targetUserId: String = "",
+        targetPhone: String = "",
+        title: String,
+        body: String,
+        contextType: String = "",
+        contextId: String = "",
+        data: Map<String, String> = emptyMap()
+    ): Result<JSONObject> {
+        val payload = JSONObject()
+            .put("targetUserId", targetUserId.trim())
+            .put("targetPhone", targetPhone.trim())
+            .put("title", title.trim())
+            .put("body", body.trim())
+            .put("contextType", contextType.trim().uppercase())
+            .put("contextId", contextId.trim())
+        if (data.isNotEmpty()) {
+            val dataJson = JSONObject()
+            data.forEach { (k, v) ->
+                if (k.isNotBlank() && v.isNotBlank()) dataJson.put(k, v)
+            }
+            payload.put("data", dataJson)
+        }
+        return postAuthenticated("/notifications/push", payload)
+    }
+
+    fun sendPushNotificationAsync(
+        targetUserId: String = "",
+        targetPhone: String = "",
+        title: String,
+        body: String,
+        contextType: String = "",
+        contextId: String = "",
+        data: Map<String, String> = emptyMap(),
+        scope: kotlinx.coroutines.CoroutineScope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)
+    ) {
+        if (!isConfigured()) return
+        if (targetUserId.isBlank() && targetPhone.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                sendPushNotification(targetUserId, targetPhone, title, body, contextType, contextId, data)
+            }
+        }
     }
 }

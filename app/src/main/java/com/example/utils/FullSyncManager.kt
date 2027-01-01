@@ -140,8 +140,10 @@ class FullSyncManager @Inject constructor(
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
             if (user == null || user.isAnonymous) return false
             val emailLower = user.email.orEmpty().trim().lowercase(Locale.ROOT)
-            val isKnownEmail = emailLower == AdminSecurityManager.OWNER_EMAIL.lowercase(Locale.ROOT) ||
-                emailLower == AdminSecurityManager.ADMIN_EMAIL.lowercase(Locale.ROOT)
+            val isKnownEmail = user.isEmailVerified && (
+                emailLower == AdminSecurityManager.OWNER_EMAIL.lowercase(Locale.ROOT) ||
+                    emailLower == AdminSecurityManager.ADMIN_EMAIL.lowercase(Locale.ROOT)
+                )
             val tokenTask = user.getIdToken(false)
             val claims = if (tokenTask.isSuccessful) tokenTask.result?.claims else null
             val claimRole = AdminSecurityManager.resolveRoleFromFirebaseClaims(claims)

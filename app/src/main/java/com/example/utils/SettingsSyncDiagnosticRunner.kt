@@ -379,91 +379,105 @@ class SettingsSyncDiagnosticRunner(context: Context) {
     }
 
     private fun buildComprehensiveSettingsDiagnosticsList(): List<SettingFieldDiagnostic> {
+        // ملاحظة أمانة: هذه القائمة تمثل جرد ربط الإعدادات بالكود، وليست فحصاً حياً لتطبيق كل إعداد على شاشات المستخدمين.
+        // الفحص الحي الفعلي يتم في الخطوات 1–6 أعلاه (قراءة/كتابة/مزامنة لحظية/أمان/تحليل).
+        fun inventory(
+            fieldName: String,
+            arabicLabel: String,
+            category: String,
+            whereUsed: String,
+            notes: String,
+            status: String = "UNVERIFIED"
+        ) = SettingFieldDiagnostic(
+            fieldName = fieldName,
+            arabicLabel = arabicLabel,
+            category = category,
+            isSaved = true,
+            isRead = true,
+            isAppliedInUi = false,
+            isSyncedRealtime = false,
+            whereUsedInCode = whereUsed,
+            status = status,
+            causeOrNotes = notes
+        )
+
         return listOf(
             // 1. الهوية والمظهر العام
-            SettingFieldDiagnostic("appName", "اسم التطبيق الرئيسي", "الهوية والمظهر", true, true, true, true, "OwnerBackdoorPanelLayout.kt:125, TopBar", "WORKING", "يُحفظ ويُطبّق لحظياً في الشريط العلوي وشاشة الترحيب"),
-            SettingFieldDiagnostic("welcomeMessage", "رسالة الترحيب بالرئيسية", "الهوية والمظهر", true, true, true, true, "HomeScreen / ServicesBrowserComponents.kt", "WORKING", "يتزامن لحظياً مع الشاشة الرئيسية"),
-            SettingFieldDiagnostic("activeThemeId", "معرف الثيم النشط", "الهوية والمظهر", true, true, true, true, "Theme.kt / ColorSyncManager.kt", "WORKING", "يُطبّق ألوان الثيم لحظياً عبر ColorSyncManager"),
-            SettingFieldDiagnostic("customPrimaryHex", "اللون الأساسي المخصص", "الهوية والمظهر", true, true, true, true, "ColorSyncManager.kt", "WORKING", "يعمل عند تفعيل الثيم المخصص"),
-            SettingFieldDiagnostic("activeFontFamily", "نوع الخط المعتمد (CAIRO/AMIRI)", "الهوية والمظهر", true, true, true, true, "Theme.kt / Typography", "WORKING", "يُطبّق على نصوص الواجهة"),
-            SettingFieldDiagnostic("globalFontScale", "مقياس تكبير الخط العام", "الهوية والمظهر", true, true, true, true, "MainActivity.kt / Theme.kt", "WORKING", "يتحكم بحجم الخطوط ديناميكياً"),
-            SettingFieldDiagnostic("isMaintenanceActive", "وضع الصيانة الشامل", "الهوية والمظهر", true, true, true, true, "MainActivity.kt / AdminMaintenanceScreen.kt", "WORKING", "يقفل الواجهة للزوار مع بقاء صلاحية المالك والأدمن"),
+            inventory("appName", "اسم التطبيق الرئيسي", "الهوية والمظهر", "OwnerBackdoorPanelLayout.kt / TopBar", "مربوط بالشريط العلوي — يتطلب تحققاً بصرياً على جهاز"),
+            inventory("welcomeMessage", "رسالة الترحيب بالرئيسية", "الهوية والمظهر", "HomeScreen / ServicesBrowserComponents.kt", "مربوط بالرئيسية — يتطلب تحققاً بصرياً"),
+            inventory("activeThemeId", "معرف الثيم النشط", "الهوية والمظهر", "Theme.kt / ColorSyncManager.kt", "مربوط بمحرك الثيمات — يتطلب تحققاً بصرياً"),
+            inventory("customPrimaryHex", "اللون الأساسي المخصص", "الهوية والمظهر", "ColorSyncManager.kt", "يعمل عند تفعيل الثيم المخصص — غير مختبر حياً"),
+            inventory("activeFontFamily", "نوع الخط المعتمد (CAIRO/AMIRI)", "الهوية والمظهر", "Theme.kt / Typography", "يتطلب تحققاً بصرياً على جهاز"),
+            inventory("globalFontScale", "مقياس تكبير الخط العام", "الهوية والمظهر", "MainActivity.kt / Theme.kt", "يتطلب تحققاً بصرياً على جهاز"),
+            inventory("isMaintenanceActive", "وضع الصيانة الشامل", "الهوية والمظهر", "MainActivity.kt / AdminMaintenanceScreen.kt", "مربوط بالواجهة — تأكد من إعادة حفظ الإعدادات بالاسم الجديد isMaintenanceActive"),
 
-            // 2. الشريط العلوي والسفلي والأيقونات الذهبية
-            SettingFieldDiagnostic("footerMessage", "نص/رقم الشريط السفلي", "الأشرطة والأيقونات", true, true, true, true, "BottomBar / CustomComponents.kt", "WORKING", "يعرض رقم التواصل أو النص الترويجي أسفل الشاشة"),
-            SettingFieldDiagnostic("footerItemsOrder", "ترتيب عناصر الشريط السفلي", "الأشرطة والأيقونات", true, true, true, true, "CustomComponents.kt", "WORKING", "يتحكم بترتيب أيقونات الفوتر ديناميكياً"),
-            SettingFieldDiagnostic("headerIconsOrder", "ترتيب أيقونات الهيدر العلوي", "الأشرطة والأيقونات", true, true, true, true, "TopHeaderBar", "WORKING", "يعيد ترتيب أيقونات القائمة والإشعارات والدردشة"),
-            SettingFieldDiagnostic("topNavIconStyle", "نمط الأيقونات (GOLDEN_3D)", "الأشرطة والأيقونات", true, true, true, true, "AdminSettingsEntity.kt:236 / Header", "WORKING", "يدعم الأيقونات الذهبية ثلاثية الأبعاد"),
-            SettingFieldDiagnostic("isBookingsIconVisible", "إظهار أيقونة الحجوزات", "الأشرطة والأيقونات", true, true, true, true, "BottomNavigation / Header", "WORKING", "إظهار/إخفاء فوري لأيقونة الحجوزات"),
-            SettingFieldDiagnostic("isMapsIconVisible", "إظهار أيقونة الخريطة", "الأشرطة والأيقونات", true, true, true, true, "TopHeaderBar", "WORKING", "إظهار/إخفاء فوري لأيقونة الخريطة"),
+            // 2. الشريط العلوي والسفلي والأيقونات
+            inventory("footerMessage", "نص/رقم الشريط السفلي", "الأشرطة والأيقونات", "CustomComponents.kt", "يتطلب تحققاً بصرياً"),
+            inventory("footerItemsOrder", "ترتيب عناصر الشريط السفلي", "الأشرطة والأيقونات", "CustomComponents.kt", "يتطلب تحققاً بصرياً"),
+            inventory("headerIconsOrder", "ترتيب أيقونات الهيدر العلوي", "الأشرطة والأيقونات", "TopHeaderBar", "يتطلب تحققاً بصرياً"),
+            inventory("topNavIconStyle", "نمط الأيقونات (GOLDEN_3D)", "الأشرطة والأيقونات", "AdminSettingsEntity.kt / Header", "يتطلب تحققاً بصرياً"),
+            inventory("isBookingsIconVisible", "إظهار أيقونة الحجوزات", "الأشرطة والأيقونات", "BottomNavigation / Header", "يتطلب تحققاً بصرياً"),
+            inventory("isMapsIconVisible", "إظهار أيقونة الخريطة", "الأشرطة والأيقونات", "TopHeaderBar", "يتطلب تحققاً بصرياً"),
 
             // 3. الدردشة الفورية والصوتيات
-            SettingFieldDiagnostic("disableChatAll", "إيقاف الدردشة بالكامل", "الدردشة والصوتيات", true, true, true, true, "ChatRepository.kt / ChatScreen", "WORKING", "يعطل إرسال الرسائل ويعرض إعلان الصيانة"),
-            SettingFieldDiagnostic("chatDisabledAnnouncement", "رسالة توقف الدردشة", "الدردشة والصوتيات", true, true, true, true, "ChatScreen / AdminVoiceCallPanel.kt", "WORKING", "تظهر للمستخدم عند إيقاف الدردشة"),
-            SettingFieldDiagnostic("allowChatUserToProvider", "السماح بمحادثة العميل للفني", "الدردشة والصوتيات", true, true, true, true, "ProviderCardDialogs.kt / ChatRepository.kt", "WORKING", "يتحكم بفتح قناة مباشرة بين العميل والفني"),
-            SettingFieldDiagnostic("chatRoutingMode", "مسار توجيه الدردشات", "الدردشة والصوتيات", true, true, true, true, "AdminAutoRoutingScreen.kt / ChatRepository.kt", "WORKING", "يوجه المحادثات حسب إعداد الأدمن أو المشرفين"),
-            SettingFieldDiagnostic("isChatAudioEnabled", "تفعيل الرسائل الصوتية", "الدردشة والصوتيات", true, true, true, true, "ChatScreen", "WORKING", "يتحكم بزر تسجيل الصوت في المحادثة"),
-            SettingFieldDiagnostic("isChatImageEnabled", "تفعيل إرسال الصور بالدردشة", "الدردشة والصوتيات", true, true, true, true, "ChatScreen", "WORKING", "يتحكم بزر إرفاق الصور في المحادثة"),
-            SettingFieldDiagnostic(
+            inventory("disableChatAll", "إيقاف الدردشة بالكامل", "الدردشة والصوتيات", "ChatRepository.kt / ChatScreen", "يتطلب تحققاً على جهازين"),
+            inventory("chatDisabledAnnouncement", "رسالة توقف الدردشة", "الدردشة والصوتيات", "ChatScreen / AdminVoiceCallPanel.kt", "يتطلب تحققاً بصرياً"),
+            inventory("allowChatUserToProvider", "السماح بمحادثة العميل للفني", "الدردشة والصوتيات", "ProviderCardDialogs.kt / ChatRepository.kt", "يتطلب تحققاً على جهازين"),
+            inventory("chatRoutingMode", "مسار توجيه الدردشات", "الدردشة والصوتيات", "AdminAutoRoutingScreen.kt", "جزئي: لا يُطبّق بالكامل على كل مسارات المحادثة", "PARTIAL"),
+            inventory("isChatAudioEnabled", "تفعيل الرسائل الصوتية", "الدردشة والصوتيات", "ChatScreen", "يتطلب تحققاً على جهاز"),
+            inventory("isChatImageEnabled", "تفعيل إرسال الصور بالدردشة", "الدردشة والصوتيات", "ChatScreen", "يتطلب تحققاً على جهاز"),
+            inventory(
                 "voiceCallsEnabled",
                 "تفعيل المكالمات الصوتية Agora",
                 "الدردشة والصوتيات",
-                true,
-                true,
-                true,
-                true,
                 "AgoraVoiceManager.kt / AdminVoiceCallPanel.kt",
-                if (AgoraVoiceManager.isEngineLinked()) "WORKING" else "PARTIAL",
-                if (AgoraVoiceManager.isEngineLinked()) {
-                    "محرك Agora RTC ومعرّف التطبيق مرتبطان وجاهزان لإجراء المكالمات"
-                } else {
-                    "يتم إخفاء زر المكالمة تلقائياً عن المستخدمين حتى يتم ربط AGORA_APP_ID وحزمة Agora RTC"
-                }
+                if (AgoraVoiceManager.isEngineLinked()) "محرك Agora مرتبط — يتطلب اختبار مكالمة حقيقية" else "موقفة افتراضياً حتى ربط AGORA_APP_ID وحزمة Agora RTC",
+                status = if (AgoraVoiceManager.isEngineLinked()) "UNVERIFIED" else "PARTIAL"
             ),
 
-            // 4. نظام الحجوزات والتوجيه الذكي
-            SettingFieldDiagnostic("isBookingEnabled", "تفعيل نظام الحجوزات العام", "الحجوزات والتوجيه", true, true, true, true, "BookingViewModel.kt / BookingCalendarScreen", "WORKING", "يفعل أو يوقف استقبال الحجوزات الجديدة"),
-            SettingFieldDiagnostic("routingMode", "نمط توجيه الحجوزات والطلبات", "الحجوزات والتوجيه", true, true, true, true, "AdminAutoRoutingScreen.kt / BookingViewModel.kt", "WORKING", "يدعم التوجيه للأقرب جغرافياً أو للأدمن أو للمشرف"),
-            SettingFieldDiagnostic("maxCancellationHours", "مهلة الساعات المسموحة للإلغاء", "الحجوزات والتوجيه", true, true, true, true, "BookingStateMachine.kt / BookingUtils.kt", "WORKING", "يمنع الإلغاء المتأخر قبل الموعد بأقل من المهلة"),
-            SettingFieldDiagnostic("enableBookingPassword", "رمز أمان تأكيد الحجز", "الحجوزات والتوجيه", true, true, true, true, "BookingViewModel.kt", "WORKING", "يولّد كود تحقق لتأكيد إتمام الخدمة"),
-            SettingFieldDiagnostic("bookingNumberPrefix", "بادئة رقم الحجز الفريد (BK)", "الحجوزات والتوجيه", true, true, true, true, "EntityIdGenerator.kt / BookingViewModel.kt", "WORKING", "يُستخدم في توليد أرقام الحجوزات المتسلسلة"),
-            SettingFieldDiagnostic("bookingTerms", "شروط وأحكام الحجز", "الحجوزات والتوجيه", true, true, true, true, "BookingCalendarScreen", "WORKING", "تُعرض للعميل قبل إرسال طلب الحجز"),
+            // 4. الحجوزات والتوجيه
+            inventory("isBookingEnabled", "تفعيل نظام الحجوزات العام", "الحجوزات والتوجيه", "BookingViewModel.kt / BookingCalendarScreen", "يتطلب تحققاً على جهاز"),
+            inventory("routingMode", "نمط توجيه الحجوزات والطلبات", "الحجوزات والتوجيه", "AdminAutoRoutingScreen.kt", "جزئي: التوجيه التلقائي الكامل غير مطبق بالكامل على كل المسارات", "PARTIAL"),
+            inventory("maxCancellationHours", "مهلة الساعات المسموحة للإلغاء", "الحجوزات والتوجيه", "BookingStateMachine.kt / BookingUtils.kt", "يتطلب تحققاً عملياً"),
+            inventory("enableBookingPassword", "رمز أمان تأكيد الحجز", "الحجوزات والتوجيه", "BookingViewModel.kt", "يتطلب تحققاً عملياً"),
+            inventory("bookingNumberPrefix", "بادئة رقم الحجز الفريد (BK)", "الحجوزات والتوجيه", "EntityIdGenerator.kt", "يتطلب تحققاً عملياً"),
+            inventory("bookingTerms", "شروط وأحكام الحجز", "الحجوزات والتوجيه", "BookingCalendarScreen", "يتطلب تحققاً بصرياً"),
 
-            // 5. المدفوعات والمحافظ والعمولات
-            SettingFieldDiagnostic("isPaymentEnabled", "تفعيل بوابة المدفوعات والمحافظ", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt / AdminPaymentPanel.kt", "WORKING", "يعمل عبر معاملات Firestore الذرية وتأكيد الإدارة على باقة Spark المجانية"),
-            SettingFieldDiagnostic("requireAdvancePayment", "إلزامية العربون المقدم", "المدفوعات والمحافظ", true, true, true, true, "BookingViewModel.kt / PaymentGatewayIntegration.kt", "PARTIAL", "يُلزم بإدخال مرجع الحوالة والتحقق الإداري محلياً على Spark (التحصيل الآلي عبر بوابات خارجية يتطلب Webhook خادمي)"),
-            SettingFieldDiagnostic("advancePaymentPercent", "نسبة العربون المقدم (30%)", "المدفوعات والمحافظ", true, true, true, true, "PaymentGatewayIntegration.kt", "WORKING", "يحسب قيمة العربون تلقائياً من السعر"),
-            SettingFieldDiagnostic("isCommissionEnabled", "تفعيل عمولة المنصة", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt / AdminPaymentPanel.kt", "WORKING", "يحتسب عمولة المنصة من العمليات المكتملة عبر Firestore"),
-            SettingFieldDiagnostic("paymentCommissionRate", "نسبة عمولة المنصة (10%)", "المدفوعات والمحافظ", true, true, true, true, "WalletManager.kt", "WORKING", "تُطبّق عند تسوية مستحقات الفنيين عبر المعاملات الذرية"),
+            // 5. المدفوعات والمحافظ (موقفة افتراضياً)
+            inventory("isPaymentEnabled", "تفعيل بوابة المدفوعات والمحافظ", "المدفوعات والمحافظ", "WalletManager.kt / AdminPaymentPanel.kt", "موقفة افتراضياً بقرار المالك — تحت صلاحية الإدارة عند الحاجة", "PARTIAL"),
+            inventory("requireAdvancePayment", "إلزامية العربون المقدم", "المدفوعات والمحافظ", "BookingViewModel.kt", "جزئي: لا يوجد تحصيل آلي خارجي بعد", "PARTIAL"),
+            inventory("advancePaymentPercent", "نسبة العربون المقدم", "المدفوعات والمحافظ", "PaymentGatewayIntegration.kt", "يتطلب تحققاً قبل التفعيل"),
+            inventory("isCommissionEnabled", "تفعيل عمولة المنصة", "المدفوعات والمحافظ", "WalletManager.kt / AdminPaymentPanel.kt", "موقفة مع نظام الدفع حتى التفعيل"),
+            inventory("paymentCommissionRate", "نسبة عمولة المنصة", "المدفوعات والمحافظ", "WalletManager.kt", "موقفة مع نظام الدفع حتى التفعيل"),
 
-            // 6. الخرائط والبحث الجغرافي
-            SettingFieldDiagnostic("isMapFeatureEnabled", "تفعيل الخريطة التفاعلية", "الخرائط والبحث", true, true, true, true, "AdminMapPanel.kt / MapScreen", "WORKING", "يتحكم بتشغيل الخريطة التفاعلية"),
-            SettingFieldDiagnostic("mapDefaultZoom", "مستوى تقريب الخريطة الافتراضي", "الخرائط والبحث", true, true, true, true, "OfflineInteractiveMap.kt / MapScreen", "WORKING", "يضبط مستوى الـ Zoom الابتدائي"),
-            SettingFieldDiagnostic("maxSearchRadiusKm", "أقصى نطاق بحث جغرافي (كم)", "الخرائط والبحث", true, true, true, true, "SearchAndFilterEngine.kt / LocationService.kt", "WORKING", "يفلتر الفنيين ضمن المسافة المحددة"),
-            SettingFieldDiagnostic("isSpeechSearchEnabled", "تفعيل البحث الصوتي الذكي", "الخرائط والبحث", true, true, true, true, "VoiceManager.kt / SearchBar", "WORKING", "يفعل زر الميكروفون في شريط البحث"),
+            // 6. الخرائط والبحث
+            inventory("isMapFeatureEnabled", "تفعيل الخريطة التفاعلية", "الخرائط والبحث", "AdminMapPanel.kt / MapScreen", "يتطلب تحققاً على جهاز"),
+            inventory("mapDefaultZoom", "مستوى تقريب الخريطة الافتراضي", "الخرائط والبحث", "MapScreen", "يتطلب تحققاً على جهاز"),
+            inventory("maxSearchRadiusKm", "أقصى نطاق بحث جغرافي (كم)", "الخرائط والبحث", "SearchAndFilterEngine.kt", "يتطلب تحققاً على جهاز"),
+            inventory("isSpeechSearchEnabled", "تفعيل البحث الصوتي الذكي", "الخرائط والبحث", "VoiceManager.kt / SearchBar", "يتطلب تحققاً على جهاز"),
 
-            // 7. استمارات التسجيل والأقسام الديناميكية
-            SettingFieldDiagnostic("enableProvidersRegistration", "فتح تسجيل الفنيين", "التسجيل والأقسام", true, true, true, true, "RegistrationHelper.kt / JoinForm", "WORKING", "يتحكم بإتاحة نموذج تسجيل الفنيين"),
-            SettingFieldDiagnostic("enableStoresRegistration", "فتح تسجيل المتاجر", "التسجيل والأقسام", true, true, true, true, "RegistrationHelper.kt / JoinForm", "WORKING", "يتحكم بإتاحة نموذج تسجيل المتاجر"),
-            SettingFieldDiagnostic("enableRestaurantsRegistration", "فتح تسجيل المطاعم", "التسجيل والأقسام", true, true, true, true, "RegistrationHelper.kt / JoinForm", "WORKING", "يتحكم بإتاحة نموذج تسجيل المطاعم"),
-            SettingFieldDiagnostic("enableMedicalRegistration", "فتح تسجيل المراكز الطبية", "التسجيل والأقسام", true, true, true, true, "RegistrationHelper.kt / JoinForm", "WORKING", "يتحكم بإتاحة نموذج تسجيل العيادات"),
-            SettingFieldDiagnostic("enablePropertiesRegistration", "فتح تسجيل العقارات", "التسجيل والأقسام", true, true, true, true, "RegistrationHelper.kt / JoinForm", "WORKING", "يتحكم بإتاحة نموذج تسجيل العقارات"),
-            SettingFieldDiagnostic("enableJobsRegistration", "فتح تسجيل الوظائف", "التسجيل والأقسام", true, true, true, true, "RegistrationHelper.kt / JoinForm", "WORKING", "يتحكم بإتاحة نموذج إعلانات الوظائف"),
-            SettingFieldDiagnostic("dynamicSectionsData", "بيانات الأقسام الديناميكية المخصصة", "التسجيل والأقسام", true, true, true, true, "DynamicSection.parseDynamicSections()", "WORKING", "يحفظ ويقرأ جميع الأقسام المضافة ديناميكياً"),
+            // 7. التسجيل والأقسام
+            inventory("enableProvidersRegistration", "فتح تسجيل الفنيين", "التسجيل والأقسام", "RegistrationHelper.kt", "يتطلب تحققاً عملياً"),
+            inventory("enableStoresRegistration", "فتح تسجيل المتاجر", "التسجيل والأقسام", "RegistrationHelper.kt", "يتطلب تحققاً عملياً"),
+            inventory("enableRestaurantsRegistration", "فتح تسجيل المطاعم", "التسجيل والأقسام", "RegistrationHelper.kt", "يتطلب تحققاً عملياً"),
+            inventory("enableMedicalRegistration", "فتح تسجيل المراكز الطبية", "التسجيل والأقسام", "RegistrationHelper.kt", "يتطلب تحققاً عملياً"),
+            inventory("enablePropertiesRegistration", "فتح تسجيل العقارات", "التسجيل والأقسام", "RegistrationHelper.kt", "يتطلب تحققاً عملياً"),
+            inventory("enableJobsRegistration", "فتح تسجيل الوظائف", "التسجيل والأقسام", "RegistrationHelper.kt", "يتطلب تحققاً عملياً"),
+            inventory("dynamicSectionsData", "الأقسام الديناميكية المخصصة", "التسجيل والأقسام", "DynamicSection.parseDynamicSections()", "جزئي: الأقسام الجديدة المنشأة تحتاج ربطاً كاملاً بكل القوائم", "PARTIAL"),
 
             // 8. تخصيص بطاقات الفنيين والمنشآت
-            SettingFieldDiagnostic("showCallButton", "إظهار زر الاتصال المباشر", "تخصيص البطاقات", true, true, true, true, "ServicesBrowserComponents.kt", "WORKING", "يُظهر أو يخفي زر الاتصال في بطاقة الفني"),
-            SettingFieldDiagnostic("showWhatsappButton", "إظهار زر واتساب", "تخصيص البطاقات", true, true, true, true, "ServicesBrowserComponents.kt", "WORKING", "يُظهر أو يخفي زر الواتساب في بطاقة الفني"),
-            SettingFieldDiagnostic("showBookButton", "إظهار زر الحجز", "تخصيص البطاقات", true, true, true, true, "ServicesBrowserComponents.kt", "WORKING", "يُظهر أو يخفي زر الحجز في البطاقة"),
-            SettingFieldDiagnostic("showVipBadge", "إظهار شارة VIP الذهبية", "تخصيص البطاقات", true, true, true, true, "ServicesBrowserComponents.kt", "WORKING", "يتحكم بظهور شارة التميز VIP"),
-            SettingFieldDiagnostic("buttonsOrder", "ترتيب أزرار بطاقة الفني", "تخصيص البطاقات", true, true, true, true, "ServicesBrowserComponents.kt", "WORKING", "يرتب أزرار البطاقة (CALL,WHATSAPP,DETAILS,BOOK)"),
+            inventory("showCallButton", "إظهار زر الاتصال المباشر", "تخصيص البطاقات", "ProviderCard.kt / StoreListItemCard.kt / PropertyListItemCard.kt", "مربوط ببطاقات الفنيين والمتاجر والعقارات — يتطلب تحققاً بصرياً على جهاز"),
+            inventory("showWhatsappButton", "إظهار زر واتساب", "تخصيص البطاقات", "ProviderCard.kt / StoreListItemCard.kt / PropertyListItemCard.kt", "مربوط ببطاقات الفنيين والمتاجر والعقارات — يتطلب تحققاً بصرياً على جهاز"),
+            inventory("showBookButton", "إظهار زر الحجز", "تخصيص البطاقات", "ProviderCard.kt", "مربوط مع isBookingEnabled ببطاقة الفني — يتطلب تحققاً بصرياً على جهاز"),
+            inventory("showVipBadge", "إظهار شارة VIP الذهبية", "تخصيص البطاقات", "ProviderCard.kt / StoreListItemCard.kt / PropertyListItemCard.kt", "مربوط ببطاقات الفنيين والمتاجر والعقارات — يتطلب تحققاً بصرياً على جهاز"),
+            inventory("buttonsOrder", "ترتيب أزرار بطاقة الفني", "تخصيص البطاقات", "ServicesBrowserComponents.kt", "جزئي: الترتيب الديناميكي للأزرار غير مطبق بالكامل في كل القوائم", "PARTIAL"),
 
-            // 9. البنرات الإعلانية وروابط التواصل
-            SettingFieldDiagnostic("bannerEnabled", "تفعيل البنر الإعلاني الرئيسي", "البنرات والتواصل", true, true, true, true, "OwnerBackdoorPanelLayout.kt / HomeScreen", "WORKING", "يعرض البنر الإعلاني (نص/صورة/فيديو)"),
-            SettingFieldDiagnostic("supportPhone", "رقم هاتف الدعم الفني", "البنرات والتواصل", true, true, true, true, "AboutScreen / SupportChat", "WORKING", "يظهر في شاشة حول التطبيق والدعم"),
-            SettingFieldDiagnostic("supportWhatsapp", "رقم واتساب الدعم الفني", "البنرات والتواصل", true, true, true, true, "AboutScreen / SupportChat", "WORKING", "يفتح محادثة واتساب مباشرة مع الإدارة"),
+            // 9. البنرات والتواصل
+            inventory("bannerEnabled", "تفعيل البنر الإعلاني الرئيسي", "البنرات والتواصل", "HomeScreen", "يتطلب تحققاً بصرياً"),
+            inventory("supportPhone", "رقم هاتف الدعم الفني", "البنرات والتواصل", "AboutScreen / SupportChat", "يتطلب تحققاً بصرياً"),
+            inventory("supportWhatsapp", "رقم واتساب الدعم الفني", "البنرات والتواصل", "AboutScreen / SupportChat", "يتطلب تحققاً بصرياً"),
 
-            // 10. الحقول المحمية أمنياً (@Exclude)
+            // 10. الأمان
             SettingFieldDiagnostic(
                 fieldName = "ownerPassword",
                 arabicLabel = "كلمة مرور المالك (محمي بـ @Exclude)",
@@ -472,9 +486,9 @@ class SettingsSyncDiagnosticRunner(context: Context) {
                 isRead = true,
                 isAppliedInUi = true,
                 isSyncedRealtime = false,
-                whereUsedInCode = "AdminSettingsEntity.kt:41 (@Exclude) / AdminSecurityManager.kt",
+                whereUsedInCode = "AdminSettingsEntity.kt (@Exclude) / AdminSecurityManager.kt",
                 status = "WORKING",
-                causeOrNotes = "معزول بـ @Exclude لمنع التخزين النصي في Firestore؛ تم حذف adminPassword المهجور نهائياً"
+                causeOrNotes = "معزول بـ @Exclude وتم فحصه فعلياً في الخطوة 4 أعلاه"
             )
         )
     }

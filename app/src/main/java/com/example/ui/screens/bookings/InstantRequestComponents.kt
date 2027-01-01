@@ -361,8 +361,11 @@ fun CreateInstantRequestDialog(
                         else -> 0.0
                     }
                     isSubmitting = true
+                    val resolvedAuthUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                        ?.takeIf { it.isNotBlank() && !it.startsWith("guest") }
+                        ?: viewModel.currentUserId.value.ifBlank { "user_$cleanPhone" }
                     viewModel.createInstantRequest(
-                        userId = viewModel.currentUserId.value.ifBlank { "user_$cleanPhone" },
+                        userId = resolvedAuthUid,
                         userName = viewModel.currentUserName.value.ifBlank { "عميل ($cleanPhone)" },
                         userPhone = cleanPhone,
                         userCity = city.trim(),

@@ -119,7 +119,7 @@ fun PropertyListItemCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(prop.title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                     Spacer(modifier = Modifier.width(6.dp))
-                    if (prop.isVip) {
+                    if (prop.isVip && settingsState.showVipBadge) {
                         Box(
                             modifier = Modifier
                                 .background(StatusAmberDark, RoundedCornerShape(4.dp))
@@ -204,25 +204,27 @@ fun PropertyListItemCard(
                             Text(tr("📞 اتصال", "📞 Call"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Button(
-                        onClick = {
-                            if (onChatClick != null) {
-                                onChatClick()
-                            } else {
-                                val targetUid = prop.ownerId.ifBlank { prop.phone.ifBlank { prop.id } }
-                                viewModel.openDirectChat(
-                                    targetUserId = targetUid,
-                                    targetUserName = prop.title,
-                                    relatedEntityId = prop.id,
-                                    relatedEntityType = "PROPERTY"
-                                )
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = StatusSky),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp)
-                    ) {
-                        Text(tr("💬 محادثة", "💬 Chat"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
+                    if (settingsState.showInstantChatButton) {
+                        Button(
+                            onClick = {
+                                if (onChatClick != null) {
+                                    onChatClick()
+                                } else {
+                                    val targetUid = prop.ownerId.ifBlank { prop.phone.ifBlank { prop.id } }
+                                    viewModel.openDirectChat(
+                                        targetUserId = targetUid,
+                                        targetUserName = prop.title,
+                                        relatedEntityId = prop.id,
+                                        relatedEntityType = "PROPERTY"
+                                    )
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = StatusSky),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp)
+                        ) {
+                            Text(tr("💬 محادثة", "💬 Chat"), fontSize = 10.sp, color = OnColorLight, fontWeight = FontWeight.Bold)
+                        }
                     }
                     if (AgoraVoiceManager.isVoiceCallAvailableToUsers(settingsState)) {
                         Button(

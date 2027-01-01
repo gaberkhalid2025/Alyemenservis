@@ -87,7 +87,7 @@ object AccountDeletionHelper {
                     "title" to "🗑️ طلب حذف حساب ($cleanName)",
                     "message" to "قدّم المستخدم $cleanName (${cleanPhone.ifBlank { authUid }}) طلباً لحذف حسابه. السبب: $cleanReason",
                     "targetType" to "ADMIN_ONLY",
-                    "targetValue" to "ALL",
+                    "targetValue" to "ADMIN",
                     "notificationType" to "ACCOUNT_DELETION",
                     "timestamp" to now,
                     "dedupKey" to "ACC_DEL_${cleanPhone.ifBlank { authUid }}"

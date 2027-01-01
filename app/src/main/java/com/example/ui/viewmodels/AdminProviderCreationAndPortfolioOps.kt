@@ -30,7 +30,8 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderImpl(
         localNeighborhood = area,
         previewPrice = price,
         rating = 0.0f,
-        updatedAt = System.currentTimeMillis()
+        updatedAt = System.currentTimeMillis(),
+        isApproved = true
     )
     vm.db.collection("providers").document(newP.id).set(newP)
         .addOnSuccessListener {
@@ -94,7 +95,8 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderCustomImpl(
         isAvailable = true,
         rating = 0.0f,
         subscriptionExpiry = System.currentTimeMillis() + (30L * 24 * 60 * 60 * 1000),
-        updatedAt = System.currentTimeMillis()
+        updatedAt = System.currentTimeMillis(),
+        isApproved = true
     )
     vm.db.collection("providers").document(newP.id).set(newP)
         .addOnSuccessListener {

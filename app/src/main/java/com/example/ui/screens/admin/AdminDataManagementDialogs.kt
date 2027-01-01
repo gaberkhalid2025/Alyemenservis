@@ -289,6 +289,7 @@ internal fun AdminDataManagementAddDialog(
                             companyName = newPhone.trim(),
                             cityId = newCity.trim(),
                             salary = newPriceOrSalary.trim(),
+                            isApproved = true,
                             isActive = true,
                             updatedAt = now
                         )
@@ -302,7 +303,9 @@ internal fun AdminDataManagementAddDialog(
                             profession = newPriceOrSalary.trim().ifBlank { "فني متخصص" },
                             profileImage = newLogoUrl.trim(),
                             coverImage = newCoverUrl.trim(),
+                            subscriptionStatus = "APPROVED",
                             isVerified = true,
+                            isApproved = true,
                             updatedAt = now
                         )
                         viewModel.db.collection("providers").document(newId).set(newProv)
@@ -316,6 +319,8 @@ internal fun AdminDataManagementAddDialog(
                             logoImage = newLogoUrl.trim(),
                             coverImage = newCoverUrl.trim(),
                             workingHours = newPriceOrSalary.trim(),
+                            isActive = true,
+                            isApproved = true,
                             isVerified = true,
                             updatedAt = now
                         )

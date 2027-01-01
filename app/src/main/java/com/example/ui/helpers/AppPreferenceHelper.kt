@@ -33,7 +33,15 @@ class AppPreferenceHelper {
          */
         fun normalizePhoneNumber(phone: String): String {
             if (phone.isBlank()) return phone
-            val digits = phone.filter { it.isDigit() }
+            val digits = buildString(phone.length) {
+                for (ch in phone) {
+                    when (ch) {
+                        in '٠'..'٩' -> append(('0'.code + (ch.code - '٠'.code)).toChar())
+                        in '۰'..'۹' -> append(('0'.code + (ch.code - '۰'.code)).toChar())
+                        in '0'..'9' -> append(ch)
+                    }
+                }
+            }
             if (digits.length < 7) return phone
 
             var processed = digits

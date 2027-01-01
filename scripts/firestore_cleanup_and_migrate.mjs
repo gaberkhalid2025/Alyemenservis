@@ -156,6 +156,13 @@ export function planDocMigration(collectionName, docId, data = {}) {
     }
   }
 
+  if (collectionName === 'providers' && data?.subscriptionStatus === 'APPROVED' && data?.isApproved !== true && setFields.isApproved === undefined) {
+    setFields.isApproved = true;
+    if (!reasons.includes('backfill_provider_approved')) {
+      reasons.push('backfill_provider_approved');
+    }
+  }
+
   if (Object.keys(setFields).length === 0 && deleteFields.length === 0) {
     return {
       collection: collectionName,

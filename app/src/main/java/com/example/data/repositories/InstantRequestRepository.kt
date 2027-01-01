@@ -118,11 +118,10 @@ class InstantRequestRepository(private val context: Context? = null) {
 
         val listener: ListenerRegistration = firestore.collection(AppConstants.COL_INSTANT_REQUESTS)
             .whereEqualTo("userId", userId)
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .limit(50)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
-                    trySend(_requests.value.filter { it.userId == userId })
+                    trySend(_requests.value.filter { it.userId == userId }.sortedByDescending { it.createdAt })
                     return@addSnapshotListener
                 }
 
@@ -132,7 +131,7 @@ class InstantRequestRepository(private val context: Context? = null) {
                     } catch (e: Exception) {
                         null
                     }
-                }
+                }.sortedByDescending { it.createdAt }
                 _requests.value = list
                 cacheInstantRequestsLocal(context, repositoryScope, list)
                 trySend(list)
@@ -166,7 +165,6 @@ class InstantRequestRepository(private val context: Context? = null) {
                 if (fallbackRegistration == null) {
                     fallbackRegistration = firestore.collection(AppConstants.COL_INSTANT_REQUESTS)
                         .whereEqualTo("status", "WAITING_FOR_OFFERS")
-                        .whereGreaterThan("expiresAt", System.currentTimeMillis())
                         .limit(50)
                         .addSnapshotListener { fbSnap, fbErr ->
                             if (fbErr != null || fbSnap == null) {
@@ -179,8 +177,8 @@ class InstantRequestRepository(private val context: Context? = null) {
                             }.filter { item ->
                                 (category.isBlank() || item.categoryName.contains(category, ignoreCase = true) || item.serviceTitle.contains(category, ignoreCase = true)) &&
                                     (city.isBlank() || item.userCity.contains(city, ignoreCase = true)) &&
-                                    (item.expiresAt > currentMillis)
-                            }
+                                    (item.expiresAt <= 0L || item.expiresAt > currentMillis)
+                            }.sortedByDescending { it.createdAt }
                             trySend(fbList)
                         }
                 }

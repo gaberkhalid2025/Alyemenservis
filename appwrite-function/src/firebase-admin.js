@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 const DEFAULT_PROJECT_ID = "al-yemen-services";
-const FIRESTORE_SCOPE = "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit";
+const FIRESTORE_SCOPE = "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/firebase.messaging";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
 let cachedToken = { accessToken: "", expiresAtMs: 0, clientEmail: "" };
@@ -306,6 +306,92 @@ export function createFirestoreAdminClient(env = process.env, fetchImpl = fetch)
       if (!res.ok) {
         const err = new Error(`Firebase Auth password update failed (${res.status})`);
         err.status = res.status === 400 ? 400 : 502;
+        throw err;
+      }
+      return await res.json();
+    },
+    async queryFcmTokensByPhone(phoneVariants) {
+      const variants = (Array.isArray(phoneVariants) ? phoneVariants : [])
+        .map((v) => String(v || "").trim())
+        .filter(Boolean)
+        .slice(0, 10);
+      if (variants.length === 0) return [];
+      const { accessToken, projectId } = await getAdminAccessToken(env, fetchImpl);
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:runQuery`;
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: "fcm_tokens" }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: "phone" },
+                op: "IN",
+                value: { arrayValue: { values: variants.map((v) => ({ stringValue: v })) } },
+              },
+            },
+            limit: 10,
+          },
+        }),
+      });
+      if (!res.ok) return [];
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return [];
+      return rows.map((r) => decodeFirestoreDoc(r?.document)).filter(Boolean);
+    },
+
+    async sendFcmMessage({ token, title, body, data = {} }) {
+      const cleanToken = String(token || "").trim();
+      if (!cleanToken) {
+        const err = new Error("Missing FCM device token");
+        err.status = 400;
+        throw err;
+      }
+      const { accessToken, projectId } = await getAdminAccessToken(env, fetchImpl);
+      const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
+      const safeData = {};
+      if (data && typeof data === "object") {
+        for (const [k, v] of Object.entries(data).slice(0, 10)) {
+          const cleanKey = String(k || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 48);
+          if (cleanKey && v !== undefined && v !== null) {
+            safeData[cleanKey] = String(v).slice(0, 250);
+          }
+        }
+      }
+      safeData.title = String(title || "").slice(0, 120);
+      safeData.body = String(body || "").slice(0, 400);
+
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: {
+            token: cleanToken,
+            notification: {
+              title: safeData.title,
+              body: safeData.body,
+            },
+            data: safeData,
+            android: {
+              priority: "HIGH",
+              notification: {
+                channel_id: "yemen_services_alerts",
+                sound: "default",
+              },
+            },
+          },
+        }),
+      });
+      if (!res.ok) {
+        const err = new Error(`FCM send failed (${res.status})`);
+        err.status = res.status === 404 || res.status === 400 ? res.status : 502;
         throw err;
       }
       return await res.json();

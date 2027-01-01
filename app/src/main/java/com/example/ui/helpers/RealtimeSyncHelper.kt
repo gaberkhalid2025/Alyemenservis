@@ -89,6 +89,7 @@ class RealtimeSyncHelper(private val db: FirebaseFirestore) {
     fun setupRealtimeFirestoreListeners(appState: AppState) {
         registerCoreRealtimeListeners(db, appState)
         registerCatalogAndOpsRealtimeListeners(db, appState)
+        registerActivityRealtimeListeners(db, appState)
     }
 
     suspend fun loadOnDemandInitialData(appState: AppState, forceMetaRefresh: Boolean = false) =

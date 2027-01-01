@@ -49,19 +49,33 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
     }
     val targetId = if (property.id.isEmpty()) vm.db.collection("properties").document().id else property.id
     val rawPassword = property.passwordHash.trim()
-    val safeProp = if (isStaff) {
-        property
-    } else {
-        property.copy(
-            isActive = existing?.isActive ?: false,
-            isApproved = existing?.isApproved ?: false,
-            isPinned = existing?.isPinned ?: false,
-            isVip = existing?.isVip ?: false,
-            isVerified = existing?.isVerified ?: false,
-            isRecommended = existing?.isRecommended ?: false,
-            isBlocked = existing?.isBlocked ?: false,
-            paymentEnabled = existing?.paymentEnabled ?: false,
-            pdfStatus = existing?.pdfStatus ?: "PENDING"
+    val safeProp = when {
+        isStaff -> property
+        existing != null -> property.copy(
+            ownerId = existing.ownerId,
+            rating = existing.rating,
+            numReviews = existing.numReviews,
+            isActive = existing.isActive,
+            isApproved = existing.isApproved,
+            isPinned = existing.isPinned,
+            isVip = existing.isVip,
+            isVerified = existing.isVerified,
+            isRecommended = existing.isRecommended,
+            isBlocked = existing.isBlocked,
+            paymentEnabled = existing.paymentEnabled,
+            pdfStatus = existing.pdfStatus,
+            createdAt = existing.createdAt
+        )
+        else -> property.copy(
+            isActive = false,
+            isApproved = false,
+            isPinned = false,
+            isVip = false,
+            isVerified = false,
+            isRecommended = false,
+            isBlocked = false,
+            paymentEnabled = false,
+            pdfStatus = "PENDING"
         )
     }
     val finalProp = safeProp.copy(
@@ -99,7 +113,32 @@ internal fun savePropertyOp(vm: AdminViewModel, property: PropertyEntity) {
             updatedAt = now
         )
 
-        vm.db.collection("properties").document(targetId).set(uploadedProp)
+        val saveTask = if (!isStaff && existing != null) {
+            val ownerUpdate = hashMapOf<String, Any>(
+                "title" to uploadedProp.title,
+                "description" to uploadedProp.description,
+                "price" to uploadedProp.price,
+                "currency" to uploadedProp.currency,
+                "type" to uploadedProp.type,
+                "propertyType" to uploadedProp.propertyType,
+                "phone" to uploadedProp.phone,
+                "cityId" to uploadedProp.cityId,
+                "localNeighborhood" to uploadedProp.localNeighborhood,
+                "latitude" to uploadedProp.latitude,
+                "longitude" to uploadedProp.longitude,
+                "images" to uploadedProp.images,
+                "pdfFileUri" to uploadedProp.pdfFileUri,
+                "pdfFileBase64" to uploadedProp.pdfFileBase64,
+                "area" to uploadedProp.area,
+                "rooms" to uploadedProp.rooms,
+                "updatedAt" to now
+            )
+            vm.db.collection("properties").document(targetId).update(ownerUpdate)
+        } else {
+            vm.db.collection("properties").document(targetId).set(uploadedProp)
+        }
+
+        saveTask
             .addOnSuccessListener {
                 val currentList = vm._properties.value.filter { it.id != targetId }.toMutableList()
                 currentList.add(uploadedProp)

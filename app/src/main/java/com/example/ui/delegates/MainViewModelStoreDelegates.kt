@@ -6,42 +6,79 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 fun MainViewModel.updateStoreEntity(store: StoreEntity) {
+    val isStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(adminRole.value)
+    val now = System.currentTimeMillis()
+    val updatedStore = store.copy(updatedAt = now)
+    val onSaved: () -> Unit = {
+        _stores.value = _stores.value.map { if (it.id == updatedStore.id) updatedStore else it }
+        if (selectedStore?.id == updatedStore.id) selectedStore = updatedStore
+        val isMall = updatedStore.sectionId.contains("mall", ignoreCase = true) ||
+            updatedStore.name.contains("مول") ||
+            updatedStore.categoryId.contains("مول")
+        if (isMall) {
+            com.example.data.repositories.MallRepository.invalidateCache(updatedStore.id)
+            val mallSync = mutableMapOf<String, Any>(
+                "name" to updatedStore.name,
+                "phone" to updatedStore.phone,
+                "cityId" to updatedStore.cityId,
+                "localNeighborhood" to updatedStore.localNeighborhood,
+                "description" to updatedStore.description,
+                "coverImage" to updatedStore.coverImage,
+                "logoImage" to updatedStore.logoImage,
+                "latitude" to updatedStore.latitude,
+                "longitude" to updatedStore.longitude,
+                "isOpen" to updatedStore.isOpen,
+                "updatedAt" to now
+            )
+            if (isStaff) mallSync["isActive"] = updatedStore.isActive
+            db.collection("malls").document(updatedStore.id)
+                .set(mallSync, com.google.firebase.firestore.SetOptions.merge())
+        }
+        applyFilters()
+        triggerNotification("✅ تم تحديث بيانات المتجر بنجاح")
+    }
     viewModelScope.launch {
-        adminViewModel.crud.saveEntity(
-            collection = "stores",
-            id = store.id,
-            data = store,
-            onSuccess = {
-                _stores.value = _stores.value.map { if (it.id == store.id) store else it }
-                if (selectedStore?.id == store.id) selectedStore = store
-                val isMall = store.sectionId.contains("mall", ignoreCase = true) ||
-                    store.name.contains("مول") ||
-                    store.categoryId.contains("مول")
-                if (isMall) {
-                    com.example.data.repositories.MallRepository.invalidateCache(store.id)
-                    val mallSync = mapOf(
-                        "name" to store.name,
-                        "phone" to store.phone,
-                        "cityId" to store.cityId,
-                        "localNeighborhood" to store.localNeighborhood,
-                        "description" to store.description,
-                        "coverImage" to store.coverImage,
-                        "logoImage" to store.logoImage,
-                        "latitude" to store.latitude,
-                        "longitude" to store.longitude,
-                        "isActive" to store.isActive,
-                        "updatedAt" to System.currentTimeMillis()
-                    )
-                    db.collection("malls").document(store.id)
-                        .set(mallSync, com.google.firebase.firestore.SetOptions.merge())
+        if (isStaff) {
+            adminViewModel.crud.saveEntity(
+                collection = "stores",
+                id = updatedStore.id,
+                data = updatedStore,
+                onSuccess = onSaved,
+                onError = { e ->
+                    triggerNotification("❌ تعذر تحديث بيانات المتجر: ${e.localizedMessage ?: "خطأ في الاتصال"}")
                 }
-                applyFilters()
-                triggerNotification("✅ تم تحديث بيانات المتجر بنجاح")
-            },
-            onError = { e ->
-                triggerNotification("❌ تعذر تحديث بيانات المتجر: ${e.localizedMessage ?: "خطأ في الاتصال"}")
-            }
-        )
+            )
+        } else {
+            val ownerUpdate = mapOf<String, Any?>(
+                "name" to updatedStore.name,
+                "description" to updatedStore.description,
+                "phone" to updatedStore.phone,
+                "categoryId" to updatedStore.categoryId,
+                "cityId" to updatedStore.cityId,
+                "localNeighborhood" to updatedStore.localNeighborhood,
+                "coverImage" to updatedStore.coverImage,
+                "logoImage" to updatedStore.logoImage,
+                "workingHours" to updatedStore.workingHours,
+                "latitude" to updatedStore.latitude,
+                "longitude" to updatedStore.longitude,
+                "images" to updatedStore.images,
+                "productAttachmentsJson" to updatedStore.productAttachmentsJson,
+                "specialOffersJson" to updatedStore.specialOffersJson,
+                "commercialRegisterNo" to updatedStore.commercialRegisterNo,
+                "medicalLicenseNo" to updatedStore.medicalLicenseNo,
+                "isOpen" to updatedStore.isOpen,
+                "updatedAt" to now
+            )
+            adminViewModel.crud.updateFields(
+                collection = "stores",
+                id = updatedStore.id,
+                fields = ownerUpdate,
+                onSuccess = onSaved,
+                onError = { e ->
+                    triggerNotification("❌ تعذر تحديث بيانات المتجر: ${e.localizedMessage ?: "خطأ في الاتصال"}")
+                }
+            )
+        }
     }
 }
 

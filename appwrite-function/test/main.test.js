@@ -89,6 +89,20 @@ function makeFakeDb() {
       }
       return out;
     },
+    sentFcmMessages: [],
+    async queryFcmTokensByPhone(variants) {
+      const out = [];
+      for (const [path, doc] of docs.entries()) {
+        if (path.startsWith("fcm_tokens/") && variants.includes(doc?.data?.phone)) {
+          out.push(doc);
+        }
+      }
+      return out;
+    },
+    async sendFcmMessage(msg) {
+      this.sentFcmMessages.push(msg);
+      return { name: `projects/al-yemen-services/messages/${this.sentFcmMessages.length}` };
+    },
   };
 }
 
@@ -721,6 +735,87 @@ test("POST /ratings/recalculate computes authoritative average ignoring unapprov
   });
   assert.equal(missing.statusCode, 404);
 });
+
+test("POST /notifications/push blocks arbitrary user spam and delivers verified booking push", async () => {
+  const db = makeFakeDb();
+  db.docs.set("bookings/bk_1", {
+    data: {
+      id: "bk_1",
+      userId: "uid_alice",
+      customerPhone: "771234567",
+      providerId: "prov_772222222",
+      providerPhone: "772222222",
+    },
+  });
+  db.docs.set("fcm_tokens/prov_772222222", {
+    data: { token: "fcm_tok_provider_123", phone: "772222222" },
+  });
+
+  const aliceHandler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "uid_alice", email: "user_771234567@yemen-services.app", emailVerified: true } }),
+    adminDb: db,
+  });
+
+  const noCtxRes = mockRes();
+  await aliceHandler({
+    req: {
+      method: "POST",
+      path: "/notifications/push",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: {
+        targetPhone: "772222222",
+        title: "رسالة من الإدارة",
+        body: "تحويل مبلغ فوري",
+      },
+    },
+    res: noCtxRes,
+  });
+  assert.equal(noCtxRes.statusCode, 403);
+
+  const wrongTargetRes = mockRes();
+  await aliceHandler({
+    req: {
+      method: "POST",
+      path: "/notifications/push",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: {
+        contextType: "BOOKING",
+        contextId: "bk_1",
+        targetPhone: "779999999",
+        title: "تحديث",
+        body: "رسالة",
+      },
+    },
+    res: wrongTargetRes,
+  });
+  assert.equal(wrongTargetRes.statusCode, 403);
+
+  const validRes = mockRes();
+  await aliceHandler({
+    req: {
+      method: "POST",
+      path: "/notifications/push",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: {
+        contextType: "BOOKING",
+        contextId: "bk_1",
+        targetPhone: "772222222",
+        title: "حجز جديد\n\t#BK1",
+        body: "طلب حجز جديد من العميل",
+        data: { type: "BOOKING", bookingId: "bk_1" },
+      },
+    },
+    res: validRes,
+  });
+  assert.equal(validRes.statusCode, 200);
+  assert.equal(validRes.payload.ok, true);
+  assert.equal(validRes.payload.sentCount, 1);
+  assert.equal(db.sentFcmMessages.length, 1);
+  assert.equal(db.sentFcmMessages[0].token, "fcm_tok_provider_123");
+  assert.equal(db.sentFcmMessages[0].title, "حجز جديد #BK1");
+});
+
 
 
 

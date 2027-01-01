@@ -112,3 +112,14 @@ test('summarizePlan aggregates deletes, updates, and noops per collection', () =
     },
   });
 });
+
+test('planDocMigration backfills isApproved=true for APPROVED providers missing the flag', () => {
+  const plan = planDocMigration('providers', 'prov_771112223', {
+    subscriptionStatus: 'APPROVED',
+    isBlocked: false,
+  });
+  assert.equal(plan.action, 'update');
+  assert.equal(plan.setFields.isApproved, true);
+  assert.ok(plan.reasons.includes('backfill_provider_approved'));
+});
+

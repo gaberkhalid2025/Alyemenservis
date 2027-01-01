@@ -81,13 +81,8 @@ object WalletRequests {
                 .set(req)
                 .await()
 
-            AuditTrailLogger.logSecurityEvent(
-                userId = cleanUserId,
-                actionType = "PAYMENT_VERIFICATION",
-                targetEntityId = req.id,
-                details = "Wallet top-up request ($amount ${req.currency}) ref=$cleanRef",
-                status = "PENDING"
-            )
+            // ملاحظة أمنية: يتم تسجيل أحداث التدقيق المالية على الخادم عند الاعتماد عبر POST /wallet/verify-payment
+            // ولا يكتب العميل مباشرة على audit_logs (المقيدة بـ isStaff() في firestore.rules).
 
             Result.success(req)
         } catch (e: Exception) {

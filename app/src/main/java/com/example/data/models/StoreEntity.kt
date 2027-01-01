@@ -51,7 +51,8 @@ data class StoreEntity(
     val medicalLicenseNo: String = "",
     val providerType: String = "",
     val keywords: List<String> = emptyList(),
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    @get:PropertyName("isOpen") @PropertyName("isOpen") val isOpen: Boolean = true
 ) : com.example.data.models.SupervisedEntity {
     @get:com.google.firebase.firestore.Exclude
     val password: String get() = passwordHash

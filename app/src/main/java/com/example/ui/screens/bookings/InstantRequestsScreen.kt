@@ -42,15 +42,20 @@ fun InstantRequestsScreen(
     val cleanUserPhone = remember(currentUserPhone) {
         com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
     }
+    val fbUid = remember {
+        runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }
+            .getOrNull()?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+    }
 
-    val filteredList = remember(instantRequests, uiState.selectedTab, uiState.searchQuery, cleanUserPhone, currentUserId, adminRole) {
+    val filteredList = remember(instantRequests, uiState.selectedTab, uiState.searchQuery, cleanUserPhone, currentUserId, fbUid, adminRole) {
         instantRequests.filter { req ->
             val reqPhoneClean = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
             val isStaff = adminRole.trim().uppercase() in setOf("OWNER", "ADMIN", "SUPERVISOR", "SUPER_ADMIN", "MAIN_ADMIN")
             val matchesTab = if (uiState.selectedTab == 0) {
                 isStaff ||
                     (cleanUserPhone.isNotBlank() && reqPhoneClean == cleanUserPhone) ||
-                    (currentUserId.isNotBlank() && currentUserId != "guest" && req.userId == currentUserId)
+                    (currentUserId.isNotBlank() && currentUserId != "guest" && req.userId == currentUserId) ||
+                    (fbUid.isNotBlank() && req.userId == fbUid)
             } else {
                 req.status == "WAITING_FOR_OFFERS" || req.status == "REVIEWING_OFFERS"
             }

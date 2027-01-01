@@ -1482,5 +1482,195 @@ test('32. حزمة الإغلاق 1: استعادة adminNotes + طلبات stor
   await assertSucceeds(aliceDb.collection('join_requests').doc('jr_cancel_1').delete());
 });
 
+test('33. تحصين قواعد f04d1e8: الموافقات، الطلبات الفورية، isOpen، الإشعارات، طلبات الوظائف، المنتجات، وصلاحيات المالك', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    // #3 / #15 approved provider
+    await db.collection('providers').doc('prov_771111111').set({
+      id: 'prov_771111111',
+      ownerId: PROVIDER_UID,
+      phone: '771111111',
+      isApproved: true,
+      subscriptionStatus: 'APPROVED',
+      name: 'فني معتمد',
+    });
+    // #9 store owned by alice (via phone email)
+    await db.collection('stores').doc('store_open_test').set({
+      id: 'store_open_test',
+      ownerId: 'store_772222222',
+      phone: '772222222',
+      isApproved: true,
+      isActive: false,
+      isOpen: true,
+      name: 'متجر تجربة',
+    });
+    // #5 instant request linked by phone
+    await db.collection('instant_requests').doc('ir_phone_1').set({
+      id: 'ir_phone_1',
+      userId: 'user_773333333',
+      userPhone: '773333333',
+      status: 'PENDING',
+      serviceType: 'كهرباء',
+    });
+    // #14 real job owned by bob
+    await db.collection('jobs').doc('job_real_1').set({
+      id: 'job_real_1',
+      ownerId: BOB_UID,
+      title: 'وظيفة حقيقية',
+      isApproved: true,
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const provDb = testEnv.authenticatedContext(PROVIDER_UID).firestore();
+  const storeOwnerDb = testEnv
+    .authenticatedContext('store_uid_2', { email: 'user_772222222@yemen-services.app' })
+    .firestore();
+  const reqOwnerDb = testEnv
+    .authenticatedContext('req_uid_3', { email: 'user_773333333@yemen-services.app' })
+    .firestore();
+  const secondaryAdminDb = testEnv
+    .authenticatedContext('admin_sec_uid', STAFF_CLAIMS)
+    .firestore();
+  const ownerDb = testEnv
+    .authenticatedContext('owner_uid', { role: 'OWNER', isOwner: true, isAdmin: true, admin: true })
+    .firestore();
+
+  // #3 approved provider can create product attached to its provider doc
+  await assertSucceeds(
+    provDb.collection('products').doc('prod_prov_ok').set({
+      id: 'prod_prov_ok',
+      storeId: 'prov_771111111',
+      ownerId: PROVIDER_UID,
+      name: 'قطعة غيار',
+      priceYer: 2500,
+    })
+  );
+
+  // #15 non-staff cannot create product without storeId
+  await assertFails(
+    provDb.collection('products').doc('prod_no_store').set({
+      id: 'prod_no_store',
+      ownerId: PROVIDER_UID,
+      name: 'منتج بلا متجر',
+      priceYer: 1000,
+    })
+  );
+
+  // #9 store owner can toggle isOpen, still blocked on isActive
+  await assertSucceeds(
+    storeOwnerDb.collection('stores').doc('store_open_test').update({ isOpen: false })
+  );
+  await assertFails(
+    storeOwnerDb.collection('stores').doc('store_open_test').update({ isActive: true })
+  );
+
+  // #5 instant request owner by userPhone can get/update/list, stranger cannot
+  await assertSucceeds(reqOwnerDb.collection('instant_requests').doc('ir_phone_1').get());
+  await assertSucceeds(
+    reqOwnerDb.collection('instant_requests').where('userPhone', '==', '773333333').get()
+  );
+  await assertSucceeds(
+    reqOwnerDb.collection('instant_requests').doc('ir_phone_1').update({ note: 'تحديث' })
+  );
+  await assertFails(aliceDb.collection('instant_requests').doc('ir_phone_1').get());
+  await assertFails(aliceDb.collection('instant_requests').doc('ir_phone_1').delete());
+  await assertSucceeds(reqOwnerDb.collection('instant_requests').doc('ir_phone_1').delete());
+
+  // #13 non-staff notification senderId spoof blocked; self & ADMIN allowed
+  await assertFails(
+    aliceDb.collection('notifications').doc('notif_spoof').set({
+      senderId: ALICE_UID,
+      targetValue: BOB_UID,
+      title: 'إشعار مزور',
+      body: 'اختبار',
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection('notifications').doc('notif_self').set({
+      senderId: ALICE_UID,
+      targetValue: ALICE_UID,
+      title: 'إشعار ذاتي',
+      body: 'اختبار',
+    })
+  );
+  await assertFails(
+    aliceDb.collection('notifications').doc('notif_admin_bad').set({
+      senderId: ALICE_UID,
+      targetValue: 'ADMIN',
+      title: 'إشعار ناقص',
+      body: 'اختبار',
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection('notifications').doc('notif_admin').set({
+      senderId: ALICE_UID,
+      targetType: 'ADMIN_ONLY',
+      targetValue: 'ADMIN',
+      title: 'طلب حذف حساب',
+      body: 'اختبار',
+    })
+  );
+
+  // #14 job_applications blocks fake jobId and self-accept; allows valid pending + owner status update
+  await assertFails(
+    aliceDb.collection('job_applications').doc('ja_fake_job').set({
+      jobId: 'nonexistent_job',
+      applicantId: ALICE_UID,
+      status: 'PENDING',
+    })
+  );
+  await assertFails(
+    aliceDb.collection('job_applications').doc('ja_self_accept').set({
+      jobId: 'job_real_1',
+      applicantId: ALICE_UID,
+      status: 'ACCEPTED',
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection('job_applications').doc('ja_valid').set({
+      jobId: 'job_real_1',
+      applicantId: ALICE_UID,
+      status: 'PENDING',
+      coverLetter: 'مهتم بالوظيفة',
+    })
+  );
+  await assertFails(
+    aliceDb.collection('job_applications').doc('ja_valid').update({ status: 'ACCEPTED' })
+  );
+  await assertFails(
+    aliceDb.collection('job_applications').doc('ja_valid').update({ rejectionReason: 'مزور' })
+  );
+  await assertSucceeds(
+    aliceDb.collection('job_applications').doc('ja_valid').update({ coverLetter: 'محدث' })
+  );
+  await assertSucceeds(
+    bobDb.collection('job_applications').doc('ja_valid').update({
+      status: 'REJECTED',
+      statusReason: 'غير مناسب',
+      rejectionReason: 'غير مناسب',
+      reviewedAt: 1700000000000,
+    })
+  );
+  await assertSucceeds(
+    bobDb.collection('job_applications').doc('ja_valid').update({ status: 'ACCEPTED' })
+  );
+
+  // #17 secondary admin blocked on owner-only settings docs, allowed on main_settings; owner allowed
+  await assertFails(
+    secondaryAdminDb.collection('settings').doc('admin_permissions_matrix').set({ a: 1 })
+  );
+  await assertFails(
+    secondaryAdminDb.collection('settings').doc('chat_participants').set({ a: 1 })
+  );
+  await assertSucceeds(
+    secondaryAdminDb.collection('settings').doc('main_settings').set({ maintenance: false })
+  );
+  await assertSucceeds(
+    ownerDb.collection('settings').doc('admin_permissions_matrix').set({ a: 1 })
+  );
+});
+
 
 

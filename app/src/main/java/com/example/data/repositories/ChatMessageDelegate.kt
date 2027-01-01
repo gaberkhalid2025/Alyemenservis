@@ -279,6 +279,27 @@ internal class ChatMessageDelegate(
             // Update local to SENT and remove from pending queue if present
             local?.insertOrUpdateMessage(confirmedMsg)
             local?.removePendingMessage(messageId)
+            val recipientUid = (channel?.participantUids.orEmpty() + channel?.participants.orEmpty())
+                .firstOrNull { it.isNotBlank() && it != senderId && it != currentAuthUid }.orEmpty()
+            val recipientPhone = channel?.targetPhone?.takeIf { it.isNotBlank() && it != senderId }.orEmpty()
+            val pushPreview = when (mediaType) {
+                MediaType.IMAGE -> "📷 أرسل لك صورة"
+                MediaType.VIDEO -> "🎥 أرسل لك فيديو"
+                MediaType.AUDIO -> "🎤 أرسل لك رسالة صوتية"
+                MediaType.FILE -> "📎 أرسل لك ملفاً مرفقاً"
+                MediaType.LOCATION -> "📍 أرسل لك موقعاً جغرافياً"
+                MediaType.CALL -> "📞 إشعار اتصال"
+                MediaType.TEXT -> messageText.take(120)
+            }
+            com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
+                targetUserId = recipientUid,
+                targetPhone = recipientPhone,
+                title = "💬 رسالة جديدة من ${senderName.ifBlank { "مستخدم" }}",
+                body = pushPreview,
+                contextType = "CHAT",
+                contextId = channelId,
+                data = mapOf("type" to "CHAT", "channelId" to channelId, "senderId" to senderId, "senderName" to senderName, "message" to pushPreview, "mediaType" to mediaType.name)
+            )
             AppResult.Success(confirmedMsg)
         } catch (e: Exception) {
             com.example.utils.SafeLog.error("ChatRepository", "sendMessage failed, saving to offline queue: ${e.message}")

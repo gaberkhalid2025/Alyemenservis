@@ -195,7 +195,8 @@ internal fun approveTechnicianProviderRequest(vm: AdminViewModel, ctx: ApprovalC
                 passwordHash = "",
                 isDeleted = false,
                 deletedAt = null,
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                isApproved = true
             )
             withTimeoutOrNull(10_000L) {
                 vm.db.collection("providers").document(approvedProvider.id).set(approvedProvider).await()

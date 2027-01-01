@@ -49,6 +49,10 @@ fun OrdersScreenLayout(
     var customPhoneInput by remember { mutableStateOf("") }
     var guestVerifyInput by remember { mutableStateOf("") }
     val isLoggedInByPhone = currentUserPhone.isNotBlank()
+    val fbUid = remember {
+        runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }
+            .getOrNull()?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+    }
     val hasValidGuestSessionId = currentUserId.isNotBlank() && !currentUserId.equals("guest", ignoreCase = true)
     val activePhone = remember(currentUserPhone, customPhoneInput) {
         currentUserPhone.ifEmpty { customPhoneInput }
@@ -59,10 +63,11 @@ fun OrdersScreenLayout(
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    val myInstantRequests = remember(instantRequests, cleanActivePhone, currentUserId, guestVerifyInput, isLoggedInByPhone) {
+    val myInstantRequests = remember(instantRequests, cleanActivePhone, currentUserId, fbUid, guestVerifyInput, isLoggedInByPhone) {
         val verifyTrim = guestVerifyInput.trim()
         instantRequests.filter { req ->
-            val ownedBySession = hasValidGuestSessionId && req.userId == currentUserId
+            val ownedBySession = (hasValidGuestSessionId && req.userId == currentUserId) ||
+                (fbUid.isNotBlank() && req.userId == fbUid)
             val reqPhoneClean = AppPreferenceHelper.normalizePhoneNumber(req.userPhone)
             val phoneMatches = cleanActivePhone.length >= 7 && reqPhoneClean == cleanActivePhone
             val guestVerified = isLoggedInByPhone || (

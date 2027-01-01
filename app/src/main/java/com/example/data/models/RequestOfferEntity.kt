@@ -23,5 +23,6 @@ data class RequestOfferEntity(
     val distanceKm: Double? = null,
     @get:PropertyName("isAvailable") @PropertyName("isAvailable")
     val isAvailable: Boolean = true,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val requestOwnerId: String = ""
 )

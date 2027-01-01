@@ -150,6 +150,19 @@ class BookingNotificationManager(
                     "timestamp" to System.currentTimeMillis()
                 )
                 firestore.collection("notifications").document(safeDocId).set(notificationData).await()
+                if (!isAdminTarget && bookingId.isNotBlank() && TrustedBackendClient.isConfigured()) {
+                    runCatching {
+                        TrustedBackendClient.sendPushNotification(
+                            targetUserId = targetUserId.trim(),
+                            targetPhone = canonicalTarget,
+                            title = title,
+                            body = body,
+                            contextType = if (type.contains("ORDER", ignoreCase = true)) "ORDER" else "BOOKING",
+                            contextId = bookingId,
+                            data = mapOf("type" to type, "bookingId" to bookingId, "targetScreen" to "ORDERS_VIEW")
+                        )
+                    }
+                }
             } catch (e: Exception) {
                 com.example.utils.SafeLog.warn(TAG, "Cloud notification push failed: ${e.message}")
             }

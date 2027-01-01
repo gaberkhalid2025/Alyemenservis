@@ -132,7 +132,9 @@ fun ProviderCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isVerified || provider.isVip) {
+                    val showVipChip = provider.isVip && settingsState.showVipBadge
+                    val showVerifiedChip = isVerified && settingsState.showVerifiedBadge
+                    if (showVipChip || showVerifiedChip) {
                         Surface(
                             color = Color.Black.copy(alpha = 0.8f),
                             shape = RoundedCornerShape(6.dp),
@@ -143,7 +145,7 @@ fun ProviderCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (provider.isVip) "👑 VIP" else tr("موثق ✓", "Verified ✓"),
+                                    text = if (showVipChip) "👑 VIP" else tr("موثق ✓", "Verified ✓"),
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = themeColors.accent
@@ -226,7 +228,7 @@ fun ProviderCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
-                            if (isVerified) {
+                            if (isVerified && settingsState.showVerifiedBadge) {
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("✔️", fontSize = 11.sp, color = themeColors.accent)
                             }
@@ -286,43 +288,46 @@ fun ProviderCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // زر المحادثة الفورية (إصلاح التوجيه لكود الكيان الفعلي أولاً)
-                    Button(
-                        onClick = { onChatOpen(provider.id.ifBlank { provider.phone }) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
-                    ) {
-                        Text(tr("محادثة 💬", "Chat 💬"), fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    if (settingsState.showInstantChatButton) {
+                        Button(
+                            onClick = { onChatOpen(provider.id.ifBlank { provider.phone }) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6)),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                        ) {
+                            Text(tr("محادثة 💬", "Chat 💬"), fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
 
-                    // زر التفاصيل (شاشة كاملة)
-                    Button(
-                        onClick = { showDetailsDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
-                    ) {
-                        Text(tr("التفاصيل 📋", "Details 📋"), fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    if (settingsState.showDetailsButton) {
+                        Button(
+                            onClick = { showDetailsDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                        ) {
+                            Text(tr("التفاصيل 📋", "Details 📋"), fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
 
-                    // زر حجز الموعد
-                    Button(
-                        onClick = {
-                            if (currentUserIdState.isEmpty()) {
-                                showGuestRegisterDialogForBooking = true
-                            } else {
-                                showBookingDialog = true
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
-                    ) {
-                        Text(tr("حجز 📅", "Book 📅"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    if (settingsState.showBookButton && settingsState.isBookingEnabled) {
+                        Button(
+                            onClick = {
+                                if (currentUserIdState.isEmpty()) {
+                                    showGuestRegisterDialogForBooking = true
+                                } else {
+                                    showBookingDialog = true
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                        ) {
+                            Text(tr("حجز 📅", "Book 📅"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
 
                     // زر الآراء والتقييمات

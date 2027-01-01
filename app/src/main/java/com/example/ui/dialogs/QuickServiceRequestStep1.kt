@@ -164,3 +164,50 @@ internal fun Step1CategorySection(
         }
     }
 }
+
+internal object QuickServicePresets {
+    val yemeniCities = listOf(
+        "صنعاء", "عدن", "تعز", "الحديدة", "إب", "حضرموت",
+        "ذمار", "مأرب", "عمران", "صعدة", "شبوة", "لحج", "أبين", "المهرة", "البيضاء"
+    )
+
+    private val servicesOptions = listOf(
+        "كهرباء وصيانة", "سباكة وتمديدات", "تكييف وتبريد", "طاقة شمسية وبطاريات",
+        "دهان وديكور", "نجارة وألمنيوم", "صيانة سيارات", "إلكترونيات وهواتف", "تنظيف ونقل أثاث", "أخرى"
+    )
+    private val restaurantsOptions = listOf(
+        "مشويات ومندي", "وجبات سريعة وبرجر", "بيتزا ومعجنات",
+        "أطباق شعبية يمنية", "كافيه ومشروبات", "حلويات ومخبوزات", "بوفية وعصائر", "أخرى"
+    )
+    private val storesOptions = listOf(
+        "إلكترونيات وأجهزة", "سوبرماركت ومواد غذائية", "مواد بناء وسيراميك",
+        "أثاث ومفروشات منزلية", "طاقة شمسية وبطاريات", "ملابس ومستلزمات", "قطع غيار وزيوت", "أخرى"
+    )
+    private val medicalOptions = listOf(
+        "أدوية وصيدليات", "استشارات وعيادات تخصصية", "مختبرات وتحاليل طبية",
+        "مستلزمات وأجهزة طبية", "رعاية منزلية وتمريض", "بصريات ونظارات", "أخرى"
+    )
+    private val propertiesOptions = listOf(
+        "شقة للإيجار", "شقة أو بيت للتمليك", "شقق مفروشة وفندقية",
+        "محل أو مكتب تجاري", "أرض أو فيلا", "استراحة أو سكن شبابي", "أخرى"
+    )
+
+    fun baseSpecialtiesFor(section: String): List<String> = when (section) {
+        "SERVICES" -> servicesOptions
+        "RESTAURANTS" -> restaurantsOptions
+        "STORES" -> storesOptions
+        "MEDICAL" -> medicalOptions
+        "PROPERTIES" -> propertiesOptions
+        else -> servicesOptions
+    }
+
+    fun sectionLabel(section: String): String = when (section) {
+        "SERVICES" -> "الخدمات والفنيين"
+        "RESTAURANTS" -> "المطاعم والكافيهات"
+        "STORES" -> "المتاجر والسلع والمحلات"
+        "MEDICAL" -> "المراكز الطبية والصيدليات"
+        "PROPERTIES" -> "العقارات والشقق والأراضي"
+        else -> "الخدمات العامة"
+    }
+}
+

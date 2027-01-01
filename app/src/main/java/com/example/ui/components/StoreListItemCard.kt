@@ -66,7 +66,7 @@ fun StoreListItemCard(
     val context = LocalContext.current
     val isVip = store.isVip
     val isVerified = store.isVerified
-    val isOpen = store.isActive
+    val isOpen = store.isActive && store.isOpen
 
     val hoursFormatted = remember(store.workingHours) {
         AppCategoryTaxonomy.formatArabicWorkingHours(store.workingHours)

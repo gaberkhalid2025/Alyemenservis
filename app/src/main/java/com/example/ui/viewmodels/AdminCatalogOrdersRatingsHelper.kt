@@ -23,11 +23,44 @@ internal fun requireCatalogStaff(vm: AdminViewModel, label: String): Boolean {
     return true
 }
 
+private fun resolveOwnedApprovedCatalogEntityId(vm: AdminViewModel): String? {
+    val fbUser = vm.firebaseAuth.currentUser ?: return null
+    if (fbUser.isAnonymous) return null
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentUid = authVm?.currentUserId?.value ?: fbUser.uid
+    val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
+        authVm?.currentUserPhone?.value ?: fbUser.phoneNumber ?: ""
+    )
+    val ownedStore = vm._stores.value.firstOrNull { store ->
+        store.isApproved && !store.isDeleted && (
+            store.ownerId == currentUid ||
+                store.id == currentUid ||
+                (currentPhone.isNotBlank() && com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(store.phone) == currentPhone)
+            )
+    }
+    if (ownedStore != null) return ownedStore.id
+    val ownedProvider = vm.mainViewModel.homeViewModel._providers.value.firstOrNull { prov ->
+        (prov.isApproved || prov.subscriptionStatus == "APPROVED") && !prov.isDeleted && (
+            prov.id == currentUid ||
+                (currentPhone.isNotBlank() && com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(prov.phone) == currentPhone)
+            )
+    }
+    if (ownedProvider != null) return ownedProvider.id
+    val ownedProperty = vm._properties.value.firstOrNull { prop ->
+        prop.isApproved && !prop.isDeleted && (
+            prop.ownerId == currentUid ||
+                prop.id == currentUid ||
+                (currentPhone.isNotBlank() && com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(prop.phone) == currentPhone)
+            )
+    }
+    return ownedProperty?.id
+}
+
 private fun canManageStoreCatalogOrStaff(vm: AdminViewModel, storeId: String): Boolean {
     if (AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)) return true
     val fbUser = vm.firebaseAuth.currentUser ?: return false
     if (fbUser.isAnonymous) return false
-    if (storeId.isBlank()) return true
+    if (storeId.isBlank()) return resolveOwnedApprovedCatalogEntityId(vm) != null
     val authVm = vm.getAuthViewModel?.invoke()
     val currentUid = authVm?.currentUserId?.value ?: fbUser.uid
     val currentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(
@@ -49,13 +82,20 @@ private fun canManageStoreCatalogOrStaff(vm: AdminViewModel, storeId: String): B
 }
 
 internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
+    val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
     if (!canManageStoreCatalogOrStaff(vm, product.storeId)) {
-        vm.mainViewModel.triggerNotification("⛔ غير مصرح: إدارة المنتجات متاحة لصاحب المتجر أو الإدارة فقط")
+        vm.mainViewModel.triggerNotification("⛔ غير مصرح: إدارة المنتجات متاحة فقط لأصحاب الصفحات المعتمدة أو الإدارة")
         return
     }
     val targetId = if (product.id.isEmpty()) vm.db.collection("products").document().id else product.id
     val currentUserId = vm.firebaseAuth.currentUser?.uid ?: ""
-    val resolvedStoreId = product.storeId.ifEmpty { currentUserId }
+    val resolvedStoreId = product.storeId.ifBlank {
+        resolveOwnedApprovedCatalogEntityId(vm).orEmpty().ifBlank { if (isStaff) currentUserId else "" }
+    }
+    if (resolvedStoreId.isBlank() && !isStaff) {
+        vm.mainViewModel.triggerNotification("⛔ يلزم تحديد صفحة متجر أو مزود خدمة معتمد قبل إضافة المنتج")
+        return
+    }
     val resolvedOwnerId = product.ownerId.ifEmpty { currentUserId.ifEmpty { resolvedStoreId } }
     val localProduct = product.copy(
         id = targetId,
@@ -63,7 +103,8 @@ internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
         ownerId = resolvedOwnerId
     )
 
-    val currentProds = vm._products.value.filter { it.id != targetId }.toMutableList()
+    val prevProducts = vm._products.value
+    val currentProds = prevProducts.filter { it.id != targetId }.toMutableList()
     currentProds.add(localProduct)
     vm._products.value = currentProds
 
@@ -90,6 +131,7 @@ internal fun saveProductOp(vm: AdminViewModel, product: ProductEntity) {
                 vm.mainViewModel.triggerNotification("✅ تم حفظ المنتج بنجاح!")
             }
             .addOnFailureListener { err ->
+                vm._products.value = prevProducts
                 vm.mainViewModel.triggerNotification("❌ تعذر حفظ المنتج: ${err.localizedMessage ?: "خطأ في الاتصال"}")
             }
     }

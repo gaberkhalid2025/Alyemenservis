@@ -400,7 +400,33 @@ internal class AdminProvidersAndCatalogDelegate(
             )
         } else provider
         val updated = safeProvider.copy(updatedAt = System.currentTimeMillis())
-        vm.db.collection("providers").document(updated.id).set(updated)
+        val saveTask = if (!isStaff && existing != null) {
+            val ownerUpdate = mapOf<String, Any>(
+                "name" to updated.name,
+                "phone" to updated.phone,
+                "categoryId" to updated.categoryId,
+                "area" to updated.area,
+                "cityId" to updated.cityId,
+                "localNeighborhood" to updated.localNeighborhood,
+                "profileImage" to updated.profileImage,
+                "coverImage" to updated.coverImage,
+                "previewPrice" to updated.previewPrice,
+                "latitude" to updated.latitude,
+                "longitude" to updated.longitude,
+                "workPhotosBase64" to updated.workPhotosBase64,
+                "productAttachmentsJson" to updated.productAttachmentsJson,
+                "specialOffersJson" to updated.specialOffersJson,
+                "customCategoryName" to updated.customCategoryName,
+                "profession" to updated.profession,
+                "specialization" to updated.specialization,
+                "isAvailable" to updated.isAvailable,
+                "updatedAt" to updated.updatedAt
+            )
+            vm.db.collection("providers").document(updated.id).update(ownerUpdate)
+        } else {
+            vm.db.collection("providers").document(updated.id).set(updated)
+        }
+        saveTask
             .addOnSuccessListener {
                 vm.mainViewModel.homeViewModel._providers.value =
                     vm.mainViewModel.homeViewModel._providers.value.map { item -> if (item.id == updated.id) updated else item }

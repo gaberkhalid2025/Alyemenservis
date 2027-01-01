@@ -23,12 +23,60 @@ private fun requireJobStaff(vm: AdminViewModel, label: String): Boolean {
 
 internal fun saveJobOp(vm: AdminViewModel, job: JobEntity) {
     val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
-    val safeJob = if (isStaff) job else job.copy(isApproved = false, isActive = false, isPinned = false, isVip = false, isBlocked = false)
+    val existing = if (job.id.isNotBlank()) {
+        vm._jobs.value.find { it.id == job.id } ?: vm.appState._jobListings.value.find { it.id == job.id }
+    } else null
+    val fbUser = vm.firebaseAuth.currentUser
+    val authVm = vm.getAuthViewModel?.invoke()
+    val currentPhone = ValidatePhoneUseCase.normalizePhone(authVm?.currentUserPhone?.value ?: fbUser?.phoneNumber ?: "")
+    if (!isStaff && existing != null) {
+        val isOwner = fbUser != null && !fbUser.isAnonymous && (
+            (existing.ownerId.isNotBlank() && existing.ownerId == fbUser.uid) ||
+                (currentPhone.isNotBlank() && currentPhone == ValidatePhoneUseCase.normalizePhone(existing.phone))
+            )
+        if (!isOwner) {
+            vm.mainViewModel.triggerNotification("⛔ غير مصرح: لا يمكنك تعديل وظيفة لا تملكها")
+            return
+        }
+    }
+    val safeJob = when {
+        isStaff -> job
+        existing != null -> job.copy(
+            ownerId = existing.ownerId,
+            isApproved = existing.isApproved,
+            isActive = existing.isActive,
+            isPinned = existing.isPinned,
+            isVip = existing.isVip,
+            isBlocked = existing.isBlocked,
+            createdAt = existing.createdAt
+        )
+        else -> job.copy(isApproved = false, isActive = false, isPinned = false, isVip = false, isBlocked = false)
+    }
     val cleanPhone = safeJob.phone.trim().replace(" ", "").replace("+", "")
     val targetId = if (safeJob.id.isEmpty()) vm.db.collection("jobs").document().id else safeJob.id
-    val finalJob = safeJob.copy(id = targetId, phone = cleanPhone, updatedAt = System.currentTimeMillis())
+    val now = System.currentTimeMillis()
+    val finalJob = safeJob.copy(id = targetId, phone = cleanPhone, updatedAt = now)
 
-    vm.db.collection("jobs").document(targetId).set(finalJob)
+    val saveTask = if (!isStaff && existing != null) {
+        val ownerUpdate = mapOf(
+            "title" to finalJob.title,
+            "companyName" to finalJob.companyName,
+            "managerName" to finalJob.managerName,
+            "phone" to finalJob.phone,
+            "cityId" to finalJob.cityId,
+            "address" to finalJob.address,
+            "jobType" to finalJob.jobType,
+            "salary" to finalJob.salary,
+            "description" to finalJob.description,
+            "requirements" to finalJob.requirements,
+            "updatedAt" to now
+        )
+        vm.db.collection("jobs").document(targetId).update(ownerUpdate)
+    } else {
+        vm.db.collection("jobs").document(targetId).set(finalJob)
+    }
+
+    saveTask
         .addOnSuccessListener {
             val updatedJobs = vm._jobs.value.filter { it.id != targetId }.toMutableList()
             updatedJobs.add(finalJob)
@@ -210,29 +258,41 @@ internal fun submitJobApplicationOp(vm: AdminViewModel, application: JobApplicat
 internal fun updateJobApplicationStatusOp(vm: AdminViewModel, appId: String, status: String, reason: String) {
     val isStaff = AdminSecurityManager.hasSupervisorPermission(vm.adminRole.value)
     val appItem = vm._jobApplications.value.find { it.id == appId }
-    val matchingJob = appItem?.let { item -> vm._jobs.value.find { it.id == item.jobId } }
+    val matchingJob = appItem?.let { item ->
+        vm._jobs.value.find { it.id == item.jobId }
+            ?: vm.appState._jobListings.value.find { it.id == item.jobId }
+    }
     val fbUser = vm.firebaseAuth.currentUser
     val authVm = vm.getAuthViewModel?.invoke()
     val currentPhone = ValidatePhoneUseCase.normalizePhone(authVm?.currentUserPhone?.value ?: fbUser?.phoneNumber ?: "")
-    val isJobOwner = fbUser != null && !fbUser.isAnonymous && matchingJob != null &&
-        currentPhone.isNotBlank() && currentPhone == ValidatePhoneUseCase.normalizePhone(matchingJob.phone)
+    val isJobOwner = fbUser != null && !fbUser.isAnonymous && matchingJob != null && (
+        (matchingJob.ownerId.isNotBlank() && matchingJob.ownerId == fbUser.uid) ||
+            (currentPhone.isNotBlank() && currentPhone == ValidatePhoneUseCase.normalizePhone(matchingJob.phone))
+        )
     if (!isStaff && !isJobOwner) {
         vm.mainViewModel.triggerNotification("⛔ غير مصرح: تحديث طلبات التوظيف متاح لصاحب الوظيفة أو الإدارة فقط")
         return
     }
-    vm._jobApplications.value = vm._jobApplications.value.map {
+    val prev = vm._jobApplications.value
+    vm._jobApplications.value = prev.map {
         if (it.id == appId) it.copy(status = status, rejectionReason = reason) else it
     }
-    val updates = mutableMapOf<String, Any>("status" to status)
+    val updates = mutableMapOf<String, Any>(
+        "status" to status,
+        "reviewedAt" to System.currentTimeMillis()
+    )
     if (reason.isNotEmpty()) {
+        updates["statusReason"] = reason
         updates["rejectionReason"] = reason
     }
     vm.db.collection("job_applications").document(appId).update(updates)
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("✅ تم تحديث حالة طلب التقديم إلى: $status")
         }
-        .addOnFailureListener {
-            vm.db.collection("job_applications").document(appId).set(updates, SetOptions.merge())
+        .addOnFailureListener { err ->
+            vm._jobApplications.value = prev
+            com.example.utils.SafeLog.error("AdminJobs", "updateJobApplicationStatus failed for $appId", err)
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة طلب التوظيف: ${err.localizedMessage ?: "خطأ في الصلاحيات"}")
         }
 }
 

@@ -141,7 +141,7 @@ class DashboardRepositoryImpl(
                 "description" to description.trim(),
                 "workingHours" to workingHours.trim(),
                 "isAvailable" to isAvailable,
-                "isActive" to isAvailable,
+                "isOpen" to isAvailable,
                 "updatedAt" to System.currentTimeMillis()
             )
             val rawPhone = phone?.trim().orEmpty()
@@ -308,14 +308,33 @@ class DashboardRepositoryImpl(
             val storedHash = snapshot.getString("passwordHash")?.takeIf { it.isNotBlank() }
                 ?: snapshot.getString("password")
                 ?: ""
-            if (storedHash.isBlank()) {
-                return Result.failure(IllegalStateException("لا توجد كلمة مرور مسجلة لهذا الحساب"))
+            val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+            val isRealFbUser = fbUser != null && !fbUser.isAnonymous && !fbUser.email.isNullOrBlank()
+            if (storedHash.isBlank() && !isRealFbUser) {
+                return Result.failure(IllegalStateException("لا توجد جلسة مصادقة أو كلمة مرور مسجلة لهذا الحساب"))
             }
-            val verified = com.example.utils.PasswordHasher.verifyPassword(cleanOld, storedHash) ||
-                com.example.utils.SecureHasher.verifyPassword(cleanOld, storedHash) ||
-                storedHash == cleanOld
-            if (!verified) {
-                return Result.failure(IllegalArgumentException("كلمة المرور الحالية غير صحيحة ❌"))
+            if (storedHash.isNotBlank()) {
+                val verified = com.example.utils.PasswordHasher.verifyPassword(cleanOld, storedHash) ||
+                    com.example.utils.SecureHasher.verifyPassword(cleanOld, storedHash) ||
+                    storedHash == cleanOld
+                if (!verified) {
+                    return Result.failure(IllegalArgumentException("كلمة المرور الحالية غير صحيحة ❌"))
+                }
+            }
+            // [إصلاح #7] إعادة التحقق وتحديث كلمة المرور في Firebase Authentication أولاً حتى لا تفشل الجلسة بعد التغيير
+            if (isRealFbUser && fbUser != null) {
+                val userEmail = fbUser.email.orEmpty()
+                val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(userEmail, cleanOld)
+                try {
+                    fbUser.reauthenticate(credential).await()
+                    fbUser.updatePassword(cleanNew).await()
+                } catch (authEx: Exception) {
+                    return Result.failure(
+                        IllegalStateException(
+                            "تعذر تحديث كلمة المرور في خادم المصادقة. تأكد من صحة كلمة المرور الحالية واتصال الإنترنت."
+                        )
+                    )
+                }
             }
             val newHash = com.example.utils.PasswordHasher.hash(cleanNew)
             val passwordPayload = mapOf(

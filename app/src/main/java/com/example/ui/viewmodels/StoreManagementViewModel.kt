@@ -108,12 +108,46 @@ class StoreManagementViewModel @Inject constructor(
                 logoImage = resolvedLogo,
                 coverImage = resolvedCover,
                 images = resolvedImages,
-                pdfFileBase64 = resolvedPdf
+                pdfFileBase64 = resolvedPdf,
+                updatedAt = System.currentTimeMillis()
             )
-            crud.saveEntity("stores", targetId, cleanStore,
-                onSuccess = { onTriggerNotification?.invoke("✅ تم حفظ المتجر بنجاح") },
-                onError = { onTriggerNotification?.invoke("❌ فشل حفظ المتجر: ${it.message}") }
-            )
+            if (!staff && existing != null) {
+                val ownerUpdate = mapOf<String, Any?>(
+                    "name" to cleanStore.name,
+                    "description" to cleanStore.description,
+                    "phone" to cleanStore.phone,
+                    "categoryId" to cleanStore.categoryId,
+                    "cityId" to cleanStore.cityId,
+                    "localNeighborhood" to cleanStore.localNeighborhood,
+                    "workingHours" to cleanStore.workingHours,
+                    "latitude" to cleanStore.latitude,
+                    "longitude" to cleanStore.longitude,
+                    "logoImage" to cleanStore.logoImage,
+                    "coverImage" to cleanStore.coverImage,
+                    "images" to cleanStore.images,
+                    "pdfFileUri" to cleanStore.pdfFileUri,
+                    "pdfFileBase64" to cleanStore.pdfFileBase64,
+                    "productAttachmentsJson" to cleanStore.productAttachmentsJson,
+                    "specialOffersJson" to cleanStore.specialOffersJson,
+                    "isOpen" to cleanStore.isOpen,
+                    "updatedAt" to cleanStore.updatedAt
+                )
+                crud.updateFields("stores", targetId, ownerUpdate,
+                    onSuccess = {
+                        _stores.value = _stores.value.filterNot { it.id == targetId } + cleanStore
+                        onTriggerNotification?.invoke("✅ تم حفظ المتجر بنجاح")
+                    },
+                    onError = { onTriggerNotification?.invoke("❌ فشل حفظ المتجر: ${it.message}") }
+                )
+            } else {
+                crud.saveEntity("stores", targetId, cleanStore,
+                    onSuccess = {
+                        _stores.value = _stores.value.filterNot { it.id == targetId } + cleanStore
+                        onTriggerNotification?.invoke("✅ تم حفظ المتجر بنجاح")
+                    },
+                    onError = { onTriggerNotification?.invoke("❌ فشل حفظ المتجر: ${it.message}") }
+                )
+            }
         }
     }
 

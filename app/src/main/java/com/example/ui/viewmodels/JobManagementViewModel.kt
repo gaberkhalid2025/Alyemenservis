@@ -43,7 +43,9 @@ class JobManagementViewModel @Inject constructor(
         val fbUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
             ?: return false
         if (fbUser.isAnonymous) return false
-        val existing = _jobs.value.find { it.id == jobId } ?: return false
+        val existing = _jobs.value.find { it.id == jobId }
+            ?: appState._jobListings.value.find { it.id == jobId }
+            ?: return false
         val uid = fbUser.uid
         val fbPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(fbUser.phoneNumber.orEmpty())
         val emailPhone = fbUser.email.orEmpty().substringBefore("@")
@@ -56,7 +58,9 @@ class JobManagementViewModel @Inject constructor(
 
     fun saveJob(job: JobEntity) {
         val staff = isStaff()
-        val existing = if (job.id.isNotBlank()) _jobs.value.find { it.id == job.id } else null
+        val existing = if (job.id.isNotBlank()) {
+            _jobs.value.find { it.id == job.id } ?: appState._jobListings.value.find { it.id == job.id }
+        } else null
         if (!staff && existing != null && !canManageOwnJobOrStaff(job.id)) {
             onTriggerNotification?.invoke("⛔ غير مصرح: لا يمكنك تعديل وظيفة لا تملكها")
             return
@@ -65,22 +69,48 @@ class JobManagementViewModel @Inject constructor(
             job
         } else {
             job.copy(
+                ownerId = existing?.ownerId ?: job.ownerId,
                 isApproved = existing?.isApproved ?: false,
+                isActive = existing?.isActive ?: false,
                 isPinned = existing?.isPinned ?: false,
                 isVip = existing?.isVip ?: false,
                 isBlocked = existing?.isBlocked ?: false
             )
         }
         val targetId = safeJob.id.ifBlank { java.util.UUID.randomUUID().toString() }
-        val finalJob = if (safeJob.id.isBlank()) safeJob.copy(id = targetId) else safeJob
+        val finalJob = (if (safeJob.id.isBlank()) safeJob.copy(id = targetId) else safeJob)
+            .copy(updatedAt = System.currentTimeMillis())
         viewModelScope.launch {
-            crud.saveEntity("jobs", targetId, finalJob,
-                onSuccess = {
-                    _jobs.value = _jobs.value.filterNot { it.id == targetId } + finalJob
-                    onTriggerNotification?.invoke("✅ تم حفظ الوظيفة بنجاح")
-                },
-                onError = { onTriggerNotification?.invoke("❌ فشل حفظ الوظيفة: ${it.message}") }
-            )
+            if (!staff && existing != null) {
+                val ownerUpdate = mapOf(
+                    "title" to finalJob.title,
+                    "companyName" to finalJob.companyName,
+                    "managerName" to finalJob.managerName,
+                    "phone" to finalJob.phone,
+                    "cityId" to finalJob.cityId,
+                    "address" to finalJob.address,
+                    "jobType" to finalJob.jobType,
+                    "salary" to finalJob.salary,
+                    "description" to finalJob.description,
+                    "requirements" to finalJob.requirements,
+                    "updatedAt" to finalJob.updatedAt
+                )
+                crud.updateFields("jobs", targetId, ownerUpdate,
+                    onSuccess = {
+                        _jobs.value = _jobs.value.filterNot { it.id == targetId } + finalJob
+                        onTriggerNotification?.invoke("✅ تم حفظ الوظيفة بنجاح")
+                    },
+                    onError = { onTriggerNotification?.invoke("❌ فشل حفظ الوظيفة: ${it.message}") }
+                )
+            } else {
+                crud.saveEntity("jobs", targetId, finalJob,
+                    onSuccess = {
+                        _jobs.value = _jobs.value.filterNot { it.id == targetId } + finalJob
+                        onTriggerNotification?.invoke("✅ تم حفظ الوظيفة بنجاح")
+                    },
+                    onError = { onTriggerNotification?.invoke("❌ فشل حفظ الوظيفة: ${it.message}") }
+                )
+            }
         }
     }
 
@@ -199,12 +229,23 @@ class JobManagementViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            crud.updateFields("job_applications", appId, mapOf("status" to status, "statusReason" to reason),
+            val fields = mutableMapOf<String, Any?>(
+                "status" to status,
+                "statusReason" to reason,
+                "reviewedAt" to System.currentTimeMillis()
+            )
+            if (reason.isNotBlank()) {
+                fields["rejectionReason"] = reason
+            }
+            crud.updateFields("job_applications", appId, fields,
                 onSuccess = {
                     _jobApplications.value = _jobApplications.value.map {
-                        if (it.id == appId) it.copy(status = status) else it
+                        if (it.id == appId) it.copy(status = status, rejectionReason = reason) else it
                     }
                     onTriggerNotification?.invoke("تم تحديث حالة طلب التوظيف إلى $status")
+                },
+                onError = {
+                    onTriggerNotification?.invoke("❌ تعذر تحديث حالة طلب التوظيف: ${it.localizedMessage ?: "خطأ في الصلاحيات"}")
                 }
             )
         }

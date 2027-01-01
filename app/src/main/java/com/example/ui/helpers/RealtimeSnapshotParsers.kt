@@ -16,6 +16,7 @@ internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
         val ver = doc.getBoolean("isVerified") == true || doc.getBoolean("verified") == true
         val blk = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
         val chatDis = doc.getBoolean("isChatDisabled") == true || doc.getBoolean("chatDisabled") == true
+        val open = doc.getBoolean("isOpen") ?: doc.getBoolean("open") ?: true
         obj.copy(
             id = doc.id,
             isDeleted = isDel,
@@ -27,6 +28,7 @@ internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
             isVerified = ver,
             isBlocked = blk,
             isChatDisabled = chatDis,
+            isOpen = open,
             updatedAt = doc.getLong("updatedAt") ?: obj.updatedAt
         )
     } else null
@@ -59,7 +61,8 @@ internal fun parseStoreSnapshot(doc: DocumentSnapshot): StoreEntity? = try {
             medicalLicenseNo = doc.getString("medicalLicenseNo") ?: "",
             commercialRegisterNo = doc.getString("commercialRegisterNo") ?: "",
             providerType = doc.getString("providerType") ?: "",
-            updatedAt = doc.getLong("updatedAt") ?: 0L
+            updatedAt = doc.getLong("updatedAt") ?: 0L,
+            isOpen = doc.getBoolean("isOpen") ?: doc.getBoolean("open") ?: true
         )
     } catch (ex: Exception) {
         com.example.utils.SafeLog.warnHandled("RealtimeCatalog", ex)

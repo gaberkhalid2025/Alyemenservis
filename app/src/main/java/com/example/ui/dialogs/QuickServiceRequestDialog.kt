@@ -87,38 +87,18 @@ fun QuickServiceRequestScreen(
     var generatedRequestCode by remember { mutableStateOf<String?>(null) }
     var generatedSecretPin by remember { mutableStateOf<String?>(null) }
 
+    var quickConfig by remember { mutableStateOf(com.example.ui.viewmodels.QuickServiceConfig()) }
+    DisposableEffect(Unit) {
+        val reg = viewModel.instantRequestViewModel.observeQuickServiceConfig { quickConfig = it }
+        onDispose { reg.remove() }
+    }
+
     LaunchedEffect(isSubmitting) {
         if (isSubmitting) {
             delay(35_000L)
             isSubmitting = false
         }
     }
-
-    val yemeniCities = listOf(
-        "صنعاء", "عدن", "تعز", "الحديدة", "إب", "حضرموت",
-        "ذمار", "مأرب", "عمران", "صعدة", "شبوة", "لحج", "أبين", "المهرة", "البيضاء"
-    )
-
-    val servicesOptions = listOf(
-        "كهرباء وصيانة", "سباكة وتمديدات", "تكييف وتبريد", "طاقة شمسية وبطاريات",
-        "دهان وديكور", "نجارة وألمنيوم", "صيانة سيارات", "إلكترونيات وهواتف", "تنظيف ونقل أثاث", "أخرى"
-    )
-    val restaurantsOptions = listOf(
-        "مشويات ومندي", "وجبات سريعة وبرجر", "بيتزا ومعجنات",
-        "أطباق شعبية يمنية", "كافيه ومشروبات", "حلويات ومخبوزات", "بوفية وعصائر", "أخرى"
-    )
-    val storesOptions = listOf(
-        "إلكترونيات وأجهزة", "سوبرماركت ومواد غذائية", "مواد بناء وسيراميك",
-        "أثاث ومفروشات منزلية", "طاقة شمسية وبطاريات", "ملابس ومستلزمات", "قطع غيار وزيوت", "أخرى"
-    )
-    val medicalOptions = listOf(
-        "أدوية وصيدليات", "استشارات وعيادات تخصصية", "مختبرات وتحاليل طبية",
-        "مستلزمات وأجهزة طبية", "رعاية منزلية وتمريض", "بصريات ونظارات", "أخرى"
-    )
-    val propertiesOptions = listOf(
-        "شقة للإيجار", "شقة أو بيت للتمليك", "شقق مفروشة وفندقية",
-        "محل أو مكتب تجاري", "أرض أو فيلا", "استراحة أو سكن شبابي", "أخرى"
-    )
 
     val adminCustomForSection = remember(dynamicCategories, selectedSection) {
         dynamicCategories
@@ -133,15 +113,7 @@ fun QuickServiceRequestScreen(
     }
 
     val currentSpecialties = remember(selectedSection, adminCustomForSection) {
-        val base = when (selectedSection) {
-            "SERVICES" -> servicesOptions
-            "RESTAURANTS" -> restaurantsOptions
-            "STORES" -> storesOptions
-            "MEDICAL" -> medicalOptions
-            "PROPERTIES" -> propertiesOptions
-            else -> servicesOptions
-        }
-        (adminCustomForSection + base).distinct()
+        (adminCustomForSection + QuickServicePresets.baseSpecialtiesFor(selectedSection)).distinct()
     }
 
     LaunchedEffect(selectedSection) {
@@ -198,7 +170,7 @@ fun QuickServiceRequestScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "⚡ اطلب خدمتك الآن (المزاد العكسي)",
+                                text = quickConfig.quickServiceTitle,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFEF4444)
@@ -261,7 +233,7 @@ fun QuickServiceRequestScreen(
                         themeColors = themeColors
                     )
                     2 -> Step2LocationAndDetails(
-                        citiesList = yemeniCities,
+                        citiesList = QuickServicePresets.yemeniCities,
                         selectedCity = selectedCity,
                         onCitySelect = { selectedCity = it },
                         neighborhood = neighborhoodInput,
@@ -286,7 +258,9 @@ fun QuickServiceRequestScreen(
                         gpsLat = userLat,
                         gpsLng = userLng,
                         hasGps = hasGps,
-                        themeColors = themeColors
+                        themeColors = themeColors,
+                        allowImageUpload = quickConfig.allowImageUpload,
+                        allowLiveLocation = quickConfig.allowLiveLocation
                     )
                     3 -> Step3ContactAndSubmit(
                         phone = phoneInput,
@@ -349,6 +323,10 @@ fun QuickServiceRequestScreen(
                                     }
                                 }
                                 3 -> {
+                                    if (!quickConfig.isQuickServiceActive) {
+                                        Toast.makeText(context, "⚠️ تم إيقاف خدمة الطلب العاجل مؤقتاً من قبل الإدارة", Toast.LENGTH_LONG).show()
+                                        return@Button
+                                    }
                                     val cleanP = AppPreferenceHelper.normalizePhoneNumber(phoneInput).trim()
                                     if (cleanP.length != 9 || !cleanP.all { it.isDigit() } || !(cleanP.startsWith("77") || cleanP.startsWith("73") || cleanP.startsWith("71") || cleanP.startsWith("70") || cleanP.startsWith("78"))) {
                                         Toast.makeText(context, "⚠️ يرجى إدخال رقم هاتف يمني صحيح مكون من 9 أرقام (77/73/71/70/78)", Toast.LENGTH_LONG).show()
@@ -357,14 +335,7 @@ fun QuickServiceRequestScreen(
 
                                     val secureRandom = SecureRandom()
                                     val pinToUse = if (pinCodeInput.isNotBlank()) pinCodeInput.trim() else (1000 + secureRandom.nextInt(9000)).toString()
-                                    val sectionLabel = when (selectedSection) {
-                                        "SERVICES" -> "الخدمات والفنيين"
-                                        "RESTAURANTS" -> "المطاعم والكافيهات"
-                                        "STORES" -> "المتاجر والسلع والمحلات"
-                                        "MEDICAL" -> "المراكز الطبية والصيدليات"
-                                        "PROPERTIES" -> "العقارات والشقق والأراضي"
-                                        else -> "الخدمات العامة"
-                                    }
+                                    val sectionLabel = QuickServicePresets.sectionLabel(selectedSection)
 
                                     val fullDesc = if (orderDetailsInput.isNotBlank()) {
                                         "$orderDetailsInput | [تخصص: $selectedSpecialty] | [المهلة: $urgencyTime] ${if (selectedSection != "SERVICES") "| التسليم/المعاينة: $deliveryMethod" else ""}"
@@ -373,11 +344,13 @@ fun QuickServiceRequestScreen(
                                     }
 
                                     val finalLat = when {
+                                        !quickConfig.allowLiveLocation -> 0.0
                                         LandmarkAddress.isValid(pickedLat, pickedLng) -> pickedLat
                                         hasGps -> userLat
                                         else -> 0.0
                                     }
                                     val finalLng = when {
+                                        !quickConfig.allowLiveLocation -> 0.0
                                         LandmarkAddress.isValid(pickedLat, pickedLng) -> pickedLng
                                         hasGps -> userLng
                                         else -> 0.0
@@ -385,7 +358,7 @@ fun QuickServiceRequestScreen(
 
                                     isSubmitting = true
                                     scope.launch {
-                                        val imgUri = attachedImageUri
+                                        val imgUri = if (quickConfig.allowImageUpload) attachedImageUri else null
                                         val uploadedImages = if (imgUri != null) {
                                             val path = "urgent_requests/req_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}.webp"
                                             val uploadRes = runCatching {
@@ -403,8 +376,11 @@ fun QuickServiceRequestScreen(
                                             emptyList()
                                         }
 
+                                        val resolvedAuthUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                                            ?.takeIf { it.isNotBlank() && !it.startsWith("guest") }
+                                            ?: currentUserId.ifBlank { "user_${cleanP}" }
                                         viewModel.createInstantRequest(
-                                            userId = currentUserId.ifBlank { "user_${cleanP}" },
+                                            userId = resolvedAuthUid,
                                             userName = nameInput.ifBlank { "عميل ($cleanP)" },
                                             userPhone = cleanP,
                                             userCity = selectedCity,

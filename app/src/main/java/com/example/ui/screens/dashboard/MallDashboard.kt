@@ -357,7 +357,7 @@ fun MallDashboard(
                         workingHours = liveAccount.workingHours,
                         photoUrl = liveAccount.logoImage,
                         coverUrl = liveAccount.coverImage,
-                        isAvailable = liveAccount.rawStore?.isActive ?: liveAccount.isActive,
+                        isAvailable = liveAccount.rawStore?.isOpen ?: true,
                         rating = liveAccount.rating.toDouble(),
                         reviewCount = liveAccount.numReviews,
                         latitude = liveAccount.latitude,
@@ -369,7 +369,7 @@ fun MallDashboard(
                                 cityArea = liveAccount.neighborhood.ifBlank { liveAccount.cityId },
                                 description = liveAccount.description,
                                 workingHours = liveAccount.workingHours,
-                                isAvailable = liveAccount.rawStore?.isActive ?: liveAccount.isActive,
+                                isAvailable = liveAccount.rawStore?.isOpen ?: true,
                                 photoUrl = url
                             )
                         },
@@ -379,7 +379,7 @@ fun MallDashboard(
                                 cityArea = liveAccount.neighborhood.ifBlank { liveAccount.cityId },
                                 description = liveAccount.description,
                                 workingHours = liveAccount.workingHours,
-                                isAvailable = liveAccount.rawStore?.isActive ?: liveAccount.isActive,
+                                isAvailable = liveAccount.rawStore?.isOpen ?: true,
                                 coverUrl = url
                             )
                         },
@@ -389,7 +389,7 @@ fun MallDashboard(
                                 cityArea = liveAccount.neighborhood.ifBlank { liveAccount.cityId },
                                 description = liveAccount.description,
                                 workingHours = liveAccount.workingHours,
-                                isAvailable = liveAccount.rawStore?.isActive ?: liveAccount.isActive,
+                                isAvailable = liveAccount.rawStore?.isOpen ?: true,
                                 latitude = lat,
                                 longitude = lng
                             )

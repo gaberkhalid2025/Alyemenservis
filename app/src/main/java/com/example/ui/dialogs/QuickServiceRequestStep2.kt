@@ -67,7 +67,9 @@ internal fun Step2LocationAndDetails(
     gpsLat: Double,
     gpsLng: Double,
     hasGps: Boolean,
-    themeColors: VisualThemePalette
+    themeColors: VisualThemePalette,
+    allowImageUpload: Boolean = true,
+    allowLiveLocation: Boolean = true
 ) {
     val context = LocalContext.current
     val landmarkStore = remember { LandmarkAddressStore(context.applicationContext) }
@@ -150,51 +152,53 @@ internal fun Step2LocationAndDetails(
             )
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { showMapPicker = true },
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                border = BorderStroke(1.dp, themeColors.primary.copy(alpha = 0.7f)),
-                modifier = Modifier.weight(1f).height(48.dp)
-            ) {
-                Text("📍 من الخريطة", fontSize = 11.sp, color = themeColors.accent, maxLines = 1)
+        if (allowLiveLocation) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { showMapPicker = true },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    border = BorderStroke(1.dp, themeColors.primary.copy(alpha = 0.7f)),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text("📍 من الخريطة", fontSize = 11.sp, color = themeColors.accent, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = { showCoordDialog = true },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.6f)),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text("🔢 إحداثيات", fontSize = 11.sp, color = themeColors.textPrimary, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = { showLandmarkWizard = true },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.65f)),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("🏠 بالمعلم", fontSize = 11.sp, color = themeColors.accent, maxLines = 1)
+                }
             }
-            OutlinedButton(
-                onClick = { showCoordDialog = true },
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.6f)),
-                modifier = Modifier.weight(1f).height(48.dp)
-            ) {
-                Text("🔢 إحداثيات", fontSize = 11.sp, color = themeColors.textPrimary, maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = { showLandmarkWizard = true },
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.65f)),
-                modifier = Modifier.height(48.dp)
-            ) {
-                Text("🏠 بالمعلم", fontSize = 11.sp, color = themeColors.accent, maxLines = 1)
-            }
-        }
 
-        if (hasPickedCoords || hasGps) {
-            Surface(
-                color = themeColors.secondary.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, themeColors.primary.copy(alpha = 0.75f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = if (hasPickedCoords) {
-                        "✅ تم تثبيت إحداثيات الطلب: ${OfflineYemenGazetteer.formatCoordinates(pickedLat, pickedLng)}"
-                    } else {
-                        "📡 سيتم إرفاق إحداثيات GPS الحالية تلقائياً (${OfflineYemenGazetteer.formatCoordinates(gpsLat, gpsLng)})"
-                    },
-                    color = themeColors.textPrimary,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+            if (hasPickedCoords || hasGps) {
+                Surface(
+                    color = themeColors.secondary.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, themeColors.primary.copy(alpha = 0.75f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (hasPickedCoords) {
+                            "✅ تم تثبيت إحداثيات الطلب: ${OfflineYemenGazetteer.formatCoordinates(pickedLat, pickedLng)}"
+                        } else {
+                            "📡 سيتم إرفاق إحداثيات GPS الحالية تلقائياً (${OfflineYemenGazetteer.formatCoordinates(gpsLat, gpsLng)})"
+                        },
+                        color = themeColors.textPrimary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 
@@ -261,58 +265,60 @@ internal fun Step2LocationAndDetails(
         )
 
         // Optional Photo Attachment
-        Surface(
-            color = themeColors.surface,
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.4f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("📷 إرفاق صورة توضيحية (اختياري)", fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Medium)
-                    OutlinedButton(
-                        onClick = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.65f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.heightIn(min = 48.dp)
+        if (allowImageUpload) {
+            Surface(
+                color = themeColors.surface,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, themeColors.border.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (attachedImageUri != null) "تغيير الصورة" else "اختيار صورة", fontSize = 11.sp, color = themeColors.accent)
-                    }
-                }
-                if (attachedImageUri != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                    ) {
-                        AsyncImage(
-                            model = attachedImageUri,
-                            contentDescription = "معاينة الصورة المرفقة",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        IconButton(
-                            onClick = { onImageSelected(null) },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(48.dp)
+                        Text("📷 إرفاق صورة توضيحية (اختياري)", fontSize = 11.5.sp, color = themeColors.textPrimary, fontWeight = FontWeight.Medium)
+                        OutlinedButton(
+                            onClick = {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.65f)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                            Text(if (attachedImageUri != null) "تغيير الصورة" else "اختيار صورة", fontSize = 11.sp, color = themeColors.accent)
+                        }
+                    }
+                    if (attachedImageUri != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        ) {
+                            AsyncImage(
+                                model = attachedImageUri,
+                                contentDescription = "معاينة الصورة المرفقة",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            IconButton(
+                                onClick = { onImageSelected(null) },
                                 modifier = Modifier
-                                    .size(30.dp)
-                                    .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                                    .align(Alignment.TopEnd)
+                                    .size(48.dp)
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "إزالة الصورة", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "إزالة الصورة", tint = Color.White, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }

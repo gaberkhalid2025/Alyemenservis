@@ -110,7 +110,7 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
     val normCustPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b?.effectiveCustomerPhone.orEmpty())
     val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
     val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value) ||
-        (fbUser != null && !fbUser.isAnonymous && (
+        (fbUser != null && !fbUser.isAnonymous && fbUser.isEmailVerified && (
             fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
                 fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
             ))
@@ -157,7 +157,7 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
     val currentNormPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentCustPhone).ifBlank { currentCustPhone }
     val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
     val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value) ||
-        (fbUser != null && !fbUser.isAnonymous && (
+        (fbUser != null && !fbUser.isAnonymous && fbUser.isEmailVerified && (
             fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
                 fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
             ))

@@ -30,6 +30,7 @@ import com.example.ui.screens.dashboard.components.UnifiedLoadingIndicator
 import com.example.ui.screens.dashboard.viewmodels.JobPosterDashboardViewModel
 import com.example.utils.VisualThemePalette
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +53,29 @@ fun JobPosterDashboard(
     val uiState by jobViewModel.uiState.collectAsStateWithLifecycle()
     val jobs by jobViewModel.jobs.collectAsStateWithLifecycle()
     val allApplications by viewModel.adminViewModel.jobApplications.collectAsStateWithLifecycle()
-    val myJobIds = remember(jobs) { jobs.map { it.id }.toSet() }
+    val myJobIds = remember(jobs) { jobs.map { it.id }.filter { it.isNotBlank() }.toSet() }
+    LaunchedEffect(myJobIds) {
+        if (myJobIds.isEmpty()) return@LaunchedEffect
+        val db = viewModel.adminViewModel.db
+        val fetched = mutableListOf<com.example.data.JobApplicationEntity>()
+        myJobIds.chunked(10).forEach { chunk ->
+            runCatching {
+                val snap = db.collection("job_applications")
+                    .whereIn("jobId", chunk)
+                    .limit(50)
+                    .get()
+                    .await()
+                snap.documents.mapNotNull { doc ->
+                    runCatching { doc.toObject(com.example.data.JobApplicationEntity::class.java)?.copy(id = doc.id) }.getOrNull()
+                }
+            }.onSuccess { fetched.addAll(it) }
+        }
+        if (fetched.isNotEmpty()) {
+            val current = viewModel.adminViewModel._jobApplications.value
+            viewModel.adminViewModel._jobApplications.value =
+                (current.filterNot { c -> fetched.any { it.id == c.id } } + fetched).distinctBy { it.id }
+        }
+    }
     val myApplications = remember(allApplications, myJobIds, account.name) {
         allApplications.filter { app ->
             app.jobId in myJobIds ||

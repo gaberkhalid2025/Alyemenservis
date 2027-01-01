@@ -90,12 +90,45 @@ class PropertyManagementViewModel @Inject constructor(
             val cleanProp = safeProp.copy(
                 id = targetId,
                 images = resolvedImages,
-                pdfFileBase64 = resolvedPdf
+                pdfFileBase64 = resolvedPdf,
+                updatedAt = System.currentTimeMillis()
             )
-            crud.saveEntity("properties", targetId, cleanProp,
-                onSuccess = { onTriggerNotification?.invoke("✅ تم حفظ العقار بنجاح") },
-                onError = { onTriggerNotification?.invoke("❌ فشل حفظ العقار: ${it.message}") }
-            )
+            if (!staff && existing != null) {
+                val ownerUpdate = mapOf<String, Any?>(
+                    "title" to cleanProp.title,
+                    "description" to cleanProp.description,
+                    "price" to cleanProp.price,
+                    "currency" to cleanProp.currency,
+                    "type" to cleanProp.type,
+                    "propertyType" to cleanProp.propertyType,
+                    "phone" to cleanProp.phone,
+                    "cityId" to cleanProp.cityId,
+                    "localNeighborhood" to cleanProp.localNeighborhood,
+                    "latitude" to cleanProp.latitude,
+                    "longitude" to cleanProp.longitude,
+                    "images" to cleanProp.images,
+                    "pdfFileUri" to cleanProp.pdfFileUri,
+                    "pdfFileBase64" to cleanProp.pdfFileBase64,
+                    "area" to cleanProp.area,
+                    "rooms" to cleanProp.rooms,
+                    "updatedAt" to cleanProp.updatedAt
+                )
+                crud.updateFields("properties", targetId, ownerUpdate,
+                    onSuccess = {
+                        _properties.value = _properties.value.filterNot { it.id == targetId } + cleanProp
+                        onTriggerNotification?.invoke("✅ تم حفظ العقار بنجاح")
+                    },
+                    onError = { onTriggerNotification?.invoke("❌ فشل حفظ العقار: ${it.message}") }
+                )
+            } else {
+                crud.saveEntity("properties", targetId, cleanProp,
+                    onSuccess = {
+                        _properties.value = _properties.value.filterNot { it.id == targetId } + cleanProp
+                        onTriggerNotification?.invoke("✅ تم حفظ العقار بنجاح")
+                    },
+                    onError = { onTriggerNotification?.invoke("❌ فشل حفظ العقار: ${it.message}") }
+                )
+            }
         }
     }
 

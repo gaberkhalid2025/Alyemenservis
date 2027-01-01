@@ -24,10 +24,39 @@ internal fun parseCitySnapshot(doc: DocumentSnapshot): CityEntity? = try {
 }
 
 internal fun parseProviderSnapshot(doc: DocumentSnapshot): ProviderEntity? = try {
-    doc.toObject(ProviderEntity::class.java)?.copy(id = doc.id)
+    doc.toObject(ProviderEntity::class.java)?.let { obj ->
+        val subStatus = doc.getString("subscriptionStatus") ?: obj.subscriptionStatus
+        val isDel = doc.getBoolean("isDeleted") == true || doc.getBoolean("deleted") == true
+        val isBlk = doc.getBoolean("isBlocked") == true || doc.getBoolean("blocked") == true
+        val isAvail = doc.getBoolean("isAvailable") ?: doc.getBoolean("available") ?: obj.isAvailable
+        val vip = doc.getBoolean("isVip") == true || doc.getBoolean("vip") == true || obj.isVip
+        val ver = doc.getBoolean("isVerified") ?: doc.getBoolean("verified") ?: obj.isVerified
+        val rec = doc.getBoolean("isRecommended") ?: doc.getBoolean("recommended") ?: obj.isRecommended
+        val approved = doc.getBoolean("isApproved")
+            ?: doc.getBoolean("approved")
+            ?: (subStatus.equals("APPROVED", ignoreCase = true) ||
+                subStatus.equals("ACTIVE", ignoreCase = true) ||
+                obj.isApproved)
+        obj.copy(
+            id = doc.id,
+            subscriptionStatus = subStatus,
+            isDeleted = isDel,
+            isBlocked = isBlk,
+            isAvailable = isAvail,
+            isVip = vip,
+            isVerified = ver,
+            isRecommended = rec,
+            isApproved = approved,
+            updatedAt = doc.getLong("updatedAt") ?: obj.updatedAt
+        )
+    }
 } catch (e: Exception) {
     com.example.utils.SafeLog.warn("RealtimeCore", "Provider parse fallback for ${doc.id}: ${e.message}")
     try {
+        val subStatus = doc.getString("subscriptionStatus") ?: "APPROVED"
+        val approved = doc.getBoolean("isApproved")
+            ?: doc.getBoolean("approved")
+            ?: (subStatus.equals("APPROVED", ignoreCase = true) || subStatus.equals("ACTIVE", ignoreCase = true))
         ProviderEntity(
             id = doc.id,
             name = doc.getString("name") ?: "",
@@ -35,7 +64,7 @@ internal fun parseProviderSnapshot(doc: DocumentSnapshot): ProviderEntity? = try
             categoryId = doc.getString("categoryId") ?: "",
             area = doc.getString("area") ?: doc.getString("localArea") ?: "",
             isVip = doc.getBoolean("isVip") ?: doc.getBoolean("vip") ?: false,
-            subscriptionStatus = doc.getString("subscriptionStatus") ?: "APPROVED",
+            subscriptionStatus = subStatus,
             isAvailable = doc.getBoolean("isAvailable") ?: doc.getBoolean("available") ?: true,
             cityId = doc.getString("cityId") ?: "",
             localNeighborhood = doc.getString("localNeighborhood") ?: "",
@@ -56,7 +85,8 @@ internal fun parseProviderSnapshot(doc: DocumentSnapshot): ProviderEntity? = try
             isChatDisabled = doc.getBoolean("isChatDisabled") ?: doc.getBoolean("chatDisabled") ?: false,
             isDeleted = doc.getBoolean("isDeleted") ?: doc.getBoolean("deleted") ?: false,
             providerType = doc.getString("providerType") ?: "",
-            updatedAt = doc.getLong("updatedAt") ?: 0L
+            updatedAt = doc.getLong("updatedAt") ?: 0L,
+            isApproved = approved
         )
     } catch (ex: Exception) {
         com.example.utils.SafeLog.warn("RealtimeCore", "Provider fallback parse failed for ${doc.id}: ${ex.message}")
@@ -115,8 +145,10 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                 val fbUser = FirebaseAuth.getInstance().currentUser
                 if (fbUser != null && !fbUser.isAnonymous && snapshot.contains("adminPassword")) {
                     val emailLower = fbUser.email.orEmpty().trim().lowercase(java.util.Locale.ROOT)
-                    val isKnownStaffEmail = emailLower == com.example.utils.AdminSecurityManager.OWNER_EMAIL.lowercase(java.util.Locale.ROOT) ||
-                        emailLower == com.example.utils.AdminSecurityManager.ADMIN_EMAIL.lowercase(java.util.Locale.ROOT)
+                    val isKnownStaffEmail = fbUser.isEmailVerified && (
+                        emailLower == com.example.utils.AdminSecurityManager.OWNER_EMAIL.lowercase(java.util.Locale.ROOT) ||
+                            emailLower == com.example.utils.AdminSecurityManager.ADMIN_EMAIL.lowercase(java.util.Locale.ROOT)
+                        )
                     val tokenTask = fbUser.getIdToken(false)
                     val claimRole = if (tokenTask.isSuccessful) {
                         com.example.utils.AdminSecurityManager.resolveRoleFromFirebaseClaims(tokenTask.result?.claims)
@@ -129,7 +161,8 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
                     }
                 }
                 snapshot.toObject(AdminSettingsEntity::class.java)?.let {
-                    val cleanSettings = it.copy(ownerPassword = "")
+                    val merged = applyLegacySettingsAliases(snapshot, it)
+                    val cleanSettings = merged.copy(ownerPassword = "")
                     appState._settings.value = cleanSettings
                     appState._maxKmRadius.value = cleanSettings.maxSearchRadiusKm
                     appState._hasLoadedRemoteSettings.value = true
@@ -175,4 +208,41 @@ internal fun RealtimeSyncHelper.registerCoreRealtimeListeners(
             com.example.utils.SafeLog.warn("RealtimeSyncHelper", "navigation_settings TTL fetch skipped: ${e.message}")
         }
     }
+}
+
+private fun applyLegacySettingsAliases(
+    snapshot: DocumentSnapshot,
+    base: AdminSettingsEntity
+): AdminSettingsEntity {
+    fun resolveFlag(canonicalKey: String, currentValue: Boolean, vararg legacyKeys: String): Boolean {
+        if (snapshot.contains(canonicalKey)) return currentValue
+        for (k in legacyKeys) {
+            val v = runCatching { snapshot.getBoolean(k) }.getOrNull()
+            if (v != null) return v
+        }
+        return currentValue
+    }
+    return base.copy(
+        isMaintenanceActive = resolveFlag("isMaintenanceActive", base.isMaintenanceActive, "maintenanceActive", "maintenanceMode", "maintenance"),
+        isSpeechSearchEnabled = resolveFlag("isSpeechSearchEnabled", base.isSpeechSearchEnabled, "speechSearchEnabled"),
+        isNotificationsEnabled = resolveFlag("isNotificationsEnabled", base.isNotificationsEnabled, "notificationsEnabled"),
+        isMapFeatureEnabled = resolveFlag("isMapFeatureEnabled", base.isMapFeatureEnabled, "mapFeatureEnabled"),
+        isAssistantEnabled = resolveFlag("isAssistantEnabled", base.isAssistantEnabled, "assistantEnabled"),
+        isAssistantIconVisible = resolveFlag("isAssistantIconVisible", base.isAssistantIconVisible, "assistantIconVisible"),
+        isPaymentEnabled = resolveFlag("isPaymentEnabled", base.isPaymentEnabled, "paymentEnabled"),
+        isBookingPaymentRequired = resolveFlag("isBookingPaymentRequired", base.isBookingPaymentRequired, "bookingPaymentRequired"),
+        isCommissionEnabled = resolveFlag("isCommissionEnabled", base.isCommissionEnabled, "commissionEnabled"),
+        isStoresEnabled = resolveFlag("isStoresEnabled", base.isStoresEnabled, "storesEnabled"),
+        isPropertiesEnabled = resolveFlag("isPropertiesEnabled", base.isPropertiesEnabled, "propertiesEnabled"),
+        isUserPasswordRequired = resolveFlag("isUserPasswordRequired", base.isUserPasswordRequired, "userPasswordRequired"),
+        isBookingsIconVisible = resolveFlag("isBookingsIconVisible", base.isBookingsIconVisible, "bookingsIconVisible"),
+        isMapsIconVisible = resolveFlag("isMapsIconVisible", base.isMapsIconVisible, "mapsIconVisible"),
+        isChatTextEnabled = resolveFlag("isChatTextEnabled", base.isChatTextEnabled, "chatTextEnabled"),
+        isChatAudioEnabled = resolveFlag("isChatAudioEnabled", base.isChatAudioEnabled, "chatAudioEnabled"),
+        isChatImageEnabled = resolveFlag("isChatImageEnabled", base.isChatImageEnabled, "chatImageEnabled"),
+        isChatVideoEnabled = resolveFlag("isChatVideoEnabled", base.isChatVideoEnabled, "chatVideoEnabled"),
+        isChatCallEnabled = resolveFlag("isChatCallEnabled", base.isChatCallEnabled, "chatCallEnabled"),
+        isBookingEnabled = resolveFlag("isBookingEnabled", base.isBookingEnabled, "bookingEnabled"),
+        isEcoMapDefault = resolveFlag("isEcoMapDefault", base.isEcoMapDefault, "ecoMapDefault")
+    )
 }

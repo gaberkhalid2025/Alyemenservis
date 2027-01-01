@@ -88,12 +88,10 @@ class InstantRequestViewModel @Inject constructor(
 
         var query: Query = firestore.collection("instant_requests")
         if (isProvider) {
-            query = query.whereIn("status", listOf("WAITING_FOR_OFFERS", "REVIEWING_OFFERS", "PENDING"))
-                .orderBy("createdAt", Query.Direction.DESCENDING)
+            query = query.whereEqualTo("status", "WAITING_FOR_OFFERS")
                 .limit(50)
         } else if (currentUserId.isNotBlank()) {
             query = query.whereEqualTo("userId", currentUserId)
-                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(50)
         } else {
             _instantRequests.value = emptyList()
@@ -118,8 +116,10 @@ class InstantRequestViewModel @Inject constructor(
                 } else {
                     items
                 }
-            }
-            _instantRequests.value = list
+            }.sortedByDescending { it.createdAt }
+            val merged = (_instantRequests.value.filterNot { existing -> list.any { it.id == existing.id } } + list)
+                .sortedByDescending { it.createdAt }
+            _instantRequests.value = merged
         }
     }
 
@@ -184,13 +184,22 @@ class InstantRequestViewModel @Inject constructor(
         val resolvedSection = normalizeInstantSectionCode(sectionType.ifBlank { categoryId })
         val now = System.currentTimeMillis()
         val hashedCancelPin = com.example.utils.SecureHasher.hashPin(safePin)
+        val fbUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }
+            .getOrNull()?.takeIf { !it.isAnonymous }?.uid?.takeIf { it.isNotBlank() }.orEmpty()
+        val resolvedUserId = when {
+            userId.isNotBlank() && !userId.equals("guest", ignoreCase = true) &&
+                !userId.startsWith("user_") && !userId.startsWith("usr_") -> userId
+            fbUid.isNotBlank() -> fbUid
+            userId.isNotBlank() && !userId.equals("guest", ignoreCase = true) -> userId
+            else -> userPhone
+        }
         val req = InstantRequestEntity(
             id = reqId,
             requestCode = code,
             rawPin = safePin,
             cancellationPassword = hashedCancelPin,
             pinHash = hashedCancelPin,
-            userId = if (userId.isNotBlank()) userId else userPhone,
+            userId = resolvedUserId,
             userName = userName.ifBlank { "عميل" },
             userPhone = userPhone,
             userCity = userCity,
@@ -344,6 +353,19 @@ class InstantRequestViewModel @Inject constructor(
         )
     }
 
+    fun observeQuickServiceConfig(
+        onUpdate: (QuickServiceConfig) -> Unit
+    ): ListenerRegistration {
+        return firestore.collection("settings").document("quick_service")
+            .addSnapshotListener { doc, _ ->
+                if (doc != null && doc.exists()) {
+                    onUpdate(QuickServiceConfig.fromMap(doc.data))
+                } else {
+                    onUpdate(QuickServiceConfig())
+                }
+            }
+    }
+
     override fun onCleared() {
         super.onCleared()
         requestsListener?.remove()
@@ -351,3 +373,37 @@ class InstantRequestViewModel @Inject constructor(
         offersListener?.remove()
     }
 }
+
+data class QuickServiceConfig(
+    val isQuickServiceActive: Boolean = true,
+    val quickServiceTitle: String = "اطلب خدمتك الفورية ⚡",
+    val quickServiceDescription: String = "أرسل طلبك وسيصلك أقرب مقدم خدمة معتمد في دقائق",
+    val allowAudioRecording: Boolean = true,
+    val allowImageUpload: Boolean = true,
+    val allowLiveLocation: Boolean = true,
+    val maxImagesAllowed: String = "3",
+    val maxAudioSeconds: String = "60",
+    val broadcastRadiusKm: String = "10",
+    val defaultResponseWindowMinutes: String = "5"
+) {
+    companion object {
+        fun fromMap(data: Map<String, Any?>?): QuickServiceConfig {
+            if (data == null) return QuickServiceConfig()
+            return QuickServiceConfig(
+                isQuickServiceActive = (data["isQuickServiceActive"] as? Boolean) ?: true,
+                quickServiceTitle = (data["quickServiceTitle"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: "اطلب خدمتك الفورية ⚡",
+                quickServiceDescription = (data["quickServiceDescription"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: "أرسل طلبك وسيصلك أقرب مقدم خدمة معتمد في دقائق",
+                allowAudioRecording = (data["allowAudioRecording"] as? Boolean) ?: true,
+                allowImageUpload = (data["allowImageUpload"] as? Boolean) ?: true,
+                allowLiveLocation = (data["allowLiveLocation"] as? Boolean) ?: true,
+                maxImagesAllowed = (data["maxImagesAllowed"] as? String)?.takeIf { it.isNotBlank() } ?: "3",
+                maxAudioSeconds = (data["maxAudioSeconds"] as? String)?.takeIf { it.isNotBlank() } ?: "60",
+                broadcastRadiusKm = (data["broadcastRadiusKm"] as? String)?.takeIf { it.isNotBlank() } ?: "10",
+                defaultResponseWindowMinutes = (data["defaultResponseWindowMinutes"] as? String)?.takeIf { it.isNotBlank() } ?: "5"
+            )
+        }
+    }
+}
+

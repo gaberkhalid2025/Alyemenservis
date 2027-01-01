@@ -1,5 +1,6 @@
 import { createFirestoreAdminClient, isFirebaseAdminConfigured } from "./firebase-admin.js";
 import { getUrlEndpoint, handleImageAuth, handleImageDelete, handleImageUpload } from "./imagekit.js";
+import { handlePushNotification } from "./notifications.js";
 import { handleAcceptOffer, handleRecalculateRating, handleResetUserPassword, handleSetUserRole, handleVerifyPayment } from "./sensitive-ops.js";
 
 function parseJsonBody(req) {
@@ -159,6 +160,10 @@ export function createHandler({ env = process.env, fetchImpl = fetch, adminDb = 
       }
       if (path === "/ratings/recalculate" && method === "POST") {
         const result = await handleRecalculateRating(body, env, user, db);
+        return send(result.body, result.status);
+      }
+      if (path === "/notifications/push" && method === "POST") {
+        const result = await handlePushNotification(body, env, user, db);
         return send(result.body, result.status);
       }
 

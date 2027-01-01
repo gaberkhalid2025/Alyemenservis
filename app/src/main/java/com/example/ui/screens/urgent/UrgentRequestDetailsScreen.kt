@@ -57,6 +57,14 @@ fun UrgentRequestDetailsScreen(
     androidx.activity.compose.BackHandler(enabled = true, onBack = onNavigateBack)
 
     val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
+    val currentUserPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
+    val fbUid = remember {
+        runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }
+            .getOrNull()?.takeIf { !it.isAnonymous }?.uid.orEmpty()
+    }
+    val cleanUserPhone = remember(currentUserPhone) {
+        com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(currentUserPhone)
+    }
     val isProvider = viewModel.isProviderUser
 
     val request by instantViewModel.selectedRequest.collectAsStateWithLifecycle()
@@ -128,9 +136,12 @@ fun UrgentRequestDetailsScreen(
             } else {
                 UrgentRequestDetailsContent(request = req, themeColors = activeTheme)
 
+                val isRequestOwner = (fbUid.isNotBlank() && req.userId == fbUid) ||
+                    (currentUserId.isNotBlank() && currentUserId != "guest" && req.userId == currentUserId) ||
+                    (cleanUserPhone.isNotBlank() && cleanUserPhone == com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(req.userPhone))
                 UrgentOffersList(
                     offers = offers,
-                    isOwner = req.userId == currentUserId,
+                    isOwner = isRequestOwner,
                     themeColors = activeTheme,
                     onAcceptOffer = { offer ->
                         instantViewModel.acceptOffer(req.id, offer.id, offer.technicianPhone) { success, msg ->

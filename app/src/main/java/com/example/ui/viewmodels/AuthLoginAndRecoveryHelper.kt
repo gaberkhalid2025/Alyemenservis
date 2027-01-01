@@ -115,18 +115,24 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
             val altEmail = "${finalPhone}@yemen-services.app"
             val expectedEmails = setOf(primaryEmail, legacyEmail, altEmail)
             val preCurEmail = auth.currentUser?.email.orEmpty()
-            if (auth.currentUser == null || auth.currentUser?.isAnonymous == true ||
-                expectedEmails.none { it.equals(preCurEmail, ignoreCase = true) }
-            ) {
-                for (candidateEmail in expectedEmails) {
-                    val signedIn = withTimeoutOrNull(5_000L) {
-                        runCatching {
-                            auth.signInWithEmailAndPassword(candidateEmail, cleanPassword).await()
-                            true
-                        }.getOrDefault(false)
-                    } ?: false
-                    if (signedIn) break
+            var preVerifiedByFirebaseAuth = false
+            for (candidateEmail in expectedEmails) {
+                val signedIn = withTimeoutOrNull(5_000L) {
+                    runCatching {
+                        auth.signInWithEmailAndPassword(candidateEmail, cleanPassword).await()
+                        true
+                    }.getOrDefault(false)
+                } ?: false
+                if (signedIn) {
+                    preVerifiedByFirebaseAuth = true
+                    break
                 }
+            }
+            if (!preVerifiedByFirebaseAuth && auth.currentUser != null && auth.currentUser?.isAnonymous == false &&
+                expectedEmails.any { it.equals(preCurEmail, ignoreCase = true) }
+            ) {
+                // جلسة سابقة لنفس الحساب لكن كلمة المرور الحالية لم تُطابق بعد عبر Firebase Auth؛ نكمل التحقق من الوثيقة
+                preVerifiedByFirebaseAuth = false
             }
 
             var matchedDoc: DocumentSnapshot? = null
@@ -156,7 +162,7 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                         val validDoc = docs.firstOrNull { doc ->
                             val isDeleted = doc.getBoolean("isDeleted") == true
                             val hasCredential = !doc.getString("passwordHash").isNullOrBlank() || !doc.getString("password").isNullOrBlank()
-                            !isDeleted && hasCredential
+                            !isDeleted && (hasCredential || preVerifiedByFirebaseAuth)
                         }
                         if (validDoc != null) col to validDoc else null
                     }
@@ -175,15 +181,31 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                 val storedHash = targetDoc.getString("passwordHash")?.trim().orEmpty()
                     .ifBlank { targetDoc.getString("password")?.trim().orEmpty() }
                 val fieldUsed = if (!targetDoc.getString("passwordHash").isNullOrBlank()) "passwordHash" else "password"
-                val isVerified = SecureHasher.verifyPassword(cleanPassword, storedHash) ||
-                    PasswordHasher.verifyPassword(cleanPassword, storedHash) ||
-                    SecureAdminStorage.verifyAndMigrate(
-                        docRef = targetDoc.reference,
-                        inputPassword = cleanPassword,
-                        storedPassOrHash = storedHash,
-                        fieldName = fieldUsed
+                val isVerified = preVerifiedByFirebaseAuth || (
+                    storedHash.isNotBlank() && (
+                        SecureHasher.verifyPassword(cleanPassword, storedHash) ||
+                            PasswordHasher.verifyPassword(cleanPassword, storedHash) ||
+                            SecureAdminStorage.verifyAndMigrate(
+                                docRef = targetDoc.reference,
+                                inputPassword = cleanPassword,
+                                storedPassOrHash = storedHash,
+                                fieldName = fieldUsed
+                            )
+                        )
                     )
                 if (isVerified) {
+                    if (!preVerifiedByFirebaseAuth &&
+                        matchedCol in listOf("registered_users", "users") &&
+                        storedHash.isNotBlank() &&
+                        SecureHasher.needsRehash(storedHash, forPin = false)
+                    ) {
+                        val upgraded = SecureHasher.hashPassword(cleanPassword)
+                        if (upgraded.isNotBlank()) {
+                            runCatching {
+                                targetDoc.reference.update(mapOf("passwordHash" to upgraded, "password" to ""))
+                            }
+                        }
+                    }
                     val userName = targetDoc.getString("name")?.takeIf { it.isNotBlank() }
                         ?: targetDoc.getString("fullName")?.takeIf { it.isNotBlank() }
                         ?: targetDoc.getString("title")?.takeIf { it.isNotBlank() }

@@ -157,11 +157,16 @@ internal fun saveStoreOp(vm: AdminViewModel, store: StoreEntity) {
                 "cityId" to uploadedStore.cityId,
                 "localNeighborhood" to uploadedStore.localNeighborhood,
                 "workingHours" to uploadedStore.workingHours,
+                "latitude" to uploadedStore.latitude,
+                "longitude" to uploadedStore.longitude,
                 "logoImage" to uploadedStore.logoImage,
                 "coverImage" to uploadedStore.coverImage,
                 "images" to uploadedStore.images,
                 "pdfFileUri" to uploadedStore.pdfFileUri,
                 "pdfFileBase64" to uploadedStore.pdfFileBase64,
+                "productAttachmentsJson" to uploadedStore.productAttachmentsJson,
+                "specialOffersJson" to uploadedStore.specialOffersJson,
+                "isOpen" to uploadedStore.isOpen,
                 "updatedAt" to uploadedStore.updatedAt
             )
             vm.db.collection("stores").document(targetId).update(ownerUpdate)

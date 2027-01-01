@@ -219,7 +219,7 @@ fun StoreListItemCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(store.name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
                         Spacer(modifier = Modifier.width(4.dp))
-                        if (store.isVip) {
+                        if (store.isVip && settingsState.showVipBadge) {
                             Box(
                                 modifier = Modifier
                                     .background(StatusAmberDark, RoundedCornerShape(4.dp))
@@ -229,7 +229,7 @@ fun StoreListItemCard(
                             }
                             Spacer(modifier = Modifier.width(3.dp))
                         }
-                        if (store.isVerified) {
+                        if (store.isVerified && settingsState.showVerifiedBadge) {
                             Box(
                                 modifier = Modifier
                                     .background(StatusInfo, RoundedCornerShape(4.dp))

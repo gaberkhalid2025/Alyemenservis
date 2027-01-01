@@ -41,8 +41,10 @@ internal fun RealtimeSyncHelper.registerCatalogAndOpsRealtimeListeners(
     val isStaffByClaims = com.example.utils.AdminSecurityManager.resolveRoleFromFirebaseClaims(cachedClaims) != null
     val emailPrefix = fbUser?.email?.substringBefore("@").orEmpty()
     val emailLower = fbUser?.email.orEmpty().trim().lowercase()
-    val isKnownStaffEmail = emailLower == com.example.utils.AdminSecurityManager.OWNER_EMAIL.lowercase() ||
-        emailLower == com.example.utils.AdminSecurityManager.ADMIN_EMAIL.lowercase()
+    val isKnownStaffEmail = fbUser?.isEmailVerified == true && (
+        emailLower == com.example.utils.AdminSecurityManager.OWNER_EMAIL.lowercase() ||
+            emailLower == com.example.utils.AdminSecurityManager.ADMIN_EMAIL.lowercase()
+        )
     val isStaffAuth = isStaffByClaims || (fbUser != null && !fbUser.isAnonymous && isKnownStaffEmail)
 
     val rawEmailPhone = emailPrefix
