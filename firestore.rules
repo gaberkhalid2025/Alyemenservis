@@ -276,10 +276,7 @@ service cloud.firestore {
 
     function canUpdateCoreEntity() {
       let isOwn = matchesOwnerFast(resource.data, request.auth.uid, appEmailLocalFast());
-      return isRealUser() && (
-        (isOwn && !isProtectedEntityFieldChanged() && validOptionalImageOnUpdate()) ||
-        (!isOwn && isValidSparkRatingSummaryUpdate())
-      );
+      return isRealUser() && isOwn && !isProtectedEntityFieldChanged() && validOptionalImageOnUpdate();
     }
 
     function okImageUrl(val) {

@@ -80,6 +80,15 @@ function makeFakeDb() {
       claims.set(`pwd:${uid}`, newPassword);
       return { ok: true };
     },
+    async queryRatingsByTarget(targetId) {
+      const out = [];
+      for (const [path, doc] of docs.entries()) {
+        if (path.startsWith("ratings/") && doc?.data?.targetId === targetId) {
+          out.push(doc);
+        }
+      }
+      return out;
+    },
   };
 }
 
@@ -653,6 +662,66 @@ test("POST /auth blocks non-staff user from uploading into another user's folder
   });
   assert.equal(allowed.statusCode, 200);
 });
+
+test("POST /ratings/recalculate computes authoritative average ignoring unapproved and client-spoofed values", async () => {
+  const db = makeFakeDb();
+  db.docs.set("stores/store_r1", {
+    updateTime: "2027-01-01T00:00:00Z",
+    data: { id: "store_r1", name: "متجر التقييم", rating: 1.0, numReviews: 1 },
+  });
+  db.docs.set("ratings/rat_1", { data: { targetId: "store_r1", rating: 5, isApproved: true } });
+  db.docs.set("ratings/rat_2", { data: { targetId: "store_r1", rating: 4, isApproved: true } });
+  db.docs.set("ratings/rat_3", { data: { targetId: "store_r1", rating: 1, isApproved: false } });
+  db.docs.set("ratings/rat_4", { data: { targetId: "store_r1", rating: 99, isApproved: true } });
+
+  const handler = createHandler({
+    env: makeEnv(),
+    fetchImpl: makeFetch({ user: { localId: "uid_alice", email: "alice@example.com", emailVerified: true } }),
+    adminDb: db,
+  });
+
+  const ok = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/ratings/recalculate",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetId: "store_r1", targetType: "STORE", rating: 5.0, numReviews: 999 },
+    },
+    res: ok,
+  });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.payload.rating, 4.5);
+  assert.equal(ok.payload.numReviews, 2);
+  assert.equal(ok.payload.reviewsCount, 2);
+  assert.equal(db.commits[0][0].update.fields.rating.doubleValue, 4.5);
+  assert.equal(db.commits[0][0].update.fields.numReviews.integerValue, "2");
+
+  const badType = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/ratings/recalculate",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetId: "store_r1", targetType: "USERS" },
+    },
+    res: badType,
+  });
+  assert.equal(badType.statusCode, 400);
+
+  const missing = mockRes();
+  await handler({
+    req: {
+      method: "POST",
+      path: "/ratings/recalculate",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { targetId: "store_missing", targetType: "STORE" },
+    },
+    res: missing,
+  });
+  assert.equal(missing.statusCode, 404);
+});
+
 
 
 

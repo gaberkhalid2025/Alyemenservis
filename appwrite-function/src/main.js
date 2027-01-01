@@ -1,6 +1,6 @@
 import { createFirestoreAdminClient, isFirebaseAdminConfigured } from "./firebase-admin.js";
 import { getUrlEndpoint, handleImageAuth, handleImageDelete, handleImageUpload } from "./imagekit.js";
-import { handleAcceptOffer, handleResetUserPassword, handleSetUserRole, handleVerifyPayment } from "./sensitive-ops.js";
+import { handleAcceptOffer, handleRecalculateRating, handleResetUserPassword, handleSetUserRole, handleVerifyPayment } from "./sensitive-ops.js";
 
 function parseJsonBody(req) {
   if (req.bodyJson && typeof req.bodyJson === "object") return req.bodyJson;
@@ -155,6 +155,10 @@ export function createHandler({ env = process.env, fetchImpl = fetch, adminDb = 
       }
       if (path === "/admin/reset-password" && method === "POST") {
         const result = await handleResetUserPassword(body, env, user, db);
+        return send(result.body, result.status);
+      }
+      if (path === "/ratings/recalculate" && method === "POST") {
+        const result = await handleRecalculateRating(body, env, user, db);
         return send(result.body, result.status);
       }
 

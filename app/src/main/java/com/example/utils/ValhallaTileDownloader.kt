@@ -49,6 +49,7 @@ object ValhallaTileDownloader {
     private const val TMP_DIR_NAME = "valhalla_tmp"
     private const val OLD_DIR_NAME = "valhalla_old"
     private const val MIN_TILE_BYTES = 10L * 1024L * 1024L
+    private const val MAX_TAR_BYTES = 400L * 1024L * 1024L
     private const val MIN_FREE_BYTES = 140L * 1024L * 1024L
 
     private class CountingInputStream(input: InputStream) : FilterInputStream(input) {
@@ -247,14 +248,19 @@ object ValhallaTileDownloader {
         uri: Uri,
         onProgress: (Float, String) -> Unit = { _, _ -> }
     ): Result<Boolean> = withContext(Dispatchers.IO) {
+        if (context.filesDir.usableSpace < MIN_FREE_BYTES) {
+            return@withContext Result.failure(IOException("مساحة التخزين غير كافية (يلزم نحو 140 ميجابايت للتثبيت الآمن)"))
+        }
         try {
+            onProgress(0.03f, "جاري فحص ملف الخرائط المختار من ذاكرة الهاتف...")
             val totalHint = runCatching {
                 context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
             }.getOrDefault(-1L)
             val input = context.contentResolver.openInputStream(uri)
-                ?: return@withContext Result.failure(IOException("تعذر فتح الملف"))
+                ?: return@withContext Result.failure(IOException("تعذر فتح الملف المحدد"))
             input.use { installFromZip(context, it, totalHint, uri.toString(), onProgress) }
         } catch (e: CancellationException) {
+            File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
             throw e
         } catch (t: Throwable) {
             File(context.filesDir, TMP_DIR_NAME).deleteRecursively()
@@ -295,7 +301,20 @@ object ValhallaTileDownloader {
         tmpDir.mkdirs()
         val tmpTar = File(tmpDir, TILE_FILE_NAME)
         val digest = MessageDigest.getInstance("SHA-256")
-        val countingIn = CountingInputStream(BufferedInputStream(input, 32768))
+        val bufferedIn = BufferedInputStream(input, 32768)
+        bufferedIn.mark(8)
+        val magic = ByteArray(4)
+        val magicRead = bufferedIn.read(magic)
+        bufferedIn.reset()
+        val isZipHeader = magicRead >= 4 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte() &&
+            ((magic[2] == 0x03.toByte() && magic[3] == 0x04.toByte()) ||
+             (magic[2] == 0x05.toByte() && magic[3] == 0x06.toByte()))
+        if (!isZipHeader) {
+            tmpDir.deleteRecursively()
+            return Result.failure(IOException("الملف المختار ليس أرشيف ZIP صالحاً. اختر ملف yemen_valhalla_tiles.zip"))
+        }
+
+        val countingIn = CountingInputStream(bufferedIn)
         var bytes = 0L
         var found = false
         var lastReportedPercent = -1
@@ -314,9 +333,12 @@ object ValhallaTileDownloader {
                         val buf = ByteArray(32768)
                         var n: Int
                         while (zip.read(buf).also { n = it } != -1) {
+                            bytes += n
+                            if (bytes > MAX_TAR_BYTES) {
+                                throw IOException("حجم حزمة الخرائط داخل الأرشيف يتجاوز الحد المسموح به (400 MB)")
+                            }
                             fos.write(buf, 0, n)
                             digest.update(buf, 0, n)
-                            bytes += n
 
                             val fraction = if (totalHint > 0L) {
                                 (countingIn.bytesRead.toFloat() / totalHint.toFloat()).coerceIn(0f, 1f)

@@ -1132,8 +1132,13 @@ test('28. حدود ملخص التقييم (averageRating/reviewsCount) وحقو
   }).firestore();
   const unauthDb = testEnv.unauthenticatedContext().firestore();
 
-  // تحديث تقييم سليم ضمن النطاق (1..5 و ±1)
-  await assertSucceeds(
+  const ownerDb = testEnv.authenticatedContext(PROVIDER_UID, {
+    firebase: { sign_in_provider: 'password' },
+  }).firestore();
+  const staffDb = testEnv.authenticatedContext('admin_rating', STAFF_CLAIMS).firestore();
+
+  // إغلاق ثغرة التقييمات (Doc 1 #13): منع العملاء وأصحاب الصفحات من تعديل ملخص التقييم مباشرة
+  await assertFails(
     customerDb.collection('stores').doc('store_rate_bounds').update({
       rating: 4.2,
       averageRating: 4.2,
@@ -1141,7 +1146,14 @@ test('28. حدود ملخص التقييم (averageRating/reviewsCount) وحقو
       reviewsCount: 6,
     })
   );
-  // رفض averageRating خارج النطاق أو قفز reviewsCount
+  await assertFails(
+    ownerDb.collection('stores').doc('store_rate_bounds').update({
+      rating: 5.0,
+      averageRating: 5.0,
+      numReviews: 100,
+      reviewsCount: 100,
+    })
+  );
   await assertFails(
     customerDb.collection('stores').doc('store_rate_bounds').update({
       rating: 4.5,
@@ -1150,12 +1162,13 @@ test('28. حدود ملخص التقييم (averageRating/reviewsCount) وحقو
       reviewsCount: 7,
     })
   );
-  await assertFails(
-    customerDb.collection('stores').doc('store_rate_bounds').update({
-      rating: 4.5,
-      averageRating: 4.5,
-      numReviews: 7,
-      reviewsCount: 99,
+  // السماح للإدارة/الخادم الموثوق فقط بتحديث ملخص التقييم
+  await assertSucceeds(
+    staffDb.collection('stores').doc('store_rate_bounds').update({
+      rating: 4.2,
+      averageRating: 4.2,
+      numReviews: 6,
+      reviewsCount: 6,
     })
   );
 

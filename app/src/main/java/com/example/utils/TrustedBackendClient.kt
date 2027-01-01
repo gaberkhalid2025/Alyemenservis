@@ -141,4 +141,14 @@ object TrustedBackendClient {
             .put("newPassword", newPassword.trim())
         return postAuthenticated("/admin/reset-password", payload)
     }
+
+    suspend fun recalculateTargetRating(
+        targetId: String,
+        targetType: String
+    ): Result<JSONObject> {
+        val payload = JSONObject()
+            .put("targetId", targetId.trim())
+            .put("targetType", targetType.trim().uppercase())
+        return postAuthenticated("/ratings/recalculate", payload)
+    }
 }

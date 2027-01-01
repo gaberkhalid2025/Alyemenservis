@@ -552,3 +552,87 @@ export async function handleResetUserPassword(body, env, user, adminDb) {
   }
   throw partialError;
 }
+
+const RATING_TARGET_COLLECTIONS = Object.freeze({
+  PROVIDER: "providers",
+  TECHNICIAN: "providers",
+  STORE: "stores",
+  RESTAURANT: "stores",
+  MEDICAL: "stores",
+  PROPERTY: "properties",
+});
+
+/**
+ * POST /ratings/recalculate
+ * Server-authoritative rating summary recalculation (Doc 1 #13).
+ * Never trusts client-supplied averages or review counts; recomputes directly from stored ratings.
+ */
+export async function handleRecalculateRating(body, env, user, adminDb) {
+  if (!user?.uid) {
+    return { status: 401, body: { error: "Unauthorized" } };
+  }
+  const targetId = String(body?.targetId || "").trim();
+  const targetType = String(body?.targetType || "").trim().toUpperCase();
+  const collectionName = RATING_TARGET_COLLECTIONS[targetType];
+
+  if (!ID_PATTERN.test(targetId)) {
+    return { status: 400, body: { error: "Invalid targetId" } };
+  }
+  if (!collectionName) {
+    return { status: 400, body: { error: "Unsupported targetType" } };
+  }
+
+  const targetDoc = await adminDb.getDoc(`${collectionName}/${targetId}`);
+  if (!targetDoc) {
+    return { status: 404, body: { error: "Target entity not found" } };
+  }
+
+  const ratingDocs = await adminDb.queryRatingsByTarget(targetId);
+  const validRatings = [];
+  for (const doc of Array.isArray(ratingDocs) ? ratingDocs : []) {
+    const d = doc?.data || {};
+    if (d.isApproved === false || d.approved === false) continue;
+    const score = Number(d.rating);
+    if (!Number.isFinite(score) || score < 1 || score > 5) continue;
+    validRatings.push(score);
+  }
+
+  const count = validRatings.length;
+  const average = count > 0
+    ? Math.min(5, Math.max(1, Math.round((validRatings.reduce((a, b) => a + b, 0) / count) * 100) / 100))
+    : 0;
+  const now = Date.now();
+
+  await adminDb.commitWrites((projectId) => [
+    {
+      update: {
+        name: fullDocResourceName(projectId, `${collectionName}/${targetId}`),
+        fields: encodeFields({
+          rating: average,
+          averageRating: average,
+          numReviews: count,
+          reviewsCount: count,
+          updatedAt: now,
+        }),
+      },
+      updateMask: {
+        fieldPaths: ["rating", "averageRating", "numReviews", "reviewsCount", "updatedAt"],
+      },
+      currentDocument: targetDoc.updateTime ? { updateTime: targetDoc.updateTime } : undefined,
+    },
+  ]);
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      targetId,
+      targetType,
+      rating: average,
+      averageRating: average,
+      numReviews: count,
+      reviewsCount: count,
+    },
+  };
+}
+

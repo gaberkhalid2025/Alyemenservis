@@ -182,6 +182,41 @@ export function createFirestoreAdminClient(env = process.env, fetchImpl = fetch)
       return decodeFirestoreDoc(await res.json());
     },
 
+    async queryRatingsByTarget(targetId) {
+      const { accessToken, projectId } = await getAdminAccessToken(env, fetchImpl);
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:runQuery`;
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: "ratings" }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: "targetId" },
+                op: "EQUAL",
+                value: { stringValue: String(targetId) },
+              },
+            },
+            limit: 500,
+          },
+        }),
+      });
+      if (!res.ok) {
+        const err = new Error(`Firestore ratings query failed (${res.status})`);
+        err.status = 502;
+        throw err;
+      }
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return [];
+      return rows
+        .map((row) => decodeFirestoreDoc(row?.document))
+        .filter(Boolean);
+    },
+
     async commitWrites(buildWrites) {
       const { accessToken, projectId } = await getAdminAccessToken(env, fetchImpl);
       const writes = buildWrites(projectId);

@@ -1,11 +1,15 @@
 package com.example.ui.screens.map
 
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Emergency
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,13 +37,36 @@ internal fun MapOfflineDownloadDialog(
     onTilesDownloaded: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var isDownloading by remember { mutableStateOf(false) }
-    var downloadProgress by remember { mutableFloatStateOf(0f) }
-    var downloadStatusText by remember { mutableStateOf("") }
+    var isBusy by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var statusText by remember { mutableStateOf("") }
+
+    val localZipLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null || isBusy) return@rememberLauncherForActivityResult
+        isBusy = true
+        progress = 0.02f
+        statusText = "جاري قراءة ملف الخرائط من ذاكرة الهاتف..."
+        coroutineScope.launch {
+            val result = ValhallaTileDownloader.importFromUri(context, uri) { p, status ->
+                progress = p
+                statusText = status
+            }
+            if (result.isSuccess) {
+                onTilesDownloaded()
+                onDismiss()
+                snackbarHostState.showSnackbar("✅ تم استيراد وتثبيت خرائط اليمن من ذاكرة الهاتف بنجاح!")
+            } else {
+                isBusy = false
+                snackbarHostState.showSnackbar("❌ فشل الاستيراد: ${result.exceptionOrNull()?.message ?: "يرجى اختيار ملف yemen_valhalla_tiles.zip صالح."}")
+            }
+        }
+    }
 
     val scheme = MaterialTheme.colorScheme
     AlertDialog(
-        onDismissRequest = { if (!isDownloading) onDismiss() },
+        onDismissRequest = { if (!isBusy) onDismiss() },
         containerColor = scheme.surface,
         titleContentColor = scheme.onSurface,
         textContentColor = scheme.onSurface,
@@ -53,53 +80,80 @@ internal fun MapOfflineDownloadDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "للحصول على أدق النتائج والملاحة في اليمن بدون إنترنت، يرجى تحميل حزمة خرائط اليمن.\nحجم التنزيل: ~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت مضغوطة (تُفكّ إلى ~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت على الجهاز).",
+                    "للحصول على أدق النتائج والملاحة في اليمن بدون إنترنت، يمكنك تحميل حزمة الخرائط مباشرة من المستودع أو استيرادها من ذاكرة الهاتف.\nحجم الحزمة: ~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت مضغوطة (تُفكّ إلى ~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت).",
                     color = scheme.onSurface,
                     fontSize = 13.sp
                 )
-                if (isDownloading) {
+                if (isBusy) {
                     LinearProgressIndicator(
-                        progress = { downloadProgress },
+                        progress = { progress },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                         color = scheme.primary,
                         trackColor = scheme.surfaceVariant
                     )
-                    Text(downloadStatusText, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        },
-        confirmButton = {
-            if (!isDownloading) {
-                Button(
-                    onClick = {
-                        isDownloading = true
-                        coroutineScope.launch {
-                            val result = ValhallaTileDownloader.downloadAndExtractTiles(context) { p, status ->
-                                downloadProgress = p
-                                downloadStatusText = status
+                    Text(statusText, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                } else {
+                    Button(
+                        onClick = {
+                            isBusy = true
+                            progress = 0.02f
+                            statusText = "جاري الاتصال بالمستودع..."
+                            coroutineScope.launch {
+                                val result = ValhallaTileDownloader.downloadAndExtractTiles(context) { p, status ->
+                                    progress = p
+                                    statusText = status
+                                }
+                                if (result.isSuccess) {
+                                    onTilesDownloaded()
+                                    onDismiss()
+                                    snackbarHostState.showSnackbar("✅ تم تثبيت خرائط اليمن (~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت) بنجاح! استمتع بالملاحة أوفلاين.")
+                                } else {
+                                    isBusy = false
+                                    snackbarHostState.showSnackbar("❌ فشل التحميل: ${result.exceptionOrNull()?.message ?: "يرجى التحقق من الاتصال."}")
+                                }
                             }
-                            if (result.isSuccess) {
-                                onTilesDownloaded()
-                                onDismiss()
-                                snackbarHostState.showSnackbar("✅ تم تثبيت خرائط اليمن (~${ValhallaTileDownloader.EXPECTED_INSTALLED_MB} ميجابايت) بنجاح! استمتع بالملاحة أوفلاين.")
-                            } else {
-                                isDownloading = false
-                                snackbarHostState.showSnackbar("❌ فشل التحميل: ${result.exceptionOrNull()?.message ?: "يرجى التحقق من الاتصال."}")
-                            }
-                        }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("map_download_offline_confirm_button"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = scheme.primary,
-                        contentColor = scheme.onPrimary
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("map_download_offline_confirm_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary
+                        )
+                    ) {
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("تحميل من المستودع (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            localZipLauncher.launch(
+                                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("map_import_offline_local_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text("استيراد من ذاكرة الهاتف (ZIP)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = scheme.primary)
+                    }
+                    Text(
+                        "إذا قمت بتحميل ملف yemen_valhalla_tiles.zip مسبقاً أو نقله من جهاز آخر، اختر «استيراد من ذاكرة الهاتف».",
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 11.sp
                     )
-                ) {
-                    Text("تحميل الآن (~${ValhallaTileDownloader.EXPECTED_DOWNLOAD_MB} ميجابايت)", fontWeight = FontWeight.Bold)
                 }
             }
         },
+        confirmButton = {},
         dismissButton = {
-            if (!isDownloading) {
+            if (!isBusy) {
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("لاحقاً", color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }

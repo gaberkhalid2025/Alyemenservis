@@ -3,6 +3,9 @@ package com.example.utils
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -234,7 +237,39 @@ fun MapDiagnosticsDialog(
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("diag_redownload_valhalla_button")
                         ) {
-                            Text("إعادة تنزيل الحزمة (~26 MB ← 65 MB)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("إعادة تنزيل من المستودع (~26 MB ← 65 MB)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        val localMapZipLauncher = rememberLauncherForActivityResult(
+                            contract = ActivityResultContracts.OpenDocument()
+                        ) { uri: Uri? ->
+                            if (uri == null || isDownloading) return@rememberLauncherForActivityResult
+                            isDownloading = true
+                            downloadProgress = 0.02f
+                            actionStatus = "جاري استيراد ملف الخرائط من ذاكرة الهاتف..."
+                            scope.launch {
+                                val res = ValhallaTileDownloader.importFromUri(context, uri) { p, status ->
+                                    downloadProgress = p
+                                    actionStatus = status
+                                }
+                                isDownloading = false
+                                if (res.isSuccess) {
+                                    actionStatus = "✅ تم الاستيراد والتثبيت من ذاكرة الهاتف بنجاح"
+                                    onTilesUpdated()
+                                    refreshTrigger++
+                                } else {
+                                    actionStatus = "❌ فشل الاستيراد: ${res.exceptionOrNull()?.message ?: "اختر ملف ZIP صالح"}"
+                                }
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                localMapZipLauncher.launch(
+                                    arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("diag_import_valhalla_local_button")
+                        ) {
+                            Text("استيراد الحزمة من ذاكرة الهاتف (ZIP)", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
 
                         // زر فحص خوادم الخرائط (TileReachability)
