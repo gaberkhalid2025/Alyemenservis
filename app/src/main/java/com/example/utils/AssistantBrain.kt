@@ -394,7 +394,7 @@ class LocalGuideBrain(
             qNorm.contains("عدن") || qNorm.contains("صنعاء") || qNorm.contains("تعز") || qNorm.contains("حضرموت") || qNorm.contains("الحديده") || qNorm.contains("اب") || qNorm.contains("مارب") || qNorm.contains("ذمار") -> {
                 "🇾🇪 دليل خدمات اليمن يغطي جميع المحافظات والمناطق اليمنية الرئيسية لتسهيل العثور على أقرب فني ومحل ومركز طبي معتمد في منطقتك السكنية!"
             }
-            qNorm.contains("طوارئ") || qNorm.contains("اسعاف") || qNorm.contains("دفاع") || qNorm.contains("حريق") || qNorm.contains("شرطه") -> {
+            qNorm.contains("طوارئ") || qNorm.contains("اسعاف") || qNorm.contains("دفاع") || qNorm.contains("حريق") || qNorm.contains("شرطه") || qNorm.contains("نجده") || qNorm.contains("191") || qNorm.contains("195") || qNorm.contains("199") -> {
                 YemenEmergencyNumbers.formattedList()
             }
             qNorm.contains("دفع") || qNorm.contains("كاش") || qNorm.contains("فلوس") || qNorm.contains("محفظه") -> {

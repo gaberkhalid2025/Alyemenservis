@@ -65,9 +65,18 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                 )
 
                 OutlinedTextField(
+                    value = state.supervisorInputEmail,
+                    onValueChange = { state.supervisorInputEmail = it },
+                    label = { Text("البريد الإلكتروني لتسجيل دخول المشرف") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
+                )
+
+                OutlinedTextField(
                     value = state.supervisorInputPasscode,
                     onValueChange = { state.supervisorInputPasscode = it },
-                    label = { Text("كلمة مرور الدخول") },
+                    label = { Text("كلمة مرور الدخول (6 أحرف على الأقل)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
@@ -116,18 +125,27 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                             Toast.makeText(context, "🔒 ليس لديك صلاحية إضافة المشرفين", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        if (state.supervisorInputName.trim().isNotEmpty() && state.supervisorInputPasscode.trim().isNotEmpty()) {
+                        val supName = state.supervisorInputName.trim()
+                        val supEmail = state.supervisorInputEmail.trim()
+                        val supPass = state.supervisorInputPasscode.trim()
+                        if (supName.isNotEmpty() && supEmail.contains("@") && supPass.length >= 6) {
                             viewModel.addSupervisor(
-                                name = state.supervisorInputName.trim(),
+                                name = supName,
                                 role = state.supervisorInputRole,
-                                passcode = state.supervisorInputPasscode.trim(),
-                                permissions = state.supervisorInputPermissions
+                                passcode = supPass,
+                                permissions = state.supervisorInputPermissions,
+                                email = supEmail
                             )
                             state.supervisorInputName = ""
+                            state.supervisorInputEmail = ""
                             state.supervisorInputPasscode = ""
                             state.supervisorInputPermissions = emptyList()
+                        } else if (supName.isEmpty() || supEmail.isEmpty() || supPass.isEmpty()) {
+                            Toast.makeText(context, "الرجاء تعبئة الاسم والبريد الإلكتروني وكلمة المرور أولاً!", Toast.LENGTH_SHORT).show()
+                        } else if (!supEmail.contains("@")) {
+                            Toast.makeText(context, "يرجى إدخال بريد إلكتروني صحيح للمشرف", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "الرجاء تعبئة اسم المشرف وكلمة المرور أولاً!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "كلمة مرور المشرف يجب أن تكون 6 أحرف على الأقل", Toast.LENGTH_SHORT).show()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent),
@@ -158,6 +176,9 @@ internal fun LazyListScope.adminSupervisorsAndThemesSection(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(sup.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = themeColors.textPrimary)
+                            if (sup.email.isNotBlank()) {
+                                Text("📧 ${sup.email}", fontSize = 10.sp, color = themeColors.textSecondary)
+                            }
                             val displayRoles = sup.role.split(",").map { r ->
                                 when (r.trim()) {
                                     "ADMIN" -> "مدير رئيسي 👑"

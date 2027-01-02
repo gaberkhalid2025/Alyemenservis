@@ -154,12 +154,14 @@ class AdminSectionsAndDialogsSplitTest {
         listOf(
             "PASSWORDS_RESET", "SUPERVISORS", "ROLES_PERMISSIONS", "BACKUP",
             "CLEAN", "BLOCKED", "DELETED", "MAP_CONTROLS", "FINANCIAL_REPORTS",
-            "STORAGE_QUOTA", "SECURITY_AUDIT", "SYSTEM_SETTINGS", "AUTO_DISPATCH",
-            "API_MANAGEMENT", "AI_ASSISTANT_PANEL", "ADMIN_PAYMENT_PANEL",
+            "STORAGE_QUOTA", "SECURITY_AUDIT", "SYSTEM_SETTINGS",
+            "API_MANAGEMENT", "AI_ASSISTANT_PANEL",
             "VOICE_CALLS_PANEL", "MAINTENANCE_MODE", "DATA_MANAGEMENT"
         ).forEach { expectedTab ->
             assertTrue("Missing tab $expectedTab for OWNER", expectedTab in ownerTabs)
         }
+        assertFalse("AUTO_DISPATCH should be hidden when unwired", "AUTO_DISPATCH" in ownerTabs)
+        assertFalse("REG_FORMS_MANAGER should be hidden when unwired", "REG_FORMS_MANAGER" in ownerTabs)
 
         val adminTabs = buildAdminTabsForRole("ADMIN", emptyList()).map { it.first }
         assertFalse("ADMIN must not see BACKDOOR", "BACKDOOR" in adminTabs)
@@ -237,6 +239,7 @@ class AdminSectionsAndDialogsSplitTest {
 
         composeTestRule.runOnUiThread {
             capturedState.supervisorInputName = "مشرف جديد"
+            capturedState.supervisorInputEmail = "sup@yemen.app"
             capturedState.supervisorInputPasscode = "123456"
         }
         composeTestRule.waitForIdle()
@@ -249,7 +252,8 @@ class AdminSectionsAndDialogsSplitTest {
                 name = "مشرف جديد",
                 role = "SUPPORT",
                 passcode = "123456",
-                permissions = emptyList()
+                permissions = emptyList(),
+                email = "sup@yemen.app"
             )
         }
     }
@@ -381,17 +385,15 @@ class AdminSectionsAndDialogsSplitTest {
             )
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("كلمة المرور الجديدة (أو الحالية)")
-            .performTextInput("StrongReset@2026")
         composeTestRule.onNodeWithText("تنفيذ الإجراء وإرسال 🚀", useUnmergedTree = true).performClick()
         verify {
             mockSettingsViewModel.adminResetAccountPassword(
                 phone = "775554433",
-                newPassword = "StrongReset@2026",
+                newPassword = "",
                 notifyAction = "DIRECT_PASSWORD",
-                customerName = "متجر النجاح"
+                customerName = "متجر النجاح",
+                onResult = any()
             )
         }
-        assertNull(capturedState.selectedRecoveryNotif)
     }
 }

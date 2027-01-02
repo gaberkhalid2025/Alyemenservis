@@ -233,6 +233,7 @@ class AdminPanelState(
 
     // Supervisors Form States
     var supervisorInputName by mutableStateOf("")
+    var supervisorInputEmail by mutableStateOf("")
     var supervisorInputRole by mutableStateOf("SUPPORT")
     var supervisorInputPasscode by mutableStateOf("")
     var supervisorInputPermissions by mutableStateOf<List<String>>(emptyList())

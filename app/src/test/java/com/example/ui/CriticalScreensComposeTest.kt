@@ -68,12 +68,12 @@ class CriticalScreensComposeTest {
     }
 
     // =========================================================================
-    // 1. PasswordEntityCard: Real Honest Failure & Success Behavior
+    // 1. PasswordEntityCard: Server-Issued Temp Password & Honest Failure
     // =========================================================================
 
     @Test
-    fun `password entity card preserves typed password on failure and clears only on success`() {
-        val capturedCalls = mutableListOf<Pair<String, (Boolean) -> Unit>>()
+    fun `password entity card shows error on failure and displays temp password only on success`() {
+        val capturedCallbacks = mutableListOf<(Boolean, String) -> Unit>()
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -82,8 +82,8 @@ class CriticalScreensComposeTest {
                     phone = "770111666",
                     category = "محلات ومراكز تجارية",
                     password = null,
-                    onResetPassword = { newPass, onDone ->
-                        capturedCalls.add(newPass to onDone)
+                    onResetPassword = { onDone ->
+                        capturedCallbacks.add(onDone)
                     },
                     context = application
                 )
@@ -91,55 +91,31 @@ class CriticalScreensComposeTest {
         }
         composeTestRule.waitForIdle()
 
-        // Blank submit must NOT invoke backend reset callback
-        composeTestRule.onNodeWithText("تحديث 🔒").performClick()
+        // Manual password input field was removed; admin requests server-issued temp password
+        composeTestRule.onNodeWithText("إصدار كلمة مرور مؤقتة من الخادم 🔑").performClick()
         composeTestRule.waitForIdle()
-        assertTrue("Blank password must not trigger reset", capturedCalls.isEmpty())
-
-        // Enter password and submit
-        val field = composeTestRule.onNode(hasSetTextAction())
-        field.performTextInput("Strong@2026")
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithText("تحديث 🔒").performClick()
-        composeTestRule.waitForIdle()
-        assertEquals(1, capturedCalls.size)
-        assertEquals("Strong@2026", capturedCalls[0].first)
+        assertEquals(1, capturedCallbacks.size)
 
         // Button should be disabled while request is in flight
         composeTestRule.onNode(isNotEnabled()).assertExists()
 
-        // Simulate Firestore failure -> field MUST retain typed password and re-enable button
-        composeTestRule.runOnUiThread { capturedCalls[0].second(false) }
+        // Simulate failure -> error note shown, no issued temp password, button re-enabled
+        composeTestRule.runOnUiThread { capturedCallbacks[0](false, "فشل الاتصال بالخادم") }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("فشل الاتصال بالخادم").assertExists()
+        composeTestRule.onNodeWithText("إصدار كلمة مرور مؤقتة من الخادم 🔑").assertIsEnabled()
+
+        // Retry and simulate server success -> issued temp password shown and error cleared
+        composeTestRule.onNodeWithText("إصدار كلمة مرور مؤقتة من الخادم 🔑").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(2, capturedCallbacks.size)
+
+        composeTestRule.runOnUiThread { capturedCallbacks[1](true, "TmpSrv@77") }
         composeTestRule.waitForIdle()
 
-        // Reveal masked password to verify the raw text was retained (and verify visibility toggle!)
-        composeTestRule.onNodeWithContentDescription("إظهار").performClick()
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNode(
-            SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText,
-                AnnotatedString("Strong@2026")
-            )
-        ).assertExists()
-        composeTestRule.onNodeWithText("تحديث 🔒").assertIsEnabled()
-
-        // Retry and simulate Firestore success -> field MUST clear to empty
-        composeTestRule.onNodeWithText("تحديث 🔒").performClick()
-        composeTestRule.waitForIdle()
-        assertEquals(2, capturedCalls.size)
-
-        composeTestRule.runOnUiThread { capturedCalls[1].second(true) }
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNode(
-            SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText,
-                AnnotatedString("")
-            )
-        ).assertExists()
-        composeTestRule.onNodeWithText("تحديث 🔒").assertIsEnabled()
+        composeTestRule.onNodeWithText("TmpSrv@77", substring = true).assertExists()
+        composeTestRule.onNodeWithText("فشل الاتصال بالخادم").assertDoesNotExist()
+        composeTestRule.onNodeWithText("إصدار كلمة مرور مؤقتة من الخادم 🔑").assertIsEnabled()
     }
 
     // =========================================================================

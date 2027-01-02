@@ -377,13 +377,15 @@ internal fun BookingRepository.updateBookingDetailsImpl(
                 "createdBy" to authUid,
                 "createdAt" to System.currentTimeMillis()
             )
+            val oldSlotRef = if (oldSlotId.isNotBlank()) firestore.collection("booking_slots").document(oldSlotId) else null
             firestore.runTransaction { tx ->
                 val newSnap = tx.get(newSlotRef)
+                val oldSnap = oldSlotRef?.let { tx.get(it) }
                 if (newSnap.exists() && newSnap.getString("bookingId") != itemWithSlot.id) {
                     throw IllegalStateException("عذراً، الموعد الجديد محجوز مسبقاً لدى هذا الفني.")
                 }
-                if (oldSlotId.isNotBlank()) {
-                    tx.delete(firestore.collection("booking_slots").document(oldSlotId))
+                if (oldSlotRef != null && oldSnap?.exists() == true) {
+                    tx.delete(oldSlotRef)
                 }
                 tx.set(newSlotRef, newSlotPayload)
                 null
@@ -456,13 +458,15 @@ internal fun BookingRepository.updateBookingDetailsImpl(
                     "createdBy" to authUid,
                     "createdAt" to System.currentTimeMillis()
                 )
+                val oldSlotRef = if (oldSlotId.isNotBlank()) firestore.collection("booking_slots").document(oldSlotId) else null
                 firestore.runTransaction { tx ->
                     val newSnap = tx.get(newSlotRef)
+                    val oldSnap = oldSlotRef?.let { tx.get(it) }
                     if (newSnap.exists() && newSnap.getString("bookingId") != itemWithSlot.id) {
                         throw IllegalStateException("عذراً، الموعد الجديد محجوز مسبقاً لدى هذا الفني.")
                     }
-                    if (oldSlotId.isNotBlank()) {
-                        tx.delete(firestore.collection("booking_slots").document(oldSlotId))
+                    if (oldSlotRef != null && oldSnap?.exists() == true) {
+                        tx.delete(oldSlotRef)
                     }
                     tx.set(newSlotRef, newSlotPayload)
                     tx.update(bookingRef, directFields)
@@ -493,12 +497,28 @@ internal fun BookingRepository.updateBookingDetailsImpl(
 
 internal fun BookingRepository.deleteBookingImpl(bookingId: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
     val previousBookings = _cachedBookings.value
+    val targetBooking = previousBookings.find { it.id == bookingId }
+    val slotIdToDelete = targetBooking?.slotId?.takeIf { it.isNotBlank() } ?: targetBooking?.let {
+        if (it.providerId.isNotBlank() && it.effectiveDate.isNotBlank() && it.effectiveTime.isNotBlank()) {
+            com.example.utils.BookingUtils.buildSlotId(it.providerId, it.effectiveDate, it.effectiveTime)
+        } else ""
+    }.orEmpty()
     val current = previousBookings.filter { it.id != bookingId }
     saveToCache(current)
 
     firestore.collection(AppConstants.COL_BOOKINGS).document(bookingId)
         .delete()
-        .addOnSuccessListener { onSuccess() }
+        .addOnSuccessListener {
+            if (slotIdToDelete.isNotBlank()) {
+                firestore.collection("booking_slots").document(slotIdToDelete).get()
+                    .addOnSuccessListener { slotSnap ->
+                        if (slotSnap.exists()) {
+                            slotSnap.reference.delete()
+                        }
+                    }
+            }
+            onSuccess()
+        }
         .addOnFailureListener {
             saveToCache(previousBookings)
             onError(it.localizedMessage ?: "فشل حذف الحجز")

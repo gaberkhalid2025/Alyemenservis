@@ -202,7 +202,17 @@ internal fun approveStoreOrMallRequest(vm: AdminViewModel, ctx: ApprovalContext)
 internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
     val request = ctx.request
     val cleanPhone = ctx.cleanPhone
-    val propId = "prop_" + cleanPhone
+    val isAdditionalListing = request.id.startsWith("prop_add_")
+    val existingOffice = if (isAdditionalListing) {
+        vm._properties.value.firstOrNull {
+            it.id == "prop_$cleanPhone" || it.phone.trim().replace(" ", "").replace("+", "") == cleanPhone
+        }
+    } else null
+    val propId = if (isAdditionalListing) {
+        "prop_${cleanPhone}_${System.currentTimeMillis()}"
+    } else {
+        "prop_$cleanPhone"
+    }
     val propPrice = try {
         request.chatRecipientId.toDouble()
     } catch (_: Exception) {
@@ -235,11 +245,11 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 description = request.description.ifBlank { request.specialization.ifBlank { "عقار معلن وموثق" } },
                 phone = cleanPhone.ifBlank { request.phone },
                 ownerId = cleanPhone.ifBlank { request.phone },
-                ownerName = request.name,
-                localNeighborhood = request.localNeighborhood,
-                cityId = ctx.resolvedCityId,
-                latitude = ctx.resolvedLat,
-                longitude = ctx.resolvedLng,
+                ownerName = existingOffice?.ownerName?.ifBlank { request.name } ?: request.name,
+                localNeighborhood = request.localNeighborhood.ifBlank { existingOffice?.localNeighborhood.orEmpty() },
+                cityId = ctx.resolvedCityId.ifBlank { existingOffice?.cityId.orEmpty() },
+                latitude = if (ctx.resolvedLat != 0.0) ctx.resolvedLat else (existingOffice?.latitude ?: 0.0),
+                longitude = if (ctx.resolvedLng != 0.0) ctx.resolvedLng else (existingOffice?.longitude ?: 0.0),
                 images = resolvedPropGallery,
                 isActive = true,
                 isApproved = true,
@@ -257,16 +267,20 @@ internal fun approvePropertyRequest(vm: AdminViewModel, ctx: ApprovalContext) {
                 vm.db.collection("properties").document(propId).set(newProp).await()
                 true
             } ?: throw IllegalStateException("انتهت مهلة حفظ بيانات العقار على الخادم")
-            if (request.id != propId) {
+            if (!isAdditionalListing && request.id != propId) {
                 try { vm.db.collection("properties").document(request.id).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
             }
-            if (cleanPhone.isNotEmpty() && cleanPhone != propId) {
+            if (!isAdditionalListing && cleanPhone.isNotEmpty() && cleanPhone != propId) {
                 try { vm.db.collection("properties").document(cleanPhone).delete().await() } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminRequestEntityBuilders", ignoredErr) }
             }
 
-            val updatedProps = vm._properties.value.filter {
-                it.id != propId && it.id != request.id && it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
-            } + newProp
+            val updatedProps = if (isAdditionalListing) {
+                vm._properties.value.filter { it.id != propId && it.id != request.id } + newProp
+            } else {
+                vm._properties.value.filter {
+                    it.id != propId && it.id != request.id && it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
+                } + newProp
+            }
             vm._properties.value = updatedProps
             vm.appContext?.let { appCtx ->
                 runCatching {

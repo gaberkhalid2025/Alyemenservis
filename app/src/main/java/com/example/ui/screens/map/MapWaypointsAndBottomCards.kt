@@ -162,6 +162,12 @@ internal fun BoxScope.MapWaypointsAndBottomCards(
             },
             onRequestBooking = { target ->
                 state.selectedEntity = null
+                if (com.example.utils.AuthSessionHelper.isGuest(viewModel.currentUserId.value, requireFirebaseUser = true)) {
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar("🔒 يرجى تسجيل الدخول أو إنشاء حساب أولاً لإتمام الحجز")
+                    }
+                    return@MapBottomSheet
+                }
                 when (target) {
                     is ProviderEntity -> state.bookingProviderTarget = target
                     is StoreEntity -> onRequestBooking(target)

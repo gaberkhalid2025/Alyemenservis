@@ -13,30 +13,33 @@ internal fun resolvePasswordResetByAdminImpl(
     db: FirebaseFirestore,
     recoveryScope: CoroutineScope,
     phone: String,
-    newPassword: String,
-    onResult: (Boolean) -> Unit
+    @Suppress("UNUSED_PARAMETER") newPassword: String = "",
+    onResult: (Boolean, String) -> Unit
 ) {
     val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }
-    val trimmedNewPass = newPassword.trim()
-    if (cleanPhone.isBlank() || cleanPhone.length < 7 || trimmedNewPass.isBlank()) {
-        onResult(false)
+    if (cleanPhone.isBlank() || cleanPhone.length < 7) {
+        onResult(false, "رقم الهاتف غير صالح")
         return
     }
     recoveryScope.launch {
         try {
-            val success = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val (success, payloadOrError) = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis()
                 val authSyncRes = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
                     com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
                 }
                 val authSynced = authSyncRes?.isSuccess == true
                 val issuedTempPassword = authSyncRes?.getOrNull()?.optString("tempPassword", "").orEmpty()
-                if (!authSynced) {
+                if (!authSynced || issuedTempPassword.isBlank()) {
+                    val errDetail = authSyncRes?.exceptionOrNull()?.localizedMessage
+                        ?: if (authSyncRes == null) "انتهت مهلة الاتصال بالخادم" else "لم يصدر الخادم كلمة مرور مؤقتة"
                     com.example.utils.SafeLog.warn(
                         "AccountRecovery",
-                        "TrustedBackendClient.resetUserPassword did not sync for $cleanPhone: ${authSyncRes?.exceptionOrNull()?.message ?: "timeout"}"
+                        "TrustedBackendClient.resetUserPassword failed for $cleanPhone: $errDetail"
                     )
+                    return@withContext false to "❌ تعذر إصدار كلمة المرور المؤقتة من الخادم: $errDetail"
                 }
+
                 val updates = mapOf<String, Any>(
                     "id" to cleanPhone,
                     "phone" to cleanPhone,
@@ -46,7 +49,7 @@ internal fun resolvePasswordResetByAdminImpl(
                     "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
                     "resolvedAt" to now,
                     "timestamp" to now,
-                    "oneTimeResetIssued" to (authSynced && issuedTempPassword.isNotBlank())
+                    "oneTimeResetIssued" to true
                 )
                 withTimeoutOrNull(8_000L) {
                     db.collection("password_recovery_requests").document(cleanPhone)
@@ -77,7 +80,6 @@ internal fun resolvePasswordResetByAdminImpl(
                 val collections = listOf("providers", "stores", "properties", "jobs", "users", "registered_users", "join_requests", "pending_providers")
 
                 val safeQueries = phoneQueries.take(10)
-                // Also resolve any retry-created timestamped recovery docs in both recovery collections
                 for (recCol in listOf("password_recovery_requests", "password_resets")) {
                     withTimeoutOrNull(6_000L) {
                         runCatching {
@@ -98,7 +100,6 @@ internal fun resolvePasswordResetByAdminImpl(
                     }
                 }
 
-                var updatedAnyAccount = false
                 val touchedCollections = mutableSetOf<String>()
                 for (col in collections) {
                     val snaps = withTimeoutOrNull(6_000L) {
@@ -114,7 +115,6 @@ internal fun resolvePasswordResetByAdminImpl(
                                 }
                             }
                             if (res?.isSuccess == true) {
-                                updatedAnyAccount = true
                                 touchedCollections.add(col)
                             }
                         }
@@ -127,7 +127,6 @@ internal fun resolvePasswordResetByAdminImpl(
                                     val snap = docRef.get().await()
                                     if (snap.exists()) {
                                         docRef.update(passUpdate).await()
-                                        updatedAnyAccount = true
                                         touchedCollections.add(col)
                                     }
                                 }
@@ -136,15 +135,12 @@ internal fun resolvePasswordResetByAdminImpl(
                     }
                 }
 
-                // Firebase Auth reset already requested above via TrustedBackendClient.resetUserPassword(cleanPhone)
-
                 for (col in touchedCollections) {
                     runCatching {
                         com.example.data.sync.FirestoreDeltaSyncManager.bumpVersionForCollection(db, col)
                     }
                 }
 
-                // Log sensitive admin operation in activity_logs
                 runCatching {
                     val logId = db.collection("activity_logs").document().id
                     val log = com.example.data.ActivityLogEntity(
@@ -160,7 +156,7 @@ internal fun resolvePasswordResetByAdminImpl(
                     val notif = NotificationEntity(
                         id = notifId,
                         title = "🔑 تم إعادة تعيين كلمة المرور",
-                        message = "تم إعادة تعيين كلمة مرور حسابك بنجاح من قبل الإدارة.",
+                        message = "تم إصدار كلمة مرور مؤقتة لمرة واحدة لحسابك من قبل الإدارة.",
                         customerPhone = cleanPhone,
                         targetType = "USER",
                         targetValue = cleanPhone,
@@ -170,11 +166,11 @@ internal fun resolvePasswordResetByAdminImpl(
                     )
                     if (notif.isValid()) db.collection("notifications").document(notifId).set(notif)
                 }
-                updatedAnyAccount || authSynced
+                true to issuedTempPassword
             }
-            onResult(success)
+            onResult(success, payloadOrError)
         } catch (e: Exception) {
-            onResult(false)
+            onResult(false, e.localizedMessage ?: "تعذر إعادة تعيين كلمة المرور")
         }
     }
 }

@@ -72,11 +72,12 @@ check("Registration forms wire submissionResetSignal and externalError", () => {
   assert(provider.includes("submissionResetSignal"), "ProviderForm missing submissionResetSignal");
 });
 
-// 6. PasswordEntityCard waits for real callback before clearing input
-check("PasswordEntityCard shows loading state and clears input only on success", () => {
+// 6. PasswordEntityCard waits for real callback before showing server-issued temp password
+check("PasswordEntityCard shows loading state and displays issuedTempPass only on success", () => {
   const src = read("app/src/main/java/com/example/ui/screens/admin/AdminSectionPasswordResetAndRoles.kt");
   assert(src.includes("var isUpdating"), "PasswordEntityCard missing isUpdating loading state");
-  assert(src.includes("if (ok) editPass = \"\""), "PasswordEntityCard must only clear editPass when callback reports ok=true");
+  assert(src.includes("var issuedTempPass"), "PasswordEntityCard missing issuedTempPass state");
+  assert(src.includes("if (ok && payload.isNotBlank())"), "PasswordEntityCard must only set issuedTempPass when callback reports ok=true and non-blank payload");
 });
 
 // 7. AdminRequestsPanel routes MALL/MALL_OWNER and excludes JOB_SEEKER from services tab

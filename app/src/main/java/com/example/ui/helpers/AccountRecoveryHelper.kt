@@ -472,8 +472,14 @@ class AccountRecoveryHelper(
     fun adminResolvePasswordReset(
         @Suppress("UNUSED_PARAMETER") context: Context,
         phone: String,
-        newPassword: String,
+        newPassword: String = "",
         onResult: (Boolean) -> Unit
-    ) = resolvePasswordResetByAdminImpl(db, recoveryScope, phone, newPassword, onResult)
+    ) = resolvePasswordResetByAdminImpl(db, recoveryScope, phone, newPassword) { ok, _ -> onResult(ok) }
+
+    fun adminResolvePasswordResetWithTemp(
+        @Suppress("UNUSED_PARAMETER") context: Context,
+        phone: String,
+        onResult: (Boolean, String) -> Unit
+    ) = resolvePasswordResetByAdminImpl(db, recoveryScope, phone, "", onResult)
 }
 

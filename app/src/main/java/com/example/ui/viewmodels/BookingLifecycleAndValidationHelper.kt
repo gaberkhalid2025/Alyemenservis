@@ -138,8 +138,22 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
         return
     }
 
+    val slotIdToDelete = b?.slotId?.takeIf { it.isNotBlank() } ?: b?.let {
+        if (it.providerId.isNotBlank() && it.effectiveDate.isNotBlank() && it.effectiveTime.isNotBlank()) {
+            com.example.utils.BookingUtils.buildSlotId(it.providerId, it.effectiveDate, it.effectiveTime)
+        } else ""
+    }.orEmpty()
+
     db.collection("bookings").document(bookingId).delete()
         .addOnSuccessListener {
+            if (slotIdToDelete.isNotBlank()) {
+                db.collection("booking_slots").document(slotIdToDelete).get()
+                    .addOnSuccessListener { slotSnap ->
+                        if (slotSnap.exists()) {
+                            slotSnap.reference.delete()
+                        }
+                    }
+            }
             _bookings.value = _bookings.value.filter { it.id != bookingId }
             bookingRepository.deleteBooking(bookingId, {}, {})
             triggerNotificationCallback?.invoke("🗑️ تم حذف الحجز من السجلات")
@@ -376,13 +390,15 @@ internal fun BookingViewModel.editBookingByUserHelper(
             "createdBy" to authUid,
             "createdAt" to now
         )
+        val oldSlotRef = if (oldSlotId.isNotBlank()) db.collection("booking_slots").document(oldSlotId) else null
         db.runTransaction { tx ->
             val newSnap = tx.get(newSlotRef)
+            val oldSnap = oldSlotRef?.let { tx.get(it) }
             if (newSnap.exists() && newSnap.getString("bookingId") != bookingId) {
                 throw IllegalStateException("عذراً! هذا الوقت (${newTime}) وتاريخ (${newDate}) محجوز بالفعل لدى مقدم الخدمة.")
             }
-            if (oldSlotId.isNotBlank()) {
-                tx.delete(db.collection("booking_slots").document(oldSlotId))
+            if (oldSlotRef != null && oldSnap?.exists() == true) {
+                tx.delete(oldSlotRef)
             }
             tx.set(newSlotRef, newSlotPayload)
             tx.update(bookingRef, updates)

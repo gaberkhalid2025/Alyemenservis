@@ -228,7 +228,8 @@ internal fun deleteStoreOp(vm: AdminViewModel, storeId: String) {
         return
     }
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
+    val prev = vm._stores.value
+    vm._stores.value = prev.map {
         if (it.id == storeId) it.copy(isDeleted = true, deletedAt = now, updatedAt = now) else it
     }
     val updates = mapOf(
@@ -242,25 +243,38 @@ internal fun deleteStoreOp(vm: AdminViewModel, storeId: String) {
             com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
             vm.mainViewModel.triggerNotification("🗑️ تم حذف المتجر ونقله للمحذوفات")
         }
-        .addOnFailureListener {
-            vm.db.collection("stores").document(storeId).get().addOnSuccessListener { snapshot ->
-                val store = snapshot.toObject(StoreEntity::class.java)
-                if (store != null) {
-                    vm.db.collection("stores").document(storeId)
-                        .set(store.copy(isDeleted = true, deletedAt = now, updatedAt = now))
-                        .addOnSuccessListener {
-                            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-                            vm.mainViewModel.triggerNotification("🗑️ تم حذف المتجر ونقله للمحذوفات")
-                        }
+        .addOnFailureListener { err ->
+            vm.db.collection("stores").document(storeId).get()
+                .addOnSuccessListener { snapshot ->
+                    val store = snapshot.toObject(StoreEntity::class.java)
+                    if (store != null) {
+                        vm.db.collection("stores").document(storeId)
+                            .set(store.copy(isDeleted = true, deletedAt = now, updatedAt = now))
+                            .addOnSuccessListener {
+                                com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+                                vm.mainViewModel.triggerNotification("🗑️ تم حذف المتجر ونقله للمحذوفات")
+                            }
+                            .addOnFailureListener { fallbackErr ->
+                                vm._stores.value = prev
+                                vm.mainViewModel.triggerNotification("❌ تعذر حذف المتجر: ${fallbackErr.localizedMessage ?: "خطأ"}")
+                            }
+                    } else {
+                        vm._stores.value = prev
+                        vm.mainViewModel.triggerNotification("❌ تعذر حذف المتجر: ${err.localizedMessage ?: "غير موجود"}")
+                    }
                 }
-            }
+                .addOnFailureListener {
+                    vm._stores.value = prev
+                    vm.mainViewModel.triggerNotification("❌ تعذر حذف المتجر: ${err.localizedMessage ?: "خطأ"}")
+                }
         }
 }
 
 internal fun restoreStoreOp(vm: AdminViewModel, storeId: String) {
     if (!requireStoreStaff(vm, "استعادة المتجر")) return
     val now = System.currentTimeMillis()
-    vm._stores.value = vm._stores.value.map {
+    val prev = vm._stores.value
+    vm._stores.value = prev.map {
         if (it.id == storeId) it.copy(isDeleted = false, deletedAt = null, updatedAt = now) else it
     }
     val updates = hashMapOf<String, Any?>(
@@ -275,6 +289,7 @@ internal fun restoreStoreOp(vm: AdminViewModel, storeId: String) {
             vm.mainViewModel.triggerNotification("♻️ تم استعادة المتجر بنجاح")
         }
         .addOnFailureListener { err ->
+            vm._stores.value = prev
             vm.mainViewModel.triggerNotification("❌ فشل استعادة المتجر: ${err.localizedMessage ?: "خطأ"}")
         }
 }
@@ -316,59 +331,55 @@ internal fun setStoreActiveOp(vm: AdminViewModel, storeId: String, isActive: Boo
         "updatedAt" to now
     )
 
-    if (targetStore != null && isActive) {
-        val cleanPhone = targetStore.phone.trim().replace(" ", "").replace("+", "")
-        if (cleanPhone.isNotEmpty()) {
-            vm.db.collection("pending_providers").whereEqualTo("phone", targetStore.phone).get()
-                .addOnSuccessListener { qs ->
-                    qs?.documents?.forEach { doc ->
-                        vm.db.collection("pending_providers").document(doc.id).delete()
+    fun onStoreWriteConfirmed() {
+        if (targetStore != null && isActive) {
+            val cleanPhone = targetStore.phone.trim().replace(" ", "").replace("+", "")
+            if (cleanPhone.isNotEmpty()) {
+                vm.db.collection("pending_providers").whereEqualTo("phone", targetStore.phone).get()
+                    .addOnSuccessListener { qs ->
+                        qs?.documents?.forEach { doc ->
+                            vm.db.collection("pending_providers").document(doc.id).delete()
+                        }
                     }
+                vm._pendingProviders.value = vm._pendingProviders.value.filter {
+                    it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
                 }
-            vm._pendingProviders.value = vm._pendingProviders.value.filter {
-                it.phone.trim().replace(" ", "").replace("+", "") != cleanPhone
             }
-        }
 
-        val notification = NotificationEntity(
-            id = UUID.randomUUID().toString(),
-            title = "🎉 تم قبول واعتماد طلبك بنجاح!",
-            message = "تهانينا! تم قبول واعتماد منشأتك (${targetStore.name}) بالدليل اليمني بنجاح!",
-            targetType = "USER",
-            targetValue = targetStore.phone,
-            targetAudience = "SPECIFIC_USERS",
-            timestamp = now
-        )
-        vm.mainViewModel._notifications.value = listOf(notification) + vm.mainViewModel._notifications.value
-        try {
-            if (notification.isValid()) {
-                vm.db.collection("notifications").document(notification.id).set(notification)
-                    .addOnFailureListener { e ->
-                        com.example.utils.SafeLog.warn("AdminStores", "Store approval notif failed: ${e.message}")
-                    }
+            val notification = NotificationEntity(
+                id = UUID.randomUUID().toString(),
+                title = "🎉 تم قبول واعتماد طلبك بنجاح!",
+                message = "تهانينا! تم قبول واعتماد منشأتك (${targetStore.name}) بالدليل اليمني بنجاح!",
+                targetType = "USER",
+                targetValue = targetStore.phone,
+                targetAudience = "SPECIFIC_USERS",
+                timestamp = now
+            )
+            vm.mainViewModel._notifications.value = listOf(notification) + vm.mainViewModel._notifications.value
+            try {
+                if (notification.isValid()) {
+                    vm.db.collection("notifications").document(notification.id).set(notification)
+                        .addOnFailureListener { e ->
+                            com.example.utils.SafeLog.warn("AdminStores", "Store approval notif failed: ${e.message}")
+                        }
+                }
+            } catch (e: Exception) {
+                com.example.utils.SafeLog.warn("AdminStores", "Store approval notif exception: ${e.message}")
             }
-        } catch (e: Exception) {
-            com.example.utils.SafeLog.warn("AdminStores", "Store approval notif exception: ${e.message}")
         }
+        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
+        vm.mainViewModel.triggerNotification(
+            if (isActive) "✅ تم تفعيل المتجر والموافقة عليه" else "🔒 تم إلغاء تفعيل المتجر"
+        )
     }
 
     vm.db.collection("stores").document(docId).update(updates)
-        .addOnSuccessListener {
-            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-            vm.mainViewModel.triggerNotification(
-                if (isActive) "✅ تم تفعيل المتجر والموافقة عليه" else "🔒 تم إلغاء تفعيل المتجر"
-            )
-        }
+        .addOnSuccessListener { onStoreWriteConfirmed() }
         .addOnFailureListener { err ->
             if (targetStore != null) {
                 vm.db.collection("stores").document(docId)
                     .set(targetStore.copy(isActive = isActive, isApproved = isActive, updatedAt = now))
-                    .addOnSuccessListener {
-                        com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "stores")
-                        vm.mainViewModel.triggerNotification(
-                            if (isActive) "✅ تم تفعيل المتجر والموافقة عليه" else "🔒 تم إلغاء تفعيل المتجر"
-                        )
-                    }
+                    .addOnSuccessListener { onStoreWriteConfirmed() }
                     .addOnFailureListener { fallbackErr ->
                         vm._stores.value = prev
                         vm.mainViewModel.triggerNotification("❌ تعذر تحديث حالة المتجر: ${fallbackErr.localizedMessage ?: "خطأ"}")

@@ -119,12 +119,30 @@ class SettingsAndBackdoorSplitTest {
         every { mockVoidTask.addOnFailureListener(any()) } returns mockVoidTask
         every { mockVoidTask.addOnFailureListener(any<java.util.concurrent.Executor>(), any()) } returns mockVoidTask
 
+        val emptySnap = mockk<QuerySnapshot>(relaxed = true)
+        every { emptySnap.documents } returns emptyList()
+        every { mockQueryTask.isComplete } returns true
+        every { mockQueryTask.isSuccessful } returns true
+        every { mockQueryTask.isCanceled } returns false
+        every { mockQueryTask.exception } returns null
+        every { mockQueryTask.result } returns emptySnap
+
+        val defaultMissingDoc = mockk<com.google.firebase.firestore.DocumentSnapshot>(relaxed = true)
+        every { defaultMissingDoc.exists() } returns false
+        val defaultDocTask = mockk<Task<com.google.firebase.firestore.DocumentSnapshot>>(relaxed = true)
+        every { defaultDocTask.isComplete } returns true
+        every { defaultDocTask.isSuccessful } returns true
+        every { defaultDocTask.isCanceled } returns false
+        every { defaultDocTask.exception } returns null
+        every { defaultDocTask.result } returns defaultMissingDoc
+
         every { mockDb.collection(any()) } returns mockCollection
         every { mockDb.batch() } returns mockBatch
         every { mockBatch.commit() } returns mockVoidTask
         every { mockCollection.document() } returns mockDocRef
         every { mockCollection.document(any()) } returns mockDocRef
         every { mockDocRef.id } returns "doc_settings_test"
+        every { mockDocRef.get() } returns defaultDocTask
         every { mockDocRef.set(any()) } returns mockVoidTask
         every { mockDocRef.set(any(), any<SetOptions>()) } returns mockVoidTask
         every { mockDocRef.update(any<Map<String, Any?>>()) } returns mockVoidTask
@@ -320,6 +338,13 @@ class SettingsAndBackdoorSplitTest {
         appState._providers.value = listOf(ProviderEntity(id = "p1", name = "علي", phone = "777555666", passwordHash = "old"))
         appState._stores.value = listOf(StoreEntity(id = "s1", name = "متجر", phone = "777999000", passwordHash = "old"))
 
+        mockkObject(com.example.utils.TrustedBackendClient)
+        io.mockk.coEvery {
+            com.example.utils.TrustedBackendClient.executePostAuthenticatedJson("/admin/reset-password", any())
+        } returns org.json.JSONObject()
+            .put("ok", true)
+            .put("tempPassword", "SrvTmp@991")
+
         val vm = createSettingsViewModel()
 
         // Invalid phone rejected
@@ -332,15 +357,34 @@ class SettingsAndBackdoorSplitTest {
         assertFalse(reqOk)
         assertTrue(reqMsg.contains("غير صالح"))
 
-        // Admin reset updates matching provider & store password hashes
-        vm.adminResetAccountPassword("777555666", "NewPass99", "DIRECT_PASSWORD", "علي")
-        assertNotEquals("old", appState._providers.value.first().passwordHash)
+        // Admin reset succeeds via server tempPassword and clears legacy passwordHash on provider
+        var adminResetOk = false
+        var issuedTemp = ""
+        val adminResetLatch = java.util.concurrent.CountDownLatch(1)
+        vm.adminResetAccountPassword("777555666", "", "DIRECT_PASSWORD", "علي") { ok, temp ->
+            adminResetOk = ok
+            issuedTemp = temp
+            adminResetLatch.countDown()
+        }
+        assertTrue(adminResetLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(adminResetOk)
+        assertEquals("SrvTmp@991", issuedTemp)
+        assertEquals("", appState._providers.value.first().passwordHash)
 
-        // Reset must NOT mutate local store state when Firestore has no confirmed match
-        vm.resetAccountPassword("STORE", "777999000", "StorePass77")
-        assertEquals("old", appState._stores.value.first().passwordHash)
+        // Even with 0 legacy Firestore matches, server-issued tempPassword succeeds and returns tempPassword
+        val noMatchLatch = java.util.concurrent.CountDownLatch(1)
+        var noMatchOk = false
+        var noMatchTemp = ""
+        vm.resetAccountPassword("STORE", "777999000") { ok, temp ->
+            noMatchOk = ok
+            noMatchTemp = temp.orEmpty()
+            noMatchLatch.countDown()
+        }
+        assertTrue(noMatchLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(noMatchOk)
+        assertEquals("SrvTmp@991", noMatchTemp)
 
-        // When Firestore returns a matching store document, update succeeds and local state refreshes
+        // When Firestore returns a matching store document, update succeeds and clears legacy passwordHash
         val matchedDoc = mockk<com.google.firebase.firestore.DocumentSnapshot>(relaxed = true)
         every { matchedDoc.id } returns "s1"
         every { matchedDoc.exists() } returns true
@@ -363,8 +407,33 @@ class SettingsAndBackdoorSplitTest {
         every { missingDocTask.result } returns missingDocSnap
         every { mockDocRef.get() } returns missingDocTask
 
-        vm.resetAccountPassword("STORE", "777999000", "StorePass77")
-        assertNotEquals("old", appState._stores.value.first().passwordHash)
+        var storeResetOk = false
+        var storeTemp = ""
+        val storeResetLatch = java.util.concurrent.CountDownLatch(1)
+        vm.resetAccountPassword("STORE", "777999000") { ok, temp ->
+            storeResetOk = ok
+            storeTemp = temp.orEmpty()
+            storeResetLatch.countDown()
+        }
+        assertTrue(storeResetLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(storeResetOk)
+        assertEquals("SrvTmp@991", storeTemp)
+        assertEquals("", appState._stores.value.first().passwordHash)
+
+        // When backend password reset fails, state is untouched and callback receives failure
+        io.mockk.coEvery {
+            com.example.utils.TrustedBackendClient.executePostAuthenticatedJson("/admin/reset-password", any())
+        } throws IllegalStateException("Server down")
+        appState._stores.value = listOf(StoreEntity(id = "s1", name = "متجر", phone = "777999000", passwordHash = "keep_me"))
+        var failOk = true
+        val failLatch = java.util.concurrent.CountDownLatch(1)
+        vm.resetAccountPassword("STORE", "777999000") { ok, _ ->
+            failOk = ok
+            failLatch.countDown()
+        }
+        assertTrue(failLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertFalse(failOk)
+        assertEquals("keep_me", appState._stores.value.first().passwordHash)
 
         vm.requestPasswordRecoveryForStore("متجر الخير", "+967 771 112 233", "ignored")
         assertEquals("771112233", waitingPhoneCaptured)
@@ -377,6 +446,7 @@ class SettingsAndBackdoorSplitTest {
 
         vm.wipeAllMockAndTemporaryData()
         assertTrue(triggeredNotifications.any { it.contains("التجريبية والوهمية") })
+        unmockkObject(com.example.utils.TrustedBackendClient)
     }
 
     // =========================================================================

@@ -120,24 +120,25 @@ fun buildAdminTabsForRole(
         Triple("CUSTOM_TABS", "3️⃣1️⃣ 📑 التبويبات المخصصة للملفات", "CUSTOMIZATION"),
         Triple("GOLDEN_ICONS", "3️⃣2️⃣ 👑 الأيقونات الذهبية والخطوط", "CUSTOMIZATION"),
         Triple("ADVANCED_CHAT", "3️⃣3️⃣ ⚡ الدردشات المتقدمة", "OPERATIONS"),
-        Triple("CARD_CUSTOMIZER", "3️⃣4️⃣ 🎛️ تخصيص أزرار وأشكال البطاقات", "CUSTOMIZATION"),
+        Triple("CARD_CUSTOMIZER", "3️⃣4️⃣ 🎛️ تخصيص أزرار البطاقات", "CUSTOMIZATION"),
         Triple("NEW_SECTION_CREATOR", "3️⃣5️⃣ ➕ إنشاء الأقسام الجديدة", "ENTITIES"),
-        Triple("REG_FORMS_MANAGER", "3️⃣6️⃣ 📋 تخصيص استمارات وشروط التسجيل", "CUSTOMIZATION"),
         Triple("ROLES_PERMISSIONS", "3️⃣7️⃣ 🛡️ الصلاحيات والأدوار ($totalPermsCount)", "SECURITY"),
         Triple("MAP_CONTROLS", "3️⃣8️⃣ 🗺️ التحكم بشاشة الخرائط", "CUSTOMIZATION"),
         Triple("AI_ASSISTANT_PANEL", "3️⃣9️⃣ 🤖 المساعد الذكي وقاموس الصيانة", "CUSTOMIZATION"),
-        Triple("ADMIN_PAYMENT_PANEL", "4️⃣0️⃣ 💳 المدفوعات والاشتراكات والربط الشامل", "SYSTEM"),
         Triple("VOICE_CALLS_PANEL", "4️⃣1️⃣ 🎙️ إدارة المكالمات الصوتية", "SYSTEM"),
         Triple("QUICK_SERVICE", "⚡ الخدمات الفورية والفنيين", "OPERATIONS"),
         Triple("FINANCIAL_REPORTS", "📈 تقارير الأرباح", "SYSTEM"),
         Triple("STORAGE_QUOTA", "🗄️ سعة التخزين والكاش", "SYSTEM"),
         Triple("SECURITY_AUDIT", "🛡️ سجل الأمان", "SECURITY"),
         Triple("SYSTEM_SETTINGS", "⚙️ إعدادات النظام", "SYSTEM"),
-        Triple("AUTO_DISPATCH", "🧭 التوجيه التلقائي", "OPERATIONS"),
         Triple("API_MANAGEMENT", "🔌 مفاتيح API", "SYSTEM"),
         Triple("MAINTENANCE_MODE", "🚧 وضع الصيانة", "SYSTEM"),
         Triple("DATA_MANAGEMENT", "🏢 الإدارة الشاملة للمنشآت", "ENTITIES")
-    )
+    ) + if (com.example.BuildConfig.IS_PAYMENT_ENABLED) {
+        listOf(Triple("ADMIN_PAYMENT_PANEL", "4️⃣0️⃣ 💳 المدفوعات والاشتراكات والربط الشامل", "SYSTEM"))
+    } else {
+        emptyList()
+    }
 
     val filteredByRole = baseTabs.filter { tab ->
         hasAdminTabAccess(tab.first, adminRole, supervisorPermissions)

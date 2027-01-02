@@ -304,7 +304,7 @@ class SettingsViewModel @Inject constructor(
     fun resetAccountPassword(
         entityType: String,
         phoneOrId: String,
-        newPass: String,
+        newPass: String = "",
         onResult: ((Boolean, String?) -> Unit)? = null
     ) = recoveryAndCleanupDelegate.resetAccountPassword(entityType, phoneOrId, newPass, onResult)
 
@@ -317,8 +317,13 @@ class SettingsViewModel @Inject constructor(
     fun approvePasswordReset(phone: String, onResult: (Boolean, String) -> Unit) =
         recoveryAndCleanupDelegate.approvePasswordReset(phone, onResult)
 
-    fun adminResetAccountPassword(phone: String, newPassword: String, notifyAction: String, customerName: String) =
-        recoveryAndCleanupDelegate.adminResetAccountPassword(phone, newPassword, notifyAction, customerName)
+    fun adminResetAccountPassword(
+        phone: String,
+        newPassword: String = "",
+        notifyAction: String,
+        customerName: String,
+        onResult: ((Boolean, String) -> Unit)? = null
+    ) = recoveryAndCleanupDelegate.adminResetAccountPassword(phone, newPassword, notifyAction, customerName, onResult)
 
     fun requestPasswordRecoveryForStore(name: String, phone: String, password: String) =
         recoveryAndCleanupDelegate.requestPasswordRecoveryForStore(name, phone, password)

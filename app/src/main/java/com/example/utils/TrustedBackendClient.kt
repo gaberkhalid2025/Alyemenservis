@@ -64,37 +64,36 @@ object TrustedBackendClient {
         return code in setOf(400, 401, 403, 404, 409)
     }
 
-    private suspend fun postAuthenticated(path: String, payload: JSONObject): Result<JSONObject> =
+    internal suspend fun executePostAuthenticatedJson(path: String, payload: JSONObject): JSONObject =
         withContext(Dispatchers.IO) {
             val urlBase = baseUrl()
             if (!isValidHttpsEndpoint(urlBase)) {
-                return@withContext Result.failure(
-                    IllegalStateException("خادم العمليات الحساسة غير مفعّل بعد (APPWRITE_FUNCTION_URL)")
-                )
+                throw IllegalStateException("خادم العمليات الحساسة غير مفعّل بعد (APPWRITE_FUNCTION_URL)")
             }
             val token = getFirebaseIdToken()
-                ?: return@withContext Result.failure(
-                    ServerException(401, "يتطلب هذا الإجراء تسجيل الدخول بحساب موثق")
-                )
-            try {
-                val request = Request.Builder()
-                    .url("$urlBase$path")
-                    .header("Authorization", "Bearer $token")
-                    .post(payload.toString().toRequestBody(JSON_MEDIA))
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    val raw = response.body?.string().orEmpty()
-                    val json = runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
-                    if (!response.isSuccessful) {
-                        val msg = json.optString("error").ifBlank { "فشل الطلب على الخادم (${response.code})" }
-                        return@withContext Result.failure(ServerException(response.code, msg))
-                    }
-                    Result.success(json)
+                ?: throw ServerException(401, "يتطلب هذا الإجراء تسجيل الدخول بحساب موثق")
+            val request = Request.Builder()
+                .url("$urlBase$path")
+                .header("Authorization", "Bearer $token")
+                .post(payload.toString().toRequestBody(JSON_MEDIA))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
+                if (!response.isSuccessful) {
+                    val msg = json.optString("error").ifBlank { "فشل الطلب على الخادم (${response.code})" }
+                    throw ServerException(response.code, msg)
                 }
-            } catch (e: Exception) {
-                com.example.utils.SafeLog.warn(TAG, "POST $path failed: ${e.message}")
-                Result.failure(e)
+                json
             }
+        }
+
+    private suspend fun postAuthenticated(path: String, payload: JSONObject): Result<JSONObject> =
+        try {
+            Result.success(executePostAuthenticatedJson(path, payload))
+        } catch (e: Exception) {
+            com.example.utils.SafeLog.warn(TAG, "POST $path failed: ${e.message}")
+            Result.failure(e)
         }
 
     suspend fun verifyPayment(

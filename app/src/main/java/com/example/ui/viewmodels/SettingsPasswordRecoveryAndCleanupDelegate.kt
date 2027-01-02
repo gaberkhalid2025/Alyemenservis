@@ -33,7 +33,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
     fun resetAccountPassword(
         entityType: String,
         phoneOrId: String,
-        newPass: String,
+        @Suppress("UNUSED_PARAMETER") newPass: String = "",
         onResult: ((Boolean, String?) -> Unit)? = null
     ) {
         if (!isAdminAuthorized()) {
@@ -42,19 +42,22 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
             onResult?.invoke(false, msg)
             return
         }
-        val cleanNewPass = newPass.trim()
-        if (cleanNewPass.isBlank()) {
-            val msg = "❌ كلمة المرور الجديدة غير صالحة"
+        val normalized = ValidatePhoneUseCase.normalizePhone(phoneOrId).filter { it.isDigit() }
+        val targetPhone = normalized.ifBlank { phoneOrId.filter { it.isDigit() } }
+        if (targetPhone.length < 7) {
+            val msg = "❌ رقم الهاتف غير صالح لإعادة التعيين"
             vm.mainViewModel.triggerNotification(msg)
             onResult?.invoke(false, msg)
             return
         }
-        val normalized = ValidatePhoneUseCase.normalizePhone(phoneOrId).filter { it.isDigit() }
-        val targetPhone = normalized.ifBlank { phoneOrId.filter { it.isDigit() } }
-        val hashedPass = SecureHasher.hashPassword(cleanNewPass)
-        val now = System.currentTimeMillis()
-        val passUpdate = mapOf("password" to "", "passwordHash" to hashedPass, "updatedAt" to now)
 
+        val now = System.currentTimeMillis()
+        val passUpdate = mapOf<String, Any>(
+            "password" to com.google.firebase.firestore.FieldValue.delete(),
+            "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
+            "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "updatedAt" to now
+        )
         val phoneVariants = listOf(targetPhone, "0$targetPhone", "+967$targetPhone", "967$targetPhone", "00967$targetPhone")
             .filter { it.isNotBlank() }
             .distinct()
@@ -70,8 +73,20 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
         }
 
         vm.viewModelScope.launch {
+            val authSyncResult = withTimeoutOrNull(10_000L) {
+                com.example.utils.TrustedBackendClient.resetUserPassword(targetPhone)
+            }
+            val issuedTemp = authSyncResult?.getOrNull()?.optString("tempPassword", "").orEmpty()
+            if (authSyncResult?.isSuccess != true || issuedTemp.isBlank()) {
+                val errDetail = authSyncResult?.exceptionOrNull()?.localizedMessage
+                    ?: if (authSyncResult == null) "انتهت مهلة الاتصال بالخادم" else "لم يصدر الخادم كلمة مرور مؤقتة"
+                val msg = "❌ تعذر إصدار كلمة المرور المؤقتة من الخادم ($phoneOrId): $errDetail"
+                vm.mainViewModel.triggerNotification(msg)
+                onResult?.invoke(false, msg)
+                return@launch
+            }
+
             var updatedCount = 0
-            var lastError: Exception? = null
             for (collectionName in targetCollections) {
                 val updatedIds = mutableSetOf<String>()
                 try {
@@ -132,71 +147,44 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                         }
                     }
                 } catch (e: Exception) {
-                    lastError = e
-                    SafeLog.error("SettingsRecovery", "resetAccountPassword failed in $collectionName", e)
+                    SafeLog.warn("SettingsRecovery", "resetAccountPassword cleanup warning in $collectionName: ${e.message}", e)
                 }
             }
 
-            if (updatedCount > 0) {
-                when (entityType) {
-                    "PROVIDER", "TECHNICIAN", "TECH" -> {
-                        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value.map {
-                            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
-                                it.copy(passwordHash = hashedPass, updatedAt = now)
-                            } else it
-                        }
-                    }
-                    "STORE", "RESTAURANT", "MEDICAL", "CENTER", "MALL" -> {
-                        vm.mainViewModel.adminViewModel._stores.value = vm.mainViewModel.adminViewModel._stores.value.map {
-                            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
-                                it.copy(passwordHash = hashedPass, updatedAt = now)
-                            } else it
-                        }
-                    }
-                    "PROPERTY", "PROPERTIES" -> {
-                        vm.mainViewModel._properties.value = vm.mainViewModel._properties.value.map {
-                            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
-                                it.copy(passwordHash = hashedPass, updatedAt = now)
-                            } else it
-                        }
+            when (entityType) {
+                "PROVIDER", "TECHNICIAN", "TECH" -> {
+                    vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value.map {
+                        if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
+                            it.copy(passwordHash = "", updatedAt = now)
+                        } else it
                     }
                 }
-                val logId = vm.db.collection("activity_logs").document().id
-                val log = ActivityLogEntity(
-                    id = logId,
-                    action = "🔑 إعادة تعيين كلمة المرور للحساب ($entityType - $targetPhone)",
-                    timestamp = now
-                )
-                runCatching { vm.db.collection("activity_logs").document(logId).set(log) }
-                val authSyncResult = withTimeoutOrNull(8_000L) {
-                    com.example.utils.TrustedBackendClient.resetUserPassword(targetPhone)
+                "STORE", "RESTAURANT", "MEDICAL", "CENTER", "MALL" -> {
+                    vm.mainViewModel.adminViewModel._stores.value = vm.mainViewModel.adminViewModel._stores.value.map {
+                        if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
+                            it.copy(passwordHash = "", updatedAt = now)
+                        } else it
+                    }
                 }
-                val issuedTemp = authSyncResult?.getOrNull()?.optString("tempPassword", "").orEmpty()
-                val authNote = when {
-                    authSyncResult?.isSuccess == true && issuedTemp.isNotBlank() ->
-                        " (تم إصدار كلمة مرور مؤقتة من الخادم لمرة واحدة — أرسلها للمستخدم عبر واتساب)"
-                    authSyncResult?.isSuccess == true -> " (ومزامنة Firebase Auth بنجاح)"
-                    else -> " (تم تحديث Firestore؛ تعذر تحديث Firebase Auth — تأكد من إعادة نشر دالة Appwrite وتوثيق بريد الإدارة)"
+                "PROPERTY", "PROPERTIES" -> {
+                    vm.mainViewModel._properties.value = vm.mainViewModel._properties.value.map {
+                        if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == targetPhone || it.id == phoneOrId.trim()) {
+                            it.copy(passwordHash = "", updatedAt = now)
+                        } else it
+                    }
                 }
-                val msg = "✅ تم تحديث كلمة المرور ($updatedCount سجل) للحساب ($phoneOrId)$authNote"
-                vm.mainViewModel.triggerNotification(msg)
-                onResult?.invoke(true, msg)
-            } else if (lastError != null) {
-                val fsErr = lastError as? com.google.firebase.firestore.FirebaseFirestoreException
-                val msg = if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED &&
-                    com.example.utils.AdminSecurityManager.isCurrentStaffEmailUnverified()
-                ) {
-                    "❌ رفض الخادم التعديل لأن بريد الإدارة غير موثّق في Firebase. افتح رابط التوثيق ثم اضغط (تحققت الآن)."
-                } else {
-                    "❌ فشل تحديث كلمة المرور: ${lastError.localizedMessage ?: "خطأ في الاتصال أو الصلاحيات"}"
-                }
-                vm.mainViewModel.triggerNotification(msg)
-                onResult?.invoke(false, msg)
-            } else {
-                val msg = "⚠️ لم يتم العثور على أي حساب مطابق للرقم ($phoneOrId) في قسم ($entityType)"
-                vm.mainViewModel.triggerNotification(msg)
-                onResult?.invoke(false, msg)
             }
+            val logId = vm.db.collection("activity_logs").document().id
+            val log = ActivityLogEntity(
+                id = logId,
+                action = "🔑 إصدار كلمة مرور مؤقتة للحساب ($entityType - $targetPhone) ($updatedCount سجل)",
+                timestamp = now
+            )
+            runCatching { vm.db.collection("activity_logs").document(logId).set(log) }
+
+            val msg = "✅ تم إصدار كلمة مرور مؤقتة من الخادم للحساب ($phoneOrId): $issuedTemp"
+            vm.mainViewModel.triggerNotification(msg)
+            onResult?.invoke(true, issuedTemp)
         }
     }
 
@@ -282,26 +270,42 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
             return
         }
 
-        val tempPassword = SecurityCryptoUtils.generateStrongTempPassword(10)
-        val hashedPassword = SecureHasher.hashPassword(tempPassword)
-        val encryptedTempPass = SecurityCryptoUtils.encryptCrossDevice(tempPassword)
         val now = System.currentTimeMillis()
-
-        val statusPayload = mapOf(
+        val statusPayload = mapOf<String, Any>(
             "status" to "APPROVED",
-            "newPassword" to encryptedTempPass,
-            "passwordHash" to hashedPassword,
+            "newPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
             "resolvedAt" to now,
-            "timestamp" to now
+            "timestamp" to now,
+            "oneTimeResetIssued" to true
         )
         val phoneVariants = listOf(cleanPhone, "0$cleanPhone", "+967$cleanPhone", "967$cleanPhone", "00967$cleanPhone")
             .distinct()
             .take(10)
-        val passUpdate = mapOf("password" to "", "passwordHash" to hashedPassword, "updatedAt" to now)
+        val passUpdate = mapOf<String, Any>(
+            "password" to com.google.firebase.firestore.FieldValue.delete(),
+            "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
+            "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "updatedAt" to now
+        )
         val collections = listOf("providers", "pending_providers", "stores", "properties", "registered_users", "users", "join_requests")
 
         vm.viewModelScope.launch {
             try {
+                val authSyncResult = withTimeoutOrNull(10_000L) {
+                    com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
+                }
+                val issuedTemp = authSyncResult?.getOrNull()?.optString("tempPassword", "").orEmpty()
+                if (authSyncResult?.isSuccess != true || issuedTemp.isBlank()) {
+                    val errDetail = authSyncResult?.exceptionOrNull()?.localizedMessage
+                        ?: if (authSyncResult == null) "انتهت مهلة الاتصال بالخادم" else "لم يصدر الخادم كلمة مرور مؤقتة"
+                    val errMsg = "❌ تعذر إصدار كلمة المرور المؤقتة من الخادم: $errDetail"
+                    vm.mainViewModel.triggerNotification(errMsg)
+                    onResult(false, errMsg)
+                    return@launch
+                }
+
                 withTimeoutOrNull(8_000L) {
                     vm.db.collection("password_recovery_requests").document(cleanPhone)
                         .set(statusPayload, SetOptions.merge()).await()
@@ -365,18 +369,13 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                     }
                 }
 
-                val authSyncResult = withTimeoutOrNull(8_000L) {
-                    com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
-                }
-                val authNote = if (authSyncResult?.isSuccess == true) " ومزامنة Firebase Auth" else ""
-
                 val batch = vm.db.batch()
                 val notifId = UUID.randomUUID().toString()
                 val notifRef = vm.db.collection("notifications").document(notifId)
                 val notif = NotificationEntity(
                     id = notifId,
                     title = "🔑 تم إعادة تعيين كلمة المرور",
-                    message = "تمت الموافقة على طلبك لإعادة تعيين كلمة المرور بنجاح. يرجى التواصل مع الدعم أو استلام كلمة المرور المؤقتة وتغييرها بعد تسجيل الدخول حفاظاً على خصوصيتك.",
+                    message = "تمت الموافقة على طلبك لإعادة تعيين كلمة المرور وإصدار كلمة مؤقتة لمرة واحدة. يرجى استلامها من الإدارة وتغييرها فوراً بعد الدخول.",
                     targetType = "USER",
                     targetValue = cleanPhone,
                     notificationType = "PASSWORD_RESET_APPROVED",
@@ -394,8 +393,8 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                 batch.set(vm.db.collection("activity_logs").document(logId), log)
                 batch.commit().await()
 
-                vm.mainViewModel.triggerNotification("🔑 تمت الموافقة على إعادة تعيين كلمة المرور للهاتف ($cleanPhone)$authNote")
-                onResult(true, "تمت الموافقة وإعادة تعيين كلمة المرور المؤقتة بنجاح$authNote")
+                vm.mainViewModel.triggerNotification("🔑 تمت الموافقة وإصدار كلمة مؤقتة للهاتف ($cleanPhone): $issuedTemp")
+                onResult(true, issuedTemp)
             } catch (e: Exception) {
                 vm.mainViewModel.triggerNotification("❌ تعذر حفظ التحديثات: ${e.localizedMessage ?: "خطأ في الاتصال"}")
                 onResult(false, "تعذر حفظ التحديثات: ${e.localizedMessage ?: "يرجى المحاولة مجدداً"}")
@@ -403,39 +402,64 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
         }
     }
 
-    fun adminResetAccountPassword(phone: String, newPassword: String, notifyAction: String, customerName: String) {
+    fun adminResetAccountPassword(
+        phone: String,
+        @Suppress("UNUSED_PARAMETER") newPassword: String = "",
+        notifyAction: String,
+        customerName: String,
+        onResult: ((Boolean, String) -> Unit)? = null
+    ) {
         if (!isAdminAuthorized()) {
-            vm.mainViewModel.triggerNotification("⛔ غير مصرح: هذه العملية متاحة للإدارة فقط")
+            val msg = "⛔ غير مصرح: هذه العملية متاحة للإدارة فقط"
+            vm.mainViewModel.triggerNotification(msg)
+            onResult?.invoke(false, msg)
             return
         }
         val cleanPhone = ValidatePhoneUseCase.normalizePhone(phone).filter { it.isDigit() }
-        val cleanNewPass = newPassword.trim()
-        if (cleanPhone.length < 7 || cleanNewPass.isBlank()) {
-            vm.mainViewModel.triggerNotification("❌ يرجى التأكد من رقم الهاتف وكلمة المرور الجديدة")
+        if (cleanPhone.length < 7) {
+            val msg = "❌ يرجى التأكد من رقم الهاتف المستهدف"
+            vm.mainViewModel.triggerNotification(msg)
+            onResult?.invoke(false, msg)
             return
         }
-        val hashedPassword = SecureHasher.hashPassword(cleanNewPass)
-        val encryptedNewPass = SecurityCryptoUtils.encryptCrossDevice(cleanNewPass)
-        val passUpdate = mapOf("password" to "", "passwordHash" to hashedPassword)
+        val now = System.currentTimeMillis()
+        val passUpdateWithTime = mapOf<String, Any>(
+            "password" to com.google.firebase.firestore.FieldValue.delete(),
+            "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
+            "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "updatedAt" to now
+        )
         val phoneVariants = listOf(cleanPhone, "0$cleanPhone", "+967$cleanPhone", "967$cleanPhone", "00967$cleanPhone")
             .distinct()
             .take(10)
 
-        val now = System.currentTimeMillis()
-        val passUpdateWithTime = passUpdate + ("updatedAt" to now)
         val collections = listOf("providers", "pending_providers", "stores", "properties", "registered_users", "users", "join_requests")
-        val resolvePayload = mapOf(
+        val resolvePayload = mapOf<String, Any>(
             "id" to cleanPhone,
             "phone" to cleanPhone,
             "status" to "RESOLVED",
-            "newPassword" to encryptedNewPass,
-            "passwordHash" to hashedPassword,
+            "newPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
+            "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
             "resolvedAt" to now,
-            "timestamp" to now
+            "timestamp" to now,
+            "oneTimeResetIssued" to true
         )
         vm.viewModelScope.launch {
+            val authSyncResult = withTimeoutOrNull(10_000L) {
+                com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
+            }
+            val issuedTemp = authSyncResult?.getOrNull()?.optString("tempPassword", "").orEmpty()
+            if (authSyncResult?.isSuccess != true || issuedTemp.isBlank()) {
+                val errDetail = authSyncResult?.exceptionOrNull()?.localizedMessage
+                    ?: if (authSyncResult == null) "انتهت مهلة الاتصال بالخادم" else "لم يصدر الخادم كلمة مرور مؤقتة"
+                val errMsg = "❌ تعذر إصدار كلمة المرور المؤقتة من الخادم: $errDetail"
+                vm.mainViewModel.triggerNotification(errMsg)
+                onResult?.invoke(false, errMsg)
+                return@launch
+            }
+
             var updatedCount = 0
-            var lastErr: Exception? = null
             for (col in collections) {
                 val updatedIds = mutableSetOf<String>()
                 try {
@@ -473,11 +497,9 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                         }
                     }
                 } catch (e: Exception) {
-                    lastErr = e
-                    SafeLog.error("SettingsRecovery", "adminResetAccountPassword failed in $col", e)
+                    SafeLog.warn("SettingsRecovery", "adminResetAccountPassword cleanup skipped in $col: ${e.message}", e)
                 }
             }
-            // Resolve both canonical and timestamped recovery docs on the cloud
             for (recCol in listOf("password_recovery_requests", "password_resets")) {
                 withTimeoutOrNull(6_000L) {
                     runCatching {
@@ -496,79 +518,68 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                     }
                 }
             }
-            val authSyncResult = withTimeoutOrNull(8_000L) {
-                com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
+
+            vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value.map {
+                if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == cleanPhone) {
+                    it.copy(passwordHash = "")
+                } else it
             }
-            if (updatedCount == 0 && lastErr != null && authSyncResult?.isSuccess != true) {
-                vm.mainViewModel.triggerNotification("❌ فشل تحديث كلمة المرور على السحابة: ${lastErr.localizedMessage ?: "خطأ في الصلاحيات"}")
-            } else if (updatedCount > 0 || authSyncResult?.isSuccess == true) {
-                val authNote = when {
-                    authSyncResult?.isSuccess == true -> " ومزامنة Firebase Auth بنجاح!"
-                    else -> " (تم تحديث Firestore؛ تأكد من إعادة نشر دالة Appwrite لمزامنة Firebase Auth)"
+            vm.mainViewModel.adminViewModel._stores.value = vm.mainViewModel.adminViewModel._stores.value.map {
+                if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == cleanPhone) {
+                    it.copy(passwordHash = "")
+                } else it
+            }
+
+            val logId = vm.db.collection("activity_logs").document().id
+            val log = ActivityLogEntity(
+                id = logId,
+                action = "🔑 إعادة تعيين كلمة المرور للحساب: $customerName ($cleanPhone) - الإجراء: $notifyAction",
+                timestamp = now
+            )
+            runCatching { vm.db.collection("activity_logs").document(logId).set(log) }
+
+            val notifId = UUID.randomUUID().toString()
+            val (title, message) = when (notifyAction) {
+                "DIRECT_PASSWORD" -> Pair(
+                    "🔑 إعادة تعيين كلمة المرور بنجاح",
+                    "تم إصدار كلمة مرور مؤقتة لمرة واحدة لحسابك. يرجى استلامها من الإدارة وتسجيل الدخول ثم تغييرها فوراً."
+                )
+                "VERIFICATION_WHATSAPP" -> Pair(
+                    "🔐 التحقق من الهوية - استعادة الحساب",
+                    "عزيزي المشترك، يرجى التواصل عبر الواتساب أو التليجرام أو المحادثة الفورية مع الإدارة للتحقق من هويتك واستلام كلمة المرور المؤقتة."
+                )
+                "INSTANT_CHAT" -> Pair(
+                    "💬 محادثة فورية لاستعادة الحساب",
+                    "تم فتح قناة دعم فورية لك. يرجى التوجه للمحادثة المباشرة مع الإدارة للتحقق من هويتك واسترجاع حسابك فوراً."
+                )
+                else -> Pair(
+                    "🔑 تحديث كلمة المرور",
+                    "قامت الإدارة بتحديث ومعالجة طلب استعادة كلمة المرور الخاصة بحسابك."
+                )
+            }
+
+            val userNotif = NotificationEntity(
+                id = notifId,
+                title = title,
+                message = message,
+                targetType = "USER",
+                targetValue = cleanPhone,
+                targetAudience = "SPECIFIC_USERS",
+                targetUserIds = listOf(cleanPhone),
+                notificationType = "PASSWORD_RESET",
+                timestamp = now,
+                dedupKey = "PWD_RESET_${cleanPhone}_$now"
+            )
+            vm.db.collection("notifications").document(notifId).set(userNotif)
+                .addOnSuccessListener {
+                    vm.mainViewModel.triggerNotification("✅ تم إصدار كلمة المرور المؤقتة ($updatedCount سجل): $issuedTemp")
                 }
-                vm.mainViewModel.triggerNotification("✅ تم تحديث كلمة المرور فعلياً في ($updatedCount) سجل على السحابة$authNote")
-            }
+                .addOnFailureListener { err ->
+                    SafeLog.error("SettingsRecovery", "Failed sending password reset notif", err)
+                    vm.mainViewModel.triggerNotification("⚠️ تم إصدار كلمة المرور المؤقتة: $issuedTemp (تعذر حفظ الإشعار: ${err.localizedMessage ?: "خطأ"})")
+                }
+            onResult?.invoke(true, issuedTemp)
         }
-
-        vm.mainViewModel.homeViewModel._providers.value = vm.mainViewModel.homeViewModel._providers.value.map {
-            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == cleanPhone) {
-                it.copy(passwordHash = hashedPassword)
-            } else it
-        }
-        vm.mainViewModel.adminViewModel._stores.value = vm.mainViewModel.adminViewModel._stores.value.map {
-            if (ValidatePhoneUseCase.normalizePhone(it.phone).filter { c -> c.isDigit() } == cleanPhone) {
-                it.copy(passwordHash = hashedPassword)
-            } else it
-        }
-
-        val logId = vm.db.collection("activity_logs").document().id
-        val log = ActivityLogEntity(
-            id = logId,
-            action = "🔑 إعادة تعيين كلمة المرور للحساب: $customerName ($cleanPhone) - الإجراء: $notifyAction",
-            timestamp = now
-        )
-        vm.db.collection("activity_logs").document(logId).set(log)
-
-        val notifId = UUID.randomUUID().toString()
-        val (title, message) = when (notifyAction) {
-            "DIRECT_PASSWORD" -> Pair(
-                "🔑 إعادة تعيين كلمة المرور بنجاح",
-                "تم إعادة تعيين كلمة مرور حسابك. يرجى التواصل مع الدعم لاستلام كلمة المرور الجديدة"
-            )
-            "VERIFICATION_WHATSAPP" -> Pair(
-                "🔐 التحقق من الهوية - استعادة الحساب",
-                "عزيزي المشترك، يرجى التواصل عبر الواتساب أو التليجرام أو المحادثة الفورية مع الإدارة للتحقق من هويتك وتأكيد ملكيتك للحساب واستلام كلمة المرور."
-            )
-            "INSTANT_CHAT" -> Pair(
-                "💬 محادثة فورية لاستعادة الحساب",
-                "تم فتح قناة دعم فورية لك. يرجى التوجه للمحادثة المباشرة مع الإدارة للتحقق من هويتك واسترجاع حسابك فوراً."
-            )
-            else -> Pair(
-                "🔑 تحديث كلمة المرور",
-                "قامت الإدارة بتحديث ومعالجة طلب استعادة كلمة المرور الخاصة بحسابك."
-            )
-        }
-
-        val userNotif = NotificationEntity(
-            id = notifId,
-            title = title,
-            message = message,
-            targetType = "USER",
-            targetValue = cleanPhone,
-            targetAudience = "SPECIFIC_USERS",
-            targetUserIds = listOf(cleanPhone),
-            notificationType = "PASSWORD_RESET",
-            timestamp = now,
-            dedupKey = "PWD_RESET_${cleanPhone}_$now"
-        )
-        vm.db.collection("notifications").document(notifId).set(userNotif)
-            .addOnSuccessListener {
-                vm.mainViewModel.triggerNotification("✅ تم إرسال إشعار إعادة التعيين داخل التطبيق (يصل للمستخدم عند تسجيل دخوله)")
-            }
-            .addOnFailureListener { err ->
-                SafeLog.error("SettingsRecovery", "Failed sending password reset notif", err)
-                vm.mainViewModel.triggerNotification("❌ تعذر إرسال الإشعار داخل التطبيق: ${err.localizedMessage ?: "خطأ في الصلاحيات"}")
-            }
     }
 
     fun requestPasswordRecoveryForStore(name: String, phone: String, password: String) {

@@ -12,9 +12,12 @@ import com.example.utils.SecureStorage
 import com.example.utils.SecurityCryptoUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject
 
@@ -301,31 +304,80 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
         )
     }
 
-    fun addSupervisor(name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {
+    fun addSupervisor(
+        name: String,
+        role: String,
+        passcode: String,
+        permissions: List<String> = emptyList(),
+        email: String = ""
+    ) {
         if (!com.example.utils.AdminSecurityManager.hasOwnerPermission(_adminRole.value)) {
             triggerToast("⛔ غير مصرح: إضافة المشرفين متاحة للمالك فقط")
             return
         }
         val cleanName = name.trim()
+        val cleanEmail = email.trim()
         val cleanPasscode = passcode.trim()
-        if (cleanName.isBlank() || cleanPasscode.isBlank()) {
-            triggerToast("❌ يرجى إدخال اسم المشرف والرمز السري")
+        if (cleanName.isBlank() || cleanPasscode.isBlank() || !cleanEmail.contains("@")) {
+            triggerToast("❌ يرجى إدخال اسم المشرف والبريد الإلكتروني الصحيح وكلمة المرور")
             return
         }
-        val nextId = "sup_" + UUID.randomUUID().toString().take(6)
-        val hashedPass = if (SecureHasher.isValidHash(cleanPasscode)) {
-            cleanPasscode
-        } else {
-            SecureHasher.hashPassword(cleanPasscode)
+        if (cleanPasscode.length < 6) {
+            triggerToast("❌ كلمة مرور المشرف يجب أن تكون 6 أحرف على الأقل")
+            return
         }
-        val newSup = SupervisorEntity(id = nextId, name = cleanName, role = role, passcodeHash = hashedPass, permissions = permissions)
-        db.collection("supervisors").document(nextId).set(newSup)
-            .addOnSuccessListener {
-                triggerToast("🔑 تم إضافة المشرف $cleanName وتعيين ${permissions.size} صلاحية بنجاح")
+        viewModelScope.launch {
+            try {
+                val appCtx = cachedAppContext ?: runCatching {
+                    com.google.firebase.FirebaseApp.getInstance().applicationContext
+                }.getOrNull()
+                if (appCtx == null) {
+                    triggerToast("❌ تعذر تهيئة سياق التطبيق لإنشاء حساب المشرف")
+                    return@launch
+                }
+                val newUid = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val primaryApp = com.google.firebase.FirebaseApp.getInstance()
+                    val appName = "SupervisorCreator_${System.currentTimeMillis()}"
+                    val secondaryApp = com.google.firebase.FirebaseApp.initializeApp(appCtx, primaryApp.options, appName)
+                    try {
+                        val secondaryAuth = FirebaseAuth.getInstance(secondaryApp)
+                        val result = secondaryAuth.createUserWithEmailAndPassword(cleanEmail, cleanPasscode).await()
+                        val uid = result.user?.uid?.takeIf { it.isNotBlank() }
+                            ?: throw IllegalStateException("تعذر الحصول على معرّف حساب المشرف الجديد")
+                        secondaryAuth.signOut()
+                        uid
+                    } finally {
+                        runCatching { secondaryApp.delete() }
+                    }
+                }
+                val hashedPass = if (SecureHasher.isValidHash(cleanPasscode)) {
+                    cleanPasscode
+                } else {
+                    SecureHasher.hashPassword(cleanPasscode)
+                }
+                val newSup = SupervisorEntity(
+                    id = newUid,
+                    name = cleanName,
+                    role = role,
+                    passcodeHash = hashedPass,
+                    permissions = permissions,
+                    email = cleanEmail,
+                    isActive = true
+                )
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    db.collection("supervisors").document(newUid).set(newSup).await()
+                }
+                val roleResult = com.example.utils.TrustedBackendClient.setUserRole(newUid, "SUPERVISOR")
+                if (roleResult.isFailure) {
+                    val errMsg = roleResult.exceptionOrNull()?.localizedMessage ?: "تعذر منح ختم الدور من الخادم"
+                    triggerToast("⚠️ تم إنشاء حساب المشرف $cleanName لكن فشل ختم دور SUPERVISOR: $errMsg")
+                } else {
+                    triggerToast("🔑 تم إنشاء حساب دخول المشرف $cleanName وتعيين دور SUPERVISOR و${permissions.size} صلاحية بنجاح")
+                }
+            } catch (err: Exception) {
+                triggerToast("❌ تعذر إضافة المشرف $cleanName: ${err.localizedMessage ?: "خطأ في إنشاء الحساب أو الصلاحيات"}")
             }
-            .addOnFailureListener { err ->
-                triggerToast("❌ تعذر إضافة المشرف $cleanName: ${err.localizedMessage ?: "خطأ في الصلاحيات أو الاتصال"}")
-            }
+        }
     }
 
     fun editSupervisor(id: String, name: String, role: String, passcode: String, permissions: List<String> = emptyList()) {

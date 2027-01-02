@@ -134,9 +134,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 name = p.name,
                                 phone = p.phone,
                                 category = "خدمات وفنيين",
-                                password = p.password,
-                                onResetPassword = { newPass, done ->
-                                    viewModel.resetAccountPassword("PROVIDER", p.phone, newPass) { ok, _ -> done(ok) }
+                                onResetPassword = { done ->
+                                    viewModel.resetAccountPassword("PROVIDER", p.phone, "") { ok, msg -> done(ok, msg.orEmpty()) }
                                 },
                                 context = context
                             )
@@ -161,9 +160,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 name = s.name,
                                 phone = s.phone,
                                 category = s.categoryId,
-                                password = s.password,
-                                onResetPassword = { newPass, done ->
-                                    viewModel.resetAccountPassword("STORE", s.phone, newPass) { ok, _ -> done(ok) }
+                                onResetPassword = { done ->
+                                    viewModel.resetAccountPassword("STORE", s.phone, "") { ok, msg -> done(ok, msg.orEmpty()) }
                                 },
                                 context = context
                             )
@@ -179,9 +177,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 name = prop.title,
                                 phone = prop.phone,
                                 category = "عقار",
-                                password = "",
-                                onResetPassword = { newPass, done ->
-                                    viewModel.resetAccountPassword("PROPERTY", prop.phone, newPass) { ok, _ -> done(ok) }
+                                onResetPassword = { done ->
+                                    viewModel.resetAccountPassword("PROPERTY", prop.phone, "") { ok, msg -> done(ok, msg.orEmpty()) }
                                 },
                                 context = context
                             )
@@ -197,9 +194,8 @@ internal fun LazyListScope.adminPasswordResetAndRolesSection(
                                 name = job.title,
                                 phone = job.phone,
                                 category = "وظيفة",
-                                password = "",
-                                onResetPassword = { newPass, done ->
-                                    viewModel.resetAccountPassword("JOB", job.phone, newPass) { ok, _ -> done(ok) }
+                                onResetPassword = { done ->
+                                    viewModel.resetAccountPassword("JOB", job.phone, "") { ok, msg -> done(ok, msg.orEmpty()) }
                                 },
                                 context = context
                             )
@@ -240,12 +236,12 @@ fun PasswordEntityCard(
     name: String,
     phone: String,
     category: String,
-    password: String?,
-    onResetPassword: (String, (Boolean) -> Unit) -> Unit,
+    @Suppress("UNUSED_PARAMETER") password: String? = null,
+    onResetPassword: (((Boolean, String) -> Unit)) -> Unit,
     context: Context
 ) {
-    var editPass by remember(phone) { mutableStateOf("") }
-    var showPass by remember { mutableStateOf(false) }
+    var issuedTempPass by remember(phone) { mutableStateOf("") }
+    var errorNote by remember(phone) { mutableStateOf("") }
     var isUpdating by remember(phone) { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
 
@@ -261,67 +257,89 @@ fun PasswordEntityCard(
             }
             Text("رقم الهاتف: $phone", fontSize = 11.sp, color = scheme.onSurfaceVariant)
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "🔒 كلمة المرور محمية (لا يمكن عرضها)",
-                    fontSize = 11.sp,
-                    color = scheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
+            Text(
+                "🔒 كلمة المرور محمية (يُصدر الخادم كلمة مرور مؤقتة لمرة واحدة)",
+                fontSize = 11.sp,
+                color = scheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+
+            Button(
+                enabled = !isUpdating,
+                onClick = {
+                    isUpdating = true
+                    errorNote = ""
+                    onResetPassword { ok, payload ->
+                        isUpdating = false
+                        if (ok && payload.isNotBlank()) {
+                            issuedTempPass = payload
+                        } else {
+                            errorNote = payload.ifBlank { "❌ تعذر إصدار كلمة المرور المؤقتة" }
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp)
+            ) {
+                if (isUpdating) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = Color.Black,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("جاري الإصدار...", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                } else {
+                    Text("إصدار كلمة مرور مؤقتة من الخادم 🔑", fontSize = 11.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = editPass,
-                    onValueChange = { editPass = it },
-                    label = { Text("كلمة مرور جديدة", fontSize = 9.sp) },
-                    singleLine = true,
-                    visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { showPass = !showPass }) {
-                            Icon(
-                                imageVector = if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showPass) "إخفاء" else "إظهار",
-                                tint = scheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = scheme.onSurface, unfocusedTextColor = scheme.onSurface)
-                )
-                Button(
-                    enabled = !isUpdating,
-                    onClick = {
-                        if (editPass.isNotBlank()) {
-                            isUpdating = true
-                            onResetPassword(editPass) { ok ->
-                                isUpdating = false
-                                if (ok) editPass = ""
-                            }
-                        } else {
-                            Toast.makeText(context, "الرجاء إدخال كلمة المرور الجديدة", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp)
+            if (errorNote.isNotBlank()) {
+                Text(errorNote, fontSize = 10.5.sp, color = scheme.error)
+            }
+
+            if (issuedTempPass.isNotBlank()) {
+                Surface(
+                    color = Color(0xFF10B981).copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, Color(0xFF10B981)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (isUpdating) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = Color.Black,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text("تحديث 🔒", fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("🔐 الكلمة المؤقتة الصادرة:", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                            Text(issuedTempPass, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("TempPassword", issuedTempPass))
+                                Toast.makeText(context, "📋 تم نسخ الكلمة المؤقتة", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("نسخ 📋", fontSize = 10.sp)
+                        }
                     }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                val tempBody = if (issuedTempPass.isNotBlank()) {
+                    "\nكلمة المرور المؤقتة (لمرة واحدة): $issuedTempPass\nيرجى تسجيل الدخول بها وتغييرها فوراً."
+                } else ""
                 Button(
                     onClick = {
-                        val whatsappText = "مرحباً يا غالي، قامت الإدارة بتعيين كلمة مرور جديدة لحسابك في دليل خدمات اليمن، يرجى التواصل مع الإدارة للحصول عليها."
+                        if (issuedTempPass.isBlank()) {
+                            Toast.makeText(context, "اضغط أولاً على «إصدار كلمة مرور مؤقتة»", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val whatsappText = "مرحباً يا غالي، قامت الإدارة بإصدار كلمة مرور مؤقتة لحسابك في دليل خدمات اليمن.$tempBody"
                         val whatsappUrl = "https://wa.me/967${phone.trim().removePrefix("0").removePrefix("+967")}?text=${Uri.encode(whatsappText)}"
                         try {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
@@ -339,7 +357,11 @@ fun PasswordEntityCard(
 
                 Button(
                     onClick = {
-                        val teleText = "مرحباً، تم تعيين كلمة مرور جديدة لحسابك في دليل خدمات اليمن، يرجى التواصل مع الإدارة لاستلامها."
+                        if (issuedTempPass.isBlank()) {
+                            Toast.makeText(context, "اضغط أولاً على «إصدار كلمة مرور مؤقتة»", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val teleText = "مرحباً، تم إصدار كلمة مرور مؤقتة لحسابك في دليل خدمات اليمن.$tempBody"
                         val teleUrl = "https://t.me/share/url?url=https://yemen-services.app&text=${Uri.encode(teleText)}"
                         try {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(teleUrl))
@@ -357,7 +379,11 @@ fun PasswordEntityCard(
 
                 Button(
                     onClick = {
-                        val smsText = "تم تعيين كلمة مرور جديدة لحسابك في دليل خدمات اليمن، يرجى التواصل مع الإدارة لاستلامها."
+                        if (issuedTempPass.isBlank()) {
+                            Toast.makeText(context, "اضغط أولاً على «إصدار كلمة مرور مؤقتة»", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val smsText = "تم إصدار كلمة مرور مؤقتة لحسابك في دليل خدمات اليمن.$tempBody"
                         try {
                             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phone")).apply {
                                 putExtra("sms_body", smsText)

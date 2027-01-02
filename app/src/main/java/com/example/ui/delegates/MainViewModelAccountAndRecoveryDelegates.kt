@@ -146,13 +146,25 @@ fun MainViewModel.requestPasswordReset(
 fun MainViewModel.adminResolvePasswordReset(
     context: Context,
     phone: String,
-    newPassword: String,
+    newPassword: String = "",
     onResult: (Boolean) -> Unit
 ) {
     accountRecoveryHelper.adminResolvePasswordReset(
         context = context,
         phone = phone,
         newPassword = newPassword,
+        onResult = onResult
+    )
+}
+
+fun MainViewModel.adminResolvePasswordResetWithTemp(
+    context: Context,
+    phone: String,
+    onResult: (Boolean, String) -> Unit
+) {
+    accountRecoveryHelper.adminResolvePasswordResetWithTemp(
+        context = context,
+        phone = phone,
         onResult = onResult
     )
 }
@@ -336,8 +348,13 @@ fun MainViewModel.toggleFavorite(id: String) {
     }
 }
 
-fun MainViewModel.addSupervisor(name: String, role: String, passcode: String, permissions: List<String> = emptyList()) =
-    authViewModel.addSupervisor(name, role, passcode, permissions)
+fun MainViewModel.addSupervisor(
+    name: String,
+    role: String,
+    passcode: String,
+    permissions: List<String> = emptyList(),
+    email: String = ""
+) = authViewModel.addSupervisor(name, role, passcode, permissions, email)
 
 fun MainViewModel.editSupervisor(id: String, name: String, role: String, passcode: String, permissions: List<String> = emptyList()) =
     authViewModel.editSupervisor(id, name, role, passcode, permissions)

@@ -1,5 +1,6 @@
 package com.example.ui.screens.admin
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -257,8 +258,9 @@ internal fun AdminSecurityAndSupervisorDialogs(
             }
         }
 
-        var newPasswordInput by remember(notif.id) { mutableStateOf("") }
         var notifyActionChoice by remember(notif.id) { mutableStateOf("DIRECT_PASSWORD") }
+        var issuedTempPass by remember(notif.id) { mutableStateOf("") }
+        var isIssuing by remember(notif.id) { mutableStateOf(false) }
 
         AlertDialog(
             onDismissRequest = { state.selectedRecoveryNotif = null },
@@ -276,20 +278,12 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
                     )
 
-                    OutlinedTextField(
-                        value = newPasswordInput,
-                        onValueChange = { newPasswordInput = it },
-                        label = { Text("كلمة المرور الجديدة (أو الحالية)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
-                    )
-
-                    Text("اختر الإجراء الإداري للرد والاشعار:", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                    Text("اختر الإجراء الإداري للرد والإشعار (يُصدر الخادم كلمة مرور مؤقتة تلقائياً):", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { notifyActionChoice = "DIRECT_PASSWORD" }) {
                         RadioButton(selected = notifyActionChoice == "DIRECT_PASSWORD", onClick = { notifyActionChoice = "DIRECT_PASSWORD" })
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("إعادة تعيين كلمة المرور وإرسالها بإشعار مباشر للمستخدم", fontSize = 10.sp, color = Color.White)
+                        Text("إصدار كلمة مرور مؤقتة من الخادم وإشعار المستخدم", fontSize = 10.sp, color = Color.White)
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { notifyActionChoice = "VERIFICATION_WHATSAPP" }) {
@@ -303,37 +297,71 @@ internal fun AdminSecurityAndSupervisorDialogs(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("فتح محادثة فورية مباشرة مع المستخدم لإثبات الهوية", fontSize = 10.sp, color = Color.White)
                     }
+
+                    if (issuedTempPass.isNotBlank()) {
+                        Surface(
+                            color = Color(0xFF10B981).copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, Color(0xFF10B981)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("🔐 كلمة المرور المؤقتة الصادرة من الخادم:", fontSize = 10.5.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                                Text(issuedTempPass, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        if (phoneExtract.isNotEmpty() && newPasswordInput.isNotEmpty()) {
-                            viewModel.adminResetAccountPassword(
-                                phone = phoneExtract,
-                                newPassword = newPasswordInput.trim(),
-                                notifyAction = notifyActionChoice,
-                                customerName = nameExtract
-                            )
-                            if (notifyActionChoice == "INSTANT_CHAT") {
-                                viewModel.getOrCreateChatChannel(
-                                    providerId = "admin",
-                                    providerName = "الإدارة والدعم",
-                                    customerId = phoneExtract,
+                if (issuedTempPass.isBlank()) {
+                    Button(
+                        enabled = !isIssuing,
+                        onClick = {
+                            if (phoneExtract.isNotBlank()) {
+                                isIssuing = true
+                                viewModel.adminResetAccountPassword(
+                                    phone = phoneExtract,
+                                    newPassword = "",
+                                    notifyAction = notifyActionChoice,
                                     customerName = nameExtract
-                                )
-                                Toast.makeText(context, "💬 تم فتح محادثة الدعم وإرسال الإجراء بنجاح!", Toast.LENGTH_LONG).show()
+                                ) { ok, tempOrErr ->
+                                    isIssuing = false
+                                    if (ok && tempOrErr.isNotBlank()) {
+                                        issuedTempPass = tempOrErr
+                                        if (notifyActionChoice == "INSTANT_CHAT") {
+                                            viewModel.getOrCreateChatChannel(
+                                                providerId = "admin",
+                                                providerName = "الإدارة والدعم",
+                                                customerId = phoneExtract,
+                                                customerName = nameExtract
+                                            )
+                                        }
+                                        Toast.makeText(context, "✅ تم إصدار كلمة المرور المؤقتة من الخادم!", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        Toast.makeText(context, tempOrErr.ifBlank { "❌ تعذر إصدار كلمة المرور من الخادم" }, Toast.LENGTH_LONG).show()
+                                    }
+                                }
                             } else {
-                                Toast.makeText(context, "✅ تم إعادة تعيين كلمة المرور وإرسال الإشعار بنجاح!", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, "الرجاء التأكد من رقم الهاتف", Toast.LENGTH_SHORT).show()
                             }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
+                    ) {
+                        Text(if (isIssuing) "جاري الإصدار..." else "تنفيذ الإجراء وإرسال 🚀", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("TempPassword", issuedTempPass))
+                            Toast.makeText(context, "📋 تم نسخ الكلمة المؤقتة", Toast.LENGTH_SHORT).show()
                             state.selectedRecoveryNotif = null
-                        } else {
-                            Toast.makeText(context, "الرجاء التأكد من رقم الهاتف وكلمة المرور", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = themeColors.accent)
-                ) {
-                    Text("تنفيذ الإجراء وإرسال 🚀", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                    ) {
+                        Text("نسخ وإغلاق 📋", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
                 }
             },
             dismissButton = {
@@ -341,7 +369,7 @@ internal fun AdminSecurityAndSupervisorDialogs(
                     onClick = { state.selectedRecoveryNotif = null },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
                 ) {
-                    Text("إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    Text(if (issuedTempPass.isNotBlank()) "إغلاق" else "إلغاء", color = Color.White, fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
         )

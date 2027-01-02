@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 @HiltViewModel
@@ -24,6 +25,10 @@ class PropertyDashboardViewModel @Inject constructor(
 ) : ViewModel() {
 
     private var ownerId: String = ""
+    private var officeArea: String = ""
+    private var officeNeighborhood: String = ""
+    private var officeLat: Double = 0.0
+    private var officeLng: Double = 0.0
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
@@ -33,8 +38,18 @@ class PropertyDashboardViewModel @Inject constructor(
 
     private var loadJob: Job? = null
 
-    fun initialize(id: String) {
+    fun initialize(
+        id: String,
+        area: String = "",
+        neighborhood: String = "",
+        latitude: Double = 0.0,
+        longitude: Double = 0.0
+    ) {
         val cleanId = id.trim()
+        if (area.isNotBlank()) officeArea = area.trim()
+        if (neighborhood.isNotBlank()) officeNeighborhood = neighborhood.trim()
+        if (latitude != 0.0) officeLat = latitude
+        if (longitude != 0.0) officeLng = longitude
         if (cleanId.isBlank() || ownerId == cleanId) return
         ownerId = cleanId
         loadDashboardData()
@@ -109,32 +124,107 @@ class PropertyDashboardViewModel @Inject constructor(
                 oldPriceYer = oldPriceYer.coerceAtLeast(0.0),
                 unit = unit
             )
-            productsRepository.addProduct(prop).onSuccess {
-                runCatching {
-                    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    val propRef = db.collection("properties").document()
-                    val now = System.currentTimeMillis()
-                    val propMap = mapOf<String, Any>(
-                        "id" to propRef.id,
-                        "ownerId" to ownerId,
-                        "title" to title.trim(),
-                        "description" to description.trim(),
-                        "price" to priceYer,
-                        "currency" to "YER",
-                        "type" to "SALE",
-                        "propertyType" to category.ifBlank { "REAL_ESTATE" },
-                        "images" to if (imageUrl.isNotBlank()) listOf(imageUrl) else emptyList<String>(),
-                        "isApproved" to false,
-                        "isActive" to false,
-                        "isDeleted" to false,
-                        "updatedAt" to now,
-                        "timestamp" to now
-                    )
-                    propRef.set(propMap)
+            val addProductRes = productsRepository.addProduct(prop)
+            if (addProductRes.isFailure) {
+                val e = addProductRes.exceptionOrNull() ?: IllegalStateException("خطأ غير معروف")
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إدراج العقار", "تعذر إدراج العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
+                return@launch
+            }
+
+            val approvalResult = runCatching {
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                val authUid = fbUser?.uid?.takeIf { it.isNotBlank() }
+                    ?: throw IllegalStateException("يرجى تسجيل الدخول لإرسال طلب نشر العقار")
+                val emailPhone = fbUser.email
+                    ?.substringBefore("@")
+                    ?.removePrefix("user_")
+                    ?.removePrefix("usr_")
+                    ?.takeIf { it.any(Char::isDigit) }
+                    ?.let { com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(it).filter(Char::isDigit) }
+                    .orEmpty()
+                val cleanOfficePhone = emailPhone.ifBlank { ownerId.trim() }
+                var resolvedArea = officeArea
+                var resolvedNeighborhood = officeNeighborhood
+                var resolvedLat = officeLat
+                var resolvedLng = officeLng
+                if (resolvedArea.isBlank() || resolvedLat == 0.0 || resolvedLng == 0.0) {
+                    val officeSnap = runCatching {
+                        db.collection("properties").document(ownerId.trim()).get().await()
+                    }.getOrNull()
+                    if (officeSnap != null && officeSnap.exists()) {
+                        resolvedArea = resolvedArea.ifBlank { officeSnap.getString("cityId").orEmpty().ifBlank { "ye_sanaa" } }
+                        resolvedNeighborhood = resolvedNeighborhood.ifBlank { officeSnap.getString("localNeighborhood").orEmpty() }
+                        if (resolvedLat == 0.0) resolvedLat = officeSnap.getDouble("latitude") ?: 0.0
+                        if (resolvedLng == 0.0) resolvedLng = officeSnap.getDouble("longitude") ?: 0.0
+                    }
                 }
+                val finalArea = resolvedArea.ifBlank { "ye_sanaa" }
+                val now = System.currentTimeMillis()
+                val safeOwnerToken = cleanOfficePhone.replace(Regex("[^a-zA-Z0-9_]"), "_").ifBlank { authUid }
+                val reqId = "prop_add_${safeOwnerToken}_$now"
+                val safeTitle = title.trim().take(160)
+                val safeDesc = description.trim()
+                val safeCategory = category.ifBlank { "PROPERTY" }
+
+                val joinPayload = hashMapOf<String, Any>(
+                    "id" to reqId,
+                    "uid" to authUid,
+                    "userId" to authUid,
+                    "ownerId" to authUid,
+                    "phone" to cleanOfficePhone,
+                    "name" to safeTitle,
+                    "type" to "PROPERTY",
+                    "profession" to "PROPERTY",
+                    "categoryId" to safeCategory,
+                    "description" to safeDesc,
+                    "area" to finalArea,
+                    "localNeighborhood" to resolvedNeighborhood,
+                    "latitude" to resolvedLat,
+                    "longitude" to resolvedLng,
+                    "chatRecipientId" to priceYer.toString(),
+                    "selfiePhotoBase64" to imageUrl.trim(),
+                    "status" to "PENDING",
+                    "approvalStatus" to "PENDING",
+                    "timestamp" to now,
+                    "createdAt" to now,
+                    "updatedAt" to now
+                )
+                val pendingPayload = hashMapOf<String, Any>(
+                    "id" to reqId,
+                    "ownerId" to authUid,
+                    "uid" to authUid,
+                    "phone" to cleanOfficePhone,
+                    "name" to safeTitle,
+                    "type" to "PROPERTY",
+                    "profession" to "PROPERTY",
+                    "categoryId" to safeCategory,
+                    "description" to safeDesc,
+                    "area" to finalArea,
+                    "localNeighborhood" to resolvedNeighborhood,
+                    "latitude" to resolvedLat,
+                    "longitude" to resolvedLng,
+                    "chatRecipientId" to priceYer.toString(),
+                    "selfiePhotoBase64" to imageUrl.trim(),
+                    "status" to "PENDING",
+                    "timestamp" to now,
+                    "createdAt" to now,
+                    "updatedAt" to now
+                )
+
+                val batch = db.batch()
+                batch.set(db.collection("join_requests").document(reqId), joinPayload)
+                batch.set(db.collection("pending_providers").document(reqId), pendingPayload)
+                kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                    batch.commit().await()
+                    true
+                } ?: throw IllegalStateException("انتهت مهلة إرسال طلب اعتماد العقار")
+            }
+
+            approvalResult.onSuccess {
                 _eventFlow.emit(DashboardEvent.ShowToast("تم إرسال العقار للمراجعة وسينشر في قسم العقارات بعد اعتماد الإدارة 🏠"))
             }.onFailure { e ->
-                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إدراج العقار", "تعذر إدراج العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
+                _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إرسال العقار للمراجعة", "تعذر إرسال طلب العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }
         }
     }

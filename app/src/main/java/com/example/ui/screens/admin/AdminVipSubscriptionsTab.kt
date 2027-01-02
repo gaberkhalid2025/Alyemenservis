@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import com.example.ui.*
-import com.example.utils.SecurityCryptoUtils
 import com.example.utils.VisualThemePalette
 
 internal fun LazyListScope.adminVipSubscriptionsTab(
@@ -103,17 +102,16 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                 Text("حالة الاشتراك الفني: ${p.subscriptionStatus}", fontSize = 11.sp, color = themeColors.accent)
 
                 Text("🔒 كلمة المرور محمية ومشفرة (لا تُعرض)", fontSize = 11.sp, color = themeColors.textSecondary)
-                val issuedMarker = state.issuedVipTempPasswords[p.id]
+                val issuedTemp = state.issuedVipTempPasswords[p.id].orEmpty()
 
                 Button(
                     onClick = {
-                        val tempPass = SecurityCryptoUtils.generateStrongTempPassword(10)
-                        viewModel.adminResolvePasswordReset(context, p.phone, tempPass) { ok ->
-                            if (ok) {
-                                state.issuedVipTempPasswords[p.id] = "ISSUED"
-                                Toast.makeText(context, "✅ تم إصدار كلمة مرور مؤقتة آمنة وإرسالها مشفرة لحساب ${p.name}", Toast.LENGTH_SHORT).show()
+                        viewModel.adminResolvePasswordResetWithTemp(context, p.phone) { ok, tempOrErr ->
+                            if (ok && tempOrErr.isNotBlank()) {
+                                state.issuedVipTempPasswords[p.id] = tempOrErr
+                                Toast.makeText(context, "✅ تم إصدار كلمة مرور مؤقتة من الخادم لـ ${p.name}", Toast.LENGTH_SHORT).show()
                             } else {
-                                Toast.makeText(context, "❌ تعذر تحديث كلمة المرور المؤقتة", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, tempOrErr.ifBlank { "❌ تعذر إصدار كلمة المرور المؤقتة" }, Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
@@ -121,17 +119,17 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Text("🔄 إصدار كلمة مرور مؤقتة جديدة", color = themeColors.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("🔄 إصدار كلمة مرور مؤقتة من الخادم", color = themeColors.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
 
-                if (!issuedMarker.isNullOrBlank()) {
+                if (issuedTemp.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("✅ تم توليد كلمة مرور مؤقتة آمنة (مشفرة ومخفية — يراها الفني داخل التطبيق فقط):", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
+                    Text("🔑 الكلمة المؤقتة الصادرة من الخادم (لمرة واحدة): $issuedTemp", fontSize = 11.sp, color = themeColors.accent, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
                             onClick = {
-                                val whatsappText = "مرحباً يا غالي، تم إصدار كلمة مرور مؤقتة آمنة لحسابك الفني في دليل خدمات اليمن. يرجى فتح التطبيق والدخول إلى شاشة استعادة كلمة المرور لتفعيلها بأمان."
+                                val whatsappText = "مرحباً يا غالي، تم إصدار كلمة مرور مؤقتة لحسابك في دليل خدمات اليمن: $issuedTemp\nيرجى تسجيل الدخول بها وتغييرها فوراً."
                                 val whatsappUrl = "https://wa.me/967${p.phone.trim().removePrefix("0").removePrefix("+967")}?text=${Uri.encode(whatsappText)}"
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
@@ -149,7 +147,7 @@ internal fun LazyListScope.adminVipSubscriptionsTab(
 
                         Button(
                             onClick = {
-                                val smsText = "تم إصدار كلمة مرور مؤقتة آمنة لحسابك في دليل خدمات اليمن. افتح التطبيق قسم الاستعادة لتفعيلها."
+                                val smsText = "كلمة المرور المؤقتة لحسابك في دليل خدمات اليمن: $issuedTemp"
                                 try {
                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${p.phone}")).apply {
                                         putExtra("sms_body", smsText)

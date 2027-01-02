@@ -175,6 +175,14 @@ fun QuickServiceRequestScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFEF4444)
                             )
+                            if (quickConfig.quickServiceDescription.isNotBlank()) {
+                                Text(
+                                    text = quickConfig.quickServiceDescription,
+                                    fontSize = 10.5.sp,
+                                    color = themeColors.textSecondary,
+                                    maxLines = 2
+                                )
+                            }
                             Text(
                                 text = "خطوة $currentStep من 3: ${
                                     when (currentStep) {

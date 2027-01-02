@@ -245,12 +245,14 @@ internal fun setJobChatDisabledOp(vm: AdminViewModel, jobId: String, isDisabled:
 internal fun submitJobApplicationOp(vm: AdminViewModel, application: JobApplicationEntity) {
     val targetId = vm.db.collection("job_applications").document().id
     val finalApp = application.copy(id = targetId)
-    vm._jobApplications.value = vm._jobApplications.value + finalApp
+    val prev = vm._jobApplications.value
+    vm._jobApplications.value = prev + finalApp
     vm.db.collection("job_applications").document(targetId).set(finalApp)
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("📨 تم إرسال طلب التقديم على الوظيفة بنجاح!")
         }
         .addOnFailureListener {
+            vm._jobApplications.value = prev
             vm.mainViewModel.triggerNotification("❌ فشل تقديم الطلب: ${it.message}")
         }
 }
@@ -298,10 +300,15 @@ internal fun updateJobApplicationStatusOp(vm: AdminViewModel, appId: String, sta
 
 internal fun deleteJobApplicationOp(vm: AdminViewModel, appId: String) {
     if (!requireJobStaff(vm, "حذف طلب التقديم")) return
-    vm._jobApplications.value = vm._jobApplications.value.filter { it.id != appId }
+    val prev = vm._jobApplications.value
+    vm._jobApplications.value = prev.filter { it.id != appId }
     vm.db.collection("job_applications").document(appId).delete()
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("🗑️ تم حذف طلب التقديم من النظام بنجاح")
+        }
+        .addOnFailureListener { err ->
+            vm._jobApplications.value = prev
+            vm.mainViewModel.triggerNotification("❌ تعذر حذف طلب التقديم: ${err.localizedMessage ?: "خطأ"}")
         }
 }
 
@@ -365,6 +372,9 @@ internal fun redirectBookingToEntityOp(
         .addOnSuccessListener {
             vm.mainViewModel.triggerNotification("🔄 تم توجيه الحجز للجهة/الفني ($targetEntityName) بنجاح!")
         }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ تعذر توجيه الحجز: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: String) {
@@ -387,12 +397,22 @@ internal fun unbanEntityOp(vm: AdminViewModel, entityType: String, entityId: Str
         "JOB" -> setJobBlockedOp(vm, entityId, false, "")
         else -> {
             val cols = listOf("stores", "properties", "jobs", "providers")
-            cols.forEach { col ->
+            val tasks = cols.map { col ->
                 vm.db.collection(col).document(entityId).update(payload)
                     .addOnSuccessListener { com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, col) }
                     .addOnFailureListener { err -> com.example.utils.SafeLog.warn("AdminCrossOps", "unban skipped on $col/$entityId: ${err.message}") }
             }
-            vm.mainViewModel.triggerNotification("✅ تم إرسال طلب إلغاء الحظر للكيان!")
+            com.google.android.gms.tasks.Tasks.whenAllComplete(tasks)
+                .addOnSuccessListener { results ->
+                    if (results.any { it.isSuccessful }) {
+                        vm.mainViewModel.triggerNotification("✅ تم إلغاء حظر الكيان بنجاح!")
+                    } else {
+                        vm.mainViewModel.triggerNotification("❌ تعذر إلغاء حظر الكيان")
+                    }
+                }
+                .addOnFailureListener { err ->
+                    vm.mainViewModel.triggerNotification("❌ تعذر إلغاء حظر الكيان: ${err.localizedMessage ?: "خطأ"}")
+                }
         }
     }
 }

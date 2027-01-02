@@ -184,17 +184,22 @@ class AssistantViewModel : ViewModel() {
                     }
 
                     if (aiText.isBlank()) {
-                        com.example.utils.SafeLog.warn(TAG, "Assistant unavailable while online (empty or failed cloud AI response)")
-                        val unavailableMsg = AssistantMessage(
-                            text = "المساعد الذكي غير متاح الآن. يرجى المحاولة مرة أخرى لاحقاً.",
+                        com.example.utils.SafeLog.warn(TAG, "Assistant cloud AI unavailable; falling back to local AssistantBrain guide")
+                        val localReply = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
+                        val fallbackMsg = localReply.copy(
+                            text = "المساعد الذكي غير متاح الآن.\n\n${localReply.text}",
                             isUser = false,
-                            isError = true,
+                            isError = false,
                             isAiGenerated = false
                         )
+                        cacheResponse(trimmedPrompt, fallbackMsg)
                         withContext(Dispatchers.Main) {
-                            appendMessage(unavailableMsg)
+                            appendMessage(fallbackMsg)
                             _isGenerating.value = false
-                            _uiState.value = AssistantUiState.Error(unavailableMsg.text)
+                            _uiState.value = AssistantUiState.Success(fallbackMsg.text)
+                            if (settings.allowTextToSpeechAssistant) {
+                                onSpeechSpeak?.invoke(fallbackMsg.text)
+                            }
                         }
                         return@launch
                     }

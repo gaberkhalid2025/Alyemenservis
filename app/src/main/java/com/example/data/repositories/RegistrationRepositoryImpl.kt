@@ -111,10 +111,21 @@ class RegistrationRepositoryImpl(
         } catch (firstErr: Exception) {
             val fsErr = firstErr as? com.google.firebase.firestore.FirebaseFirestoreException
             if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                com.example.utils.SafeLog.warn("RegistrationRepository", "Batch create denied for $baseId: ${fsErr.message}")
-                throw IllegalStateException("تم رفض إرسال الطلب بسبب صلاحيات الخادم أو وجود طلب سابق بنفس البيانات.", fsErr)
+                val retryId = "${baseId}_${System.currentTimeMillis()}"
+                com.example.utils.SafeLog.warn("RegistrationRepository", "Batch create denied for $baseId, retrying with $retryId")
+                try {
+                    writePair(retryId, withRetryRequest(retryId), pendingMap + ("id" to retryId))
+                    retryId
+                } catch (retryErr: Exception) {
+                    val retryFs = retryErr as? com.google.firebase.firestore.FirebaseFirestoreException
+                    if (retryFs?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        throw IllegalStateException("تم رفض إرسال الطلب بسبب صلاحيات الخادم أو وجود طلب سابق بنفس البيانات.", retryFs)
+                    }
+                    throw retryErr
+                }
+            } else {
+                throw firstErr
             }
-            throw firstErr
         }
     }
 

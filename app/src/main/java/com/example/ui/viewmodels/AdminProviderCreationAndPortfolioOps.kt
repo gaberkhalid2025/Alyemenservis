@@ -145,11 +145,16 @@ internal fun AdminProvidersAndCatalogDelegate.addNewProviderCustomImpl(
 
 internal fun AdminProvidersAndCatalogDelegate.updateProviderPortfolioImpl(providerId: String, images: List<String>) {
     if (!canEditProviderSelfOrStaff(providerId)) return
-    try {
-        vm.db.collection("providers").document(providerId)
-            .update(mapOf("portfolioImages" to images, "updatedAt" to System.currentTimeMillis()))
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
+    vm.db.collection("providers").document(providerId)
+        .update(mapOf("portfolioImages" to images, "updatedAt" to System.currentTimeMillis()))
+        .addOnSuccessListener {
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            vm.mainViewModel.triggerNotification("✅ تم تحديث معرض الأعمال بنجاح")
+        }
+        .addOnFailureListener { err ->
+            com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", err)
+            vm.mainViewModel.triggerNotification("❌ تعذر تحديث معرض الأعمال: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun AdminProvidersAndCatalogDelegate.addPortfolioImageImpl(providerId: String, imageBase64: String) {
@@ -161,44 +166,77 @@ internal fun AdminProvidersAndCatalogDelegate.addPortfolioImageImpl(providerId: 
                 FirebaseStorageUploader.getPortfolioImagePath(providerId),
                 maxSizeBytes = 250 * 1024L
             )
-            if (uploadedUrl.isBlank()) return@launch
-            vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
-                if (snapshot != null && snapshot.exists()) {
-                    @Suppress("UNCHECKED_CAST")
-                    val list = snapshot.get("portfolioImages") as? List<String> ?: emptyList()
-                    val updated = list + uploadedUrl
-                    vm.db.collection("providers").document(providerId)
-                        .update(mapOf("portfolioImages" to updated, "updatedAt" to System.currentTimeMillis()))
-                    FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-                }
+            if (uploadedUrl.isBlank()) {
+                vm.mainViewModel.triggerNotification("❌ تعذر رفع الصورة إلى الخادم")
+                return@launch
             }
-        } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
+            vm.db.collection("providers").document(providerId).get()
+                .addOnSuccessListener { snapshot ->
+                    if (snapshot != null && snapshot.exists()) {
+                        @Suppress("UNCHECKED_CAST")
+                        val list = snapshot.get("portfolioImages") as? List<String> ?: emptyList()
+                        val updated = list + uploadedUrl
+                        vm.db.collection("providers").document(providerId)
+                            .update(mapOf("portfolioImages" to updated, "updatedAt" to System.currentTimeMillis()))
+                            .addOnSuccessListener {
+                                FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                                vm.mainViewModel.triggerNotification("✅ تم إضافة الصورة إلى معرض الأعمال")
+                            }
+                            .addOnFailureListener { err ->
+                                com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", err)
+                                vm.mainViewModel.triggerNotification("❌ تعذر حفظ الصورة: ${err.localizedMessage ?: "خطأ"}")
+                            }
+                    }
+                }
+                .addOnFailureListener { err ->
+                    com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", err)
+                    vm.mainViewModel.triggerNotification("❌ تعذر تحميل بيانات الفني: ${err.localizedMessage ?: "خطأ"}")
+                }
+        } catch (ignoredErr: Exception) {
+            com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr)
+            vm.mainViewModel.triggerNotification("❌ تعذر إضافة الصورة إلى معرض الأعمال")
+        }
     }
 }
 
 internal fun AdminProvidersAndCatalogDelegate.removePortfolioImageImpl(providerId: String, index: Int) {
     if (!canEditProviderSelfOrStaff(providerId)) return
-    try {
-        vm.db.collection("providers").document(providerId).get().addOnSuccessListener { snapshot ->
+    vm.db.collection("providers").document(providerId).get()
+        .addOnSuccessListener { snapshot ->
             if (snapshot != null && snapshot.exists()) {
                 @Suppress("UNCHECKED_CAST")
                 val list = (snapshot.get("portfolioImages") as? List<String>)?.toMutableList() ?: mutableListOf()
-                if (index < list.size) {
+                if (index in list.indices) {
                     list.removeAt(index)
                     vm.db.collection("providers").document(providerId)
                         .update(mapOf("portfolioImages" to list, "updatedAt" to System.currentTimeMillis()))
-                    FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                        .addOnSuccessListener {
+                            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+                            vm.mainViewModel.triggerNotification("🗑️ تم حذف الصورة من معرض الأعمال")
+                        }
+                        .addOnFailureListener { err ->
+                            com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", err)
+                            vm.mainViewModel.triggerNotification("❌ تعذر حذف الصورة: ${err.localizedMessage ?: "خطأ"}")
+                        }
                 }
             }
         }
-    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
+        .addOnFailureListener { err ->
+            com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", err)
+            vm.mainViewModel.triggerNotification("❌ تعذر الوصول إلى معرض الأعمال")
+        }
 }
 
 internal fun AdminProvidersAndCatalogDelegate.clearPortfolioImpl(providerId: String) {
     if (!canEditProviderSelfOrStaff(providerId)) return
-    try {
-        vm.db.collection("providers").document(providerId)
-            .update(mapOf("portfolioImages" to emptyList<String>(), "updatedAt" to System.currentTimeMillis()))
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
-    } catch (ignoredErr: Exception) { com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", ignoredErr) }
+    vm.db.collection("providers").document(providerId)
+        .update(mapOf("portfolioImages" to emptyList<String>(), "updatedAt" to System.currentTimeMillis()))
+        .addOnSuccessListener {
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "providers")
+            vm.mainViewModel.triggerNotification("🗑️ تم مسح معرض الأعمال بنجاح")
+        }
+        .addOnFailureListener { err ->
+            com.example.utils.SafeLog.warnHandled("AdminProvidersAndCatalogDelegate", err)
+            vm.mainViewModel.triggerNotification("❌ تعذر مسح معرض الأعمال: ${err.localizedMessage ?: "خطأ"}")
+        }
 }

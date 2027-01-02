@@ -42,13 +42,19 @@ fun MainViewModel.deleteColorPalette(id: String) = settingsViewModel.deleteColor
 fun MainViewModel.resetAccountPassword(
     entityType: String,
     phoneOrId: String,
-    newPass: String,
+    newPass: String = "",
     onResult: ((Boolean, String?) -> Unit)? = null
 ) = settingsViewModel.resetAccountPassword(entityType, phoneOrId, newPass, onResult)
 fun MainViewModel.requestAdminPasswordReset(phone: String) = settingsViewModel.requestAdminPasswordReset(phone)
 fun MainViewModel.requestPasswordReset(phone: String, onResult: (Boolean, String) -> Unit) = settingsViewModel.requestPasswordReset(phone, onResult)
 fun MainViewModel.approvePasswordReset(phone: String, onResult: (Boolean, String) -> Unit) = settingsViewModel.approvePasswordReset(phone, onResult)
-fun MainViewModel.adminResetAccountPassword(phone: String, newPassword: String, notifyAction: String, customerName: String) = settingsViewModel.adminResetAccountPassword(phone, newPassword, notifyAction, customerName)
+fun MainViewModel.adminResetAccountPassword(
+    phone: String,
+    newPassword: String = "",
+    notifyAction: String,
+    customerName: String,
+    onResult: ((Boolean, String) -> Unit)? = null
+) = settingsViewModel.adminResetAccountPassword(phone, newPassword, notifyAction, customerName, onResult)
 fun MainViewModel.requestPasswordRecoveryForStore(name: String, phone: String, password: String) = settingsViewModel.requestPasswordRecoveryForStore(name, phone, password)
 fun MainViewModel.requestPasswordRecoveryForProperty(title: String, phone: String, password: String) = settingsViewModel.requestPasswordRecoveryForProperty(title, phone, password)
 fun MainViewModel.requestPasswordRecoveryGeneral(accountName: String, phone: String, accountType: String, currentPassword: String) = settingsViewModel.requestPasswordRecoveryGeneral(accountName, phone, accountType, currentPassword)

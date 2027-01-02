@@ -21,8 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import com.example.ui.MainViewModel
 import com.example.utils.PermissionGuard
 import com.example.utils.RoleManager
@@ -53,15 +51,8 @@ fun AdminQuickServicePanel(
     var quickServiceTitle by remember { mutableStateOf("اطلب خدمتك الفورية ⚡") }
     var quickServiceDescription by remember { mutableStateOf("أرسل طلبك وسيصلك أقرب مقدم خدمة معتمد في دقائق") }
 
-    var allowAudioRecording by remember { mutableStateOf(true) }
     var allowImageUpload by remember { mutableStateOf(true) }
     var allowLiveLocation by remember { mutableStateOf(true) }
-
-    var maxImagesAllowed by remember { mutableStateOf("3") }
-    var maxAudioSeconds by remember { mutableStateOf("60") }
-
-    var broadcastRadiusKm by remember { mutableStateOf("10") }
-    var defaultResponseWindowMinutes by remember { mutableStateOf("5") }
 
     LaunchedEffect(Unit) {
         viewModel.db.collection("settings").document("quick_service").get()
@@ -70,13 +61,8 @@ fun AdminQuickServicePanel(
                     isQuickServiceActive = doc.getBoolean("isQuickServiceActive") ?: true
                     quickServiceTitle = doc.getString("quickServiceTitle") ?: "اطلب خدمتك الفورية ⚡"
                     quickServiceDescription = doc.getString("quickServiceDescription") ?: "أرسل طلبك وسيصلك أقرب مقدم خدمة معتمد في دقائق"
-                    allowAudioRecording = doc.getBoolean("allowAudioRecording") ?: true
                     allowImageUpload = doc.getBoolean("allowImageUpload") ?: true
                     allowLiveLocation = doc.getBoolean("allowLiveLocation") ?: true
-                    maxImagesAllowed = doc.getString("maxImagesAllowed") ?: "3"
-                    maxAudioSeconds = doc.getString("maxAudioSeconds") ?: "60"
-                    broadcastRadiusKm = doc.getString("broadcastRadiusKm") ?: "10"
-                    defaultResponseWindowMinutes = doc.getString("defaultResponseWindowMinutes") ?: "5"
                 }
             }
     }
@@ -122,7 +108,7 @@ fun AdminQuickServicePanel(
             }
 
             Text(
-                text = "التحكم في نموذج الطلب السريع، تفعيل التسجيلات الصوتية، الصور، الرادار الجغرافي، ونطاق البث الفوري:",
+                text = "التحكم بتفعيل نموذج الطلب الفوري، العنوان والوصف التوجيهي، وإرفاق الصور والموقع:",
                 fontSize = 11.sp,
                 color = themeColors.textSecondary
             )
@@ -147,20 +133,7 @@ fun AdminQuickServicePanel(
 
             HorizontalDivider(color = Color.DarkGray)
 
-            Text("🎙️ والوسائط المسموح بها في الطلب:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("تفعيل التسجيل الصوتي للطلب", color = Color.White, fontSize = 11.sp)
-                Switch(
-                    checked = allowAudioRecording,
-                    onCheckedChange = { allowAudioRecording = it },
-                    colors = SwitchDefaults.colors(checkedThumbColor = themeColors.accent)
-                )
-            }
+            Text("📷 المرفقات والموقع المفعّلة بالطلب:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -188,31 +161,6 @@ fun AdminQuickServicePanel(
                 )
             }
 
-            HorizontalDivider(color = Color.DarkGray)
-
-            Text("📡 نطاق الرادار والبث الجغرافي:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = broadcastRadiusKm,
-                    onValueChange = { broadcastRadiusKm = it },
-                    label = { Text("نصف قطر البث (كم)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
-                )
-                OutlinedTextField(
-                    value = defaultResponseWindowMinutes,
-                    onValueChange = { defaultResponseWindowMinutes = it },
-                    label = { Text("نافذة الاستجابة (دقيقة)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary)
-                )
-            }
-
             Button(
                 onClick = {
                     if (!canEditQsSettings) {
@@ -225,13 +173,8 @@ fun AdminQuickServicePanel(
                         "isQuickServiceActive" to isQuickServiceActive,
                         "quickServiceTitle" to quickServiceTitle.trim(),
                         "quickServiceDescription" to quickServiceDescription.trim(),
-                        "allowAudioRecording" to allowAudioRecording,
                         "allowImageUpload" to allowImageUpload,
                         "allowLiveLocation" to allowLiveLocation,
-                        "maxImagesAllowed" to maxImagesAllowed.trim(),
-                        "maxAudioSeconds" to maxAudioSeconds.trim(),
-                        "broadcastRadiusKm" to broadcastRadiusKm.trim(),
-                        "defaultResponseWindowMinutes" to defaultResponseWindowMinutes.trim(),
                         "updatedAt" to System.currentTimeMillis()
                     )
                     viewModel.db.collection("settings").document("quick_service")
