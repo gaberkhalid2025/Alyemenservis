@@ -463,11 +463,21 @@ export async function handleSetUserRole(body, env, user, adminDb) {
   };
 }
 
+function generateOneTimeTempPassword() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.randomBytes(12);
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
 /**
  * POST /admin/reset-password
  * Staff-only endpoint to synchronize a user's Firebase Auth password after an admin reset.
- * Looks up candidate synthetic phone emails and updates every matching Firebase Auth account,
- * recording an immutable audit entry without ever logging the plaintext password.
+ * Prefers server-issued one-time passwords (generateOneTime: true / omitted newPassword)
+ * so clients do not send plaintext passwords over the wire.
  */
 export async function handleResetUserPassword(body, env, user, adminDb) {
   if (!isStaffUser(user, env)) {
@@ -481,12 +491,14 @@ export async function handleResetUserPassword(body, env, user, adminDb) {
       : rawPhone.startsWith("0") && rawPhone.length > 9
         ? rawPhone.slice(1)
         : rawPhone;
-  const newPassword = String(body?.newPassword || "").trim();
+  const rawSuppliedPassword = String(body?.newPassword || "").trim();
+  const isOneTimeGenerated = body?.generateOneTime === true || rawSuppliedPassword.length === 0;
+  const newPassword = isOneTimeGenerated ? generateOneTimeTempPassword() : rawSuppliedPassword;
 
   if (normalizedPhone.length < 7 || normalizedPhone.length > 15) {
     return { status: 400, body: { error: "Invalid phone number" } };
   }
-  if (newPassword.length < 6 || newPassword.length > 128) {
+  if (!isOneTimeGenerated && (newPassword.length < 6 || newPassword.length > 128)) {
     return { status: 400, body: { error: "Password must be between 6 and 128 characters" } };
   }
 
@@ -529,6 +541,7 @@ export async function handleResetUserPassword(body, env, user, adminDb) {
               targetPhone: normalizedPhone,
               updatedCount: updatedUids.length,
               updatedUids,
+              oneTimeGenerated: isOneTimeGenerated,
               partialFailure: Boolean(partialError),
               actorUid: user.uid,
               actorEmail: user.email || "",
@@ -545,6 +558,7 @@ export async function handleResetUserPassword(body, env, user, adminDb) {
             ok: true,
             updatedCount: updatedUids.length,
             auditId,
+            ...(isOneTimeGenerated ? { tempPassword: newPassword, oneTime: true } : {}),
           },
         };
       }

@@ -71,6 +71,7 @@ function userParticipatesInDoc(docData, caller) {
     docData.technicianId,
     docData.requestOwnerId,
     docData.senderId,
+    docData.acceptedTechnicianId,
   ];
   if (uidFields.some((v) => String(v || "").trim() === caller.uid)) return true;
 
@@ -94,6 +95,7 @@ function userParticipatesInDoc(docData, caller) {
       docData.providerPhone,
       docData.storePhone,
       docData.technicianPhone,
+      docData.acceptedTechnicianPhone,
       docData.applicantPhone,
       docData.targetPhone,
       docData.phone,
@@ -118,6 +120,7 @@ function targetBelongsToDoc(docData, targetUid, targetPhone) {
     docData.technicianId,
     docData.requestOwnerId,
     docData.targetId,
+    docData.acceptedTechnicianId,
   ];
   if (targetUid && idCandidates.some((v) => String(v || "").trim() === targetUid)) {
     return true;
@@ -140,6 +143,7 @@ function targetBelongsToDoc(docData, targetUid, targetPhone) {
       docData.providerPhone,
       docData.storePhone,
       docData.technicianPhone,
+      docData.acceptedTechnicianPhone,
       docData.applicantPhone,
       docData.targetPhone,
       docData.phone,
@@ -237,7 +241,25 @@ export async function handlePushNotification(body, env, user, adminDb) {
     }
 
     const caller = callerIdentifiers(user);
-    if (!userParticipatesInDoc(contextDoc.data, caller)) {
+    let callerAuthorized = userParticipatesInDoc(contextDoc.data, caller);
+    if (!callerAuthorized && contextType === "INSTANT_REQUEST") {
+      const candidateOfferId = String(body?.offerId || body?.data?.offerId || "").trim();
+      if (ID_PATTERN.test(candidateOfferId)) {
+        try {
+          const offerDoc = await adminDb.getDoc(`request_offers/${candidateOfferId}`);
+          if (
+            offerDoc?.data &&
+            String(offerDoc.data.requestId || "").trim() === contextId &&
+            userParticipatesInDoc(offerDoc.data, caller)
+          ) {
+            callerAuthorized = true;
+          }
+        } catch {
+          // keep unauthorized if offer lookup fails
+        }
+      }
+    }
+    if (!callerAuthorized) {
       return { status: 403, body: { error: "Forbidden: caller is not a participant of context" } };
     }
     if (!targetBelongsToDoc(contextDoc.data, targetUid, targetPhone)) {

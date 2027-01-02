@@ -6,6 +6,7 @@ import com.example.utils.AdminSession
 import com.example.utils.EntityIdGenerator
 import com.example.utils.SecureAdminStorage
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 internal fun AdminAuthAndSystemDelegate.loginAdminSecureImpl(
     email: String,
@@ -187,62 +188,90 @@ internal fun AdminAuthAndSystemDelegate.loginSupervisorSecureImpl(
         }
         try {
             vm._isLoadingState.value = true
-            val trimmedUser = usernameOrEmail.trim()
+            val trimmedEmail = usernameOrEmail.trim()
             val trimmedPass = passcode.trim()
-
-            val supervisorsList = vm.appState._supervisors.value
-            val verifiedRole = AdminSecurityManager.verifyCredentials(
-                username = trimmedUser,
-                passwordAttempt = trimmedPass,
-                settings = vm.appState._settings.value,
-                context = vm.application,
-                supervisors = supervisorsList,
-                preferredRole = "SUPERVISOR"
-            )
-
-            if (verifiedRole != null && verifiedRole != "GUEST") {
-                resetLoginLockout()
-                val matchingSup = supervisorsList.find {
-                    it.id.equals(trimmedUser, ignoreCase = true) ||
-                        it.name.trim().equals(trimmedUser, ignoreCase = true)
-                }
-                val perms = resolveCachedRolePermissions(
-                    role = verifiedRole,
-                    sessionPerms = matchingSup?.permissions.orEmpty()
-                )
-
-                if (rememberMe) {
-                    vm.secureStorage.saveAdminSession(
-                        AdminSession(
-                            uid = matchingSup?.id ?: EntityIdGenerator.generate("SUP"),
-                            email = trimmedUser,
-                            loginTime = System.currentTimeMillis(),
-                            refreshToken = "SUPERVISOR_SESSION",
-                            role = verifiedRole,
-                            permissions = perms
-                        )
-                    )
-                }
-
-                vm._adminRole.value = verifiedRole
-                vm._supervisorPermissions.value = perms
-                ensurePasswordRecoveryListenerIfStaff(verifiedRole)
-                refreshStaffRealtimeListeners()
-                if (verifiedRole.uppercase() !in fullAccessRoles) {
-                    refreshAdminMatrixPermissionsFromFirestore(verifiedRole, matchingSup?.permissions.orEmpty())
-                }
+            if (trimmedEmail.isBlank() || !trimmedEmail.contains("@") || trimmedPass.isBlank()) {
                 vm._isLoadingState.value = false
-                onResult(true, null)
+                onResult(false, "يرجى إدخال البريد الإلكتروني المسجّل للمشرف وكلمة المرور.")
                 return@launch
             }
 
+            val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+            val authResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                auth.signInWithEmailAndPassword(trimmedEmail, trimmedPass).await()
+            }
+            val fbUser = authResult.user
+            if (fbUser == null || fbUser.isAnonymous) {
+                recordLoginFailure()
+                vm._isLoadingState.value = false
+                onResult(false, "بيانات دخول المشرف غير صحيحة")
+                return@launch
+            }
+
+            val uid = fbUser.uid
+            val tokenResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                fbUser.getIdToken(true).await()
+            }
+            val claimRole = AdminSecurityManager.resolveRoleFromFirebaseClaims(tokenResult.claims)
+            val supDoc = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("supervisors")
+                    .document(uid)
+                    .get()
+                    .await()
+            }
+
+            val docActive = supDoc.exists() && supDoc.getBoolean("isActive") != false
+            val isAuthorizedSupervisor = docActive || claimRole == "SUPERVISOR" || claimRole in fullAccessRoles
+            if (!isAuthorizedSupervisor) {
+                auth.signOut()
+                val lockSec = recordLoginFailure()
+                vm._isLoadingState.value = false
+                val msg = if (lockSec > 0L) "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية" else "هذا الحساب غير مفعّل كمشرف في النظام."
+                onResult(false, msg)
+                return@launch
+            }
+
+            val verifiedRole = claimRole ?: (supDoc.getString("role")?.uppercase()?.takeIf { it.isNotBlank() } ?: "SUPERVISOR")
+            @Suppress("UNCHECKED_CAST")
+            val docPerms = (supDoc.get("permissions") as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+            val perms = resolveCachedRolePermissions(
+                role = verifiedRole,
+                sessionPerms = docPerms
+            )
+
+            resetLoginLockout()
+            if (rememberMe) {
+                vm.secureStorage.saveAdminSession(
+                    AdminSession(
+                        uid = uid,
+                        email = trimmedEmail,
+                        loginTime = System.currentTimeMillis(),
+                        refreshToken = "SUPERVISOR_SESSION",
+                        role = verifiedRole,
+                        permissions = perms
+                    )
+                )
+            }
+
+            vm._adminRole.value = verifiedRole
+            vm._supervisorPermissions.value = perms
+            ensurePasswordRecoveryListenerIfStaff(verifiedRole)
+            refreshStaffRealtimeListeners()
+            if (verifiedRole.uppercase() !in fullAccessRoles) {
+                refreshAdminMatrixPermissionsFromFirestore(verifiedRole, docPerms)
+            }
+            vm._isLoadingState.value = false
+            onResult(true, null)
+        } catch (e: Exception) {
             val lockSec = recordLoginFailure()
             vm._isLoadingState.value = false
-            val msg = if (lockSec > 0L) "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية" else "بيانات دخول المشرف غير صحيحة"
+            val msg = if (lockSec > 0L) {
+                "محاولات خاطئة متكررة — تم القفل مؤقتاً لـ $lockSec ثانية"
+            } else {
+                e.localizedMessage ?: "بيانات دخول المشرف غير صحيحة"
+            }
             onResult(false, msg)
-        } catch (e: Exception) {
-            vm._isLoadingState.value = false
-            onResult(false, e.message ?: "فشل تسجيل الدخول")
         }
     }
 }

@@ -26,6 +26,20 @@ internal fun BookingViewModel.updateBookingStatusImplHelper(
             .addOnSuccessListener {
                 _bookings.value = _bookings.value.map { if (it.id == bookingId) updated else it }
 
+                if (newStatus.equals("REJECTED", ignoreCase = true) || newStatus.equals("CANCELLED", ignoreCase = true)) {
+                    val slotIdToDelete = b.slotId.ifBlank {
+                        val d = b.effectiveDate
+                        val t = b.effectiveTime
+                        if (b.providerId.isNotBlank() && d.isNotBlank() && t.isNotBlank()) {
+                            com.example.utils.BookingUtils.buildSlotId(b.providerId, d, t)
+                        } else ""
+                    }
+                    if (slotIdToDelete.isNotBlank()) {
+                        db.collection("booking_slots").document(slotIdToDelete).delete()
+                            .addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingLifecycle", e) }
+                    }
+                }
+
                 if (newStatus == "APPROVED" || newStatus == "ACCEPTED" || newStatus == "IN_PROGRESS") {
                     val otherId = b.providerId.ifEmpty { b.providerPhone.ifEmpty { "ADMIN" } }
                     val otherName = b.providerName.ifEmpty { "مقدم الخدمة" }
@@ -57,7 +71,10 @@ internal fun BookingViewModel.updateBookingStatusImplHelper(
                     "📅 تحديث حالة الحجز (رقم ${b.bookingCode.ifBlank { b.bookingNumber.ifBlank { b.id } }})",
                     "عزيزي العميل، تم $arabicStatusMsg للخدمة المقدمة من ${b.providerName}.",
                     "USER",
-                    b.customerPhone.ifBlank { b.clientPhone }
+                    b.customerPhone.ifBlank { b.clientPhone },
+                    bookingId,
+                    "",
+                    ""
                 )
 
                 val provTarget = b.providerPhone.ifBlank {
@@ -69,7 +86,10 @@ internal fun BookingViewModel.updateBookingStatusImplHelper(
                         "📅 تحديث حالة الحجز (رقم ${b.bookingCode.ifBlank { b.bookingNumber.ifBlank { b.id } }})",
                         "تم تغيير حالة الحجز للعميل ${b.customerName} إلى: $arabicStatusMsg",
                         "PROVIDER",
-                        provTarget
+                        provTarget,
+                        bookingId,
+                        "",
+                        ""
                     )
                 }
 
@@ -77,6 +97,9 @@ internal fun BookingViewModel.updateBookingStatusImplHelper(
                     "📢 تحديث حالة حجز",
                     "تم تحديث حالة الحجز رقم ${b.bookingCode.ifBlank { b.bookingNumber.ifBlank { b.id } }} إلى $arabicStatusMsg للعميل ${b.customerName} ولدى ${b.providerName}.",
                     "ADMIN_ONLY",
+                    "",
+                    bookingId,
+                    "",
                     ""
                 )
 
@@ -108,12 +131,7 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
     val currentPhone = getCurrentUserPhone?.invoke().orEmpty().trim()
     val normCurrentPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentPhone)
     val normCustPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(b?.effectiveCustomerPhone.orEmpty())
-    val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-    val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value) ||
-        (fbUser != null && !fbUser.isAnonymous && fbUser.isEmailVerified && (
-            fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
-                fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
-            ))
+    val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)
     val isOwnerOrStaff = isKnownStaff || (normCurrentPhone.isNotBlank() && normCurrentPhone == normCustPhone)
     if (b != null && !isOwnerOrStaff) {
         triggerNotificationCallback?.invoke("⛔ غير مصرح: لا تملك صلاحية حذف هذا الحجز")
@@ -132,6 +150,9 @@ internal fun BookingViewModel.deleteBookingImplHelper(bookingId: String) {
                 "🗑️ إشعار إداري: حذف حجز",
                 "نوع العملية: (حذف) | رقم الحجز: $bkCode | اسم العميل: $custName",
                 "ADMIN_ONLY",
+                "",
+                bookingId,
+                "",
                 ""
             )
         }
@@ -155,12 +176,7 @@ internal fun BookingViewModel.deleteAllBookingsImplHelper(customerPhone: String)
 
     val currentCustPhone = getCurrentUserPhone?.invoke()?.trim().orEmpty()
     val currentNormPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(currentCustPhone).ifBlank { currentCustPhone }
-    val fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-    val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value) ||
-        (fbUser != null && !fbUser.isAnonymous && fbUser.isEmailVerified && (
-            fbUser.email.equals(com.example.utils.AdminSecurityManager.OWNER_EMAIL, true) ||
-                fbUser.email.equals(com.example.utils.AdminSecurityManager.ADMIN_EMAIL, true)
-            ))
+    val isKnownStaff = com.example.utils.AdminSecurityManager.hasSupervisorPermission(appState._adminRole.value)
     if (!isKnownStaff && (currentNormPhone.isBlank() || currentNormPhone != normalizedTarget)) {
         triggerNotificationCallback?.invoke("⛔ غير مصرح: لا يمكن حذف حجوزات لا تخص رقمك المفعل")
         return
@@ -246,7 +262,10 @@ internal fun BookingViewModel.updateBookingImplHelper(booking: BookingEntity) {
                 "✏️ إشعار إداري: تعديل حجز",
                 "نوع العملية: (تعديل) | رقم الحجز: $bkCode | اسم العميل: $custName",
                 "ADMIN_ONLY",
-                "ADMIN"
+                "ADMIN",
+                updatedBooking.id,
+                "",
+                ""
             )
         }
         .addOnFailureListener { e ->
@@ -306,6 +325,21 @@ internal fun BookingViewModel.editBookingByUserHelper(
         return
     }
 
+    val existing = _bookings.value.find { it.id == bookingId }
+    val oldDate = existing?.effectiveDate.orEmpty()
+    val oldTime = existing?.effectiveTime.orEmpty()
+    val oldProviderId = existing?.providerId.orEmpty()
+    val oldSlotId = existing?.slotId?.ifBlank {
+        if (oldProviderId.isNotBlank() && oldDate.isNotBlank() && oldTime.isNotBlank()) {
+            com.example.utils.BookingUtils.buildSlotId(oldProviderId, oldDate, oldTime)
+        } else ""
+    }.orEmpty()
+    val authUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }.getOrDefault("")
+    val newSlotId = if (targetProviderId.isNotBlank() && newDate.isNotBlank() && newTime.isNotBlank() && authUid.isNotBlank()) {
+        com.example.utils.BookingUtils.buildSlotId(targetProviderId, newDate, newTime)
+    } else ""
+    val slotChanged = newSlotId.isNotBlank() && newSlotId != oldSlotId
+
     val now = System.currentTimeMillis()
     val recomputedScheduledAt = com.example.utils.BookingUtils.parseScheduledTimestamp(newDate, newTime)
     val updates = mutableMapOf<String, Any>(
@@ -316,6 +350,9 @@ internal fun BookingViewModel.editBookingByUserHelper(
         "serviceType" to newServiceType,
         "updatedAt" to now
     )
+    if (newSlotId.isNotBlank()) {
+        updates["slotId"] = newSlotId
+    }
     if (recomputedScheduledAt > 0L) {
         updates["scheduledAt"] = recomputedScheduledAt
     }
@@ -325,7 +362,37 @@ internal fun BookingViewModel.editBookingByUserHelper(
     if (providerName.isNotEmpty()) {
         updates["providerName"] = providerName
     }
-    db.collection("bookings").document(bookingId).update(updates)
+
+    val bookingRef = db.collection("bookings").document(bookingId)
+    val saveTask = if (slotChanged) {
+        val newSlotRef = db.collection("booking_slots").document(newSlotId)
+        val provPhone = existing?.providerPhone.orEmpty()
+        val newSlotPayload = mapOf(
+            "providerId" to targetProviderId,
+            "providerPhone" to provPhone,
+            "date" to newDate.trim(),
+            "time" to newTime.trim(),
+            "bookingId" to bookingId,
+            "createdBy" to authUid,
+            "createdAt" to now
+        )
+        db.runTransaction { tx ->
+            val newSnap = tx.get(newSlotRef)
+            if (newSnap.exists() && newSnap.getString("bookingId") != bookingId) {
+                throw IllegalStateException("عذراً! هذا الوقت (${newTime}) وتاريخ (${newDate}) محجوز بالفعل لدى مقدم الخدمة.")
+            }
+            if (oldSlotId.isNotBlank()) {
+                tx.delete(db.collection("booking_slots").document(oldSlotId))
+            }
+            tx.set(newSlotRef, newSlotPayload)
+            tx.update(bookingRef, updates)
+            null
+        }
+    } else {
+        bookingRef.update(updates)
+    }
+
+    saveTask
         .addOnSuccessListener {
             _bookings.value = _bookings.value.map { current ->
                 if (current.id == bookingId) {
@@ -338,6 +405,7 @@ internal fun BookingViewModel.editBookingByUserHelper(
                         providerId = if (providerId.isNotEmpty()) providerId else current.providerId,
                         providerName = if (providerName.isNotEmpty()) providerName else current.providerName,
                         scheduledAt = if (recomputedScheduledAt > 0L) recomputedScheduledAt else current.scheduledAt,
+                        slotId = newSlotId.ifBlank { current.slotId },
                         updatedAt = now
                     )
                     bookingRepository.upsertBookingInLocalCache(updated)

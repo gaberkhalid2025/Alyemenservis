@@ -65,8 +65,16 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
     bookingViewModel.setCurrentUserPhone = { _currentUserPhone.value = it }
     bookingViewModel.setCurrentUserName = { _currentUserName.value = it }
     bookingViewModel.setCurrentUserResidence = { _currentUserResidence.value = it }
-    bookingViewModel.onAddNotification = { title, message, targetType, targetValue ->
-        addNotification(title = title, message = message, targetType = targetType, targetValue = targetValue)
+    bookingViewModel.onAddNotification = { title, message, targetType, targetValue, bookingId, requestId, orderId ->
+        addNotification(
+            title = title,
+            message = message,
+            targetType = targetType,
+            targetValue = targetValue,
+            bookingId = bookingId,
+            requestId = requestId,
+            orderId = orderId
+        )
     }
     bookingViewModel.triggerNotificationCallback = { msg ->
         triggerNotification(msg)
@@ -125,8 +133,16 @@ internal fun MainViewModel.initializeUserIdentityHelper(context: Context) {
     instantRequestViewModel.triggerNotification = { msg ->
         triggerNotification(msg)
     }
-    instantRequestViewModel.addNotification = { title, message, targetType, targetValue ->
-        addNotification(title = title, message = message, targetType = targetType, targetValue = targetValue)
+    instantRequestViewModel.addNotification = { title, message, targetType, targetValue, requestId, offerId, bookingId ->
+        addNotification(
+            title = title,
+            message = message,
+            targetType = targetType,
+            targetValue = targetValue,
+            requestId = requestId,
+            offerId = offerId,
+            bookingId = bookingId
+        )
     }
     instantRequestViewModel.getOrCreateChatChannel = { providerId, providerName, customerPhone, customerName ->
         openOrCreateChatChannel(

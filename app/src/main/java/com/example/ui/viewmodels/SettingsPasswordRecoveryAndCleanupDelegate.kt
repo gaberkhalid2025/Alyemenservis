@@ -169,9 +169,12 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                 )
                 runCatching { vm.db.collection("activity_logs").document(logId).set(log) }
                 val authSyncResult = withTimeoutOrNull(8_000L) {
-                    com.example.utils.TrustedBackendClient.resetUserPassword(targetPhone, cleanNewPass)
+                    com.example.utils.TrustedBackendClient.resetUserPassword(targetPhone)
                 }
+                val issuedTemp = authSyncResult?.getOrNull()?.optString("tempPassword", "").orEmpty()
                 val authNote = when {
+                    authSyncResult?.isSuccess == true && issuedTemp.isNotBlank() ->
+                        " (تم إصدار كلمة مرور مؤقتة من الخادم لمرة واحدة — أرسلها للمستخدم عبر واتساب)"
                     authSyncResult?.isSuccess == true -> " (ومزامنة Firebase Auth بنجاح)"
                     else -> " (تم تحديث Firestore؛ تعذر تحديث Firebase Auth — تأكد من إعادة نشر دالة Appwrite وتوثيق بريد الإدارة)"
                 }
@@ -363,7 +366,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                 }
 
                 val authSyncResult = withTimeoutOrNull(8_000L) {
-                    com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone, tempPassword)
+                    com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
                 }
                 val authNote = if (authSyncResult?.isSuccess == true) " ومزامنة Firebase Auth" else ""
 
@@ -494,7 +497,7 @@ internal class SettingsPasswordRecoveryAndCleanupDelegate(private val vm: Settin
                 }
             }
             val authSyncResult = withTimeoutOrNull(8_000L) {
-                com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone, cleanNewPass)
+                com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
             }
             if (updatedCount == 0 && lastErr != null && authSyncResult?.isSuccess != true) {
                 vm.mainViewModel.triggerNotification("❌ فشل تحديث كلمة المرور على السحابة: ${lastErr.localizedMessage ?: "خطأ في الصلاحيات"}")

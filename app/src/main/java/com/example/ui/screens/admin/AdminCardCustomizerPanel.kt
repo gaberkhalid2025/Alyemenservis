@@ -94,6 +94,19 @@ fun LazyListScope.adminCardCustomizerPanel(
         }
 
         Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF78350F).copy(alpha = 0.25f)),
+            border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        ) {
+            Text(
+                text = "⚠️ ملاحظة: تخصيصات البطائق لكل قسم تُحفظ حالياً كمسودة فقط ولم تُربط بعد بشاشات العرض الرئيسية.",
+                fontSize = 11.5.sp,
+                color = Color(0xFFFCD34D),
+                modifier = Modifier.padding(10.dp)
+            )
+        }
+
+        Card(
             colors = CardDefaults.cardColors(containerColor = themeColors.surface),
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             border = BorderStroke(1.dp, themeColors.accent.copy(alpha = 0.3f))

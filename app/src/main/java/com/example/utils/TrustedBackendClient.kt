@@ -134,12 +134,11 @@ object TrustedBackendClient {
     }
 
     suspend fun resetUserPassword(
-        phone: String,
-        newPassword: String
+        phone: String
     ): Result<JSONObject> {
         val payload = JSONObject()
             .put("phone", phone.trim())
-            .put("newPassword", newPassword.trim())
+            .put("generateOneTime", true)
         return postAuthenticated("/admin/reset-password", payload)
     }
 

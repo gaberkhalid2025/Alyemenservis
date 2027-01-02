@@ -26,17 +26,27 @@ internal fun resolvePasswordResetByAdminImpl(
         try {
             val success = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis()
-                val hashedPassword = com.example.utils.PasswordHasher.hash(trimmedNewPass)
-                // استخدام encryptCrossDevice ليتمكن جهاز المستخدم من فك تشفير كلمة المرور المؤقتة بأمان
-                val encryptedDisplayPassword = com.example.utils.SecurityCryptoUtils.encryptCrossDevice(trimmedNewPass)
-                val updates = mapOf(
+                val authSyncRes = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                    com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone)
+                }
+                val authSynced = authSyncRes?.isSuccess == true
+                val issuedTempPassword = authSyncRes?.getOrNull()?.optString("tempPassword", "").orEmpty()
+                if (!authSynced) {
+                    com.example.utils.SafeLog.warn(
+                        "AccountRecovery",
+                        "TrustedBackendClient.resetUserPassword did not sync for $cleanPhone: ${authSyncRes?.exceptionOrNull()?.message ?: "timeout"}"
+                    )
+                }
+                val updates = mapOf<String, Any>(
                     "id" to cleanPhone,
                     "phone" to cleanPhone,
                     "status" to "RESOLVED",
-                    "newPassword" to encryptedDisplayPassword,
-                    "passwordHash" to hashedPassword,
+                    "newPassword" to com.google.firebase.firestore.FieldValue.delete(),
+                    "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
+                    "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
                     "resolvedAt" to now,
-                    "timestamp" to now
+                    "timestamp" to now,
+                    "oneTimeResetIssued" to (authSynced && issuedTempPassword.isNotBlank())
                 )
                 withTimeoutOrNull(8_000L) {
                     db.collection("password_recovery_requests").document(cleanPhone)
@@ -45,24 +55,16 @@ internal fun resolvePasswordResetByAdminImpl(
                 withTimeoutOrNull(8_000L) {
                     runCatching {
                         db.collection("password_resets").document(cleanPhone).set(
-                            mapOf(
-                                "id" to cleanPhone,
-                                "phone" to cleanPhone,
-                                "status" to "RESOLVED",
-                                "newPassword" to encryptedDisplayPassword,
-                                "tempPassword" to hashedPassword,
-                                "passwordHash" to hashedPassword,
-                                "resolvedAt" to now,
-                                "timestamp" to now
-                            ),
+                            updates,
                             com.google.firebase.firestore.SetOptions.merge()
                         ).await()
                     }
                 }
 
-                val passUpdate = mapOf(
-                    "password" to "",
-                    "passwordHash" to hashedPassword,
+                val passUpdate = mapOf<String, Any>(
+                    "password" to com.google.firebase.firestore.FieldValue.delete(),
+                    "passwordHash" to com.google.firebase.firestore.FieldValue.delete(),
+                    "tempPassword" to com.google.firebase.firestore.FieldValue.delete(),
                     "updatedAt" to now
                 )
                 val phoneQueries = listOf(
@@ -134,16 +136,7 @@ internal fun resolvePasswordResetByAdminImpl(
                     }
                 }
 
-                val authSyncRes = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
-                    com.example.utils.TrustedBackendClient.resetUserPassword(cleanPhone, trimmedNewPass)
-                }
-                val authSynced = authSyncRes?.isSuccess == true
-                if (!authSynced) {
-                    com.example.utils.SafeLog.warn(
-                        "AccountRecovery",
-                        "TrustedBackendClient.resetUserPassword did not sync for $cleanPhone: ${authSyncRes?.exceptionOrNull()?.message ?: "timeout"}"
-                    )
-                }
+                // Firebase Auth reset already requested above via TrustedBackendClient.resetUserPassword(cleanPhone)
 
                 for (col in touchedCollections) {
                     runCatching {

@@ -81,6 +81,8 @@ fun GuestRegistrationDialog(
     var nameError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
+    var pendingRegData by remember { mutableStateOf<List<String>?>(null) }
+
     LaunchedEffect(currentUserId, currentPhone) {
         if (!com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId) &&
             currentPhone.isNotBlank() &&
@@ -88,7 +90,13 @@ fun GuestRegistrationDialog(
         ) {
             uiState = GuestAuthUiState.Success("تم إنشاء الحساب بنجاح!")
             kotlinx.coroutines.delay(900)
-            onDismiss()
+            val data = pendingRegData
+            if (data != null && data.size == 4) {
+                pendingRegData = null
+                onRegisterCompleted(data[0], data[1], data[2], data[3])
+            } else {
+                onDismiss()
+            }
         }
     }
 
@@ -261,6 +269,7 @@ fun GuestRegistrationDialog(
                             val cleanConfirmPassword = data["confirmPassword"] ?: cleanPassword
 
                             val fullPhone = com.example.ui.helpers.AppPreferenceHelper.normalizePhoneNumber(cleanPhone)
+                            pendingRegData = listOf(cleanName, fullPhone, cleanResidence, cleanPassword)
                             uiState = GuestAuthUiState.Loading("جاري إنشاء الحساب...")
                             viewModel.registerGuestUser(
                                 context = context,
@@ -270,7 +279,6 @@ fun GuestRegistrationDialog(
                                 password = cleanPassword,
                                 confirmPassword = cleanConfirmPassword
                             )
-                            onRegisterCompleted(cleanName, fullPhone, cleanResidence, cleanPassword)
                         }
                     )
 

@@ -330,7 +330,20 @@ object ValhallaTileDownloader {
                 if (entryCount > MAX_ZIP_ENTRIES) {
                     throw IOException("أرشيف الخرائط يحتوي على عدد ملفات غير طبيعي (أكثر من $MAX_ZIP_ENTRIES ملف)")
                 }
-                val entryName = entry.name
+                val entryName = entry.name.orEmpty()
+                if (entryName.isBlank() ||
+                    entryName.contains("..") ||
+                    entryName.contains('\\') ||
+                    entryName.contains('\u0000') ||
+                    entryName.startsWith("/")
+                ) {
+                    throw IOException("تم رفض ملف غير آمن داخل أرشيف الخرائط (مسار مشبوه): $entryName")
+                }
+                val canonicalTmpRoot = tmpDir.canonicalPath + File.separator
+                val candidateOut = File(tmpDir, entryName).canonicalPath
+                if (!candidateOut.startsWith(canonicalTmpRoot) && candidateOut != tmpDir.canonicalPath) {
+                    throw IOException("تم رفض ملف يخرج خارج مجلد الاستخراج: $entryName")
+                }
                 if (!entry.isDirectory && (entryName.endsWith(".tar") || entryName.contains("valhalla_tiles"))) {
                     val expectedUncompressed = entry.size.takeIf { it > 0L } ?: (EXPECTED_INSTALLED_MB.toLong() * 1024L * 1024L)
                     val targetUncompressedMb = ((expectedUncompressed + (512L * 1024L)) / (1024L * 1024L)).toInt().coerceAtLeast(1)

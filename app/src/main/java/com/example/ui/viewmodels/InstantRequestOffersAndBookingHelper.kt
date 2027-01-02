@@ -78,7 +78,10 @@ internal fun InstantRequestViewModel.submitOfferForRequestHelper(
                     "💰 عرض جديد من $technicianName على طلبك $requestCode",
                     "قدم $technicianName عرض سعر قدره $price ر.ي بوقت وصول $estimatedArrivalTime. افتح العروض لمقارنة الخيارات والاختيار.",
                     "USER",
-                    targetReq.userPhone
+                    targetReq.userPhone,
+                    requestId,
+                    offerId,
+                    ""
                 )
                 com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
                     targetUserId = targetReq.userId,
@@ -87,7 +90,12 @@ internal fun InstantRequestViewModel.submitOfferForRequestHelper(
                     body = "قدم $technicianName عرضاً بمبلغ $price ر.ي ($estimatedArrivalTime)",
                     contextType = "INSTANT_REQUEST",
                     contextId = requestId,
-                    data = mapOf("type" to "URGENT", "requestCode" to requestCode, "targetScreen" to "ORDERS_VIEW"),
+                    data = mapOf(
+                        "type" to "URGENT",
+                        "requestCode" to requestCode,
+                        "offerId" to offerId,
+                        "targetScreen" to "ORDERS_VIEW"
+                    ),
                     scope = viewModelScope
                 )
             }
@@ -187,7 +195,10 @@ internal fun InstantRequestViewModel.acceptRequestOfferHelper(
                 "🎉 تم اختيار عرضك للطلب ${req.requestCode}",
                 "تهانينا ${offer.technicianName}! اختار العميل ${req.userName} عرضك بسعر ${offer.price} ر.ي للطلب ${req.requestCode}. يمكنك البدء في التواصل والمباشرة الآن.",
                 "PROVIDER",
-                offer.technicianPhone
+                offer.technicianPhone,
+                req.id,
+                offer.id,
+                ""
             )
             com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
                 targetUserId = offer.technicianId,
@@ -204,14 +215,20 @@ internal fun InstantRequestViewModel.acceptRequestOfferHelper(
                     "🎉 تم قبول عرض الفني ${offer.technicianName}",
                     "تم قبول العرض بنجاح وبدء المحادثة المباشرة مع الفني لتنسيق العمل للطلب ${req.requestCode}.",
                     "USER",
-                    req.userPhone
+                    req.userPhone,
+                    req.id,
+                    offer.id,
+                    ""
                 )
             }
             addNotification?.invoke(
                 "📢 قبول عرض طلب عاجل",
                 "تم قبول عرض الفني ${offer.technicianName} للطلب ${req.requestCode} بقيمة ${offer.price} ر.ي للعميل ${req.userName}.",
                 "ADMIN_ONLY",
-                "ADMIN"
+                "ADMIN",
+                req.id,
+                offer.id,
+                ""
             )
         }
     }
@@ -412,7 +429,11 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
                     targetType = "PROVIDER",
                     targetValue = curOffer.technicianPhone,
                     notificationType = "OFFER_ACCEPTED",
-                    timestamp = now
+                    timestamp = now,
+                    relatedRequestId = curReq.id,
+                    bookingId = bookingToSave.id,
+                    requestId = curReq.id,
+                    offerId = curOffer.id
                 )
                 tx.set(firestore.collection("notifications").document(provNotifId), provNotif)
 
@@ -426,7 +447,11 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
                         targetType = "USER",
                         targetValue = curReq.userPhone,
                         notificationType = "BOOKING_CONFIRMED",
-                        timestamp = now
+                        timestamp = now,
+                        relatedRequestId = curReq.id,
+                        bookingId = bookingToSave.id,
+                        requestId = curReq.id,
+                        offerId = curOffer.id
                     )
                     tx.set(firestore.collection("notifications").document(userNotifId), userNotif)
                 }
@@ -438,7 +463,11 @@ internal fun InstantRequestViewModel.confirmOfferSelectionHelper(
                     message = "تم تأكيد حجز الطلب ${curReq.requestCode} للعميل ${curReq.userName} مع الفني ${curOffer.technicianName} بمبلغ ${curOffer.price} ر.ي",
                     targetType = "ADMIN_ONLY",
                     targetValue = "ADMIN",
-                    timestamp = now
+                    timestamp = now,
+                    relatedRequestId = curReq.id,
+                    bookingId = bookingToSave.id,
+                    requestId = curReq.id,
+                    offerId = curOffer.id
                 )
                 tx.set(firestore.collection("notifications").document(adminNotifId), adminNotif)
                 null

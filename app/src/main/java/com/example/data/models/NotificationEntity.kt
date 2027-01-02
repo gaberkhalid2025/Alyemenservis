@@ -26,7 +26,11 @@ data class NotificationEntity(
     @get:PropertyName("isRead") @PropertyName("isRead") val isRead: Boolean = false,
     val relatedRequestId: String = "",
     val fcmSent: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val bookingId: String = "",
+    val requestId: String = "",
+    val orderId: String = "",
+    val offerId: String = ""
 ) {
     // Validation helper to reject dummy, incomplete or corrupted notifications
     fun isValid(): Boolean {

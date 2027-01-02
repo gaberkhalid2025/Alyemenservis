@@ -21,11 +21,13 @@ function read(relPath) {
 }
 
 // 1. Firestore rules core contracts
-check("firestore.rules contains staff email verification and core collections", () => {
+check("firestore.rules uses Custom Claims staff auth and core collections", () => {
   const rules = read("firestore.rules");
-  assert(rules.includes("mah73646@gmail.com"), "Missing owner email in firestore.rules");
-  assert(rules.includes("meh777644@gmail.com"), "Missing admin email in firestore.rules");
-  assert(rules.includes("email_verified == true"), "Missing email_verified guard");
+  assert(!rules.includes("isVerifiedStaffEmail"), "Hardcoded isVerifiedStaffEmail() must remain removed from firestore.rules");
+  assert(!rules.includes("mah73646@gmail.com"), "Hardcoded owner email must not grant privileges in firestore.rules");
+  assert(!rules.includes("meh777644@gmail.com"), "Hardcoded admin email must not grant privileges in firestore.rules");
+  assert(rules.includes("request.auth.token.get('isOwner', false) == true"), "Missing isOwner Custom Claim check");
+  assert(rules.includes("request.auth.token.get('isAdmin', false) == true"), "Missing isAdmin Custom Claim check");
   for (const col of ["stores", "providers", "pending_providers", "join_requests", "password_recovery_requests", "password_resets", "notifications", "users", "registered_users"]) {
     assert(rules.includes(`match /${col}/`), `Missing rule block for ${col}`);
   }

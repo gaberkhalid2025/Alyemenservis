@@ -111,13 +111,10 @@ class RegistrationRepositoryImpl(
         } catch (firstErr: Exception) {
             val fsErr = firstErr as? com.google.firebase.firestore.FirebaseFirestoreException
             if (fsErr?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                val retryId = "${cleanPhone}_${type}_${System.currentTimeMillis()}"
-                com.example.utils.SafeLog.warn("RegistrationRepository", "Batch create denied for $baseId, retrying with $retryId")
-                writePair(retryId, withRetryRequest(retryId), pendingMap + ("id" to retryId))
-                retryId
-            } else {
-                throw firstErr
+                com.example.utils.SafeLog.warn("RegistrationRepository", "Batch create denied for $baseId: ${fsErr.message}")
+                throw IllegalStateException("تم رفض إرسال الطلب بسبب صلاحيات الخادم أو وجود طلب سابق بنفس البيانات.", fsErr)
             }
+            throw firstErr
         }
     }
 

@@ -179,30 +179,22 @@ class AssistantViewModel : ViewModel() {
                         )
                     } catch (t: Throwable) {
                         if (t is CancellationException || t is VirtualMachineError) throw t
-                        com.example.utils.SafeLog.warn(TAG, "Cloud AI stream failed (${t.javaClass.simpleName}); using local guide fallback", t)
+                        com.example.utils.SafeLog.warn(TAG, "Cloud AI stream failed (${t.javaClass.simpleName}: ${t.message})", t)
                         ""
                     }
 
                     if (aiText.isBlank()) {
-                        val fallbackMsg = brain.answer(trimmedPrompt, isOnline = false, snapshot = snapshot)
-                        val finalMsg = if (matchedEntities.isNotEmpty() && fallbackMsg.matchedEntities.isEmpty()) {
-                            fallbackMsg.copy(
-                                matchedEntities = matchedEntities,
-                                safetyLevel = safetyInfo?.safetyLevel ?: fallbackMsg.safetyLevel,
-                                safetyWarning = safetyInfo?.safetyWarning ?: fallbackMsg.safetyWarning,
-                                immediateActions = safetyInfo?.immediateActions?.takeIf { it.isNotEmpty() } ?: fallbackMsg.immediateActions
-                            )
-                        } else {
-                            fallbackMsg
-                        }
-                        cacheResponse(trimmedPrompt, finalMsg)
+                        com.example.utils.SafeLog.warn(TAG, "Assistant unavailable while online (empty or failed cloud AI response)")
+                        val unavailableMsg = AssistantMessage(
+                            text = "المساعد الذكي غير متاح الآن. يرجى المحاولة مرة أخرى لاحقاً.",
+                            isUser = false,
+                            isError = true,
+                            isAiGenerated = false
+                        )
                         withContext(Dispatchers.Main) {
-                            appendMessage(finalMsg)
+                            appendMessage(unavailableMsg)
                             _isGenerating.value = false
-                            _uiState.value = AssistantUiState.Success(finalMsg.text)
-                            if (settings.allowTextToSpeechAssistant) {
-                                onSpeechSpeak?.invoke(finalMsg.text)
-                            }
+                            _uiState.value = AssistantUiState.Error(unavailableMsg.text)
                         }
                         return@launch
                     }

@@ -43,6 +43,44 @@ internal fun LazyListScope.adminProvidersManagementTab(
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = themeColors.textPrimary, unfocusedTextColor = themeColors.textPrimary),
             trailingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = themeColors.accent) }
         )
+
+        val missingApprovedCount = activatedProviders.count {
+            it.subscriptionStatus.equals("APPROVED", ignoreCase = true) && !it.isApproved
+        }
+        if (missingApprovedCount > 0) {
+            Button(
+                onClick = {
+                    val targets = activatedProviders.filter {
+                        it.subscriptionStatus.equals("APPROVED", ignoreCase = true) && !it.isApproved
+                    }
+                    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    val batch = db.batch()
+                    val now = System.currentTimeMillis()
+                    targets.forEach { prov ->
+                        batch.update(
+                            db.collection("providers").document(prov.id),
+                            mapOf("isApproved" to true, "updatedAt" to now)
+                        )
+                    }
+                    batch.commit()
+                        .addOnSuccessListener {
+                            val ids = targets.map { it.id }.toSet()
+                            viewModel.homeViewModel._providers.value = viewModel.homeViewModel._providers.value.map {
+                                if (it.id in ids) it.copy(isApproved = true, updatedAt = now) else it
+                            }
+                            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(db, "providers")
+                            Toast.makeText(context, "✅ تم تفعيل isApproved لـ ${targets.size} فني معتمد قديم", Toast.LENGTH_LONG).show()
+                        }
+                        .addOnFailureListener { err ->
+                            Toast.makeText(context, "❌ تعذر تحديث الفنيين: ${err.localizedMessage ?: "خطأ صلاحيات"}", Toast.LENGTH_LONG).show()
+                        }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 48.dp)
+            ) {
+                Text("تفعيل isApproved للمعتمدين القدامى ($missingApprovedCount)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 
     val filteredProviders = activatedProviders.filter {

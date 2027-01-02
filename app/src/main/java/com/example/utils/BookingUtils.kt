@@ -241,6 +241,21 @@ object BookingUtils {
             📱 تم الحجز عبر تطبيق دليل خدمات اليمن
         """.trimIndent()
     }
+
+    /**
+     * Generates a deterministic, Firestore-safe document ID for `booking_slots`.
+     */
+    fun buildSlotId(providerId: String, date: String, time: String): String {
+        val cleanProvider = providerId.trim()
+        val cleanDate = date.trim()
+        val cleanTime = time.trim()
+        if (cleanProvider.isEmpty() || cleanDate.isEmpty() || cleanTime.isEmpty()) return ""
+        val raw = "${cleanProvider}_${cleanDate}_${cleanTime}"
+            .replace(Regex("[^A-Za-z0-9_\\-\u0600-\u06FF]"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_')
+        return raw.take(120).ifBlank { "" }
+    }
 }
 
 fun isMoreThan8HoursBefore(dateStr: String, timeStr: String): Boolean {

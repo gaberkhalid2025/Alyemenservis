@@ -269,17 +269,27 @@ internal fun AdminProvidersAndCatalogDelegate.saveCustomProfileTabImpl(tab: Cust
     val targetId = if (tab.id.isEmpty()) UUID.randomUUID().toString().take(6) else tab.id
     val finalTab = tab.copy(id = targetId, updatedAt = System.currentTimeMillis())
     vm.db.collection("custom_profile_tabs").document(targetId).set(finalTab)
-    vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != targetId } + finalTab
-    FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs")
-    vm.mainViewModel.triggerNotification("📑 تم حفظ التبويب المخصص بنجاح: ${tab.title}")
+        .addOnSuccessListener {
+            vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != targetId } + finalTab
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs")
+            vm.mainViewModel.triggerNotification("📑 تم حفظ التبويب المخصص بنجاح: ${tab.title}")
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل حفظ التبويب المخصص: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun AdminProvidersAndCatalogDelegate.deleteCustomProfileTabImpl(tabId: String) {
     if (!requireStaff("حذف التبويبات المخصصة")) return
     vm.db.collection("custom_profile_tabs").document(tabId).delete()
-    vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != tabId }
-    FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs", includeFullRefresh = true)
-    vm.mainViewModel.triggerNotification("🗑️ تم حذف التبويب المخصص")
+        .addOnSuccessListener {
+            vm._customProfileTabs.value = vm._customProfileTabs.value.filter { it.id != tabId }
+            FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs", includeFullRefresh = true)
+            vm.mainViewModel.triggerNotification("🗑️ تم حذف التبويب المخصص")
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل حذف التبويب المخصص: ${err.localizedMessage ?: "خطأ"}")
+        }
 }
 
 internal fun AdminProvidersAndCatalogDelegate.toggleCustomProfileTabImpl(tabId: String) {
@@ -288,10 +298,15 @@ internal fun AdminProvidersAndCatalogDelegate.toggleCustomProfileTabImpl(tabId: 
     if (current != null) {
         val updated = current.copy(isEnabled = !current.isEnabled, updatedAt = System.currentTimeMillis())
         vm.db.collection("custom_profile_tabs").document(tabId).set(updated)
-        vm._customProfileTabs.value = vm._customProfileTabs.value.map { if (it.id == tabId) updated else it }
-        FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs")
-        vm.mainViewModel.triggerNotification(
-            if (updated.isEnabled) "🟢 تم تفعيل التبويب" else "🔴 تم إيقاف التبويب"
-        )
+            .addOnSuccessListener {
+                vm._customProfileTabs.value = vm._customProfileTabs.value.map { if (it.id == tabId) updated else it }
+                FirestoreDeltaSyncManager.bumpVersion(vm.db, "custom_profile_tabs")
+                vm.mainViewModel.triggerNotification(
+                    if (updated.isEnabled) "🟢 تم تفعيل التبويب" else "🔴 تم إيقاف التبويب"
+                )
+            }
+            .addOnFailureListener { err ->
+                vm.mainViewModel.triggerNotification("❌ فشل تغيير حالة التبويب: ${err.localizedMessage ?: "خطأ"}")
+            }
     }
 }

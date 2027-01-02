@@ -137,6 +137,18 @@ fun AdminPaymentPanel(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF78350F).copy(alpha = 0.25f)),
+            border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "⚠️ ملاحظة: إعدادات تفعيل الدفع لكل قطاع تُحفظ حالياً كمسودة ولم تُربط بعد بشاشات الدفع الفعلية.",
+                fontSize = 11.5.sp,
+                color = Color(0xFFFCD34D),
+                modifier = Modifier.padding(10.dp)
+            )
+        }
+        Card(
             modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = cardBg),

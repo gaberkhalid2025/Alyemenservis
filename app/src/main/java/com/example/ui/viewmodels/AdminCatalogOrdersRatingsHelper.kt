@@ -323,9 +323,14 @@ internal fun addNewBannerOp(
         updatedAt = System.currentTimeMillis()
     )
     vm.db.collection("banners").document(banner.id).set(banner)
-    vm.mainViewModel.homeViewModel._banners.value = vm.mainViewModel.homeViewModel._banners.value + banner
-    com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "banners")
-    vm.mainViewModel.triggerNotification("🖼️ تم إضافة إعلان جديد: $title")
+        .addOnSuccessListener {
+            vm.mainViewModel.homeViewModel._banners.value = vm.mainViewModel.homeViewModel._banners.value + banner
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "banners")
+            vm.mainViewModel.triggerNotification("🖼️ تم إضافة إعلان جديد: $title")
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل إضافة الإعلان: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 
 internal fun deleteBannerOp(vm: AdminViewModel, bannerId: String) {
@@ -348,15 +353,18 @@ internal fun deleteBannerOp(vm: AdminViewModel, bannerId: String) {
 
 internal fun reorderBannersOp(vm: AdminViewModel, newOrderedList: List<BannerEntity>) {
     if (!requireCatalogStaff(vm, "ترتيب البنرات")) return
-    vm.viewModelScope.launch {
-        try {
-            newOrderedList.forEachIndexed { index, banner ->
-                vm.crud.updateFields("banners", banner.id, mapOf("order" to index + 1))
-            }
-            vm.mainViewModel.triggerNotification("✅ تم تحديث ترتيب البنرات")
-        } catch (_: Exception) {
-            vm.mainViewModel.triggerNotification("⚠️ تم تحديث الترتيب محلياً، سيتم المزامنة تلقائياً")
-        }
+    val batch = vm.db.batch()
+    val now = System.currentTimeMillis()
+    newOrderedList.forEachIndexed { index, banner ->
+        batch.update(vm.db.collection("banners").document(banner.id), mapOf("order" to index + 1, "updatedAt" to now))
     }
+    batch.commit()
+        .addOnSuccessListener {
+            com.example.data.sync.FirestoreDeltaSyncManager.bumpVersion(vm.db, "banners")
+            vm.mainViewModel.triggerNotification("✅ تم تحديث ترتيب البنرات")
+        }
+        .addOnFailureListener { err ->
+            vm.mainViewModel.triggerNotification("❌ فشل تحديث ترتيب البنرات: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+        }
 }
 

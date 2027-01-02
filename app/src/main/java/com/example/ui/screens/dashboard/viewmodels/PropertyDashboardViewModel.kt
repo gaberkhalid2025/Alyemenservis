@@ -110,7 +110,29 @@ class PropertyDashboardViewModel @Inject constructor(
                 unit = unit
             )
             productsRepository.addProduct(prop).onSuccess {
-                _eventFlow.emit(DashboardEvent.ShowToast("تم إضافة الوحدة/العقار ضمن عروض مكتبك بنجاح 🏠"))
+                runCatching {
+                    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    val propRef = db.collection("properties").document()
+                    val now = System.currentTimeMillis()
+                    val propMap = mapOf<String, Any>(
+                        "id" to propRef.id,
+                        "ownerId" to ownerId,
+                        "title" to title.trim(),
+                        "description" to description.trim(),
+                        "price" to priceYer,
+                        "currency" to "YER",
+                        "type" to "SALE",
+                        "propertyType" to category.ifBlank { "REAL_ESTATE" },
+                        "images" to if (imageUrl.isNotBlank()) listOf(imageUrl) else emptyList<String>(),
+                        "isApproved" to false,
+                        "isActive" to false,
+                        "isDeleted" to false,
+                        "updatedAt" to now,
+                        "timestamp" to now
+                    )
+                    propRef.set(propMap)
+                }
+                _eventFlow.emit(DashboardEvent.ShowToast("تم إرسال العقار للمراجعة وسينشر في قسم العقارات بعد اعتماد الإدارة 🏠"))
             }.onFailure { e ->
                 _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إدراج العقار", "تعذر إدراج العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }

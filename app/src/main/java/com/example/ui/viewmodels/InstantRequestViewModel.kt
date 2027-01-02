@@ -53,7 +53,7 @@ class InstantRequestViewModel @Inject constructor(
 ) : BaseViewModel() {
 
     var triggerNotification: ((String) -> Unit)? = null
-    var addNotification: ((String, String, String, String) -> Unit)? = null
+    var addNotification: ((title: String, message: String, targetType: String, targetValue: String, requestId: String, offerId: String, bookingId: String) -> Unit)? = null
     var getOrCreateChatChannel: ((String, String, String, String) -> Unit)? = null
 
     internal val firestore by lazy { FirebaseFirestore.getInstance() }

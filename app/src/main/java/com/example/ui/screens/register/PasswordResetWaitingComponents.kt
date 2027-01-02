@@ -144,7 +144,7 @@ internal fun PasswordResetPendingContent(
         textAlign = TextAlign.Center
     )
     Text(
-        text = "تم إشعار إدارة المنصة بطلب إعادة تعيين كلمة المرور لرقمك ($cleanPhone).\nسيقوم المشرف بمراجعة الحساب وتعيين كلمة مرور جديدة وإرسالها لك مباشرة عبر الوسيلة المختارة.",
+        text = "تم إشعار إدارة المنصة بطلب إعادة تعيين كلمة المرور لرقمك ($cleanPhone).\nسترسل لك الإدارة كلمة مرور مؤقتة على واتساب.",
         fontSize = 12.sp,
         color = Color.LightGray,
         textAlign = TextAlign.Center,

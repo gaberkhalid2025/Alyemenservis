@@ -155,6 +155,19 @@ fun AdminAutoRoutingScreenContent(
             }
         }
 
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF78350F).copy(alpha = 0.25f)),
+            border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "⚠️ ملاحظة: هذه الإعدادات تُحفظ حالياً كمسودة فقط ولم تُربط بعد بمحرك التوجيه الفعلي للعملاء.",
+                fontSize = 11.5.sp,
+                color = Color(0xFFFCD34D),
+                modifier = Modifier.padding(10.dp)
+            )
+        }
+
         Text("🎯 التوجيه الذكي المخصص حسب القطاعات:", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = themeColors.accent)
 
         // 1. قطاع المحلات والمتاجر

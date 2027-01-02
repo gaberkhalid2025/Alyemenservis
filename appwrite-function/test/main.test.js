@@ -446,6 +446,21 @@ test("POST /admin/reset-password enforces staff role, validates input, updates A
   assert.equal(ok.payload.updatedCount, 1);
   assert.equal(db.claims.get("pwd:uid_771234567"), "ValidPassword1!");
   assert.ok(db.commits.length >= 1);
+
+  const oneTime = mockRes();
+  await staff({
+    req: {
+      method: "POST",
+      path: "/admin/reset-password",
+      headers: { Authorization: "Bearer tok" },
+      bodyJson: { phone: "771234567", generateOneTime: true },
+    },
+    res: oneTime,
+  });
+  assert.equal(oneTime.statusCode, 200);
+  assert.equal(oneTime.payload.oneTime, true);
+  assert.ok(typeof oneTime.payload.tempPassword === "string" && oneTime.payload.tempPassword.length === 12);
+  assert.equal(db.claims.get("pwd:uid_771234567"), oneTime.payload.tempPassword);
 });
 
 test("POST /delete rejects unverified admin email with 403", async () => {

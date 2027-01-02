@@ -68,7 +68,8 @@ internal fun BookingViewModel.createRecurringBookingsHelper(
 
                     val msg = "لديك سلسلة حجوزات جديدة متكررة (${newBookings.size} مواعيد) من $custName برقم $custPhone"
                     if (provPhone.isNotBlank()) {
-                        onAddNotification?.invoke("سلسلة حجوزات جديدة", msg, "PROVIDER", provPhone)
+                        val firstId = newBookings.firstOrNull()?.id.orEmpty()
+                        onAddNotification?.invoke("سلسلة حجوزات جديدة", msg, "PROVIDER", provPhone, firstId, "", "")
                     }
 
                     val auditId = UUID.randomUUID().toString()
@@ -147,21 +148,30 @@ internal fun BookingViewModel.createBookingDirectlyHelper(
                 "📅 حجز خريطة جديد #${createdBooking.bookingNumber}",
                 "تم إرسال طلب حجزك بنجاح إلى ${createdBooking.providerName} برقم #${createdBooking.bookingNumber}.",
                 "USER",
-                custPhone
+                custPhone,
+                createdBooking.id,
+                "",
+                ""
             )
             if (createdBooking.providerPhone.isNotBlank()) {
                 onAddNotification?.invoke(
                     "⚡ طلب حجز جديد من الخريطة #${createdBooking.bookingNumber}",
                     "قام العميل $custName ($custPhone) بطلب حجز مباشر من الخريطة لديك.",
                     "PROVIDER",
-                    createdBooking.providerPhone
+                    createdBooking.providerPhone,
+                    createdBooking.id,
+                    "",
+                    ""
                 )
             }
             onAddNotification?.invoke(
                 "📢 حجز خريطة جديد",
                 "حجز خريطة جديد #${createdBooking.bookingNumber} للعميل $custName لدى ${createdBooking.providerName}.",
                 "ADMIN_ONLY",
-                "ADMIN"
+                "ADMIN",
+                createdBooking.id,
+                "",
+                ""
             )
 
             triggerToast("🎉 تم الحجز #${createdBooking.bookingNumber} | رمز PIN: $rawPin")

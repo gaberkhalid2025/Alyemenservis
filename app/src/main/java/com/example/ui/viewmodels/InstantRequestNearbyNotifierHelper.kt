@@ -167,6 +167,7 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
                         targetValue = targetPhoneOrId,
                         notificationType = "URGENT_REQUEST",
                         relatedRequestId = request.id,
+                        requestId = request.id,
                         fcmSent = false,
                         timestamp = now,
                         createdAt = now,
@@ -181,7 +182,10 @@ internal fun InstantRequestViewModel.sendUrgentRequestNotificationToNearbyProvid
                 "🚨 طلب عاجل جديد",
                 "تم إرسال طلب عاجل في ${request.userCity} - القسم: ${request.categoryName.ifBlank { section }}",
                 "PROVIDER",
-                section
+                section,
+                request.id,
+                "",
+                ""
             )
         } catch (e: Exception) {
             com.example.utils.SafeLog.error("InstantRequestVM", "Failed to notify nearby providers", e)

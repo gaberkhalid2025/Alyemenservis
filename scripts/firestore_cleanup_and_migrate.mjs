@@ -35,6 +35,10 @@ export const PUBLIC_PASSWORD_COLLECTIONS = Object.freeze([
   'providers',
   'jobs',
   'job_listings',
+  'join_requests',
+  'pending_providers',
+  'password_recovery_requests',
+  'password_resets',
 ]);
 
 export const LEGACY_BOOL_MAP = Object.freeze({
@@ -68,6 +72,8 @@ export const TARGET_COLLECTIONS = Object.freeze([
   'users',
   'pending_providers',
   'join_requests',
+  'password_recovery_requests',
+  'password_resets',
 ]);
 
 const TEST_PHONE_SET = new Set(TEST_PHONES);
@@ -126,7 +132,11 @@ export function planDocMigration(collectionName, docId, data = {}) {
   const reasons = [];
 
   if (PUBLIC_PASSWORD_COLLECTION_SET.has(collectionName)) {
-    for (const secretField of ['password', 'passwordHash']) {
+    const secretFields =
+      collectionName === 'password_recovery_requests' || collectionName === 'password_resets'
+        ? ['password', 'passwordHash', 'tempPassword', 'newPassword']
+        : ['password', 'passwordHash', 'tempPassword'];
+    for (const secretField of secretFields) {
       if (Object.prototype.hasOwnProperty.call(data, secretField)) {
         deleteFields.push(secretField);
         if (!reasons.includes('strip_public_password')) {

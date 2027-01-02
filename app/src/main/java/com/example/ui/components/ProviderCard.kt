@@ -315,7 +315,7 @@ fun ProviderCard(
                     if (settingsState.showBookButton && settingsState.isBookingEnabled) {
                         Button(
                             onClick = {
-                                if (currentUserIdState.isEmpty()) {
+                                if (com.example.utils.AuthSessionHelper.isGuest(currentUserIdState, requireFirebaseUser = true)) {
                                     showGuestRegisterDialogForBooking = true
                                 } else {
                                     showBookingDialog = true
@@ -360,7 +360,7 @@ fun ProviderCard(
             onDismiss = { showDetailsDialog = false },
             onChatOpen = onChatOpen,
             onBookClick = {
-                if (currentUserIdState.isEmpty()) {
+                if (com.example.utils.AuthSessionHelper.isGuest(currentUserIdState, requireFirebaseUser = true)) {
                     showGuestRegisterDialogForBooking = true
                 } else {
                     showBookingDialog = true

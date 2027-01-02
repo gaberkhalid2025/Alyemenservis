@@ -130,7 +130,12 @@ internal fun PasswordRecoveryRequestCard(
                 val cleanReqPhone = AppPreferenceHelper.normalizePhoneNumber(reqPhone)
                 Button(
                     onClick = {
-                        val text = "مرحباً $reqName، تمت معالجة طلب استعادة كلمة المرور لحسابك في دليل اليمن. يرجى فتح التطبيق والدخول إلى شاشة الاستعادة لتفعيل كلمة المرور بأمان."
+                        val tempNote = if (newPassInput.isNotBlank()) {
+                            "\nكلمة المرور المؤقتة: $newPassInput\nيرجى تسجيل الدخول بها ثم تغييرها فوراً من الإعدادات."
+                        } else {
+                            ""
+                        }
+                        val text = "مرحباً $reqName، تمت معالجة طلب استعادة كلمة المرور لحسابك في دليل اليمن.$tempNote"
                         val url = "https://wa.me/967$cleanReqPhone?text=${Uri.encode(text)}"
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -143,7 +148,7 @@ internal fun PasswordRecoveryRequestCard(
                     contentPadding = PaddingValues(horizontal = 4.dp),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
-                    Text("واتساب", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("إرسال واتساب", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 Button(

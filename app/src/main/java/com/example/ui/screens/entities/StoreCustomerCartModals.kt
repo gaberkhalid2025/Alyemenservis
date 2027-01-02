@@ -59,12 +59,14 @@ fun CartCheckoutModal(
     val isEn = isEnglish()
     val savedPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val savedName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     var customerPhoneInput by remember(savedPhone) { mutableStateOf(savedPhone) }
     var customerNameInput by remember(savedName) { mutableStateOf(savedName) }
     var notesInput by remember { mutableStateOf("") }
     var couponInput by remember { mutableStateOf("") }
     var appliedOffer by remember { mutableStateOf<SpecialOfferEntity?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
+    var showGuestRegisterDialog by remember { mutableStateOf(false) }
 
     val subtotal = cartItems.sumOf { (p, q) -> p.price * q }
     val discountAmount = appliedOffer?.let { offer ->
@@ -165,7 +167,10 @@ fun CartCheckoutModal(
                 }
                 Button(
                     onClick = {
-                        if (customerPhoneInput.isBlank()) {
+                        if (com.example.utils.AuthSessionHelper.isGuest(currentUserId, requireFirebaseUser = true)) {
+                            Toast.makeText(context, trText("يرجى تسجيل الدخول أو إنشاء حساب لإتمام الطلب", "Please sign in or register to place an order", isEn), Toast.LENGTH_SHORT).show()
+                            showGuestRegisterDialog = true
+                        } else if (customerPhoneInput.isBlank()) {
                             Toast.makeText(context, trText("يرجى إدخال رقم هاتفك أولاً", "Please enter your phone number first", isEn), Toast.LENGTH_SHORT).show()
                         } else if (!isSubmitting) {
                             isSubmitting = true
@@ -209,6 +214,19 @@ fun CartCheckoutModal(
             }
         }
     )
+
+    if (showGuestRegisterDialog) {
+        com.example.ui.screens.register.GuestRegistrationDialog(
+            viewModel = viewModel,
+            themeColors = com.example.utils.resolveThemePalette(viewModel.settings.value),
+            onDismiss = { showGuestRegisterDialog = false },
+            onRegisterCompleted = { regName, regPhone, _, _ ->
+                if (regName.isNotBlank()) customerNameInput = regName
+                if (regPhone.isNotBlank()) customerPhoneInput = regPhone
+                showGuestRegisterDialog = false
+            }
+        )
+    }
 }
 
 @Composable
@@ -223,6 +241,7 @@ fun QuickProductOrderModal(
     val isEn = isEnglish()
     val savedPhone by viewModel.currentUserPhone.collectAsStateWithLifecycle()
     val savedName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val currentUserId by viewModel.currentUserId.collectAsStateWithLifecycle()
     var customerPhoneInput by remember(savedPhone) { mutableStateOf(savedPhone) }
     var customerNameInput by remember(savedName) { mutableStateOf(savedName) }
     var notesInput by remember { mutableStateOf("") }
@@ -230,6 +249,7 @@ fun QuickProductOrderModal(
     var appliedOffer by remember { mutableStateOf<SpecialOfferEntity?>(null) }
     var quantity by remember { mutableIntStateOf(1) }
     var isSubmitting by remember { mutableStateOf(false) }
+    var showGuestRegisterDialog by remember { mutableStateOf(false) }
 
     val subtotal = product.price * quantity
     val discountAmount = appliedOffer?.let { subtotal * (it.discountPercent.coerceIn(0, 95) / 100.0) } ?: 0.0
@@ -363,7 +383,10 @@ fun QuickProductOrderModal(
 
                 Button(
                     onClick = {
-                        if (customerPhoneInput.isBlank()) {
+                        if (com.example.utils.AuthSessionHelper.isGuest(currentUserId, requireFirebaseUser = true)) {
+                            Toast.makeText(context, trText("يرجى تسجيل الدخول أو إنشاء حساب لإتمام الطلب", "Please sign in or register to place an order", isEn), Toast.LENGTH_SHORT).show()
+                            showGuestRegisterDialog = true
+                        } else if (customerPhoneInput.isBlank()) {
                             Toast.makeText(context, trText("يرجى إدخال رقم هاتفك أولاً", "Please enter your phone number first", isEn), Toast.LENGTH_SHORT).show()
                         } else if (!isSubmitting) {
                             isSubmitting = true
@@ -407,4 +430,17 @@ fun QuickProductOrderModal(
             }
         }
     )
+
+    if (showGuestRegisterDialog) {
+        com.example.ui.screens.register.GuestRegistrationDialog(
+            viewModel = viewModel,
+            themeColors = com.example.utils.resolveThemePalette(viewModel.settings.value),
+            onDismiss = { showGuestRegisterDialog = false },
+            onRegisterCompleted = { regName, regPhone, _, _ ->
+                if (regName.isNotBlank()) customerNameInput = regName
+                if (regPhone.isNotBlank()) customerPhoneInput = regPhone
+                showGuestRegisterDialog = false
+            }
+        )
+    }
 }

@@ -15,19 +15,11 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[^/\\s\\x00-\\x1F]+$');
     }
 
-    function isVerifiedStaffEmail() {
-      return isSignedIn() &&
-        ('email_verified' in request.auth.token) &&
-        request.auth.token.email_verified == true &&
-        request.auth.token.get('email', '') in ['mah73646@gmail.com', 'meh777644@gmail.com'];
-    }
-
     function isAppOwner() {
       return isSignedIn() && (
         request.auth.token.get('isOwner', false) == true ||
         request.auth.token.get('isSuperAdmin', false) == true ||
-        request.auth.token.get('role', '') in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'owner', 'super_admin'] ||
-        (isVerifiedStaffEmail() && request.auth.token.get('email', '') == 'mah73646@gmail.com')
+        request.auth.token.get('role', '') in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'owner', 'super_admin']
       );
     }
 
@@ -37,8 +29,7 @@ service cloud.firestore {
         request.auth.token.get('isSuperAdmin', false) == true ||
         request.auth.token.get('admin', false) == true ||
         request.auth.token.get('isAdmin', false) == true ||
-        request.auth.token.get('role', '') in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'owner', 'admin', 'super_admin'] ||
-        isVerifiedStaffEmail()
+        request.auth.token.get('role', '') in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'owner', 'admin', 'super_admin']
       );
     }
 
@@ -48,8 +39,7 @@ service cloud.firestore {
         request.auth.token.get('isSuperAdmin', false) == true ||
         request.auth.token.get('admin', false) == true ||
         request.auth.token.get('isAdmin', false) == true ||
-        request.auth.token.get('role', '') in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'SUPERVISOR', 'owner', 'admin', 'supervisor', 'super_admin'] ||
-        isVerifiedStaffEmail()
+        request.auth.token.get('role', '') in ['SUPER_ADMIN', 'MAIN_ADMIN', 'OWNER', 'ADMIN', 'SUPERVISOR', 'owner', 'admin', 'supervisor', 'super_admin']
       );
     }
 
@@ -1064,7 +1054,11 @@ service cloud.firestore {
             (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) && (
               matchesOwner(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data) ||
               request.auth.uid == get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.get('acceptedTechnicianId', '') ||
-              emailMatchesPhoneOrId(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.get('acceptedTechnicianPhone', ''))
+              emailMatchesPhoneOrId(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.get('acceptedTechnicianPhone', '')) ||
+              (('offerId' in request.resource.data) && request.resource.data.offerId is string && request.resource.data.offerId.size() >= 4 &&
+                exists(/databases/$(db)/documents/request_offers/$(request.resource.data.offerId)) &&
+                get(/databases/$(db)/documents/request_offers/$(request.resource.data.offerId)).data.get('requestId', '') == request.resource.data.requestId &&
+                matchesOfferOwner(get(/databases/$(db)/documents/request_offers/$(request.resource.data.offerId)).data))
             )) ||
             existsAfter(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId))
           )) ||

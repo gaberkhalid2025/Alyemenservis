@@ -154,14 +154,10 @@ ksp {
 
 
 
-// Some unused dependencies are commented out below instead of being removed.
-// This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  // implementation("androidx.fragment:fragment-ktx:1.8.6")
   implementation(libs.androidx.security.crypto)
   implementation(platform(libs.firebase.bom))
-  // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.camera.camera2)
   implementation(libs.androidx.camera.core)
@@ -180,16 +176,12 @@ dependencies {
   ksp(libs.hilt.compiler)
   implementation(libs.androidx.hilt.navigation.compose)
   implementation(libs.androidx.work.runtime.ktx)
-  // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
-  // implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   ksp(libs.androidx.room.compiler)
   implementation(libs.coil.compose)
-  // Unused Retrofit converter commented out to keep APK lean
-  // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.appcheck)
@@ -205,15 +197,11 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.coroutines.play.services)
-  // Unused OkHttp logging interceptor commented out to keep APK lean
-  // implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
   implementation(libs.play.services.location)
-  // Unused Retrofit dependency commented out to keep APK lean
-  // implementation(libs.retrofit)
-  
-  // 🗺️ Valhalla Offline Navigation Engine
+
+  // Valhalla Offline Navigation Engine
   implementation("io.github.rallista:valhalla-mobile:0.6.4")
   implementation("io.github.rallista:valhalla-models:0.6.0")
   implementation("io.github.rallista:valhalla-models-config:0.5.2")
@@ -225,10 +213,6 @@ dependencies {
   testImplementation(libs.mockk)
   testImplementation(libs.turbine)
   testImplementation(libs.robolectric)
-  // Unused screenshot-testing dependencies commented out to keep build fast
-  // testImplementation(libs.roborazzi)
-  // testImplementation(libs.roborazzi.compose)
-  // testImplementation(libs.roborazzi.junit.rule)
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)

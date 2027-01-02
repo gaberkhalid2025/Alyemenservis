@@ -9,13 +9,8 @@ import java.text.NumberFormat
 import java.util.Locale
 import java.util.UUID
 
-private fun buildBookingSlotId(providerId: String, date: String, time: String): String {
-    val raw = "${providerId.trim()}_${date.trim()}_${time.trim()}"
-        .replace(Regex("[^A-Za-z0-9_\\-\u0600-\u06FF]"), "_")
-        .replace(Regex("_+"), "_")
-        .trim('_')
-    return raw.take(120).ifBlank { "slot_${raw.hashCode()}" }
-}
+private fun buildBookingSlotId(providerId: String, date: String, time: String): String =
+    com.example.utils.BookingUtils.buildSlotId(providerId, date, time)
 
 internal fun BookingViewModel.createBookingHelper(
     booking: BookingEntity,
@@ -39,17 +34,49 @@ internal fun BookingViewModel.createBookingHelper(
         com.example.utils.BookingUtils.parseScheduledTimestamp(effectiveDate, effectiveTime)
     }
     val finalHashedPin = if (hasPreHashedPin) booking.pinCode.trim() else com.example.security.BookingSecurityHelper.hashPin(rawPin)
+    val authUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }.getOrDefault("")
+    val isStoreCartOrder = booking.category.equals("STORE", ignoreCase = true) || effectiveDate.isBlank() || effectiveTime.isBlank()
+    val useSlotLock = !isStoreCartOrder && booking.providerId.isNotBlank() && effectiveDate.isNotBlank() && effectiveTime.isNotBlank() && authUid.isNotBlank()
+    val computedSlotId = if (useSlotLock) buildBookingSlotId(booking.providerId, effectiveDate, effectiveTime) else ""
     val finalized = booking.copy(
         id = bId,
         bookingNumber = bNum,
         pinCode = finalHashedPin,
         scheduledAt = computedScheduledAt,
         createdAt = if (booking.createdAt == 0L) System.currentTimeMillis() else booking.createdAt,
-        updatedAt = System.currentTimeMillis()
+        updatedAt = System.currentTimeMillis(),
+        slotId = computedSlotId
     )
+    val provPhoneForSlot = finalized.providerPhone.ifEmpty {
+        getProviders?.invoke()?.find { it.id == finalized.providerId || it.name.trim() == finalized.providerName.trim() }?.phone?.trim().orEmpty()
+    }
     safeBookingFirestoreCall(
         operation = { onSuccess, onFailure ->
-            db.collection("bookings").document(bId).set(finalized)
+            val bookingRef = db.collection("bookings").document(bId)
+            val saveTask = if (useSlotLock) {
+                val slotRef = db.collection("booking_slots").document(computedSlotId)
+                val slotPayload = mapOf(
+                    "providerId" to finalized.providerId,
+                    "providerPhone" to provPhoneForSlot,
+                    "date" to effectiveDate.trim(),
+                    "time" to effectiveTime.trim(),
+                    "bookingId" to bId,
+                    "createdBy" to authUid,
+                    "createdAt" to System.currentTimeMillis()
+                )
+                db.runTransaction { tx ->
+                    val slotSnap = tx.get(slotRef)
+                    if (slotSnap.exists()) {
+                        throw IllegalStateException("عذراً، هذا الموعد محجوز مسبقاً لدى هذا الفني. يرجى اختيار وقت آخر!")
+                    }
+                    tx.set(slotRef, slotPayload)
+                    tx.set(bookingRef, finalized)
+                    null
+                }
+            } else {
+                bookingRef.set(finalized)
+            }
+            saveTask
                 .addOnSuccessListener {
                     _bookings.value = _bookings.value.filterNot { it.id == finalized.id } + finalized
                     val custPhone = finalized.customerPhone.ifEmpty { finalized.clientPhone }
@@ -62,7 +89,10 @@ internal fun BookingViewModel.createBookingHelper(
                         "📅 حجز جديد رقم $bNum",
                         "تم تسجيل طلب حجز موعد لدى ${finalized.providerName} بنجاح. رقم الحجز: $bNum.",
                         "USER",
-                        custPhone
+                        custPhone,
+                        finalized.id,
+                        "",
+                        ""
                     )
 
                     if (provPhone.isNotBlank()) {
@@ -70,7 +100,10 @@ internal fun BookingViewModel.createBookingHelper(
                             "⚡ حجز جديد وارد رقم $bNum",
                             "العميل $custName ($custPhone) قام بحجز خدمة (${finalized.serviceType}) لديك.",
                             "PROVIDER",
-                            provPhone
+                            provPhone,
+                            finalized.id,
+                            "",
+                            ""
                         )
                     }
 
@@ -78,7 +111,10 @@ internal fun BookingViewModel.createBookingHelper(
                         "📢 حجز جديد مسجل في النظام",
                         "نوع العملية: (إنشاء حجز) | رقم الحجز: $bNum | العميل: $custName ($custPhone) لدى: ${finalized.providerName}",
                         "ADMIN_ONLY",
-                        "ADMIN"
+                        "ADMIN",
+                        finalized.id,
+                        "",
+                        ""
                     )
                     if (provPhone.isNotBlank()) {
                         com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
@@ -198,6 +234,11 @@ internal fun BookingViewModel.addBookingImplHelper(
     val isAlreadyHashed = com.example.security.BookingSecurityHelper.isSha256Hash(rawEffectivePin)
     val finalHashedPin = if (isAlreadyHashed) rawEffectivePin else com.example.security.BookingSecurityHelper.hashPin(rawEffectivePin)
 
+    val authUidForSlot = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }.getOrDefault("")
+    val computedSlotId = if (providerId.isNotBlank() && dateString.isNotBlank() && timeString.isNotBlank() && authUidForSlot.isNotBlank()) {
+        buildBookingSlotId(providerId, dateString, timeString)
+    } else ""
+
     val computedScheduledAt = com.example.utils.BookingUtils.parseScheduledTimestamp(dateString, timeString)
     val newBooking = BookingEntity(
         id = finalBookingId,
@@ -218,7 +259,8 @@ internal fun BookingViewModel.addBookingImplHelper(
         pinCode = finalHashedPin,
         totalAmount = finalPrice,
         createdAt = System.currentTimeMillis(),
-        updatedAt = System.currentTimeMillis()
+        updatedAt = System.currentTimeMillis(),
+        slotId = computedSlotId
     )
 
     val onBookingSaved = {
@@ -252,7 +294,10 @@ internal fun BookingViewModel.addBookingImplHelper(
                 "📅 تم تسجيل طلب حجزك رقم $finalBookingNumber",
                 "مرحباً بك $cleanName، تم استقبال طلب الحجز لدى $providerName بنجاح برقم #$finalBookingNumber.",
                 "USER",
-                cleanPhone
+                cleanPhone,
+                finalBookingId,
+                "",
+                ""
             )
         }
 
@@ -263,7 +308,10 @@ internal fun BookingViewModel.addBookingImplHelper(
                 "⚡ حجز عاجل جديد رقم $finalBookingNumber",
                 "العميل $cleanName ($cleanPhone) من ($area) حجز خدمة ($serviceType) لدى $providerName بموعد $dateString $timeString. سعر الخدمة: $formattedPrice ريال يمني.",
                 "PROVIDER",
-                technicianTarget
+                technicianTarget,
+                finalBookingId,
+                "",
+                ""
             )
             if (effectiveProviderPhone.isNotBlank()) {
                 com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
@@ -284,7 +332,10 @@ internal fun BookingViewModel.addBookingImplHelper(
                 "📢 حجز جديد مسجل في النظام",
                 "العميل $cleanName حجز لدى $providerName في مدينة $area. رقم الحجز: $finalBookingNumber.",
                 "ADMIN_ONLY",
-                "ADMIN"
+                "ADMIN",
+                finalBookingId,
+                "",
+                ""
             )
         }
 
@@ -298,10 +349,10 @@ internal fun BookingViewModel.addBookingImplHelper(
 
     val persistBooking = {
         val bookingRef = db.collection("bookings").document(finalBookingId)
-        val authUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }.getOrDefault("")
-        val useSlotLock = providerId.isNotBlank() && authUid.isNotBlank()
+        val authUid = authUidForSlot
+        val useSlotLock = computedSlotId.isNotBlank()
         val slotRef = if (useSlotLock) {
-            db.collection("booking_slots").document(buildBookingSlotId(providerId, dateString, timeString))
+            db.collection("booking_slots").document(computedSlotId)
         } else null
         val slotPayload = if (useSlotLock) {
             mapOf(

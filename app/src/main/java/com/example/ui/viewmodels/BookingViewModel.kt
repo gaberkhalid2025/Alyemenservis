@@ -72,7 +72,7 @@ open class BookingViewModel @Inject constructor(
     var setCurrentUserPhone: ((String) -> Unit)? = null
     var setCurrentUserName: ((String) -> Unit)? = null
     var setCurrentUserResidence: ((String) -> Unit)? = null
-    var onAddNotification: ((title: String, message: String, targetType: String, targetValue: String) -> Unit)? = null
+    var onAddNotification: ((title: String, message: String, targetType: String, targetValue: String, bookingId: String, requestId: String, orderId: String) -> Unit)? = null
     var triggerNotificationCallback: ((String) -> Unit)? = null
     var onOpenOrCreateChatChannel: ((targetId: String, targetType: String, targetName: String, targetPhone: String, targetCategory: String, relatedEntityId: String, relatedEntityType: String, onComplete: (ChatChannelEntity?) -> Unit) -> Unit)? = null
 

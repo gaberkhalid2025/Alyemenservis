@@ -249,6 +249,20 @@ internal fun BookingRepository.cancelBookingWithSecurityImpl(
         onSuccess()
     }
 
+    val releaseBookingSlot = {
+        val slotIdToDelete = booking.slotId.ifBlank {
+            val d = booking.date.ifBlank { booking.dateString }
+            val t = booking.time.ifBlank { booking.timeString }
+            if (booking.providerId.isNotBlank() && d.isNotBlank() && t.isNotBlank()) {
+                BookingUtils.buildSlotId(booking.providerId, d, t)
+            } else ""
+        }
+        if (slotIdToDelete.isNotBlank()) {
+            firestore.collection("booking_slots").document(slotIdToDelete).delete()
+                .addOnFailureListener { e -> com.example.utils.SafeLog.warnHandled("BookingMutations", e) }
+        }
+    }
+
     dispatchBookingActionToCloud(
         payload = mapOf(
             "action" to "CANCEL",
@@ -257,11 +271,17 @@ internal fun BookingRepository.cancelBookingWithSecurityImpl(
             "reason" to cancellationReason,
             "cancelledBy" to cancelledBy
         ),
-        onSuccess = { dispatchCancelNotifications() },
+        onSuccess = {
+            releaseBookingSlot()
+            dispatchCancelNotifications()
+        },
         onFallbackDirect = {
             firestore.collection(AppConstants.COL_BOOKINGS).document(booking.id)
                 .update(updates)
-                .addOnSuccessListener { dispatchCancelNotifications() }
+                .addOnSuccessListener {
+                    releaseBookingSlot()
+                    dispatchCancelNotifications()
+                }
                 .addOnFailureListener {
                     saveToCache(previousBookings)
                     onError(it.localizedMessage ?: "فشل إلغاء الحجز")
@@ -328,58 +348,141 @@ internal fun BookingRepository.updateBookingDetailsImpl(
     val current = previousBookings.map { if (it.id == itemToSave.id) itemToSave else it }
     saveToCache(current)
 
+    val oldDate = existingBooking.date.ifBlank { existingBooking.dateString }
+    val oldTime = existingBooking.time.ifBlank { existingBooking.timeString }
+    val oldSlotId = existingBooking.slotId.ifBlank {
+        if (existingBooking.providerId.isNotBlank() && oldDate.isNotBlank() && oldTime.isNotBlank()) {
+            BookingUtils.buildSlotId(existingBooking.providerId, oldDate, oldTime)
+        } else ""
+    }
+    val authUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }.getOrDefault("")
+    val newProviderId = itemToSave.providerId.ifBlank { existingBooking.providerId }
+    val newSlotId = if (newProviderId.isNotBlank() && newDate.isNotBlank() && newTime.isNotBlank() && authUid.isNotBlank()) {
+        BookingUtils.buildSlotId(newProviderId, newDate, newTime)
+    } else ""
+    val itemWithSlot = if (newSlotId.isNotBlank()) itemToSave.copy(slotId = newSlotId) else itemToSave
+    val slotChanged = newSlotId.isNotBlank() && newSlotId != oldSlotId
+
+    val swapSlotsIfNeeded = { onDone: () -> Unit ->
+        if (!slotChanged) {
+            onDone()
+        } else {
+            val newSlotRef = firestore.collection("booking_slots").document(newSlotId)
+            val newSlotPayload = mapOf(
+                "providerId" to newProviderId,
+                "providerPhone" to itemWithSlot.providerPhone,
+                "date" to newDate.trim(),
+                "time" to newTime.trim(),
+                "bookingId" to itemWithSlot.id,
+                "createdBy" to authUid,
+                "createdAt" to System.currentTimeMillis()
+            )
+            firestore.runTransaction { tx ->
+                val newSnap = tx.get(newSlotRef)
+                if (newSnap.exists() && newSnap.getString("bookingId") != itemWithSlot.id) {
+                    throw IllegalStateException("عذراً، الموعد الجديد محجوز مسبقاً لدى هذا الفني.")
+                }
+                if (oldSlotId.isNotBlank()) {
+                    tx.delete(firestore.collection("booking_slots").document(oldSlotId))
+                }
+                tx.set(newSlotRef, newSlotPayload)
+                null
+            }.addOnSuccessListener { onDone() }
+                .addOnFailureListener { e ->
+                    com.example.utils.SafeLog.warnHandled("BookingMutations", e)
+                    onDone()
+                }
+        }
+    }
+
     dispatchBookingActionToCloud(
         payload = mapOf(
             "action" to "RESCHEDULE",
-            "bookingId" to itemToSave.id,
+            "bookingId" to itemWithSlot.id,
             "pin" to inputPin,
             "date" to newDate,
             "time" to newTime,
             "scheduledAt" to recomputedScheduledAt,
-            "customerArea" to itemToSave.customerArea,
-            "serviceDetails" to itemToSave.serviceDetails.ifBlank { itemToSave.serviceType }
+            "customerArea" to itemWithSlot.customerArea,
+            "serviceDetails" to itemWithSlot.serviceDetails.ifBlank { itemWithSlot.serviceType }
         ),
         onSuccess = {
             // [إصلاح 10/10] تسجيل أي فشل في مزامنة الحقول بعد نجاح الخادم وتجنب الكتابة الكاملة
             val syncFields = mapOf(
-                "date" to itemToSave.date,
-                "time" to itemToSave.time,
-                "dateString" to itemToSave.dateString,
-                "timeString" to itemToSave.timeString,
-                "scheduledAt" to itemToSave.scheduledAt,
-                "customerArea" to itemToSave.customerArea,
-                "serviceDetails" to itemToSave.serviceDetails,
-                "pinCode" to itemToSave.pinCode,
-                "updatedAt" to itemToSave.updatedAt
+                "date" to itemWithSlot.date,
+                "time" to itemWithSlot.time,
+                "dateString" to itemWithSlot.dateString,
+                "timeString" to itemWithSlot.timeString,
+                "scheduledAt" to itemWithSlot.scheduledAt,
+                "customerArea" to itemWithSlot.customerArea,
+                "serviceDetails" to itemWithSlot.serviceDetails,
+                "pinCode" to itemWithSlot.pinCode,
+                "slotId" to itemWithSlot.slotId,
+                "updatedAt" to itemWithSlot.updatedAt
             )
-            firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-                .update(syncFields)
-                .addOnSuccessListener { onSuccess() }
-                .addOnFailureListener { syncErr ->
-                    com.example.utils.SafeLog.warnHandled("BookingMutations", syncErr)
-                    onSuccess()
-                }
+            swapSlotsIfNeeded {
+                firestore.collection(AppConstants.COL_BOOKINGS).document(itemWithSlot.id)
+                    .update(syncFields)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { syncErr ->
+                        com.example.utils.SafeLog.warnHandled("BookingMutations", syncErr)
+                        onSuccess()
+                    }
+            }
         },
         onFallbackDirect = {
             // [إصلاح 10/10] تحديث الحقول المتغيرة فقط لمنع طمس الحقول المحمية أو المحدّثة من الخادم
             val directFields = mapOf(
-                "date" to itemToSave.date,
-                "time" to itemToSave.time,
-                "dateString" to itemToSave.dateString,
-                "timeString" to itemToSave.timeString,
-                "scheduledAt" to itemToSave.scheduledAt,
-                "customerArea" to itemToSave.customerArea,
-                "serviceDetails" to itemToSave.serviceDetails,
-                "pinCode" to itemToSave.pinCode,
-                "updatedAt" to itemToSave.updatedAt
+                "date" to itemWithSlot.date,
+                "time" to itemWithSlot.time,
+                "dateString" to itemWithSlot.dateString,
+                "timeString" to itemWithSlot.timeString,
+                "scheduledAt" to itemWithSlot.scheduledAt,
+                "customerArea" to itemWithSlot.customerArea,
+                "serviceDetails" to itemWithSlot.serviceDetails,
+                "pinCode" to itemWithSlot.pinCode,
+                "slotId" to itemWithSlot.slotId,
+                "updatedAt" to itemWithSlot.updatedAt
             )
-            firestore.collection(AppConstants.COL_BOOKINGS).document(itemToSave.id)
-                .update(directFields)
-                .addOnSuccessListener { onSuccess() }
-                .addOnFailureListener {
+            if (slotChanged) {
+                val bookingRef = firestore.collection(AppConstants.COL_BOOKINGS).document(itemWithSlot.id)
+                val newSlotRef = firestore.collection("booking_slots").document(newSlotId)
+                val newSlotPayload = mapOf(
+                    "providerId" to newProviderId,
+                    "providerPhone" to itemWithSlot.providerPhone,
+                    "date" to newDate.trim(),
+                    "time" to newTime.trim(),
+                    "bookingId" to itemWithSlot.id,
+                    "createdBy" to authUid,
+                    "createdAt" to System.currentTimeMillis()
+                )
+                firestore.runTransaction { tx ->
+                    val newSnap = tx.get(newSlotRef)
+                    if (newSnap.exists() && newSnap.getString("bookingId") != itemWithSlot.id) {
+                        throw IllegalStateException("عذراً، الموعد الجديد محجوز مسبقاً لدى هذا الفني.")
+                    }
+                    if (oldSlotId.isNotBlank()) {
+                        tx.delete(firestore.collection("booking_slots").document(oldSlotId))
+                    }
+                    tx.set(newSlotRef, newSlotPayload)
+                    tx.update(bookingRef, directFields)
+                    null
+                }.addOnSuccessListener {
+                    saveToCache(previousBookings.map { if (it.id == itemWithSlot.id) itemWithSlot else it })
+                    onSuccess()
+                }.addOnFailureListener {
                     saveToCache(previousBookings)
                     onError(it.localizedMessage ?: "فشل تحديث البيانات")
                 }
+            } else {
+                firestore.collection(AppConstants.COL_BOOKINGS).document(itemWithSlot.id)
+                    .update(directFields)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener {
+                        saveToCache(previousBookings)
+                        onError(it.localizedMessage ?: "فشل تحديث البيانات")
+                    }
+            }
         },
         onServerRejected = { msg ->
             saveToCache(previousBookings)

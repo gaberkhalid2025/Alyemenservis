@@ -98,7 +98,8 @@ data class BookingEntity(
     val secretPin: String = "",
     val technicianId: String = "",
     val technicianName: String = "",
-    val providerPhoto: String = ""
+    val providerPhoto: String = "",
+    val slotId: String = ""
 ) {
     val customerId: String
         get() = clientId.ifBlank { customerPhone.ifBlank { clientPhone } }
