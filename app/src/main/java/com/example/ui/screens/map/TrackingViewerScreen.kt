@@ -31,7 +31,7 @@ fun TrackingViewerScreen(token: String, onClose: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var cooldown by remember { mutableIntStateOf(0) }
-    var mapMode by remember { mutableStateOf(MapMode.SATELLITE) }
+    var mapMode by remember { mutableStateOf(MapMode.OSM) }
 
     BackHandler { onClose() }
 

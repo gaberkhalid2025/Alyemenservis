@@ -73,7 +73,7 @@ fun ProfileActions(
     }
 
     val handleOpenChat = {
-        if (currentUserId.isBlank() || currentUserId == "guest") {
+        if (com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId)) {
             showGuestDialog = true
         } else {
             viewModel.openDirectChat(

@@ -81,8 +81,11 @@ fun GuestRegistrationDialog(
     var nameError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(currentUserId) {
-        if (currentUserId.isNotEmpty() && uiState is GuestAuthUiState.Loading) {
+    LaunchedEffect(currentUserId, currentPhone) {
+        if (!com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId) &&
+            currentPhone.isNotBlank() &&
+            uiState is GuestAuthUiState.Loading
+        ) {
             uiState = GuestAuthUiState.Success("تم إنشاء الحساب بنجاح!")
             kotlinx.coroutines.delay(900)
             onDismiss()

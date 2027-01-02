@@ -364,7 +364,7 @@ internal fun StoreInfoAndActionsCard(
             ) {
                 Button(
                     onClick = {
-                        if (currentUserId.isBlank() || currentUserId == "guest") {
+                        if (com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId)) {
                             onRequireGuestRegistration()
                         } else {
                             viewModel.openDirectChat(

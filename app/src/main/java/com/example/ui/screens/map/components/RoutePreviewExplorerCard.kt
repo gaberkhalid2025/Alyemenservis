@@ -57,8 +57,7 @@ fun RoutePreviewExplorerCard(
     val coords = route.coordinates
     val totalMeters = route.totalDistanceMeters
     val distText = MapDistanceCalculator.formatDistance(totalMeters)
-    val mins = (route.totalDurationSeconds / 60.0).toInt().coerceAtLeast(1)
-    val etaText = if (mins >= 60) "${mins / 60} س ${mins % 60} د" else "$mins دقيقة"
+    val etaText = MapDistanceCalculator.formatDuration(route.totalDurationSeconds)
     val destName = phase.waypoints.lastOrNull()?.name ?: "الوجهة المحددة"
 
     var isPlayingSimulation by remember { mutableStateOf(false) }

@@ -191,8 +191,14 @@ internal fun approveRatingOp(vm: AdminViewModel, ratingId: String, isApproved: B
     }
 }
 
-internal fun submitRatingEntityOp(vm: AdminViewModel, ratingEntity: RatingEntity, onComplete: () -> Unit) {
-    val currentList = vm.appState._ratings.value.toMutableList()
+internal fun submitRatingEntityOp(
+    vm: AdminViewModel,
+    ratingEntity: RatingEntity,
+    onError: ((String) -> Unit)? = null,
+    onComplete: () -> Unit
+) {
+    val previousList = vm.appState._ratings.value
+    val currentList = previousList.toMutableList()
     currentList.removeAll { it.id == ratingEntity.id }
     currentList.add(0, ratingEntity)
     vm.appState._ratings.value = currentList
@@ -203,8 +209,13 @@ internal fun submitRatingEntityOp(vm: AdminViewModel, ratingEntity: RatingEntity
             onComplete()
         }
         .addOnFailureListener { err ->
+            vm.appState._ratings.value = previousList
             SafeLog.warnHandled("AdminOrdersAndRatingsHelper", err)
-            onComplete()
+            if (onError != null) {
+                onError(err.localizedMessage ?: "تعذر حفظ التقييم، يرجى المحاولة مجدداً")
+            } else {
+                vm.triggerToast("❌ تعذر حفظ التقييم: ${err.localizedMessage ?: "خطأ في الاتصال"}")
+            }
         }
 }
 

@@ -7,6 +7,10 @@
 -keepclassmembers class * {
     @com.google.firebase.firestore.PropertyName <fields>;
     @com.google.firebase.firestore.PropertyName <methods>;
+    @com.google.firebase.firestore.DocumentId <fields>;
+    @com.google.firebase.firestore.ServerTimestamp <fields>;
+    @com.google.firebase.firestore.Exclude <fields>;
+    @com.google.firebase.firestore.Exclude <methods>;
 }
 -keepclassmembers class * extends com.google.firebase.firestore.EventListener { *; }
 
@@ -18,7 +22,7 @@
 
 # ===== App Models (data classes & Firestore DTOs) =====
 # Keep exact com.example.data package (models stored in data/models/ that declare package com.example.data)
--keep class com.example.data.* { *; }
+-keep class com.example.data.** { *; }
 -keep class com.example.data.*$* { *; }
 -keep class com.example.data.models.** { *; }
 -keep class com.example.domain.entities.** { *; }

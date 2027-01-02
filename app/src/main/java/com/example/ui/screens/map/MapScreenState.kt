@@ -33,7 +33,7 @@ class MapScreenState(
     selectedCity: String = "الكل",
     searchQuery: String = "",
     maxRangeKm: Float = 25.0f,
-    initialMapMode: MapMode = MapMode.SATELLITE
+    initialMapMode: MapMode = MapMode.OSM
 ) {
     var isRadarMode by mutableStateOf(isRadarMode)
     var isHeatmapActive by mutableStateOf(isHeatmapActive)
@@ -82,7 +82,7 @@ class MapScreenState(
     fun toggleMapMode(target: MapMode) {
         clearOpaqueSatelliteOverlays()
         if (currentMapMode == target) {
-            val back = if (previousMapMode != target) previousMapMode else MapMode.SATELLITE
+            val back = if (previousMapMode != target) previousMapMode else MapMode.OSM
             currentMapMode = back
         } else {
             previousMapMode = currentMapMode
@@ -217,8 +217,8 @@ class MapScreenState(
             },
             restore = { list ->
                 try {
-                    val rawMode = try { MapMode.valueOf(list.getOrNull(6) as? String ?: "SATELLITE") } catch (_: Throwable) { MapMode.SATELLITE }
-                    val mode = if (rawMode == MapMode.VELA_3D || rawMode == MapMode.NAV_TACTICAL) MapMode.SATELLITE else rawMode
+                    val rawMode = try { MapMode.valueOf(list.getOrNull(6) as? String ?: "OSM") } catch (_: Throwable) { MapMode.OSM }
+                    val mode = if (rawMode == MapMode.VELA_3D || rawMode == MapMode.NAV_TACTICAL) MapMode.OSM else rawMode
                     val restoredLayer = try { MapLayer.valueOf(list.getOrNull(9) as? String ?: "STANDARD") } catch (_: Throwable) { MapLayer.STANDARD }
                     val restored3D = (list.getOrNull(10) as? Boolean) ?: false
                     MapScreenState(

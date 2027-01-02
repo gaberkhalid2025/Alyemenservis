@@ -953,6 +953,7 @@ fun MapScreenContent(
             state.selectedEntity = null
             searchedPlace = null
         },
+        onStartRoutePreview = { wp -> launchRoutePreview(wp) },
         onOpenCoordinateDialog = { showCoordinateDialog = true },
         showCoordinateDialog = showCoordinateDialog,
         onDismissCoordinateDialog = { showCoordinateDialog = false },

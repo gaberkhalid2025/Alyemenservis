@@ -110,7 +110,7 @@ class PropertyDashboardViewModel @Inject constructor(
                 unit = unit
             )
             productsRepository.addProduct(prop).onSuccess {
-                _eventFlow.emit(DashboardEvent.ShowToast("تم إدراج العقار بنجاح 🏠"))
+                _eventFlow.emit(DashboardEvent.ShowToast("تم إضافة الوحدة/العقار ضمن عروض مكتبك بنجاح 🏠"))
             }.onFailure { e ->
                 _eventFlow.emit(DashboardEvent.ShowToast(formatDashboardError(e, "فشل إدراج العقار", "تعذر إدراج العقار: يرجى إعادة تسجيل الدخول لتحديث الصلاحية")))
             }

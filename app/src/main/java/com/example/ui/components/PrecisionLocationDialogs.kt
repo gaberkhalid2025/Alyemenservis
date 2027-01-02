@@ -69,7 +69,7 @@ fun InteractiveMapLocationPickerDialog(
 
     var activeLat by remember { mutableDoubleStateOf(startLat) }
     var activeLng by remember { mutableDoubleStateOf(startLng) }
-    var mapMode by remember { mutableStateOf(MapMode.SATELLITE) }
+    var mapMode by remember { mutableStateOf(MapMode.OSM) }
     var hybridLabels by remember { mutableStateOf(true) }
     val pickerController = rememberMapController()
     var focusPoint by remember { mutableStateOf<Triple<String, Double, Double>?>(null) }

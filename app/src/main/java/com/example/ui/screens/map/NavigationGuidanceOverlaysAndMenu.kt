@@ -63,7 +63,11 @@ internal fun BoxScope.NavigationTopGuidanceColumn(
     progress: Float,
     onToggleSimPause: () -> Unit,
     onCycleSimSpeed: () -> Unit,
-    onStopSim: () -> Unit
+    onStopSim: () -> Unit,
+    isApproximate: Boolean = false,
+    isDemoRoutingServer: Boolean = false,
+    onRetryRoute: (() -> Unit)? = null,
+    onOpenOfflineMaps: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -94,6 +98,48 @@ internal fun BoxScope.NavigationTopGuidanceColumn(
                 isCollapsed = isTopCardCollapsed,
                 onToggleCollapse = onToggleCollapse
             )
+        }
+        if (isApproximate && onRetryRoute != null) {
+            androidx.compose.material3.Surface(
+                color = androidx.compose.ui.graphics.Color(0xE67F1D1D),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.border(1.dp, androidx.compose.ui.graphics.Color(0xFFFCA5A5), RoundedCornerShape(12.dp))
+            ) {
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "تعذر حساب المسار على الطرق — يُعرض خط مستقيم تقريبي",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                    )
+                    androidx.compose.foundation.layout.Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        androidx.compose.material3.TextButton(onClick = onRetryRoute) {
+                            Text("إعادة المحاولة", color = androidx.compose.ui.graphics.Color(0xFFFDE68A))
+                        }
+                        if (onOpenOfflineMaps != null) {
+                            androidx.compose.material3.TextButton(onClick = onOpenOfflineMaps) {
+                                Text("تنزيل خرائط أوفلاين", color = androidx.compose.ui.graphics.Color(0xFFBAE6FD))
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (isDemoRoutingServer) {
+            androidx.compose.material3.Surface(
+                color = androidx.compose.ui.graphics.Color(0xD91E293B),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text(
+                    text = "تنبيه: خادم التوجيه عبر الإنترنت تجريبي وقد يتأخر أحياناً؛ يُنصح بتنزيل خرائط أوفلاين.",
+                    color = androidx.compose.ui.graphics.Color(0xFFFDE68A),
+                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
         }
         if (isSimulating) {
             NavigationSimulationBanner(

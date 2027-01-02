@@ -41,7 +41,7 @@ fun Map3DView(
     centerLng: Double,
     userCoords: Pair<Double, Double>?,
     markersJson: String,
-    currentMapMode: MapMode = MapMode.SATELLITE,
+    currentMapMode: MapMode = MapMode.OSM,
     selectedCity: String = "الكل",
     hybridLabels: Boolean = false,
     gibsEnabled: Boolean = false,
@@ -91,7 +91,7 @@ fun Map3DView(
         MapMode.TOPO -> "TOPO"
         MapMode.SATELLITE_CLARITY -> "SATELLITE_CLARITY"
         MapMode.SATELLITE -> "SATELLITE"
-        else -> "SATELLITE"
+        else -> "OSM"
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current

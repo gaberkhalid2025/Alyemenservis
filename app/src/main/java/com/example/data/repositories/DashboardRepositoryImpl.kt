@@ -336,13 +336,21 @@ class DashboardRepositoryImpl(
                     )
                 }
             }
-            val newHash = com.example.utils.PasswordHasher.hash(cleanNew)
-            val passwordPayload = mapOf(
-                "passwordHash" to newHash,
+            val publicClearPayload = mapOf(
+                "passwordHash" to "",
                 "password" to "",
                 "updatedAt" to System.currentTimeMillis()
             )
-            docRef.update(passwordPayload).await()
+            val passwordPayload = if (isRealFbUser && fbUser != null) {
+                publicClearPayload
+            } else {
+                mapOf(
+                    "passwordHash" to com.example.utils.PasswordHasher.hash(cleanNew),
+                    "password" to "",
+                    "updatedAt" to System.currentTimeMillis()
+                )
+            }
+            docRef.update(publicClearPayload).await()
 
             val phoneVal = snapshot.getString("phone").orEmpty()
             val normPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phoneVal.ifBlank { cleanOwnerId })

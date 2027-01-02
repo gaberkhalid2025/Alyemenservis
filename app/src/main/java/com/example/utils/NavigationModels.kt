@@ -72,12 +72,18 @@ data class NavRouteResult(
     val formattedDuration: String get() = formatDuration(totalDurationSeconds)
 
     private fun formatDistance(meters: Double): String {
-        return if (meters >= 1000) "%.1f كم".format(java.util.Locale.US, meters / 1000.0) else "${meters.toInt()} م"
+        if (meters.isNaN() || meters < 0) return "—"
+        return if (meters >= 1000) "%,.1f كم".format(java.util.Locale.US, meters / 1000.0) else "${kotlin.math.round(meters).toInt()} م"
     }
 
     private fun formatDuration(seconds: Double): String {
-        val mins = (seconds / 60).toInt()
-        return if (mins >= 60) "${mins / 60} س و ${mins % 60} د" else "$mins دقيقة"
+        if (seconds.isNaN() || seconds < 0) return "—"
+        val mins = kotlin.math.round(seconds / 60.0).toInt()
+        if (mins < 1) return "أقل من دقيقة"
+        if (mins < 60) return "$mins دقيقة"
+        val h = mins / 60
+        val m = mins % 60
+        return if (m == 0) "$h ساعة" else "$h ساعة و$m دقيقة"
     }
 }
 

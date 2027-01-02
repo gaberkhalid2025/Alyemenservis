@@ -98,7 +98,10 @@ fun MainViewModel.addNotification(
     customerPhone: String = "",
     customerName: String = "",
     notificationType: String = "NORMAL",
-    channel: String = "IN_APP"
+    channel: String = "IN_APP",
+    bookingId: String = "",
+    orderId: String = "",
+    requestId: String = ""
 ) {
     if (title.trim().isEmpty() || message.trim().isEmpty()) {
         return
@@ -133,7 +136,8 @@ fun MainViewModel.addNotification(
         customerPhone = customerPhone,
         customerName = customerName,
         notificationType = notificationType,
-        channel = channel
+        channel = channel,
+        relatedRequestId = requestId.ifBlank { bookingId.ifBlank { orderId } }
     )
     _notifications.value = listOf(newNotif) + _notifications.value.filter { it.id != newNotif.id }
     try {

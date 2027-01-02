@@ -23,16 +23,16 @@ object RouteShareHelper {
             ?: "الوجهة"
 
         val distText = if (route.totalDistanceMeters >= 1000) {
-            String.format(Locale.US, "%.1f كم", route.totalDistanceMeters / 1000.0)
+            String.format(Locale.US, "%,.1f كم", route.totalDistanceMeters / 1000.0)
         } else {
-            "${route.totalDistanceMeters.toInt()} متر"
+            "${kotlin.math.round(route.totalDistanceMeters).toInt()} متر"
         }
 
         val totalMinutes = (route.totalDurationSeconds / 60.0).toInt().coerceAtLeast(1)
         val timeText = if (totalMinutes >= 60) {
             val hours = totalMinutes / 60
             val mins = totalMinutes % 60
-            if (mins > 0) "$hours س و $mins د" else "$hours ساعة"
+            if (mins > 0) "$hours ساعة و$mins دقيقة" else "$hours ساعة"
         } else {
             "$totalMinutes دقيقة"
         }

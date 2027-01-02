@@ -168,7 +168,13 @@ internal fun AuthViewModel.loginUserDirectlyHelper(
                     }
                 }.awaitAll().filterNotNull()
             }
-            val prioritizedMatch = candidateCols.firstNotNullOfOrNull { col ->
+            val businessCols = setOf("providers", "stores", "properties", "jobs")
+            val priorityCols = listOf("providers", "stores", "properties", "jobs", "registered_users", "users")
+            val prioritizedMatch = priorityCols.firstNotNullOfOrNull { col ->
+                candidateMatches.firstOrNull { (matchCol, doc) ->
+                    matchCol == col && (matchCol !in businessCols || doc.getBoolean("isApproved") != false)
+                }
+            } ?: candidateCols.firstNotNullOfOrNull { col ->
                 candidateMatches.firstOrNull { it.first == col }
             }
             if (prioritizedMatch != null) {

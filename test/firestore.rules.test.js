@@ -1672,5 +1672,62 @@ test('33. تحصين قواعد f04d1e8: الموافقات، الطلبات ا�
   );
 });
 
+test('34. قواعد الكوبونات (usedCount +1 فقط)، قفل المواعيد (booking_slots)، وقراءة المشرف لسجله', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection('coupons').doc('cpn_active').set({
+      id: 'cpn_active',
+      code: 'YEMEN10',
+      ownerId: PROVIDER_UID,
+      status: 'ACTIVE',
+      usedCount: 1,
+      maxUsageCount: 2,
+    });
+    await db.collection('supervisors').doc('sup_uid_34').set({
+      id: 'sup_uid_34',
+      name: 'مشرف اختبار',
+      permissions: ['MANAGE_BOOKINGS'],
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { firebase: { sign_in_provider: 'password' } }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, { firebase: { sign_in_provider: 'password' } }).firestore();
+  const supDb = testEnv.authenticatedContext('sup_uid_34', { firebase: { sign_in_provider: 'password' } }).firestore();
+
+  await assertFails(aliceDb.collection('coupons').doc('cpn_active').update({ usedCount: 3 }));
+  await assertFails(aliceDb.collection('coupons').doc('cpn_active').update({ usedCount: 2, discountPercentage: 99 }));
+  await assertSucceeds(aliceDb.collection('coupons').doc('cpn_active').update({ usedCount: 2 }));
+  await assertFails(bobDb.collection('coupons').doc('cpn_active').update({ usedCount: 3 }));
+
+  await assertSucceeds(
+    aliceDb.collection('booking_slots').doc('prov1_2027-01-05_10').set({
+      providerId: 'prov1',
+      date: '2027-01-05',
+      time: '10',
+      bookingId: 'b_1',
+      createdBy: ALICE_UID,
+    })
+  );
+  await assertFails(
+    bobDb.collection('booking_slots').doc('prov1_2027-01-05_10').set({
+      providerId: 'prov1',
+      date: '2027-01-05',
+      time: '10',
+      bookingId: 'b_2',
+      createdBy: BOB_UID,
+    })
+  );
+  await assertFails(
+    bobDb.collection('booking_slots').doc('prov1_2027-01-05_10').delete()
+  );
+  await assertSucceeds(
+    aliceDb.collection('booking_slots').doc('prov1_2027-01-05_10').delete()
+  );
+
+  await assertSucceeds(supDb.collection('supervisors').doc('sup_uid_34').get());
+  await assertFails(supDb.collection('supervisors').get());
+  await assertFails(aliceDb.collection('supervisors').doc('sup_uid_34').get());
+});
+
 
 

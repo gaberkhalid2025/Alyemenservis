@@ -116,6 +116,13 @@ fun MainViewModel.authenticateAdmin(context: Context, role: String, remember: Bo
 fun MainViewModel.logout(context: Context) {
     authViewModel.logout(context)
     adminViewModel.logoutAdmin()
+    _bookings.value = emptyList()
+    _orders.value = emptyList()
+    _instantRequests.value = emptyList()
+    _jobApplications.value = emptyList()
+    _notifications.value = emptyList()
+    _favoriteIds.value = emptySet()
+    navigateToScreen(AppScreens.USER_BROWSE)
 }
 
 fun MainViewModel.requestAccountDeletion(
@@ -134,10 +141,18 @@ fun MainViewModel.requestAccountDeletion(
             userName = name,
             reason = reason
         )
-        authViewModel.clearClientSessionAfterDeletion(context)
-        adminViewModel.logoutAdmin()
+        if (ok) {
+            authViewModel.clearClientSessionAfterDeletion(context)
+            adminViewModel.logoutAdmin()
+            _bookings.value = emptyList()
+            _orders.value = emptyList()
+            _instantRequests.value = emptyList()
+            _jobApplications.value = emptyList()
+            _notifications.value = emptyList()
+            _favoriteIds.value = emptySet()
+            navigateToScreen(AppScreens.USER_BROWSE)
+        }
         triggerNotification(msg)
-        navigateToScreen(AppScreens.USER_BROWSE)
         onResult(ok, msg)
     }
 }

@@ -392,7 +392,19 @@ service cloud.firestore {
     match /coupons/{couponId} {
       allow read: if true;
       allow create: if isRealUser() && isValidId(couponId) && (isStaff() || canAttachToStoreOrEntity(request.resource.data));
-      allow update, delete: if isStaff() || (isRealUser() && (
+      allow update: if isStaff() || (isRealUser() && (
+        matchesOwner(resource.data) ||
+        ownsParentEntityFast(resource.data.get('storeId', ''), request.auth.uid, appEmailLocalFast()) ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount', 'updatedAt']) &&
+          resource.data.get('status', 'ACTIVE') == 'ACTIVE' &&
+          resource.data.get('usedCount', 0) is int &&
+          request.resource.data.usedCount is int &&
+          request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1 &&
+          (resource.data.get('maxUsageCount', 0) == 0 || resource.data.get('usedCount', 0) < resource.data.get('maxUsageCount', 0))
+        )
+      ));
+      allow delete: if isStaff() || (isRealUser() && (
         matchesOwner(resource.data) ||
         ownsParentEntityFast(resource.data.get('storeId', ''), request.auth.uid, appEmailLocalFast())
       ));
@@ -541,7 +553,10 @@ service cloud.firestore {
     // 3. مستخدمي الإدارة والمالك والمشرفين والأسرار (المشرفون للمالك فقط، والبقية مغلقة سحابياً)
     match /admin_users/{d} { allow read, write: if false; }
     match /admins/{d} { allow read, write: if false; }
-    match /supervisors/{d} { allow read, write: if isAppOwner(); }
+    match /supervisors/{d} {
+      allow get: if isAppOwner() || (isRealUser() && d == request.auth.uid);
+      allow list, write: if isAppOwner();
+    }
     match /admin_secrets/{d} { allow read, write: if false; }
     match /security/{d} { allow read, write: if false; }
 
@@ -732,6 +747,21 @@ service cloud.firestore {
         isRealUser() &&
         (isBookingCustomer(resource.data) || isBookingProvider(resource.data)) &&
         resource.data.status in ['PENDING', 'CANCELLED', 'REJECTED']
+      );
+    }
+
+    match /booking_slots/{slotId} {
+      allow read: if isSignedIn();
+      allow create: if isRealUser() && isValidId(slotId) &&
+        !exists(/databases/$(db)/documents/booking_slots/$(slotId)) &&
+        request.resource.data.keys().hasAll(['providerId', 'date', 'time', 'bookingId', 'createdBy']) &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isStaff() || (
+        isRealUser() && (
+          resource.data.createdBy == request.auth.uid ||
+          emailMatchesPhoneOrId(resource.data.get('providerPhone', ''))
+        )
       );
     }
 
@@ -1031,7 +1061,11 @@ service cloud.firestore {
             existsAfter(/databases/$(db)/documents/bookings/$(request.resource.data.bookingId))
           )) ||
           (('requestId' in request.resource.data) && request.resource.data.requestId is string && request.resource.data.requestId.size() >= 4 && (
-            (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) && (matchesOwner(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data) || request.auth.uid in [get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.acceptedTechnicianId])) ||
+            (exists(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)) && (
+              matchesOwner(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data) ||
+              request.auth.uid == get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.get('acceptedTechnicianId', '') ||
+              emailMatchesPhoneOrId(get(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId)).data.get('acceptedTechnicianPhone', ''))
+            )) ||
             existsAfter(/databases/$(db)/documents/instant_requests/$(request.resource.data.requestId))
           )) ||
           (('orderId' in request.resource.data) && request.resource.data.orderId is string && request.resource.data.orderId.size() >= 4 && (

@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -106,7 +107,7 @@ fun MapLibreMapView(
     onMapTap: ((Double, Double) -> Unit)? = null,
     onMapCenterChanged: (Double, Double) -> Unit = { _, _ -> },
     dynamicOffsets: Map<String, Pair<Double, Double>> = emptyMap(),
-    currentMapMode: MapMode = MapMode.SATELLITE,
+    currentMapMode: MapMode = MapMode.OSM,
     selectedEntity: Any? = null,
     onProviderSelected: (ProviderEntity) -> Unit = {},
     onStoreSelected: (StoreEntity) -> Unit = {},
@@ -265,7 +266,7 @@ fun MapLibreMapView(
         MapMode.VELA -> "VELA"
         MapMode.SATELLITE_CLARITY -> "SATELLITE_CLARITY"
         MapMode.SATELLITE -> "SATELLITE"
-        else -> "SATELLITE"
+        else -> "OSM"
     }
     val isTacticalCanvas = modeKey == "NAV_TACTICAL"
     val useDarkCanvas = nightMode || modeKey == "SATELLITE" || modeKey == "SATELLITE_CLARITY"
@@ -533,6 +534,27 @@ fun MapLibreMapView(
                 if (webView === w) webView = null
             }
         )
+        if (!ready) {
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .background(Color(0xD90F172A), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = Color(0xFF00E5FF)
+                )
+                Text(
+                    text = "جاري تحميل الخريطة...",
+                    color = Color.White,
+                    fontSize = 13.sp
+                )
+            }
+        }
         if (MapFlags.perfHud && perfStatsText.isNotEmpty()) {
             Text(
                 text = perfStatsText,

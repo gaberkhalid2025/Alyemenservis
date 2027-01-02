@@ -132,7 +132,14 @@ internal fun AuthViewModel.initializeUserIdentityHelper(
     val savedResidence = decryptPrefOrFallback(sp.getString("user_residence", "") ?: "")
 
     if (savedId == "guest" || savedId.isEmpty()) {
-        if (savedPhone.isNotEmpty()) {
+        val realFbUid = runCatching { FirebaseAuth.getInstance().currentUser }
+            .getOrNull()
+            ?.takeIf { !it.isAnonymous }
+            ?.uid
+            .orEmpty()
+        if (realFbUid.isNotBlank()) {
+            savedId = realFbUid
+        } else if (savedPhone.isNotEmpty()) {
             val cleanP = savedPhone.filter { it.isDigit() }
             savedId = "USR-" + (if (cleanP.length >= 6) cleanP.takeLast(6) else (SecureRandom().nextInt(900_000) + 100_000).toString())
         } else {

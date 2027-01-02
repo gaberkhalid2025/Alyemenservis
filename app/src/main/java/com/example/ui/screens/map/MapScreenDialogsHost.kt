@@ -83,6 +83,7 @@ internal fun MapScreenDialogsHost(
     showDestinationPicker: Boolean,
     onDismissDestinationPicker: () -> Unit,
     onEnablePinPickMode: () -> Unit,
+    onStartRoutePreview: ((NavWaypoint) -> Unit)? = null,
     onOpenCoordinateDialog: () -> Unit,
     showCoordinateDialog: Boolean,
     onDismissCoordinateDialog: () -> Unit,
@@ -228,7 +229,8 @@ internal fun MapScreenDialogsHost(
             safeUserLng = safeUserLng,
             onEnablePinPickMode = onEnablePinPickMode,
             onOpenCoordinateDialog = onOpenCoordinateDialog,
-            onDismiss = onDismissDestinationPicker
+            onDismiss = onDismissDestinationPicker,
+            onStartRoutePreview = onStartRoutePreview
         )
     }
 
@@ -254,6 +256,8 @@ internal fun MapScreenDialogsHost(
                 onDismissCoordinateDialog()
                 if (!hasRealLocation) {
                     coroutineScope.launch { snackbarHostState.showSnackbar("حدد موقع انطلاقك أولاً عبر GPS أو «📍 كموقعي»") }
+                } else if (onStartRoutePreview != null) {
+                    onStartRoutePreview(wp)
                 } else {
                     state.startNavigation(wp)
                 }

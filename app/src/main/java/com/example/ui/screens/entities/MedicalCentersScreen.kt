@@ -172,7 +172,7 @@ fun MedicalCentersScreen(
                 isVip = store.isVip,
                 isAvailable = store.isActive && store.isOpen,
                 providerType = "medical",
-                subscriptionStatus = if (store.isApproved || store.isActive) "APPROVED" else "PENDING",
+                subscriptionStatus = if (store.isApproved) "APPROVED" else "PENDING",
                 latitude = store.latitude,
                 longitude = store.longitude
             )

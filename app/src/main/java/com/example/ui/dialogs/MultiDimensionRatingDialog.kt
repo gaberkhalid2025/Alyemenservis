@@ -147,7 +147,7 @@ fun MultiDimensionRatingDialog(
 
                     Button(
                         onClick = {
-                            if (currentUserId.isBlank() || currentUserId == "guest" || currentUserId.startsWith("guest_")) {
+                            if (com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId)) {
                                 Toast.makeText(context, "عذراً! التقييم متاح فقط للمستخدمين والفنيين وأصحاب المحلات المسجلين بالنظام.", Toast.LENGTH_LONG).show()
                             } else if (commentInput.isNotBlank()) {
                                 val doSubmit = {

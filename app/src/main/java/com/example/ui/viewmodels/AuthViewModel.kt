@@ -174,9 +174,33 @@ open class AuthViewModel @Inject constructor() : BaseViewModel() {
     }
 
     fun logout(context: Context) {
+        _currentUserId.value = "guest"
+        _currentUserName.value = ""
+        _currentUserPhone.value = ""
+        _currentUserResidence.value = ""
+        _joinRequestPhone.value = ""
+        _passwordRecoveryWaitingPhone.value = ""
         _adminRole.value = "GUEST"
         _currentSupervisorPermissions.value = emptyList()
         currentSupervisorId = ""
+        runCatching {
+            context.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .remove("user_id")
+                .remove("user_name")
+                .remove("user_phone")
+                .remove("user_residence")
+                .remove("join_request_phone")
+                .remove("user_account_type")
+                .remove("logged_account_id")
+                .remove("favorite_ids")
+                .remove("favorite_ids_set")
+                .putBoolean("is_account_logged_in", false)
+                .apply()
+        }
+        runCatching {
+            com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+        }
         try {
             SecureStorage(context).clearAdminSession()
         } catch (e: Exception) {

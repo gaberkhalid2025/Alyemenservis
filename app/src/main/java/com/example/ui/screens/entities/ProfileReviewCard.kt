@@ -197,7 +197,7 @@ fun EnhancedReviewInput(
         
         Button(
             onClick = {
-                if (currentUserId.isBlank() || currentUserId == "guest" || currentUserId.startsWith("guest_")) {
+                if (com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId)) {
                     android.widget.Toast.makeText(context, "عذراً! التقييم متاح فقط للمستخدمين والفنيين وأصحاب المحلات المسجلين بالنظام.", android.widget.Toast.LENGTH_LONG).show()
                 } else if (rating > 0 && comment.isNotBlank()) {
                     coroutineScope.launch {

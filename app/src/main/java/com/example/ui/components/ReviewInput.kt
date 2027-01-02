@@ -174,7 +174,7 @@ fun ReviewInput(
                 // Submit Button
                 Button(
                     onClick = {
-                        if (currentUserId.isBlank() || currentUserId == "guest" || currentUserId.startsWith("guest_")) {
+                        if (com.example.utils.AuthSessionHelper.isGuestUserId(currentUserId)) {
                             errorMsg = "عذراً! التقييم متاح فقط للمستخدمين والفنيين وأصحاب المحلات المسجلين بالنظام."
                         } else if (comment.isBlank()) {
                             errorMsg = "الرجاء كتابة تعليق قبل الإرسال"

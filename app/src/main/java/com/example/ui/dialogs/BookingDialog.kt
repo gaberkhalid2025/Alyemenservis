@@ -348,7 +348,7 @@ fun BookingDialog(
                     Button(
                         onClick = {
                             val cleanName = customerNameInput.trim()
-                            val cleanPhone = customerPhoneInput.trim().replace(" ", "").replace("+", "")
+                            val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(customerPhoneInput)
                             val cleanArea = customerAreaInput.trim()
                             val cleanPin = bookingPinCodeInput.trim()
 

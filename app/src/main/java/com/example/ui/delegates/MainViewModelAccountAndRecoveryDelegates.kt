@@ -326,6 +326,14 @@ fun MainViewModel.toggleFavorite(id: String) {
         triggerNotification("💖 تم إضافة العنصر إلى المفضلة")
     }
     _favoriteIds.value = current
+    appContext?.let { ctx ->
+        runCatching {
+            ctx.getSharedPreferences("yemen_service_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putStringSet("favorite_ids_set", current.toSet())
+                .apply()
+        }
+    }
 }
 
 fun MainViewModel.addSupervisor(name: String, role: String, passcode: String, permissions: List<String> = emptyList()) =

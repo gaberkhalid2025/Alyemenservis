@@ -23,7 +23,7 @@ object MapDistanceCalculator {
     fun formatDistance(meters: Double): String {
         if (meters.isNaN() || meters < 0) return "—"
         return if (meters < 1000) "${meters.roundToInt()}\u00A0م"
-        else String.format(java.util.Locale.US, "%.1f\u00A0كم", meters / 1000.0)
+        else String.format(java.util.Locale.US, "%,.1f\u00A0كم", meters / 1000.0)
     }
 
     /** للنطق: يقرّب إلى 10 م (<100) أو 50 م، وللكيلومترات رقم عشري واحد. */
@@ -34,12 +34,12 @@ object MapDistanceCalculator {
             "${max(r, 10)} متراً"
         } else {
             val km = m / 1000.0
-            val txt = if (km == km.toInt().toDouble()) km.toInt().toString() else String.format(java.util.Locale.US, "%.1f", km)
+            val txt = if (km == km.toInt().toDouble()) km.toInt().toString() else String.format(java.util.Locale.US, "%,.1f", km)
             "$txt كيلومتر"
         }
     }
 
-    /** مدة مختصرة للواجهة: «25 دقيقة» أو «1 س 20 د». */
+    /** مدة واضحة للواجهة: «25 دقيقة» أو «1 ساعة و20 دقيقة». */
     fun formatDuration(seconds: Double): String {
         if (seconds.isNaN() || seconds < 0) return "—"
         val totalMin = (seconds / 60.0).roundToInt()
@@ -47,7 +47,7 @@ object MapDistanceCalculator {
         if (totalMin < 60) return "$totalMin دقيقة"
         val h = totalMin / 60
         val m = totalMin % 60
-        return if (m == 0) "$h س" else "$h س $m د"
+        return if (m == 0) "$h ساعة" else "$h ساعة و$m دقيقة"
     }
 
     /** تقدير تقريبي من مسافة مباشرة. موسوم دائماً «تقريبي» وبدون تكرار المسافة. */

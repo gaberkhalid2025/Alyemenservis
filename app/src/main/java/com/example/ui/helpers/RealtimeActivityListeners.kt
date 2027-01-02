@@ -109,7 +109,31 @@ internal fun RealtimeSyncHelper.registerActivityRealtimeListeners(
                 }.orEmpty()
                 mergeBookings(list)
             }
-            for (provId in listOf(normPhone, "prov_$normPhone", "store_$normPhone")) {
+            val ownedEntityIds = buildSet {
+                add(normPhone)
+                add("prov_$normPhone")
+                add("store_$normPhone")
+                add("prop_$normPhone")
+                appState._providers.value.forEach { p ->
+                    val pPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(p.phone)
+                    if (p.id.isNotBlank() && (p.id == uid || (normPhone.isNotBlank() && pPhone == normPhone))) {
+                        add(p.id)
+                    }
+                }
+                appState._stores.value.forEach { s ->
+                    val sPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(s.phone)
+                    if (s.id.isNotBlank() && (s.ownerId == uid || (normPhone.isNotBlank() && sPhone == normPhone))) {
+                        add(s.id)
+                    }
+                }
+                appState._properties.value.forEach { prop ->
+                    val propPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(prop.phone)
+                    if (prop.id.isNotBlank() && (prop.ownerId == uid || (normPhone.isNotBlank() && propPhone == normPhone))) {
+                        add(prop.id)
+                    }
+                }
+            }.filter { it.isNotBlank() }.take(8)
+            for (provId in ownedEntityIds) {
                 registerQueryListener(
                     db.collection("bookings").whereEqualTo("providerId", provId).limit(limit)
                 ) { snap, err ->
@@ -310,6 +334,15 @@ internal fun RealtimeSyncHelper.registerActivityRealtimeListeners(
             }
             registerQueryListener(
                 db.collection("request_offers").whereEqualTo("technicianId", "prov_$normPhone").limit(limit)
+            ) { snap, err ->
+                if (err != null) return@registerQueryListener
+                val list = snap?.documents?.mapNotNull { doc ->
+                    runCatching { doc.toObject(RequestOfferEntity::class.java)?.copy(id = doc.id) }.getOrNull()
+                }.orEmpty()
+                mergeRequestOffers(list)
+            }
+            registerQueryListener(
+                db.collection("request_offers").whereEqualTo("technicianPhone", normPhone).limit(limit)
             ) { snap, err ->
                 if (err != null) return@registerQueryListener
                 val list = snap?.documents?.mapNotNull { doc ->

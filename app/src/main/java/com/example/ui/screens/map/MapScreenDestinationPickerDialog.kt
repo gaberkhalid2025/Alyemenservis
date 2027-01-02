@@ -34,7 +34,8 @@ internal fun MapDestinationPickerDialog(
     safeUserLng: Double,
     onEnablePinPickMode: () -> Unit,
     onOpenCoordinateDialog: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onStartRoutePreview: ((NavWaypoint) -> Unit)? = null
 ) {
     var pickerQuery by remember { mutableStateOf("") }
     var pickerResults by remember { mutableStateOf<List<RealValhallaNavigator.SearchAddressResult>>(emptyList()) }
@@ -204,7 +205,11 @@ internal fun MapDestinationPickerDialog(
                                             longitude = item.longitude
                                         )
                                         onDismiss()
-                                        state.startNavigation(wp)
+                                        if (onStartRoutePreview != null) {
+                                            onStartRoutePreview(wp)
+                                        } else {
+                                            state.startNavigation(wp)
+                                        }
                                     }
                                     .padding(vertical = 8.dp, horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,

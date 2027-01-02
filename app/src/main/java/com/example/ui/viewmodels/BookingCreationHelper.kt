@@ -3,10 +3,19 @@ package com.example.ui.viewmodels
 import android.os.Bundle
 import com.example.MyApplication
 import com.example.data.BookingEntity
+import androidx.lifecycle.viewModelScope
 import java.security.SecureRandom
 import java.text.NumberFormat
 import java.util.Locale
 import java.util.UUID
+
+private fun buildBookingSlotId(providerId: String, date: String, time: String): String {
+    val raw = "${providerId.trim()}_${date.trim()}_${time.trim()}"
+        .replace(Regex("[^A-Za-z0-9_\\-\u0600-\u06FF]"), "_")
+        .replace(Regex("_+"), "_")
+        .trim('_')
+    return raw.take(120).ifBlank { "slot_${raw.hashCode()}" }
+}
 
 internal fun BookingViewModel.createBookingHelper(
     booking: BookingEntity,
@@ -71,6 +80,18 @@ internal fun BookingViewModel.createBookingHelper(
                         "ADMIN_ONLY",
                         "ADMIN"
                     )
+                    if (provPhone.isNotBlank()) {
+                        com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
+                            targetUserId = "",
+                            targetPhone = provPhone,
+                            title = "⚡ حجز جديد وارد #$bNum",
+                            body = "العميل $custName حجز خدمة (${finalized.serviceType}) لديك.",
+                            contextType = "BOOKING",
+                            contextId = finalized.id,
+                            data = mapOf("type" to "BOOKING", "bookingId" to finalized.id, "targetScreen" to "ORDERS_VIEW"),
+                            scope = viewModelScope
+                        )
+                    }
                     onSuccess()
                     onResult(true)
                 }
@@ -105,7 +126,7 @@ internal fun BookingViewModel.addBookingImplHelper(
     customBookingId: String = "",
     customPassword: String = ""
 ) {
-    val cleanPhone = phone.trim()
+    val cleanPhone = com.example.domain.usecases.ValidatePhoneUseCase.normalizePhone(phone)
     val cleanName = name.trim()
 
     val isValidYemeniPhone = cleanPhone.length == 9 && (
@@ -244,6 +265,18 @@ internal fun BookingViewModel.addBookingImplHelper(
                 "PROVIDER",
                 technicianTarget
             )
+            if (effectiveProviderPhone.isNotBlank()) {
+                com.example.utils.TrustedBackendClient.sendPushNotificationAsync(
+                    targetUserId = "",
+                    targetPhone = effectiveProviderPhone,
+                    title = "⚡ حجز جديد رقم $finalBookingNumber",
+                    body = "العميل $cleanName حجز ($serviceType) بموعد $dateString $timeString.",
+                    contextType = "BOOKING",
+                    contextId = finalBookingId,
+                    data = mapOf("type" to "BOOKING", "bookingId" to finalBookingId, "targetScreen" to "ORDERS_VIEW"),
+                    scope = viewModelScope
+                )
+            }
         }
 
         if (sendAdminNotif) {
@@ -265,27 +298,55 @@ internal fun BookingViewModel.addBookingImplHelper(
 
     val persistBooking = {
         val bookingRef = db.collection("bookings").document(finalBookingId)
-        if (matchedCoupon != null) {
-            val couponRef = db.collection("coupons").document(matchedCoupon.id)
+        val authUid = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }.getOrDefault("")
+        val useSlotLock = providerId.isNotBlank() && authUid.isNotBlank()
+        val slotRef = if (useSlotLock) {
+            db.collection("booking_slots").document(buildBookingSlotId(providerId, dateString, timeString))
+        } else null
+        val slotPayload = if (useSlotLock) {
+            mapOf(
+                "providerId" to providerId,
+                "providerPhone" to effectiveProviderPhone,
+                "date" to dateString.trim(),
+                "time" to timeString.trim(),
+                "bookingId" to finalBookingId,
+                "createdBy" to authUid,
+                "createdAt" to System.currentTimeMillis()
+            )
+        } else null
+
+        if (matchedCoupon != null || slotRef != null) {
+            val couponRef = matchedCoupon?.let { db.collection("coupons").document(it.id) }
             db.runTransaction { tx ->
-                val couponSnap = tx.get(couponRef)
-                if (!couponSnap.exists()) {
-                    throw IllegalStateException("الكوبون غير موجود")
+                if (slotRef != null) {
+                    val slotSnap = tx.get(slotRef)
+                    if (slotSnap.exists()) {
+                        throw IllegalStateException("عذراً، هذا الموعد محجوز مسبقاً لدى هذا الفني. يرجى اختيار وقت آخر!")
+                    }
                 }
-                val cStatus = couponSnap.getString("status") ?: "ACTIVE"
-                if (!cStatus.equals("ACTIVE", ignoreCase = true)) {
-                    throw IllegalStateException("الكوبون غير مفعل حالياً")
+                if (couponRef != null) {
+                    val couponSnap = tx.get(couponRef)
+                    if (!couponSnap.exists()) {
+                        throw IllegalStateException("الكوبون غير موجود")
+                    }
+                    val cStatus = couponSnap.getString("status") ?: "ACTIVE"
+                    if (!cStatus.equals("ACTIVE", ignoreCase = true)) {
+                        throw IllegalStateException("الكوبون غير مفعل حالياً")
+                    }
+                    val expiryDate = couponSnap.getLong("expiryDate") ?: 0L
+                    if (expiryDate > 0L && System.currentTimeMillis() > expiryDate) {
+                        throw IllegalStateException("الكوبون المستخدم منتهي الصلاحية")
+                    }
+                    val maxUsage = (couponSnap.getLong("maxUsageCount") ?: 0L).toInt()
+                    val usedCount = (couponSnap.getLong("usedCount") ?: 0L).toInt()
+                    if (maxUsage > 0 && usedCount >= maxUsage) {
+                        throw IllegalStateException("تم استنفاد الحد الأقصى لاستخدام هذا الكوبون")
+                    }
+                    tx.update(couponRef, "usedCount", usedCount + 1)
                 }
-                val expiryDate = couponSnap.getLong("expiryDate") ?: 0L
-                if (expiryDate > 0L && System.currentTimeMillis() > expiryDate) {
-                    throw IllegalStateException("الكوبون المستخدم منتهي الصلاحية")
+                if (slotRef != null && slotPayload != null) {
+                    tx.set(slotRef, slotPayload)
                 }
-                val maxUsage = (couponSnap.getLong("maxUsageCount") ?: 0L).toInt()
-                val usedCount = (couponSnap.getLong("usedCount") ?: 0L).toInt()
-                if (maxUsage > 0 && usedCount >= maxUsage) {
-                    throw IllegalStateException("تم استنفاد الحد الأقصى لاستخدام هذا الكوبون")
-                }
-                tx.update(couponRef, "usedCount", usedCount + 1)
                 tx.set(bookingRef, newBooking)
                 null
             }.addOnSuccessListener {

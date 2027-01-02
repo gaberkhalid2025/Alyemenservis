@@ -796,7 +796,14 @@ fun NavigationScreen(
                 isSimPaused = false
                 simCoordIndex = 0
                 currentSpeedKmh = 0
-            }
+            },
+            isApproximate = isApproximate && !isLoadingRoute && hasUsableLocation,
+            isDemoRoutingServer = NavConfig.OSRM_IS_DEMO_SERVER && !isTilesDownloaded && result?.isOffline == false,
+            onRetryRoute = {
+                routeFailures = 0
+                routeVersion += 1
+            },
+            onOpenOfflineMaps = { showDownloadDialog = true }
         )
 
         NavZoomAndRecenterCluster(

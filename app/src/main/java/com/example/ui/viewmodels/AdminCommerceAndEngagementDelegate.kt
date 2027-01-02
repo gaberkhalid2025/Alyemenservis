@@ -326,7 +326,7 @@ internal class AdminCommerceAndEngagementDelegate(
     }
 
     fun submitRating(ratingEntity: RatingEntity, onComplete: () -> Unit = {}) =
-        submitRatingEntityOp(vm, ratingEntity, onComplete)
+        submitRatingEntityOp(vm, ratingEntity, onComplete = onComplete)
 
     fun recalculateTargetRating(targetId: String, targetType: String) =
         recalculateTargetRatingOp(vm, targetId, targetType)
