@@ -15,7 +15,10 @@ import com.google.android.gms.tasks.OnFailureListener
 import com.google.android.gms.tasks.OnSuccessListener
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -23,6 +26,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Transaction
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import io.mockk.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -308,22 +313,41 @@ class AdminViewModelSplitTest {
         assertEquals("OWNER", vm.adminRole.value)
         assertEquals(listOf("ALL"), vm.supervisorPermissions.value)
 
-        // Supervisor login resolves permissions from AppState._supervisors
-        appState._supervisors.value = listOf(
-            SupervisorEntity(
-                id = "sup_1",
-                name = "Ali",
-                permissions = listOf("MANAGE_STORES", "VIEW_REPORTS")
-            )
-        )
-        coEvery {
-            AdminSecurityManager.verifyCredentials(any(), any(), any(), any(), any(), "SUPERVISOR")
-        } returns "SUPERVISOR"
-        var supSuccess = false
-        vm.loginSupervisorSecure("sup_1", "pass", rememberMe = true) { s, _ ->
-            supSuccess = s
+        // Supervisor login signs in via FirebaseAuth and reads supervisors/{uid}
+        val mockFbUser = mockk<FirebaseUser>(relaxed = true).also { u ->
+            every { u.uid } returns "sup_1"
+            every { u.isAnonymous } returns false
+            val tokenResult = mockk<GetTokenResult>(relaxed = true).also { tr ->
+                every { tr.claims } returns mapOf("role" to "SUPERVISOR")
+            }
+            every { u.getIdToken(true) } returns Tasks.forResult(tokenResult)
         }
-        assertTrue(supSuccess)
+        val mockAuthResult = mockk<AuthResult>(relaxed = true).also { ar ->
+            every { ar.user } returns mockFbUser
+        }
+        every {
+            mockAuth.signInWithEmailAndPassword("sup1@yemen.com", "pass")
+        } returns Tasks.forResult(mockAuthResult)
+
+        val mockSupDoc = mockk<DocumentSnapshot>(relaxed = true).also { snap ->
+            every { snap.exists() } returns true
+            every { snap.getBoolean("isActive") } returns true
+            every { snap.getString("role") } returns "SUPERVISOR"
+            every { snap.get("permissions") } returns listOf("MANAGE_STORES", "VIEW_REPORTS")
+        }
+        val supDocRef = mockCollection.document("sup_1")
+        every { supDocRef.get() } returns Tasks.forResult(mockSupDoc)
+
+        var supSuccess = false
+        var supError: String? = null
+        val supLatch = CountDownLatch(1)
+        vm.loginSupervisorSecure("sup1@yemen.com", "pass", rememberMe = true) { s, err ->
+            supSuccess = s
+            supError = err
+            supLatch.countDown()
+        }
+        assertTrue("Supervisor login callback timed out", supLatch.await(5, TimeUnit.SECONDS))
+        assertTrue("Supervisor login failed: $supError", supSuccess)
         assertEquals("SUPERVISOR", vm.adminRole.value)
         assertEquals(listOf("MANAGE_STORES", "VIEW_REPORTS"), vm.supervisorPermissions.value)
 
