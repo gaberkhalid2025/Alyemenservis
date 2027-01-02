@@ -310,13 +310,17 @@ object OfflineYemenGazetteer {
                 lng = p.longitude,
                 kind = p.category,
                 distanceM = HaversinePrecisionNavigator.calculateDistance(lat, lng, p.latitude, p.longitude)
-            )
+            ) to p.city
         }
-        val nearest = (custom + gaz).minByOrNull { it.distanceM }
+        val allCandidates = custom.map { it to "" } + gaz
+        val nearestPair = allCandidates.minByOrNull { it.first.distanceM }
             ?: return formatCoordinates(lat, lng)
+        val nearest = nearestPair.first
+        val nearestCity = nearestPair.second.trim()
         if (!NavConfig.USE_HANDWRITTEN_GAZETTEER && nearest.distanceM > 25_000.0 && custom.isEmpty()) {
             return "موقع محدد على الخريطة (${formatCoordinates(lat, lng)})"
         }
+        val cityDesc = if (nearestCity.isNotEmpty() && !nearest.name.contains(nearestCity)) nearestCity else ""
         val helperAddr = LandmarkAddress(
             label = "",
             landmarkName = nearest.name,
@@ -324,7 +328,7 @@ object OfflineYemenGazetteer {
             landmarkLng = nearest.lng,
             pointLat = lat,
             pointLng = lng,
-            description = ""
+            description = cityDesc
         )
         return helperAddr.describe()
     }

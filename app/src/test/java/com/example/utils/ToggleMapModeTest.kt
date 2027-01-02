@@ -85,11 +85,11 @@ class ToggleMapModeTest {
     @Test
     fun testDefaultSatelliteAndBaseModes() {
         val state = MapScreenState()
-        assertEquals(MapMode.SATELLITE, state.currentMapMode)
+        assertEquals(MapMode.OSM, state.currentMapMode)
 
         state.toggleMapMode(MapMode.VELA)
         assertEquals(MapMode.VELA, state.currentMapMode)
-        assertEquals(MapMode.SATELLITE, state.previousMapMode)
+        assertEquals(MapMode.OSM, state.previousMapMode)
 
         state.toggleMapMode(MapMode.SATELLITE_CLARITY)
         assertEquals(MapMode.SATELLITE_CLARITY, state.currentMapMode)

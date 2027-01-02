@@ -19,8 +19,8 @@ class MapDistanceCalculatorTest {
     @Test fun formatDuration() {
         assertEquals("أقل من دقيقة", MapDistanceCalculator.formatDuration(20.0))
         assertEquals("2 دقيقة", MapDistanceCalculator.formatDuration(125.0))
-        assertEquals("1 س", MapDistanceCalculator.formatDuration(3600.0))
-        assertEquals("1 س 20 د", MapDistanceCalculator.formatDuration(4800.0))
+        assertEquals("1 ساعة", MapDistanceCalculator.formatDuration(3600.0))
+        assertEquals("1 ساعة و20 دقيقة", MapDistanceCalculator.formatDuration(4800.0))
     }
     @Test fun etaIsAlwaysLabeledApproximate() {
         assertTrue(MapDistanceCalculator.computeEta(500.0).contains("(تقريبي)"))
