@@ -143,6 +143,15 @@ android {
           "-XX:+EnableDynamicAgentLoading",
           "-Djdk.attach.allowAttachSelf=true"
         )
+        listOf(
+          "robolectric.offline",
+          "robolectric.dependency.dir",
+          "robolectric.dependency.repo.url"
+        ).forEach { key ->
+          System.getProperty(key)?.takeIf { v -> v.isNotBlank() }?.let { value ->
+            it.systemProperty(key, value)
+          }
+        }
       }
     }
   }

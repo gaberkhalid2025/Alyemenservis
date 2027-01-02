@@ -702,7 +702,7 @@ test('21. استعادة كلمة المرور دون تسجيل دخول: نج�
   );
 });
 
-test('22. فرق صلاحيات بريد المالك/الأدمن الموثّق مقابل غير الموثّق (email_verified)', async () => {
+test('22. إزالة تجاوز البريد الثابت: صلاحيات المالك/الأدمن تعتمد حصرياً على Custom Claims', async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await db.collection('pending_providers').doc('771234567').set({
@@ -723,33 +723,47 @@ test('22. فرق صلاحيات بريد المالك/الأدمن الموثّ�
     });
   });
 
-  const unverifiedOwnerDb = testEnv
+  const unverifiedOwnerEmailDb = testEnv
     .authenticatedContext('owner_unverified', {
       email: 'mah73646@gmail.com',
       email_verified: false,
     })
     .firestore();
-  const verifiedOwnerDb = testEnv
-    .authenticatedContext('owner_verified', {
+  const verifiedOwnerEmailOnlyDb = testEnv
+    .authenticatedContext('owner_verified_no_claims', {
       email: 'mah73646@gmail.com',
       email_verified: true,
     })
     .firestore();
+  const ownerWithClaimsDb = testEnv
+    .authenticatedContext('owner_claims_uid', {
+      isOwner: true,
+      role: 'OWNER',
+      email_verified: true,
+    })
+    .firestore();
 
-  // بدون توثيق البريد: يفشل الوصول الإداري وتحديث صور متجر آخر
-  await assertFails(unverifiedOwnerDb.collection('pending_providers').doc('771234567').get());
-  await assertFails(unverifiedOwnerDb.collection('password_recovery_requests').doc('771234567').get());
+  // بدون Custom Claims (حتى لو كان البريد موثّقاً): يفشل الوصول الإداري وتحديث صور متجر آخر
+  await assertFails(unverifiedOwnerEmailDb.collection('pending_providers').doc('771234567').get());
+  await assertFails(unverifiedOwnerEmailDb.collection('password_recovery_requests').doc('771234567').get());
   await assertFails(
-    unverifiedOwnerDb.collection('stores').doc('store_yusri').update({
+    unverifiedOwnerEmailDb.collection('stores').doc('store_yusri').update({
+      coverImage: 'https://ik.imagekit.io/alyemenservices/covers/test.webp',
+    })
+  );
+  await assertFails(verifiedOwnerEmailOnlyDb.collection('pending_providers').doc('771234567').get());
+  await assertFails(verifiedOwnerEmailOnlyDb.collection('password_recovery_requests').doc('771234567').get());
+  await assertFails(
+    verifiedOwnerEmailOnlyDb.collection('stores').doc('store_yusri').update({
       coverImage: 'https://ik.imagekit.io/alyemenservices/covers/test.webp',
     })
   );
 
-  // بعد توثيق البريد مرة واحدة: ينجح كل شيء فوراً
-  await assertSucceeds(verifiedOwnerDb.collection('pending_providers').doc('771234567').get());
-  await assertSucceeds(verifiedOwnerDb.collection('password_recovery_requests').doc('771234567').get());
+  // مع Custom Claims (isOwner/role OWNER): ينجح الوصول الإداري والتحديث
+  await assertSucceeds(ownerWithClaimsDb.collection('pending_providers').doc('771234567').get());
+  await assertSucceeds(ownerWithClaimsDb.collection('password_recovery_requests').doc('771234567').get());
   await assertSucceeds(
-    verifiedOwnerDb.collection('stores').doc('store_yusri').update({
+    ownerWithClaimsDb.collection('stores').doc('store_yusri').update({
       coverImage: 'https://ik.imagekit.io/alyemenservices/covers/test.webp',
     })
   );
